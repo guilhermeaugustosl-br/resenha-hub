@@ -19,8 +19,36 @@ export function LiveRefresh({ lobbyId }: { lobbyId: string }) {
     };
     const channel = supabase
       .channel(`lobby-${lobbyId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "lobby_players", filter: `lobby_id=eq.${lobbyId}` }, refresh)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "lobbies", filter: `id=eq.${lobbyId}` }, refresh)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "lobby_players",
+          filter: `lobby_id=eq.${lobbyId}`,
+        },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "lobbies",
+          filter: `id=eq.${lobbyId}`,
+        },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "matches",
+          filter: `lobby_id=eq.${lobbyId}`,
+        },
+        refresh,
+      )
       .subscribe();
     return () => {
       clearTimeout(timer);

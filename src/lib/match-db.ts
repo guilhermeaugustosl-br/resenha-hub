@@ -1,0 +1,249 @@
+/**
+ * Etapa 3: montar os times. Tudo roda numa transação com o lobby travado
+ * (FOR UPDATE), então dois organizadores clicando ao mesmo tempo não se atropelam.
+ */
+import { and, eq } from "drizzle-orm";
+import * as schema from "@/db/schema";
+import { balanceTeams, strongest, winChance, type Skill } from "./balance";
+import { lockLobby, type AnyDb } from "./lobby-db";
+
+type Result = { ok: true } | { ok: false; error: string };
+const fail = (error: string): Result => ({ ok: false, error });
+const OK: Result = { ok: true };
+type Random = () => number;
+
+async function confirmedSkills(tx: AnyDb, lobbyId: string): Promise<Skill[]> {
+  const lp = schema.lobbyPlayers;
+  const p = schema.players;
+  const rows = await tx
+    .select({ id: p.id, mu: p.ratingMu, sigma: p.ratingSigma })
+    .from(lp)
+    .innerJoin(p, eq(p.id, lp.playerId))
+    .where(and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false)));
+  return rows;
+}
+
+async function matchOf(tx: AnyDb, lobbyId: string) {
+  const [m] = await tx
+    .select()
+    .from(schema.matches)
+    .where(eq(schema.matches.lobbyId, lobbyId))
+    .limit(1);
+  return m ?? null;
+}
+
+async function teamSkills(tx: AnyDb, matchId: string) {
+  const mp = schema.matchPlayers;
+  const rows = await tx
+    .select({
+      id: mp.playerId,
+      team: mp.team,
+      mu: mp.muBefore,
+      sigma: mp.sigmaBefore,
+    })
+    .from(mp)
+    .where(eq(mp.matchId, matchId));
+  return {
+    a: rows.filter((r) => r.team === "A"),
+    b: rows.filter((r) => r.team === "B"),
+  };
+}
+
+async function writeTeams(
+  tx: AnyDb,
+  matchId: string,
+  skills: Skill[],
+  teamA: string[],
+  winA: number,
+  random: Random,
+) {
+  const map = new Map(skills.map((s) => [s.id, s]));
+  const inA = new Set(teamA);
+  const teamB = skills.map((s) => s.id).filter((id) => !inA.has(id));
+  await tx
+    .delete(schema.matchPlayers)
+    .where(eq(schema.matchPlayers.matchId, matchId));
+  await tx
+    .insert(schema.matchPlayers)
+    .values(
+      skills.map((s) => ({
+        matchId,
+        playerId: s.id,
+        team: inA.has(s.id) ? ("A" as const) : ("B" as const),
+        muBefore: s.mu,
+        sigmaBefore: s.sigma,
+      })),
+    );
+  await tx
+    .update(schema.matches)
+    .set({
+      predictedWinA: winA,
+      captainA: strongest(teamA, map),
+      captainB: strongest(teamB, map),
+      vetoStarts: random() < 0.5 ? "A" : "B",
+    })
+    .where(eq(schema.matches.id, matchId));
+}
+
+/** "Montar times": lobby lotado vira partida com dois times equilibrados. */
+export async function startBalancingTx(
+  db: AnyDb,
+  lobbyId: string,
+  random: Random = Math.random,
+): Promise<Result & { matchId?: string }> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const lobby = await lockLobby(tx, lobbyId);
+    if (!lobby) return fail("Lobby não encontrado.");
+    if (lobby.status !== "full")
+      return fail("O lobby precisa estar lotado para montar os times.");
+    const skills = await confirmedSkills(tx, lobbyId);
+    if (skills.length !== lobby.maxPlayers || skills.length % 2 !== 0)
+      return fail("Número de jogadores confirmados não fecha os times.");
+    if (await matchOf(tx, lobbyId)) return fail("Este lobby já tem partida.");
+
+    const split = balanceTeams(skills, { random });
+    const [match] = await tx
+      .insert(schema.matches)
+      .values({ lobbyId, seasonId: lobby.seasonId, format: lobby.format })
+      .returning({ id: schema.matches.id });
+    await writeTeams(tx, match.id, skills, split.teamA, split.winA, random);
+    await tx
+      .update(schema.lobbies)
+      .set({ status: "balancing" })
+      .where(eq(schema.lobbies.id, lobbyId));
+    return { ok: true as const, matchId: match.id };
+  });
+}
+
+/** "Sortear de novo": outra divisão quase tão equilibrada quanto a melhor. */
+export async function reshuffleTx(
+  db: AnyDb,
+  lobbyId: string,
+  random: Random = Math.random,
+): Promise<Result> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const lobby = await lockLobby(tx, lobbyId);
+    if (lobby?.status !== "balancing")
+      return fail("Os times não estão em montagem.");
+    const match = await matchOf(tx, lobbyId);
+    if (!match) return fail("Partida não encontrada.");
+    // Usa a nota guardada na partida, a mesma que vale para o resultado.
+    const { a, b } = await teamSkills(tx, match.id);
+    const skills = [...a, ...b].map(({ id, mu, sigma }) => ({ id, mu, sigma }));
+    const split = balanceTeams(skills, { random });
+    await writeTeams(tx, match.id, skills, split.teamA, split.winA, random);
+    return OK;
+  });
+}
+
+/** Troca um jogador do time A com um do time B. Capitão trocado passa a faixa. */
+export async function swapPlayersTx(
+  db: AnyDb,
+  lobbyId: string,
+  fromA: string,
+  fromB: string,
+): Promise<Result> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const lobby = await lockLobby(tx, lobbyId);
+    if (lobby?.status !== "balancing")
+      return fail("Os times não estão em montagem.");
+    const match = await matchOf(tx, lobbyId);
+    if (!match) return fail("Partida não encontrada.");
+    const { a, b } = await teamSkills(tx, match.id);
+    const pa = a.find((x) => x.id === fromA);
+    const pb = b.find((x) => x.id === fromB);
+    if (!pa || !pb) return fail("Escolha um jogador de cada time.");
+
+    const mp = schema.matchPlayers;
+    await tx
+      .update(mp)
+      .set({ team: "B" })
+      .where(and(eq(mp.matchId, match.id), eq(mp.playerId, fromA)));
+    await tx
+      .update(mp)
+      .set({ team: "A" })
+      .where(and(eq(mp.matchId, match.id), eq(mp.playerId, fromB)));
+    const newA = [...a.filter((x) => x.id !== fromA), pb];
+    const newB = [...b.filter((x) => x.id !== fromB), pa];
+    await tx
+      .update(schema.matches)
+      .set({
+        predictedWinA: winChance(newA, newB),
+        captainA: match.captainA === fromA ? fromB : match.captainA,
+        captainB: match.captainB === fromB ? fromA : match.captainB,
+      })
+      .where(eq(schema.matches.id, match.id));
+    return OK;
+  });
+}
+
+/** Define o capitão do time do jogador escolhido. */
+export async function setCaptainTx(
+  db: AnyDb,
+  lobbyId: string,
+  playerId: string,
+): Promise<Result> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const lobby = await lockLobby(tx, lobbyId);
+    if (lobby?.status !== "balancing")
+      return fail("Os times não estão em montagem.");
+    const match = await matchOf(tx, lobbyId);
+    if (!match) return fail("Partida não encontrada.");
+    const { a, b } = await teamSkills(tx, match.id);
+    const patch = a.some((x) => x.id === playerId)
+      ? { captainA: playerId }
+      : b.some((x) => x.id === playerId)
+        ? { captainB: playerId }
+        : null;
+    if (!patch) return fail("Jogador não está na partida.");
+    await tx
+      .update(schema.matches)
+      .set(patch)
+      .where(eq(schema.matches.id, match.id));
+    return OK;
+  });
+}
+
+/** "Confirmar times": fecha a montagem e libera o veto de mapas. */
+export async function confirmTeamsTx(
+  db: AnyDb,
+  lobbyId: string,
+): Promise<Result> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const lobby = await lockLobby(tx, lobbyId);
+    if (lobby?.status !== "balancing")
+      return fail("Os times não estão em montagem.");
+    const match = await matchOf(tx, lobbyId);
+    if (!match?.captainA || !match.captainB)
+      return fail("Defina os dois capitães.");
+    await tx
+      .update(schema.lobbies)
+      .set({ status: "veto" })
+      .where(eq(schema.lobbies.id, lobbyId));
+    return OK;
+  });
+}
+
+/** "Desfazer times": apaga a partida e volta o lobby para lotado (lista editável de novo). */
+export async function undoBalancingTx(
+  db: AnyDb,
+  lobbyId: string,
+): Promise<Result> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const lobby = await lockLobby(tx, lobbyId);
+    if (lobby?.status !== "balancing")
+      return fail("Só dá para desfazer durante a montagem.");
+    await tx.delete(schema.matches).where(eq(schema.matches.lobbyId, lobbyId));
+    await tx
+      .update(schema.lobbies)
+      .set({ status: "full" })
+      .where(eq(schema.lobbies.id, lobbyId));
+    return OK;
+  });
+}

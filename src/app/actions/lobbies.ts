@@ -6,7 +6,20 @@ import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { parseBrasiliaLocal } from "@/lib/lobby";
-import { addToLobby, joinLobbyTx, leaveLobbyTx, type AnyDb } from "@/lib/lobby-db";
+import {
+  addToLobby,
+  joinLobbyTx,
+  leaveLobbyTx,
+  type AnyDb,
+} from "@/lib/lobby-db";
+import {
+  confirmTeamsTx,
+  reshuffleTx,
+  setCaptainTx,
+  startBalancingTx,
+  swapPlayersTx,
+  undoBalancingTx,
+} from "@/lib/match-db";
 import { hasRole } from "@/lib/permissions";
 import { fieldErrors, lobbySchema } from "@/lib/validation";
 import type { FormState } from "./types";
@@ -18,14 +31,18 @@ function idFrom(form: FormData, key = "id"): string | null {
   return UUID.test(v) ? v : null;
 }
 
-export async function createLobby(_prev: FormState, form: FormData): Promise<FormState> {
+export async function createLobby(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
   const me = await requirePlayer("organizer");
   const parsed = lobbySchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
   let scheduledAt: Date | null = null;
   if (parsed.data.scheduledAt) {
     scheduledAt = parseBrasiliaLocal(parsed.data.scheduledAt);
-    if (!scheduledAt) return { fields: { scheduledAt: "Data e hora inválidas." } };
+    if (!scheduledAt)
+      return { fields: { scheduledAt: "Data e hora inválidas." } };
   }
 
   const db = getDb();
@@ -46,7 +63,14 @@ export async function createLobby(_prev: FormState, form: FormData): Promise<For
       })
       .returning();
     if (parsed.data.iPlay) await addToLobby(tx as AnyDb, lobby, me.id);
-    await tx.insert(schema.auditLog).values({ actorId: me.id, action: "lobby.created", entity: "lobbies", entityId: lobby.id });
+    await tx
+      .insert(schema.auditLog)
+      .values({
+        actorId: me.id,
+        action: "lobby.created",
+        entity: "lobbies",
+        entityId: lobby.id,
+      });
     return lobby.id;
   });
   revalidatePath("/lobbies");
@@ -91,12 +115,96 @@ export async function cancelLobby(form: FormData): Promise<void> {
   const id = idFrom(form);
   if (!id) return;
   const db = getDb();
-  const [lobby] = await db.select().from(schema.lobbies).where(eq(schema.lobbies.id, id)).limit(1);
+  const [lobby] = await db
+    .select()
+    .from(schema.lobbies)
+    .where(eq(schema.lobbies.id, id))
+    .limit(1);
   // Organizador cancela os próprios lobbies; admin cancela qualquer um.
-  if (!lobby || (lobby.createdBy !== me.id && !hasRole(me.role, "admin"))) return;
+  if (!lobby || (lobby.createdBy !== me.id && !hasRole(me.role, "admin")))
+    return;
   if (lobby.status === "finished" || lobby.status === "cancelled") return;
-  await db.update(schema.lobbies).set({ status: "cancelled" }).where(eq(schema.lobbies.id, id));
-  await db.insert(schema.auditLog).values({ actorId: me.id, action: "lobby.cancelled", entity: "lobbies", entityId: id });
+  await db
+    .update(schema.lobbies)
+    .set({ status: "cancelled" })
+    .where(eq(schema.lobbies.id, id));
+  await db
+    .insert(schema.auditLog)
+    .values({
+      actorId: me.id,
+      action: "lobby.cancelled",
+      entity: "lobbies",
+      entityId: id,
+    });
   revalidatePath(`/lobbies/${id}`);
   revalidatePath("/lobbies");
+}
+
+// ---------- Etapa 3: montar times ----------
+
+type TeamResult = { ok: boolean };
+
+async function teamAction(
+  form: FormData,
+  run: (id: string) => Promise<TeamResult>,
+  audit?: string,
+) {
+  const me = await requirePlayer("organizer");
+  const id = idFrom(form);
+  if (!id) return;
+  const r = await run(id);
+  if (r.ok && audit) {
+    await getDb()
+      .insert(schema.auditLog)
+      .values({
+        actorId: me.id,
+        action: audit,
+        entity: "lobbies",
+        entityId: id,
+      });
+  }
+  revalidatePath(`/lobbies/${id}`);
+}
+
+export async function makeTeams(form: FormData): Promise<void> {
+  await teamAction(
+    form,
+    (id) => startBalancingTx(getDb() as AnyDb, id),
+    "match.balanced",
+  );
+}
+
+export async function reshuffleTeams(form: FormData): Promise<void> {
+  await teamAction(form, (id) => reshuffleTx(getDb() as AnyDb, id));
+}
+
+export async function swapTeamPlayers(form: FormData): Promise<void> {
+  const fromA = idFrom(form, "fromA");
+  const fromB = idFrom(form, "fromB");
+  if (!fromA || !fromB) return;
+  await teamAction(form, (id) =>
+    swapPlayersTx(getDb() as AnyDb, id, fromA, fromB),
+  );
+}
+
+export async function setTeamCaptain(form: FormData): Promise<void> {
+  const playerId = idFrom(form, "playerId");
+  if (!playerId) return;
+  await teamAction(form, (id) => setCaptainTx(getDb() as AnyDb, id, playerId));
+}
+
+export async function confirmTeams(form: FormData): Promise<void> {
+  await teamAction(
+    form,
+    (id) => confirmTeamsTx(getDb() as AnyDb, id),
+    "match.teams_confirmed",
+  );
+}
+
+export async function undoTeams(form: FormData): Promise<void> {
+  await teamAction(
+    form,
+    (id) => undoBalancingTx(getDb() as AnyDb, id),
+    "match.teams_undone",
+  );
 }
