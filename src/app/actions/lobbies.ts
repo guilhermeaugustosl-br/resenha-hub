@@ -21,6 +21,7 @@ import {
   undoBalancingTx,
 } from "@/lib/match-db";
 import { hasRole } from "@/lib/permissions";
+import { resetVetoTx, vetoMoveTx } from "@/lib/veto-db";
 import { fieldErrors, lobbySchema } from "@/lib/validation";
 import type { FormState } from "./types";
 
@@ -63,14 +64,12 @@ export async function createLobby(
       })
       .returning();
     if (parsed.data.iPlay) await addToLobby(tx as AnyDb, lobby, me.id);
-    await tx
-      .insert(schema.auditLog)
-      .values({
-        actorId: me.id,
-        action: "lobby.created",
-        entity: "lobbies",
-        entityId: lobby.id,
-      });
+    await tx.insert(schema.auditLog).values({
+      actorId: me.id,
+      action: "lobby.created",
+      entity: "lobbies",
+      entityId: lobby.id,
+    });
     return lobby.id;
   });
   revalidatePath("/lobbies");
@@ -128,14 +127,12 @@ export async function cancelLobby(form: FormData): Promise<void> {
     .update(schema.lobbies)
     .set({ status: "cancelled" })
     .where(eq(schema.lobbies.id, id));
-  await db
-    .insert(schema.auditLog)
-    .values({
-      actorId: me.id,
-      action: "lobby.cancelled",
-      entity: "lobbies",
-      entityId: id,
-    });
+  await db.insert(schema.auditLog).values({
+    actorId: me.id,
+    action: "lobby.cancelled",
+    entity: "lobbies",
+    entityId: id,
+  });
   revalidatePath(`/lobbies/${id}`);
   revalidatePath("/lobbies");
 }
@@ -154,14 +151,12 @@ async function teamAction(
   if (!id) return;
   const r = await run(id);
   if (r.ok && audit) {
-    await getDb()
-      .insert(schema.auditLog)
-      .values({
-        actorId: me.id,
-        action: audit,
-        entity: "lobbies",
-        entityId: id,
-      });
+    await getDb().insert(schema.auditLog).values({
+      actorId: me.id,
+      action: audit,
+      entity: "lobbies",
+      entityId: id,
+    });
   }
   revalidatePath(`/lobbies/${id}`);
 }
@@ -206,5 +201,41 @@ export async function undoTeams(form: FormData): Promise<void> {
     form,
     (id) => undoBalancingTx(getDb() as AnyDb, id),
     "match.teams_undone",
+  );
+}
+
+// ---------- Etapa 4: veto de mapas ----------
+
+export async function vetoMove(form: FormData): Promise<void> {
+  const me = await requirePlayer();
+  const id = idFrom(form);
+  if (!id) return;
+  const mapId = idFrom(form, "mapId") ?? undefined;
+  const sideRaw = String(form.get("side") ?? "");
+  const side = sideRaw === "CT" || sideRaw === "T" ? sideRaw : undefined;
+  const r = await vetoMoveTx(
+    getDb() as AnyDb,
+    id,
+    { id: me.id, canOverride: hasRole(me.role, "organizer") },
+    { mapId, side },
+  );
+  if (r.ok && r.done) {
+    await getDb()
+      .insert(schema.auditLog)
+      .values({
+        actorId: me.id,
+        action: "match.veto_done",
+        entity: "lobbies",
+        entityId: id,
+      });
+  }
+  revalidatePath(`/lobbies/${id}`);
+}
+
+export async function resetVeto(form: FormData): Promise<void> {
+  await teamAction(
+    form,
+    (id) => resetVetoTx(getDb() as AnyDb, id),
+    "match.veto_reset",
   );
 }

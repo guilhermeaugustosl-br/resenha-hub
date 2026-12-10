@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import {
   cancelLobby,
@@ -13,9 +13,11 @@ import { decryptSecret } from "@/lib/crypto";
 import { dateTimeBR, formatLabel } from "@/lib/format";
 import { rosterIsEditable, splitRoster, statusLabel } from "@/lib/lobby";
 import { hasRole } from "@/lib/permissions";
+import type { Action } from "@/lib/veto";
 import { ConnectBox } from "./connect-box";
 import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
+import { Veto } from "./veto";
 
 export const metadata = { title: "Lobby · RESENHA HUB" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -103,6 +105,41 @@ export default async function LobbyPage({
         )
         .where(eq(schema.matchPlayers.matchId, match.id))
     : [];
+  const showVeto =
+    !!match?.vetoStarts && ["veto", "live", "finished"].includes(l.status);
+  const vetoPool = showVeto
+    ? await db
+        .select({ id: schema.maps.id, name: schema.maps.name })
+        .from(schema.maps)
+        .where(eq(schema.maps.inPool, true))
+        .orderBy(asc(schema.maps.name))
+    : [];
+  const vetoActions: Action[] =
+    showVeto && match
+      ? await db
+          .select({
+            step: schema.vetoActions.step,
+            team: schema.vetoActions.team,
+            kind: schema.vetoActions.kind,
+            mapId: schema.vetoActions.mapId,
+            side: schema.vetoActions.side,
+          })
+          .from(schema.vetoActions)
+          .where(eq(schema.vetoActions.matchId, match.id))
+      : [];
+  const nickOf = (pid: string | null | undefined) =>
+    teamPlayers.find((t) => t.playerId === pid)?.nickname;
+  const teamName = {
+    A: nickOf(match?.captainA) ?? "A",
+    B: nickOf(match?.captainB) ?? "B",
+  };
+  const myTeam =
+    match?.captainA === me.id
+      ? ("A" as const)
+      : match?.captainB === me.id
+        ? ("B" as const)
+        : null;
+
   const canMakeTeams =
     canManage &&
     l.status === "full" &&
@@ -116,7 +153,7 @@ export default async function LobbyPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <LiveRefresh lobbyId={id} />
+      <LiveRefresh lobbyId={id} matchId={match?.id} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-zinc-500">
@@ -181,6 +218,20 @@ export default async function LobbyPage({
             Montar times
           </button>
         </form>
+      )}
+
+      {showVeto && match?.vetoStarts && (
+        <Veto
+          lobbyId={id}
+          format={match.format}
+          starts={match.vetoStarts}
+          pool={vetoPool}
+          actions={vetoActions}
+          teamName={teamName}
+          myTeam={myTeam}
+          canOverride={canManage}
+          open={l.status === "veto"}
+        />
       )}
 
       {match && (

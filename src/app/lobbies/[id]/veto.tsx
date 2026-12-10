@@ -1,0 +1,167 @@
+import { resetVeto, vetoMove } from "@/app/actions/lobbies";
+import {
+  kindVerb,
+  sideLabel,
+  vetoState,
+  type Action,
+  type Format,
+  type Team,
+} from "@/lib/veto";
+
+type MapInfo = { id: string; name: string };
+
+type Props = {
+  lobbyId: string;
+  format: Format;
+  starts: Team;
+  pool: MapInfo[];
+  actions: Action[];
+  teamName: Record<Team, string>;
+  myTeam: Team | null; // time do qual sou capitão
+  canOverride: boolean;
+  open: boolean; // status do lobby = veto
+};
+
+export function Veto(p: Props) {
+  const s = vetoState(
+    p.format,
+    p.starts,
+    p.pool.map((m) => m.id),
+    p.actions,
+  );
+  const name = (id: string) => p.pool.find((m) => m.id === id)?.name ?? "?";
+  const next = p.open ? s.next : null;
+  const canAct = !!next && (p.myTeam === next.team || p.canOverride);
+  const actingFor = next && p.myTeam !== next.team && p.canOverride;
+  const hidden = <input type="hidden" name="id" value={p.lobbyId} />;
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold">Veto de mapas</h2>
+        <span className="text-sm text-zinc-400">
+          {p.format === "bo1"
+            ? "MD1: 6 bans, sobra 1"
+            : "MD3: ban, ban, pick, pick, ban, ban, decider"}
+        </span>
+      </div>
+
+      {next && (
+        <div className="rounded-xl border border-amber-700/60 bg-amber-500/5 px-4 py-3">
+          <p className="font-semibold">
+            Vez do Time {p.teamName[next.team]}: {kindVerb[next.kind]}
+            {next.kind === "side" && s.sideFor && <> na {name(s.sideFor)}</>}
+          </p>
+          {canAct && actingFor && (
+            <p className="text-xs text-zinc-400">
+              Você é organizador: pode jogar pelo capitão se ele não estiver
+              aqui.
+            </p>
+          )}
+          {!canAct && (
+            <p className="text-sm text-zinc-400">
+              Aguardando o capitão. A tela atualiza sozinha.
+            </p>
+          )}
+          {canAct && next.kind === "side" && (
+            <div className="mt-3 flex gap-3">
+              {(["CT", "T"] as const).map((side) => (
+                <form key={side} action={vetoMove}>
+                  {hidden}
+                  <input type="hidden" name="side" value={side} />
+                  <button className="rounded-md bg-amber-500 px-5 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+                    Começar de {sideLabel[side]}
+                  </button>
+                </form>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {p.pool.map((m) => {
+          const bannedBy = s.banned.get(m.id);
+          const pickedBy = s.picked.get(m.id);
+          const decider =
+            s.done &&
+            s.maps.some((x) => x.mapId === m.id && x.pickedBy === null);
+          const free = !bannedBy && !pickedBy && !decider;
+          const clickable = canAct && free && next && next.kind !== "side";
+          const tone = bannedBy
+            ? "border-zinc-800 text-zinc-600 line-through"
+            : pickedBy || decider
+              ? "border-emerald-600 bg-emerald-500/10"
+              : "border-zinc-700 bg-zinc-900";
+          const caption = bannedBy
+            ? `banido por ${p.teamName[bannedBy]}`
+            : pickedBy
+              ? `escolhido por ${p.teamName[pickedBy]}`
+              : decider
+                ? "decider"
+                : "";
+          const body = (
+            <>
+              <span className="block font-semibold">{m.name}</span>
+              <span className="block text-xs text-zinc-500 no-underline">
+                {caption || " "}
+              </span>
+            </>
+          );
+          return (
+            <li key={m.id}>
+              {clickable ? (
+                <form action={vetoMove}>
+                  {hidden}
+                  <input type="hidden" name="mapId" value={m.id} />
+                  <button
+                    className={`w-full rounded-lg border px-3 py-3 text-left hover:border-amber-500 ${next.kind === "ban" ? "hover:bg-red-500/10" : "hover:bg-emerald-500/10"} ${tone}`}
+                    aria-label={`${next.kind === "ban" ? "Banir" : "Escolher"} ${m.name}`}
+                  >
+                    {body}
+                  </button>
+                </form>
+              ) : (
+                <div className={`rounded-lg border px-3 py-3 ${tone}`}>
+                  {body}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      {s.done && (
+        <div className="rounded-xl border border-emerald-700 p-4">
+          <h3 className="mb-2 font-semibold">Mapas da partida</h3>
+          <ol className="flex flex-col gap-1 text-sm">
+            {s.maps.map((m) => (
+              <li key={m.order}>
+                <strong>
+                  {m.order}. {name(m.mapId)}
+                </strong>{" "}
+                <span className="text-zinc-400">
+                  {m.pickedBy
+                    ? `(escolha do Time ${p.teamName[m.pickedBy]}) · `
+                    : "(decider) · "}
+                  {m.teamAStartSide
+                    ? `Time ${p.teamName.A} começa ${sideLabel[m.teamAStartSide]}, Time ${p.teamName.B} começa ${sideLabel[m.teamAStartSide === "CT" ? "T" : "CT"]}`
+                    : "lado na faca"}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {p.open && p.canOverride && p.actions.length > 0 && (
+        <form action={resetVeto}>
+          {hidden}
+          <button className="text-sm text-zinc-500 hover:text-red-400">
+            Recomeçar o veto
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}
