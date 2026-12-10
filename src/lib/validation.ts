@@ -1,0 +1,82 @@
+import { z } from "zod";
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ error: "E-mail inválido." }));
+
+export const passwordSchema = z
+  .string()
+  .min(10, { error: "A senha precisa ter pelo menos 10 caracteres." })
+  .max(72, { error: "A senha pode ter no máximo 72 caracteres." });
+
+export const nicknameSchema = z
+  .string()
+  .trim()
+  .min(2, { error: "O nick precisa ter pelo menos 2 caracteres." })
+  .max(24, { error: "O nick pode ter no máximo 24 caracteres." })
+  .regex(/^[\p{L}\p{N} ._\-|]+$/u, {
+    error: "Use só letras, números, espaço e . _ - |",
+  });
+
+const STEAM_ID64 = /^7656119\d{10}$/;
+
+/**
+ * Aceita SteamID64 puro ou link de perfil steamcommunity.com/profiles/<id>.
+ * Vazio vira null (campo opcional). Links /id/<apelido> não dão o ID sem a
+ * API da Steam, então pedimos o número.
+ */
+export const steamIdSchema = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    const fromUrl = v.match(/steamcommunity\.com\/profiles\/(\d+)/i)?.[1];
+    const id = fromUrl ?? v;
+    if (!STEAM_ID64.test(id)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Cole o SteamID64 (17 dígitos) ou o link steamcommunity.com/profiles/…",
+      });
+      return z.NEVER;
+    }
+    return id;
+  });
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, { error: "Informe a senha." }),
+});
+
+export const signupSchema = z
+  .object({
+    nickname: nicknameSchema,
+    email: emailSchema,
+    password: passwordSchema,
+    confirm: z.string(),
+  })
+  .refine((d) => d.password === d.confirm, {
+    path: ["confirm"],
+    error: "As senhas não conferem.",
+  });
+
+export const profileSchema = z.object({
+  nickname: nicknameSchema,
+  steamId: steamIdSchema,
+});
+
+export const inviteSchema = z.object({
+  role: z.enum(["member", "organizer", "admin"]),
+  days: z.coerce.number().int().min(1).max(30),
+});
+
+/** Primeira mensagem de erro por campo, para mostrar no formulário. */
+export function fieldErrors(error: z.ZodError): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "_");
+    out[key] ??= issue.message;
+  }
+  return out;
+}

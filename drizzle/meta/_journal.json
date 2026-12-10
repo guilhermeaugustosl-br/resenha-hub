@@ -36,6 +36,13 @@
       "when": 1796941121609,
       "tag": "0004_policies_private_fn",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796942279707,
+      "tag": "0005_invites_created_by_nullable",
+      "breakpoints": true
     }
   ]
 }

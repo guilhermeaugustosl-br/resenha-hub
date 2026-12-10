@@ -15,6 +15,13 @@ Decisões e modelo de dados: veja o documento de arquitetura do projeto.
 
 O navegador só lê (com RLS) e escuta eventos ao vivo; toda escrita passa pelo servidor, que confere o papel do jogador (`admin` > `organizer` > `member`). Nenhuma credencial da Steam é pedida ou guardada.
 
+## Acesso (Etapa 1)
+
+- Só entra quem tem convite: um admin gera o link em `/admin/convites` (uso único, vale 1, 7 ou 30 dias).
+- O link abre `/convite/<código>`, onde a pessoa cria a conta com e-mail e senha (10+ caracteres).
+- O cadastro público do Supabase fica desligado; a conta é criada pelo servidor com a chave `service_role`, e o convite é consumido numa transação.
+- `/perfil`: nick e SteamID64 opcional. `src/proxy.ts` renova a sessão e manda quem não está logado para `/login`.
+
 ## Rodando localmente
 
 ```bash
