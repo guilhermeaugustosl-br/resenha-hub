@@ -18,6 +18,7 @@ import { ConnectBox } from "./connect-box";
 import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
 import { Veto } from "./veto";
+import { Result, type RatedPlayer } from "./result";
 
 export const metadata = { title: "Lobby · RESENHA HUB" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -127,7 +128,7 @@ export default async function LobbyPage({
           .from(schema.vetoActions)
           .where(eq(schema.vetoActions.matchId, match.id))
       : [];
-  const played: PlayMap[] =
+  const played: (PlayMap & { scoreA: number | null; scoreB: number | null })[] =
     showVeto && match
       ? await db
           .select({
@@ -135,10 +136,35 @@ export default async function LobbyPage({
             mapId: schema.matchMaps.mapId,
             pickedBy: schema.matchMaps.pickedBy,
             teamAStartSide: schema.matchMaps.teamAStartSide,
+            scoreA: schema.matchMaps.scoreA,
+            scoreB: schema.matchMaps.scoreB,
           })
           .from(schema.matchMaps)
           .where(eq(schema.matchMaps.matchId, match.id))
           .orderBy(asc(schema.matchMaps.order))
+      : [];
+  const showResult =
+    !!match &&
+    (l.status === "live" || l.status === "finished") &&
+    played.length > 0;
+  const rated: RatedPlayer[] =
+    showResult && match && l.status === "finished"
+      ? await db
+          .select({
+            playerId: schema.matchPlayers.playerId,
+            nickname: schema.players.nickname,
+            team: schema.matchPlayers.team,
+            muBefore: schema.matchPlayers.muBefore,
+            sigmaBefore: schema.matchPlayers.sigmaBefore,
+            muAfter: schema.matchPlayers.muAfter,
+            sigmaAfter: schema.matchPlayers.sigmaAfter,
+          })
+          .from(schema.matchPlayers)
+          .innerJoin(
+            schema.players,
+            eq(schema.players.id, schema.matchPlayers.playerId),
+          )
+          .where(eq(schema.matchPlayers.matchId, match.id))
       : [];
   const nickOf = (pid: string | null | undefined) =>
     teamPlayers.find((t) => t.playerId === pid)?.nickname;
@@ -231,6 +257,25 @@ export default async function LobbyPage({
             Montar times
           </button>
         </form>
+      )}
+
+      {showResult && match && (
+        <Result
+          lobbyId={id}
+          format={match.format}
+          maps={played.map((m) => ({
+            order: m.order,
+            name: vetoPool.find((x) => x.id === m.mapId)?.name ?? "?",
+            scoreA: m.scoreA,
+            scoreB: m.scoreB,
+          }))}
+          teamName={teamName}
+          canEdit={canManage && l.status === "live"}
+          finished={l.status === "finished"}
+          winner={match.winner}
+          players={rated}
+          meId={me.id}
+        />
       )}
 
       {showVeto && match?.vetoStarts && (
