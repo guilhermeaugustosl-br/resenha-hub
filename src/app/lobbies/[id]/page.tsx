@@ -13,7 +13,7 @@ import { decryptSecret } from "@/lib/crypto";
 import { dateTimeBR, formatLabel } from "@/lib/format";
 import { rosterIsEditable, splitRoster, statusLabel } from "@/lib/lobby";
 import { hasRole } from "@/lib/permissions";
-import type { Action } from "@/lib/veto";
+import type { Action, PlayMap } from "@/lib/veto";
 import { ConnectBox } from "./connect-box";
 import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
@@ -127,6 +127,19 @@ export default async function LobbyPage({
           .from(schema.vetoActions)
           .where(eq(schema.vetoActions.matchId, match.id))
       : [];
+  const played: PlayMap[] =
+    showVeto && match
+      ? await db
+          .select({
+            order: schema.matchMaps.order,
+            mapId: schema.matchMaps.mapId,
+            pickedBy: schema.matchMaps.pickedBy,
+            teamAStartSide: schema.matchMaps.teamAStartSide,
+          })
+          .from(schema.matchMaps)
+          .where(eq(schema.matchMaps.matchId, match.id))
+          .orderBy(asc(schema.matchMaps.order))
+      : [];
   const nickOf = (pid: string | null | undefined) =>
     teamPlayers.find((t) => t.playerId === pid)?.nickname;
   const teamName = {
@@ -231,6 +244,7 @@ export default async function LobbyPage({
           myTeam={myTeam}
           canOverride={canManage}
           open={l.status === "veto"}
+          played={played}
         />
       )}
 

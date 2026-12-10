@@ -172,3 +172,26 @@ export const kindVerb: Record<Kind, string> = {
   pick: "escolher um mapa",
   side: "escolher o lado",
 };
+
+/** Sorteio: n mapas distintos do pool, em ordem aleatória (Fisher-Yates). Lado na faca. */
+export function drawMaps(
+  pool: string[],
+  format: Format,
+  randomInt: (max: number) => number,
+): PlayMap[] {
+  const n = format === "bo1" ? 1 : 3;
+  if (pool.length < n) throw new Error("Pool de mapas pequeno demais.");
+  const bag = [...pool];
+  for (let i = bag.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [bag[i], bag[j]] = [bag[j], bag[i]];
+  }
+  return bag
+    .slice(0, n)
+    .map((mapId, i) => ({
+      order: i + 1,
+      mapId,
+      pickedBy: null,
+      teamAStartSide: null,
+    }));
+}

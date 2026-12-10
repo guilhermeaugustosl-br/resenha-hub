@@ -4,7 +4,7 @@ import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
-import { poolIds, resetVetoTx, vetoMoveTx } from "./veto-db";
+import { drawMapsTx, poolIds, resetVetoTx, vetoMoveTx } from "./veto-db";
 
 let db: AnyDb;
 let lobbyId: string;
@@ -170,5 +170,35 @@ describe("veto MD3 no banco", () => {
       [pool[6], null, null],
     ]);
     expect(await status()).toBe("live");
+  });
+});
+
+describe("sorteio de mapas no banco", () => {
+  beforeEach(async () => setup("bo3"), 30_000);
+
+  it("sorteia 3 mapas e põe o lobby em jogo", async () => {
+    expect((await drawMapsTx(db, lobbyId)).ok).toBe(true);
+    const m = await match();
+    const maps = await db
+      .select()
+      .from(schema.matchMaps)
+      .where(eq(schema.matchMaps.matchId, m.id));
+    expect(maps).toHaveLength(3);
+    expect(await status()).toBe("live");
+    expect((await drawMapsTx(db, lobbyId)).ok).toBe(false);
+  });
+
+  it("não sorteia depois que o veto começou", async () => {
+    const m = await match();
+    const pool = await poolIds(db);
+    await vetoMoveTx(
+      db,
+      lobbyId,
+      { id: m.captainA!, canOverride: false },
+      { mapId: pool[0] },
+    );
+    expect((await drawMapsTx(db, lobbyId)).ok).toBe(false);
+    await resetVetoTx(db, lobbyId);
+    expect((await drawMapsTx(db, lobbyId)).ok).toBe(true);
   });
 });

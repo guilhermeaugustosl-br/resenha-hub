@@ -21,7 +21,7 @@ import {
   undoBalancingTx,
 } from "@/lib/match-db";
 import { hasRole } from "@/lib/permissions";
-import { resetVetoTx, vetoMoveTx } from "@/lib/veto-db";
+import { drawMapsTx, resetVetoTx, vetoMoveTx } from "@/lib/veto-db";
 import { fieldErrors, lobbySchema } from "@/lib/validation";
 import type { FormState } from "./types";
 
@@ -220,14 +220,12 @@ export async function vetoMove(form: FormData): Promise<void> {
     { mapId, side },
   );
   if (r.ok && r.done) {
-    await getDb()
-      .insert(schema.auditLog)
-      .values({
-        actorId: me.id,
-        action: "match.veto_done",
-        entity: "lobbies",
-        entityId: id,
-      });
+    await getDb().insert(schema.auditLog).values({
+      actorId: me.id,
+      action: "match.veto_done",
+      entity: "lobbies",
+      entityId: id,
+    });
   }
   revalidatePath(`/lobbies/${id}`);
 }
@@ -237,5 +235,13 @@ export async function resetVeto(form: FormData): Promise<void> {
     form,
     (id) => resetVetoTx(getDb() as AnyDb, id),
     "match.veto_reset",
+  );
+}
+
+export async function drawMatchMaps(form: FormData): Promise<void> {
+  await teamAction(
+    form,
+    (id) => drawMapsTx(getDb() as AnyDb, id),
+    "match.maps_drawn",
   );
 }
