@@ -22,6 +22,20 @@
       "when": 1796940653911,
       "tag": "0002_seed_and_realtime",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796941120280,
+      "tag": "0003_private_schema_fn",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796941121609,
+      "tag": "0004_policies_private_fn",
+      "breakpoints": true
     }
   ]
 }

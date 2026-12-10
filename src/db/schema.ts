@@ -56,7 +56,7 @@ const readForMembers = (name: string) =>
   pgPolicy(name, {
     for: "select",
     to: authenticatedRole,
-    using: sql`(select public.is_active_member())`,
+    using: sql`(select private.is_active_member())`,
   });
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();

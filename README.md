@@ -36,8 +36,9 @@ npm run dev                  # http://localhost:3000
 
 ## Banco de dados
 
-- `drizzle/0000_functions.sql`: função `is_active_member()` usada pelas políticas de RLS
+- `drizzle/0000_functions.sql`: função `is_active_member()` (hoje em `private`) usada pelas políticas de RLS
 - `drizzle/0001_init.sql`: 13 tabelas, RLS ligada em todas
 - `drizzle/0002_seed_and_realtime.sql`: pool de mapas e tabelas do Realtime
+- `drizzle/0003` e `0004`: movem `is_active_member()` para o schema `private`, fora da API REST
 
 Tabelas sem política de leitura (`invites`, `game_servers`, `audit_log`) só são acessadas pelo servidor.
