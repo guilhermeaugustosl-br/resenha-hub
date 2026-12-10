@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RESENHA HUB
 
-## Getting Started
+Plataforma privada da comunidade Resenha CS2: jogadores, lobbies, times 5x5 balanceados, veto de mapas, resultados e ranking.
 
-First, run the development server:
+## Stack
+
+- **Next.js** (App Router, TypeScript) na Vercel
+- **Supabase**: PostgreSQL, Auth (e-mail e senha, por convite) e Realtime, região São Paulo
+- **Drizzle ORM** para esquema e migrações
+- **Vitest** para testes
+
+Decisões e modelo de dados: veja o documento de arquitetura do projeto.
+
+## Segurança em uma frase
+
+O navegador só lê (com RLS) e escuta eventos ao vivo; toda escrita passa pelo servidor, que confere o papel do jogador (`admin` > `organizer` > `member`). Nenhuma credencial da Steam é pedida ou guardada.
+
+## Rodando localmente
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # preencha com os dados do Supabase
+npm install
+npm run db:migrate           # aplica as migrações no banco
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Comando | O que faz |
+| --- | --- |
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run lint` / `npm run typecheck` | ESLint e TypeScript |
+| `npm test` | Testes (Vitest) |
+| `npm run db:generate` | Gera migração a partir de `src/db/schema.ts` |
+| `npm run db:migrate` | Aplica migrações pendentes |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Banco de dados
 
-## Learn More
+- `drizzle/0000_functions.sql`: função `is_active_member()` usada pelas políticas de RLS
+- `drizzle/0001_init.sql`: 13 tabelas, RLS ligada em todas
+- `drizzle/0002_seed_and_realtime.sql`: pool de mapas e tabelas do Realtime
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Tabelas sem política de leitura (`invites`, `game_servers`, `audit_log`) só são acessadas pelo servidor.

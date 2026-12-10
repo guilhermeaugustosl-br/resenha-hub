@@ -1,0 +1,329 @@
+/**
+ * Esquema do banco do RESENHA HUB (PostgreSQL no Supabase).
+ *
+ * Regras gerais:
+ * - RLS ligada em todas as tabelas. O navegador (chave pública "anon") só LÊ
+ *   o que as políticas abaixo permitem; nenhuma tabela aceita escrita direta.
+ * - Toda escrita passa pelas rotas de servidor do Next.js, que se conectam com
+ *   DATABASE_URL (papel dono das tabelas) e checam papel/permissão antes.
+ * - Tabelas sensíveis (invites, game_servers, audit_log) não têm política de
+ *   leitura: só o servidor enxerga.
+ */
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgPolicy,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  bigserial,
+} from "drizzle-orm/pg-core";
+import { authenticatedRole, authUsers } from "drizzle-orm/supabase";
+
+// ---------- Tipos enumerados ----------
+
+/** Hierarquia: admin > organizer > member. Capitão é por partida, não papel fixo. */
+export const playerRole = pgEnum("player_role", ["admin", "organizer", "member"]);
+export const playerStatus = pgEnum("player_status", ["active", "suspended", "deleted"]);
+export const lobbyStatus = pgEnum("lobby_status", [
+  "open",
+  "full",
+  "balancing",
+  "veto",
+  "live",
+  "finished",
+  "cancelled",
+]);
+export const matchFormat = pgEnum("match_format", ["bo1", "bo3"]);
+export const teamSide = pgEnum("team_side", ["A", "B"]);
+export const vetoKind = pgEnum("veto_kind", ["ban", "pick", "side"]);
+export const csSide = pgEnum("cs_side", ["CT", "T"]);
+
+// Política padrão: só quem está logado E tem perfil de jogador ativo pode ler.
+// A função is_active_member() é criada em drizzle/0000_functions.sql.
+const readForMembers = (name: string) =>
+  pgPolicy(name, {
+    for: "select",
+    to: authenticatedRole,
+    using: sql`(select public.is_active_member())`,
+  });
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+// ---------- Jogadores e acesso ----------
+
+export const players = pgTable(
+  "players",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Conta de login. Fica nula se a pessoa excluir a conta (o histórico fica anônimo). */
+    userId: uuid("user_id")
+      .unique()
+      .references(() => authUsers.id, { onDelete: "set null" }),
+    nickname: text("nickname").notNull(),
+    avatarUrl: text("avatar_url"),
+    role: playerRole("role").notNull().default("member"),
+    status: playerStatus("status").notNull().default("active"),
+    /** Dado público e opcional. Nunca guardamos login, senha ou token da Steam. */
+    steamId64: text("steam_id64").unique(),
+    /** OpenSkill (Weng-Lin): habilidade estimada e incerteza. */
+    ratingMu: doublePrecision("rating_mu").notNull().default(25),
+    ratingSigma: doublePrecision("rating_sigma").notNull().default(25 / 3),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("players_nickname_lower_idx").on(sql`lower(${t.nickname})`),
+    check("players_nickname_len", sql`char_length(${t.nickname}) between 2 and 24`),
+    check("players_steam_id64_fmt", sql`${t.steamId64} ~ '^7656119[0-9]{10}$'`),
+    readForMembers("players_read"),
+  ],
+).enableRLS();
+
+export const invites = pgTable(
+  "invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** SHA-256 do código. O código em si só existe no link enviado. */
+    codeHash: text("code_hash").notNull().unique(),
+    role: playerRole("role").notNull().default("member"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => players.id),
+    usedBy: uuid("used_by").references(() => players.id),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  // Sem política: só o servidor lê e escreve.
+).enableRLS();
+
+// ---------- Catálogo ----------
+
+export const seasons = pgTable(
+  "seasons",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    isActive: boolean("is_active").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // No máximo uma temporada ativa.
+    uniqueIndex("seasons_one_active_idx").on(t.isActive).where(sql`${t.isActive}`),
+    readForMembers("seasons_read"),
+  ],
+).enableRLS();
+
+export const maps = pgTable(
+  "maps",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    imageUrl: text("image_url"),
+    inPool: boolean("in_pool").notNull().default(true),
+  },
+  () => [readForMembers("maps_read")],
+).enableRLS();
+
+/** Servidor próprio da comunidade. Senha criptografada (AES-256-GCM) pela aplicação. */
+export const gameServers = pgTable(
+  "game_servers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    host: text("host").notNull(),
+    port: integer("port").notNull().default(27015),
+    passwordEnc: text("password_enc"),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [check("game_servers_port_range", sql`${t.port} between 1 and 65535`)],
+  // Sem política: IP e senha saem só pelo servidor, e só para quem está no lobby.
+).enableRLS();
+
+// ---------- Lobbies e partidas ----------
+
+export const lobbies = pgTable(
+  "lobbies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Só organizer/admin criam lobby (checado no servidor). */
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => players.id),
+    seasonId: uuid("season_id").references(() => seasons.id),
+    serverId: uuid("server_id").references(() => gameServers.id),
+    status: lobbyStatus("status").notNull().default("open"),
+    format: matchFormat("format").notNull().default("bo1"),
+    maxPlayers: smallint("max_players").notNull().default(10),
+    scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("lobbies_status_idx").on(t.status), readForMembers("lobbies_read")],
+).enableRLS();
+
+export const lobbyPlayers = pgTable(
+  "lobby_players",
+  {
+    lobbyId: uuid("lobby_id")
+      .notNull()
+      .references(() => lobbies.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+    waitlist: boolean("waitlist").notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.lobbyId, t.playerId] }), readForMembers("lobby_players_read")],
+).enableRLS();
+
+export const matches = pgTable(
+  "matches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    lobbyId: uuid("lobby_id")
+      .notNull()
+      .unique()
+      .references(() => lobbies.id),
+    seasonId: uuid("season_id").references(() => seasons.id),
+    format: matchFormat("format").notNull(),
+    captainA: uuid("captain_a").references(() => players.id),
+    captainB: uuid("captain_b").references(() => players.id),
+    /** Time sorteado para começar o veto. */
+    vetoStarts: teamSide("veto_starts"),
+    winner: teamSide("winner"),
+    /** Chance de vitória do time A prevista no balanceamento (0 a 1). */
+    predictedWinA: doublePrecision("predicted_win_a"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("matches_season_idx").on(t.seasonId), readForMembers("matches_read")],
+).enableRLS();
+
+export const matchPlayers = pgTable(
+  "match_players",
+  {
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id),
+    team: teamSide("team").notNull(),
+    muBefore: doublePrecision("mu_before").notNull(),
+    sigmaBefore: doublePrecision("sigma_before").notNull(),
+    muAfter: doublePrecision("mu_after"),
+    sigmaAfter: doublePrecision("sigma_after"),
+    kills: smallint("kills"),
+    deaths: smallint("deaths"),
+    assists: smallint("assists"),
+    adr: numeric("adr", { precision: 5, scale: 1 }),
+    hsPct: numeric("hs_pct", { precision: 4, scale: 1 }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.playerId] }),
+    index("match_players_player_idx").on(t.playerId),
+    check(
+      "match_players_stats_nonneg",
+      sql`coalesce(${t.kills},0) >= 0 and coalesce(${t.deaths},0) >= 0 and coalesce(${t.assists},0) >= 0`,
+    ),
+    readForMembers("match_players_read"),
+  ],
+).enableRLS();
+
+export const matchMaps = pgTable(
+  "match_maps",
+  {
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    order: smallint("order").notNull(),
+    mapId: uuid("map_id")
+      .notNull()
+      .references(() => maps.id),
+    pickedBy: teamSide("picked_by"),
+    teamAStartSide: csSide("team_a_start_side"),
+    scoreA: smallint("score_a"),
+    scoreB: smallint("score_b"),
+  },
+  (t) => [primaryKey({ columns: [t.matchId, t.order] }), readForMembers("match_maps_read")],
+).enableRLS();
+
+export const vetoActions = pgTable(
+  "veto_actions",
+  {
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    step: smallint("step").notNull(),
+    team: teamSide("team").notNull(),
+    kind: vetoKind("kind").notNull(),
+    mapId: uuid("map_id")
+      .notNull()
+      .references(() => maps.id),
+    side: csSide("side"),
+    /** Nulo quando o sistema agiu sozinho (tempo esgotado). */
+    actorId: uuid("actor_id").references(() => players.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.step] }),
+    // Um mapa não é banido nem escolhido duas vezes na mesma partida.
+    uniqueIndex("veto_actions_map_once_idx")
+      .on(t.matchId, t.mapId)
+      .where(sql`${t.kind} in ('ban', 'pick')`),
+    readForMembers("veto_actions_read"),
+  ],
+).enableRLS();
+
+export const ratingHistory = pgTable(
+  "rating_history",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id),
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    seasonId: uuid("season_id").references(() => seasons.id),
+    mu: doublePrecision("mu").notNull(),
+    sigma: doublePrecision("sigma").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("rating_history_player_idx").on(t.playerId, t.createdAt),
+    readForMembers("rating_history_read"),
+  ],
+).enableRLS();
+
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    actorId: uuid("actor_id").references(() => players.id),
+    action: text("action").notNull(),
+    entity: text("entity").notNull(),
+    entityId: text("entity_id"),
+    data: jsonb("data"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("audit_log_entity_idx").on(t.entity, t.entityId)],
+  // Sem política: só o servidor (e admins via painel) acessa.
+).enableRLS();
