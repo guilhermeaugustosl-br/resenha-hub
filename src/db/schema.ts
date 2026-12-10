@@ -97,9 +97,8 @@ export const invites = pgTable(
     /** SHA-256 do código. O código em si só existe no link enviado. */
     codeHash: text("code_hash").notNull().unique(),
     role: playerRole("role").notNull().default("member"),
-    createdBy: uuid("created_by")
-      .notNull()
-      .references(() => players.id),
+    /** Nulo só no convite inicial do primeiro admin, criado direto no banco. */
+    createdBy: uuid("created_by").references(() => players.id),
     usedBy: uuid("used_by").references(() => players.id),
     usedAt: timestamp("used_at", { withTimezone: true }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
