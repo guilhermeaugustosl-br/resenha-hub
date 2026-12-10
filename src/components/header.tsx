@@ -13,10 +13,18 @@ export async function Header() {
         </Link>
         {me ? (
           <>
+            <Link href="/lobbies" className="text-zinc-300 hover:text-white">
+              Lobbies
+            </Link>
             {hasRole(me.role, "admin") && (
-              <Link href="/admin/convites" className="text-zinc-300 hover:text-white">
-                Convites
-              </Link>
+              <>
+                <Link href="/admin/convites" className="text-zinc-300 hover:text-white">
+                  Convites
+                </Link>
+                <Link href="/admin/servidores" className="text-zinc-300 hover:text-white">
+                  Servidores
+                </Link>
+              </>
             )}
             <Link href="/perfil" className="text-zinc-300 hover:text-white">
               {me.nickname}

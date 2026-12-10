@@ -27,9 +27,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       {erro === "permissao" && <Alert kind="error">Você não tem permissão para acessar aquela página.</Alert>}
       <h1 className="text-3xl font-bold">Fala, {me.nickname}!</h1>
       <p className="text-zinc-400">
-        Você entrou como <strong className="text-zinc-200">{roleLabel[me.role]}</strong>. Lobbies, veto e ranking chegam nas
-        próximas etapas.
+        Você entrou como <strong className="text-zinc-200">{roleLabel[me.role]}</strong>. Times balanceados, veto e ranking
+        chegam nas próximas etapas.
       </p>
+      <Link href="/lobbies" className="self-start rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+        Ver lobbies
+      </Link>
     </div>
   );
 }

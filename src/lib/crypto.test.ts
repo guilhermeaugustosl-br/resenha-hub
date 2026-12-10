@@ -26,8 +26,13 @@ describe("encryptSecret / decryptSecret", () => {
     expect(() => decryptSecret(parts.join("."), key)).toThrow();
   });
 
-  it("recusa chave de tamanho errado", () => {
-    expect(() => encryptSecret("x", Buffer.from("curta").toString("base64"))).toThrow();
+  it("recusa chave curta", () => {
+    expect(() => encryptSecret("x", "curta")).toThrow();
+  });
+
+  it("aceita frase longa como chave", () => {
+    const frase = "resenha-hub-chave-secreta-bem-comprida-123";
+    expect(decryptSecret(encryptSecret("abc", frase), frase)).toBe("abc");
   });
 });
 
