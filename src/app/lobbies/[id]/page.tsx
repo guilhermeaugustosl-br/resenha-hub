@@ -1,6 +1,12 @@
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { cancelLobby, joinLobby, kickFromLobby, leaveLobby } from "@/app/actions/lobbies";
+import {
+  cancelLobby,
+  joinLobby,
+  kickFromLobby,
+  leaveLobby,
+  makeTeams,
+} from "@/app/actions/lobbies";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { decryptSecret } from "@/lib/crypto";
@@ -9,11 +15,14 @@ import { rosterIsEditable, splitRoster, statusLabel } from "@/lib/lobby";
 import { hasRole } from "@/lib/permissions";
 import { ConnectBox } from "./connect-box";
 import { LiveRefresh } from "./live-refresh";
+import { Teams, type TeamPlayer } from "./teams";
 
 export const metadata = { title: "Lobby · RESENHA HUB" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function LobbyPage({ params }: PageProps<"/lobbies/[id]">) {
+export default async function LobbyPage({
+  params,
+}: PageProps<"/lobbies/[id]">) {
   const me = await requirePlayer();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -36,19 +45,29 @@ export default async function LobbyPage({ params }: PageProps<"/lobbies/[id]">) 
       nickname: schema.players.nickname,
     })
     .from(schema.lobbyPlayers)
-    .innerJoin(schema.players, eq(schema.players.id, schema.lobbyPlayers.playerId))
+    .innerJoin(
+      schema.players,
+      eq(schema.players.id, schema.lobbyPlayers.playerId),
+    )
     .where(eq(schema.lobbyPlayers.lobbyId, id));
   const { confirmed, waitlist } = splitRoster(roster);
 
   const mine = roster.find((r) => r.playerId === me.id);
   const editable = rosterIsEditable(l.status);
   const canManage = hasRole(me.role, "organizer");
-  const canCancel = (l.createdBy === me.id || hasRole(me.role, "admin")) && l.status !== "finished" && l.status !== "cancelled";
+  const canCancel =
+    (l.createdBy === me.id || hasRole(me.role, "admin")) &&
+    l.status !== "finished" &&
+    l.status !== "cancelled";
 
   // IP e senha do servidor: só para quem tem vaga confirmada.
   let connect: { name: string; command: string } | null = null;
   if (mine && !mine.waitlist && l.serverId) {
-    const [srv] = await db.select().from(schema.gameServers).where(eq(schema.gameServers.id, l.serverId)).limit(1);
+    const [srv] = await db
+      .select()
+      .from(schema.gameServers)
+      .where(eq(schema.gameServers.id, l.serverId))
+      .limit(1);
     if (srv) {
       let pass = "";
       try {
@@ -56,11 +75,44 @@ export default async function LobbyPage({ params }: PageProps<"/lobbies/[id]">) 
       } catch {
         pass = "";
       }
-      connect = { name: srv.name, command: `connect ${srv.host}:${srv.port}${pass ? `; password ${pass}` : ""}` };
+      connect = {
+        name: srv.name,
+        command: `connect ${srv.host}:${srv.port}${pass ? `; password ${pass}` : ""}`,
+      };
     }
   }
 
-  const slots = Array.from({ length: l.maxPlayers }, (_, i) => confirmed.at(i) ?? null);
+  const [match] = await db
+    .select()
+    .from(schema.matches)
+    .where(eq(schema.matches.lobbyId, id))
+    .limit(1);
+  const teamPlayers: TeamPlayer[] = match
+    ? await db
+        .select({
+          playerId: schema.matchPlayers.playerId,
+          nickname: schema.players.nickname,
+          team: schema.matchPlayers.team,
+          mu: schema.matchPlayers.muBefore,
+          sigma: schema.matchPlayers.sigmaBefore,
+        })
+        .from(schema.matchPlayers)
+        .innerJoin(
+          schema.players,
+          eq(schema.players.id, schema.matchPlayers.playerId),
+        )
+        .where(eq(schema.matchPlayers.matchId, match.id))
+    : [];
+  const canMakeTeams =
+    canManage &&
+    l.status === "full" &&
+    confirmed.length === l.maxPlayers &&
+    !match;
+
+  const slots = Array.from(
+    { length: l.maxPlayers },
+    (_, i) => confirmed.at(i) ?? null,
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -68,9 +120,12 @@ export default async function LobbyPage({ params }: PageProps<"/lobbies/[id]">) 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-zinc-500">
-            {statusLabel[l.status]} · {formatLabel[l.format]} · organizado por {lobby.organizer ?? "—"}
+            {statusLabel[l.status]} · {formatLabel[l.format]} · organizado por{" "}
+            {lobby.organizer ?? "—"}
           </p>
-          <h1 className="text-3xl font-bold">{l.scheduledAt ? dateTimeBR.format(l.scheduledAt) : "Lobby agora"}</h1>
+          <h1 className="text-3xl font-bold">
+            {l.scheduledAt ? dateTimeBR.format(l.scheduledAt) : "Lobby agora"}
+          </h1>
         </div>
         <span className="rounded-full bg-zinc-800 px-4 py-1.5 text-lg font-bold tabular-nums">
           {confirmed.length}/{l.maxPlayers}
@@ -90,13 +145,16 @@ export default async function LobbyPage({ params }: PageProps<"/lobbies/[id]">) 
             <form action={joinLobby}>
               <input type="hidden" name="id" value={id} />
               <button className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
-                {confirmed.length >= l.maxPlayers ? "Entrar na fila de espera" : "Entrar no lobby"}
+                {confirmed.length >= l.maxPlayers
+                  ? "Entrar na fila de espera"
+                  : "Entrar no lobby"}
               </button>
             </form>
           )}
           {mine?.waitlist && (
             <p className="self-center text-sm text-zinc-400">
-              Você é o {waitlist.findIndex((w) => w.playerId === me.id) + 1}º da fila. Se alguém sair, você sobe sozinho.
+              Você é o {waitlist.findIndex((w) => w.playerId === me.id) + 1}º da
+              fila. Se alguém sair, você sobe sozinho.
             </p>
           )}
         </div>
@@ -104,46 +162,95 @@ export default async function LobbyPage({ params }: PageProps<"/lobbies/[id]">) 
 
       {connect && <ConnectBox name={connect.name} command={connect.command} />}
       {mine && !mine.waitlist && !l.serverId && (
-        <p className="text-sm text-zinc-500">O organizador ainda não definiu o servidor deste lobby.</p>
+        <p className="text-sm text-zinc-500">
+          O organizador ainda não definiu o servidor deste lobby.
+        </p>
       )}
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">Jogadores</h2>
-        <ol className="grid gap-2 sm:grid-cols-2">
-          {slots.map((p, i) => (
-            <li
-              key={p?.playerId ?? `vaga-${i}`}
-              className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${p ? "border-zinc-700 bg-zinc-900" : "border-dashed border-zinc-800 text-zinc-600"}`}
-            >
-              <span className="w-5 text-right text-xs text-zinc-500 tabular-nums">{i + 1}</span>
-              <span className={`flex-1 ${p?.playerId === me.id ? "font-semibold text-amber-400" : ""}`}>{p ? p.nickname : "Vaga livre"}</span>
-              {p && canManage && editable && p.playerId !== me.id && (
-                <form action={kickFromLobby}>
-                  <input type="hidden" name="id" value={id} />
-                  <input type="hidden" name="playerId" value={p.playerId} />
-                  <button className="text-xs text-zinc-500 hover:text-red-400" aria-label={`Tirar ${p.nickname} do lobby`}>
-                    tirar
-                  </button>
-                </form>
-              )}
-            </li>
-          ))}
-        </ol>
-      </section>
+      {canMakeTeams && (
+        <form
+          action={makeTeams}
+          className="rounded-xl border border-amber-700/60 bg-amber-500/5 p-4"
+        >
+          <input type="hidden" name="id" value={id} />
+          <p className="mb-3 text-sm text-zinc-300">
+            Lobby lotado. Monte os times quando todo mundo estiver pronto: a
+            lista de jogadores trava até você desfazer.
+          </p>
+          <button className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+            Montar times
+          </button>
+        </form>
+      )}
+
+      {match && (
+        <Teams
+          lobbyId={id}
+          meId={me.id}
+          players={teamPlayers}
+          captainA={match.captainA}
+          captainB={match.captainB}
+          predictedWinA={match.predictedWinA}
+          vetoStarts={match.vetoStarts}
+          editing={canManage && l.status === "balancing"}
+        />
+      )}
+
+      {!match && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold">Jogadores</h2>
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {slots.map((p, i) => (
+              <li
+                key={p?.playerId ?? `vaga-${i}`}
+                className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${p ? "border-zinc-700 bg-zinc-900" : "border-dashed border-zinc-800 text-zinc-600"}`}
+              >
+                <span className="w-5 text-right text-xs text-zinc-500 tabular-nums">
+                  {i + 1}
+                </span>
+                <span
+                  className={`flex-1 ${p?.playerId === me.id ? "font-semibold text-amber-400" : ""}`}
+                >
+                  {p ? p.nickname : "Vaga livre"}
+                </span>
+                {p && canManage && editable && p.playerId !== me.id && (
+                  <form action={kickFromLobby}>
+                    <input type="hidden" name="id" value={id} />
+                    <input type="hidden" name="playerId" value={p.playerId} />
+                    <button
+                      className="text-xs text-zinc-500 hover:text-red-400"
+                      aria-label={`Tirar ${p.nickname} do lobby`}
+                    >
+                      tirar
+                    </button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {waitlist.length > 0 && (
         <section>
           <h2 className="mb-3 text-lg font-semibold">Fila de espera</h2>
           <ol className="flex flex-col gap-2">
             {waitlist.map((p, i) => (
-              <li key={p.playerId} className="flex items-center gap-3 rounded-lg border border-zinc-800 px-3 py-2 text-zinc-300">
-                <span className="w-5 text-right text-xs text-zinc-500">{i + 1}º</span>
+              <li
+                key={p.playerId}
+                className="flex items-center gap-3 rounded-lg border border-zinc-800 px-3 py-2 text-zinc-300"
+              >
+                <span className="w-5 text-right text-xs text-zinc-500">
+                  {i + 1}º
+                </span>
                 <span className="flex-1">{p.nickname}</span>
                 {canManage && editable && (
                   <form action={kickFromLobby}>
                     <input type="hidden" name="id" value={id} />
                     <input type="hidden" name="playerId" value={p.playerId} />
-                    <button className="text-xs text-zinc-500 hover:text-red-400">tirar</button>
+                    <button className="text-xs text-zinc-500 hover:text-red-400">
+                      tirar
+                    </button>
                   </form>
                 )}
               </li>
@@ -155,7 +262,9 @@ export default async function LobbyPage({ params }: PageProps<"/lobbies/[id]">) 
       {canCancel && (
         <form action={cancelLobby} className="border-t border-zinc-800 pt-4">
           <input type="hidden" name="id" value={id} />
-          <button className="text-sm text-zinc-500 hover:text-red-400">Cancelar este lobby</button>
+          <button className="text-sm text-zinc-500 hover:text-red-400">
+            Cancelar este lobby
+          </button>
         </form>
       )}
     </div>
