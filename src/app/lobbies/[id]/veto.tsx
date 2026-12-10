@@ -1,10 +1,11 @@
-import { resetVeto, vetoMove } from "@/app/actions/lobbies";
+import { drawMatchMaps, resetVeto, vetoMove } from "@/app/actions/lobbies";
 import {
   kindVerb,
   sideLabel,
   vetoState,
   type Action,
   type Format,
+  type PlayMap,
   type Team,
 } from "@/lib/veto";
 
@@ -20,6 +21,7 @@ type Props = {
   myTeam: Team | null; // time do qual sou capitão
   canOverride: boolean;
   open: boolean; // status do lobby = veto
+  played: PlayMap[]; // mapas gravados na partida (veto terminado ou sorteio)
 };
 
 export function Veto(p: Props) {
@@ -34,15 +36,23 @@ export function Veto(p: Props) {
   const canAct = !!next && (p.myTeam === next.team || p.canOverride);
   const actingFor = next && p.myTeam !== next.team && p.canOverride;
   const hidden = <input type="hidden" name="id" value={p.lobbyId} />;
+  // Mapas sorteados: não houve veto, mas a partida já tem mapas.
+  const drawn = p.actions.length === 0 && p.played.length > 0;
+  const finalMaps = p.played.length ? p.played : s.maps;
+  const canDraw = p.open && p.canOverride && p.actions.length === 0;
 
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">Veto de mapas</h2>
+        <h2 className="text-lg font-semibold">
+          {drawn ? "Mapas sorteados" : "Veto de mapas"}
+        </h2>
         <span className="text-sm text-zinc-400">
-          {p.format === "bo1"
-            ? "MD1: 6 bans, sobra 1"
-            : "MD3: ban, ban, pick, pick, ban, ban, decider"}
+          {drawn
+            ? `${p.format === "bo1" ? "MD1" : "MD3"} por sorteio`
+            : p.format === "bo1"
+              ? "MD1: 6 bans, sobra 1"
+              : "MD3: ban, ban, pick, pick, ban, ban, decider"}
         </span>
       </div>
 
@@ -79,63 +89,82 @@ export function Veto(p: Props) {
         </div>
       )}
 
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {p.pool.map((m) => {
-          const bannedBy = s.banned.get(m.id);
-          const pickedBy = s.picked.get(m.id);
-          const decider =
-            s.done &&
-            s.maps.some((x) => x.mapId === m.id && x.pickedBy === null);
-          const free = !bannedBy && !pickedBy && !decider;
-          const clickable = canAct && free && next && next.kind !== "side";
-          const tone = bannedBy
-            ? "border-zinc-800 text-zinc-600 line-through"
-            : pickedBy || decider
-              ? "border-emerald-600 bg-emerald-500/10"
-              : "border-zinc-700 bg-zinc-900";
-          const caption = bannedBy
-            ? `banido por ${p.teamName[bannedBy]}`
-            : pickedBy
-              ? `escolhido por ${p.teamName[pickedBy]}`
-              : decider
-                ? "decider"
-                : "";
-          const body = (
-            <>
-              <span className="block font-semibold">{m.name}</span>
-              <span className="block text-xs text-zinc-500 no-underline">
-                {caption || " "}
-              </span>
-            </>
-          );
-          return (
-            <li key={m.id}>
-              {clickable ? (
-                <form action={vetoMove}>
-                  {hidden}
-                  <input type="hidden" name="mapId" value={m.id} />
-                  <button
-                    className={`w-full rounded-lg border px-3 py-3 text-left hover:border-amber-500 ${next.kind === "ban" ? "hover:bg-red-500/10" : "hover:bg-emerald-500/10"} ${tone}`}
-                    aria-label={`${next.kind === "ban" ? "Banir" : "Escolher"} ${m.name}`}
-                  >
+      {!drawn && (
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {p.pool.map((m) => {
+            const bannedBy = s.banned.get(m.id);
+            const pickedBy = s.picked.get(m.id);
+            const decider =
+              s.done &&
+              finalMaps.some((x) => x.mapId === m.id && x.pickedBy === null);
+            const free = !bannedBy && !pickedBy && !decider;
+            const clickable = canAct && free && next && next.kind !== "side";
+            const tone = bannedBy
+              ? "border-zinc-800 text-zinc-600 line-through"
+              : pickedBy || decider
+                ? "border-emerald-600 bg-emerald-500/10"
+                : "border-zinc-700 bg-zinc-900";
+            const caption = bannedBy
+              ? `banido por ${p.teamName[bannedBy]}`
+              : pickedBy
+                ? `escolhido por ${p.teamName[pickedBy]}`
+                : decider
+                  ? "decider"
+                  : "";
+            const body = (
+              <>
+                <span className="block font-semibold">{m.name}</span>
+                <span className="block text-xs text-zinc-500 no-underline">
+                  {caption || " "}
+                </span>
+              </>
+            );
+            return (
+              <li key={m.id}>
+                {clickable ? (
+                  <form action={vetoMove}>
+                    {hidden}
+                    <input type="hidden" name="mapId" value={m.id} />
+                    <button
+                      className={`w-full rounded-lg border px-3 py-3 text-left hover:border-amber-500 ${next.kind === "ban" ? "hover:bg-red-500/10" : "hover:bg-emerald-500/10"} ${tone}`}
+                      aria-label={`${next.kind === "ban" ? "Banir" : "Escolher"} ${m.name}`}
+                    >
+                      {body}
+                    </button>
+                  </form>
+                ) : (
+                  <div className={`rounded-lg border px-3 py-3 ${tone}`}>
                     {body}
-                  </button>
-                </form>
-              ) : (
-                <div className={`rounded-lg border px-3 py-3 ${tone}`}>
-                  {body}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-      {s.done && (
+      {canDraw && (
+        <form
+          action={drawMatchMaps}
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-800 p-4"
+        >
+          {hidden}
+          <p className="flex-1 text-sm text-zinc-400">
+            Prefere deixar na sorte? Sorteia{" "}
+            {p.format === "bo1" ? "1 mapa" : "3 mapas"} do pool e pula o veto.
+            Lado na faca.
+          </p>
+          <button className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-amber-500">
+            Sortear {p.format === "bo1" ? "mapa" : "mapas"}
+          </button>
+        </form>
+      )}
+
+      {(s.done || drawn) && finalMaps.length > 0 && (
         <div className="rounded-xl border border-emerald-700 p-4">
           <h3 className="mb-2 font-semibold">Mapas da partida</h3>
           <ol className="flex flex-col gap-1 text-sm">
-            {s.maps.map((m) => (
+            {finalMaps.map((m) => (
               <li key={m.order}>
                 <strong>
                   {m.order}. {name(m.mapId)}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyMove,
+  drawMaps,
   vetoPlan,
   vetoState,
   type Action,
@@ -97,5 +98,32 @@ describe("veto", () => {
       pool.slice(0, 6).map((mapId) => ({ mapId })),
     );
     expect(applyMove(done, "A", { mapId: "ancient" }).ok).toBe(false);
+  });
+
+  it("sorteio: MD1 dá 1 mapa, MD3 dá 3 mapas distintos do pool, lado na faca", () => {
+    const one = drawMaps(pool, "bo1", () => 0);
+    expect(one).toHaveLength(1);
+    const three = drawMaps(pool, "bo3", (max) =>
+      Math.floor(Math.random() * max),
+    );
+    expect(three.map((m) => m.order)).toEqual([1, 2, 3]);
+    expect(new Set(three.map((m) => m.mapId)).size).toBe(3);
+    for (const m of three) {
+      expect(pool).toContain(m.mapId);
+      expect(m.pickedBy).toBeNull();
+      expect(m.teamAStartSide).toBeNull();
+    }
+  });
+
+  it("sorteio é uniforme o bastante (todo mapa sai em 1000 sorteios)", () => {
+    const seen = new Map<string, number>();
+    for (let i = 0; i < 1000; i++) {
+      const [m] = drawMaps(pool, "bo1", (max) =>
+        Math.floor(Math.random() * max),
+      );
+      seen.set(m.mapId, (seen.get(m.mapId) ?? 0) + 1);
+    }
+    expect(seen.size).toBe(7);
+    for (const n of seen.values()) expect(n).toBeGreaterThan(80);
   });
 });
