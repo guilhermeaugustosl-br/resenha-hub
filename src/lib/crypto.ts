@@ -2,14 +2,16 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 
 /**
  * Criptografia de segredos guardados no banco (ex.: senha do servidor de CS2).
- * AES-256-GCM; chave de 32 bytes em base64 na variável SECRETS_KEY.
+ * AES-256-GCM. SECRETS_KEY pode ser 32 bytes em base64 ou uma frase aleatória
+ * de 32+ caracteres (vira chave via SHA-256).
  * Formato salvo: v1.<iv>.<tag>.<cifra>, tudo em base64url.
  */
 function loadKey(raw = process.env.SECRETS_KEY): Buffer {
   if (!raw) throw new Error("SECRETS_KEY não configurada");
-  const key = Buffer.from(raw, "base64");
-  if (key.length !== 32) throw new Error("SECRETS_KEY deve ter 32 bytes em base64");
-  return key;
+  const decoded = Buffer.from(raw, "base64");
+  if (decoded.length === 32 && /^[A-Za-z0-9+/]{43}=$/.test(raw)) return decoded;
+  if (raw.length >= 32) return createHash("sha256").update(raw, "utf8").digest();
+  throw new Error("SECRETS_KEY precisa ter pelo menos 32 caracteres");
 }
 
 export function encryptSecret(plain: string, rawKey?: string): string {

@@ -60,3 +60,24 @@ describe("hierarquia", () => {
     expect(hasRole("organizer", "admin")).toBe(false);
   });
 });
+
+import { lobbySchema, serverSchema } from "./validation";
+
+describe("lobby e servidor", () => {
+  it("lobby sem servidor e marcando que vai jogar", () =>
+    expect(lobbySchema.parse({ format: "bo1", scheduledAt: "", serverId: "", iPlay: "on" })).toEqual({
+      format: "bo1",
+      scheduledAt: "",
+      serverId: null,
+      iPlay: true,
+    }));
+  it("checkbox desmarcado = não joga", () =>
+    expect(lobbySchema.parse({ format: "bo3", scheduledAt: "", serverId: "" }).iPlay).toBe(false));
+  it("recusa formato desconhecido", () =>
+    expect(lobbySchema.safeParse({ format: "bo5", scheduledAt: "", serverId: "" }).success).toBe(false));
+  it("servidor: host sem porta nem http", () => {
+    expect(serverSchema.safeParse({ name: "Resenha #1", host: "123.45.67.89", port: "27015", password: "" }).success).toBe(true);
+    expect(serverSchema.safeParse({ name: "Resenha #1", host: "http://x.com", port: "27015", password: "" }).success).toBe(false);
+    expect(serverSchema.safeParse({ name: "Resenha #1", host: "1.2.3.4:27015", port: "27015", password: "" }).success).toBe(false);
+  });
+});

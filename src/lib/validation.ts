@@ -80,3 +80,26 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out;
 }
+
+const optionalUuid = z
+  .string()
+  .trim()
+  .transform((v) => (v === "" ? null : v))
+  .pipe(z.uuid({ error: "Opção inválida." }).nullable());
+
+export const lobbySchema = z.object({
+  format: z.enum(["bo1", "bo3"], { error: "Escolha MD1 ou MD3." }),
+  scheduledAt: z.string().trim(),
+  serverId: optionalUuid,
+  iPlay: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+});
+
+export const serverSchema = z.object({
+  name: z.string().trim().min(2, { error: "Dê um nome ao servidor." }).max(40),
+  host: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9.-]{3,253}$/, { error: "Use o IP ou o domínio, sem porta e sem http." }),
+  port: z.coerce.number().int().min(1).max(65535, { error: "Porta inválida." }),
+  password: z.string().max(64),
+});

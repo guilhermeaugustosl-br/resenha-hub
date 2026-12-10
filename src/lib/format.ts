@@ -1,0 +1,10 @@
+export const dateTimeBR = new Intl.DateTimeFormat("pt-BR", {
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "America/Sao_Paulo",
+});
+
+export const formatLabel = { bo1: "MD1", bo3: "MD3" } as const;
