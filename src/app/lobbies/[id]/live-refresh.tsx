@@ -8,7 +8,13 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
  * Escuta o Supabase Realtime: quando alguém entra, sai ou o status muda,
  * recarrega os dados da página (sem recarregar o navegador).
  */
-export function LiveRefresh({ lobbyId }: { lobbyId: string }) {
+export function LiveRefresh({
+  lobbyId,
+  matchId,
+}: {
+  lobbyId: string;
+  matchId?: string;
+}) {
   const router = useRouter();
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -48,12 +54,24 @@ export function LiveRefresh({ lobbyId }: { lobbyId: string }) {
           filter: `lobby_id=eq.${lobbyId}`,
         },
         refresh,
-      )
-      .subscribe();
+      );
+    if (matchId) {
+      channel.on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "veto_actions",
+          filter: `match_id=eq.${matchId}`,
+        },
+        refresh,
+      );
+    }
+    channel.subscribe();
     return () => {
       clearTimeout(timer);
       supabase.removeChannel(channel);
     };
-  }, [lobbyId, router]);
+  }, [lobbyId, matchId, router]);
   return null;
 }
