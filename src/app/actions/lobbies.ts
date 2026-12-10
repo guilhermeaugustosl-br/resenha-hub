@@ -21,6 +21,7 @@ import {
   undoBalancingTx,
 } from "@/lib/match-db";
 import { hasRole } from "@/lib/permissions";
+import { finishMatchTx, saveMapScoreTx } from "@/lib/result-db";
 import { drawMapsTx, resetVetoTx, vetoMoveTx } from "@/lib/veto-db";
 import { fieldErrors, lobbySchema } from "@/lib/validation";
 import type { FormState } from "./types";
@@ -244,4 +245,25 @@ export async function drawMatchMaps(form: FormData): Promise<void> {
     (id) => drawMapsTx(getDb() as AnyDb, id),
     "match.maps_drawn",
   );
+}
+
+// ---------- Etapa 5: resultado ----------
+
+export async function saveMapScore(form: FormData): Promise<void> {
+  const order = Number(form.get("order"));
+  const a = Number(form.get("scoreA"));
+  const b = Number(form.get("scoreB"));
+  if (!Number.isInteger(order)) return;
+  await teamAction(form, (id) =>
+    saveMapScoreTx(getDb() as AnyDb, id, order, a, b),
+  );
+}
+
+export async function finishMatch(form: FormData): Promise<void> {
+  await teamAction(
+    form,
+    (id) => finishMatchTx(getDb() as AnyDb, id),
+    "match.finished",
+  );
+  revalidatePath("/lobbies");
 }

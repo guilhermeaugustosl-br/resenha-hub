@@ -1,0 +1,199 @@
+import { finishMatch, saveMapScore } from "@/app/actions/lobbies";
+import { displayRating } from "@/lib/balance";
+import { mapsWon, seriesWinner } from "@/lib/result";
+import type { Format, Team } from "@/lib/veto";
+
+export type ScoredMap = {
+  order: number;
+  name: string;
+  scoreA: number | null;
+  scoreB: number | null;
+};
+export type RatedPlayer = {
+  playerId: string;
+  nickname: string;
+  team: Team;
+  muBefore: number;
+  sigmaBefore: number;
+  muAfter: number | null;
+  sigmaAfter: number | null;
+};
+
+type Props = {
+  lobbyId: string;
+  format: Format;
+  maps: ScoredMap[];
+  teamName: Record<Team, string>;
+  canEdit: boolean;
+  finished: boolean;
+  winner: Team | null;
+  players: RatedPlayer[];
+  meId: string;
+};
+
+export function Result(p: Props) {
+  const won = mapsWon(p.maps);
+  const preview = seriesWinner(p.format, p.maps);
+  const input =
+    "w-16 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-center tabular-nums";
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold">Resultado</h2>
+        <span className="text-2xl font-bold tabular-nums">
+          {p.teamName.A} {won.A} x {won.B} {p.teamName.B}
+        </span>
+      </div>
+
+      {p.finished && p.winner && (
+        <p className="rounded-xl border border-emerald-700 bg-emerald-500/10 px-4 py-3 font-semibold">
+          Vitória do Time {p.teamName[p.winner]}!
+        </p>
+      )}
+
+      <ul className="flex flex-col gap-2">
+        {p.maps.map((m) => (
+          <li
+            key={m.order}
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-800 px-3 py-2"
+          >
+            <span className="w-28 font-semibold">
+              {m.order}. {m.name}
+            </span>
+            {p.canEdit ? (
+              <form
+                action={saveMapScore}
+                className="flex flex-1 flex-wrap items-center gap-2"
+              >
+                <input type="hidden" name="id" value={p.lobbyId} />
+                <input type="hidden" name="order" value={m.order} />
+                <label
+                  className="text-sm text-zinc-400"
+                  htmlFor={`a-${m.order}`}
+                >
+                  {p.teamName.A}
+                </label>
+                <input
+                  id={`a-${m.order}`}
+                  name="scoreA"
+                  type="number"
+                  min={0}
+                  max={99}
+                  inputMode="numeric"
+                  defaultValue={m.scoreA ?? ""}
+                  required
+                  className={input}
+                />
+                <span className="text-zinc-500">x</span>
+                <input
+                  id={`b-${m.order}`}
+                  name="scoreB"
+                  type="number"
+                  min={0}
+                  max={99}
+                  inputMode="numeric"
+                  defaultValue={m.scoreB ?? ""}
+                  required
+                  className={input}
+                  aria-label={`Placar do Time ${p.teamName.B}`}
+                />
+                <label
+                  className="text-sm text-zinc-400"
+                  htmlFor={`b-${m.order}`}
+                >
+                  {p.teamName.B}
+                </label>
+                <button className="ml-auto rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500">
+                  Salvar
+                </button>
+              </form>
+            ) : (
+              <span className="tabular-nums text-zinc-300">
+                {m.scoreA === null ? "sem placar" : `${m.scoreA} x ${m.scoreB}`}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      {p.canEdit && (
+        <form
+          action={finishMatch}
+          className="flex flex-wrap items-center gap-3"
+        >
+          <input type="hidden" name="id" value={p.lobbyId} />
+          <button
+            disabled={!preview}
+            className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Encerrar partida
+          </button>
+          <span className="text-sm text-zinc-400">
+            {preview
+              ? `Vencedor: Time ${p.teamName[preview]}. Ao encerrar, as notas de todos são atualizadas.`
+              : "Salve o placar dos mapas para definir o vencedor."}
+          </span>
+        </form>
+      )}
+
+      {p.finished && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-zinc-500">
+              <tr>
+                <th className="py-1 font-normal">Jogador</th>
+                <th className="py-1 font-normal">Time</th>
+                <th className="py-1 text-right font-normal">Nota</th>
+                <th className="py-1 text-right font-normal">Variação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...p.players]
+                .sort((a, b) =>
+                  a.team === b.team
+                    ? a.nickname.localeCompare(b.nickname)
+                    : a.team === p.winner
+                      ? -1
+                      : 1,
+                )
+                .map((pl) => {
+                  const before = displayRating(pl.muBefore, pl.sigmaBefore);
+                  const after =
+                    pl.muAfter === null || pl.sigmaAfter === null
+                      ? before
+                      : displayRating(pl.muAfter, pl.sigmaAfter);
+                  const delta = after - before;
+                  return (
+                    <tr key={pl.playerId} className="border-t border-zinc-800">
+                      <td
+                        className={`py-1.5 ${pl.playerId === p.meId ? "font-semibold text-amber-400" : ""}`}
+                      >
+                        {pl.nickname}
+                      </td>
+                      <td className="py-1.5 text-zinc-400">
+                        {p.teamName[pl.team]}
+                      </td>
+                      <td className="py-1.5 text-right tabular-nums">
+                        {after.toFixed(1)}
+                      </td>
+                      <td
+                        className={`py-1.5 text-right tabular-nums ${delta >= 0 ? "text-emerald-400" : "text-red-400"}`}
+                      >
+                        {delta >= 0 ? "+" : ""}
+                        {delta.toFixed(1)}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-zinc-500">
+            Nota = μ − 3σ. No começo todo mundo sobe um pouco, porque a
+            incerteza (σ) cai a cada partida.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
