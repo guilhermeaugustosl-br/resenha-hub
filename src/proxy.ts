@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Rotas abertas a quem não está logado. */
-const PUBLIC = [/^\/$/, /^\/login$/, /^\/convite\/[^/]+$/];
+const PUBLIC = [/^\/$/, /^\/login$/, /^\/convite\/[^/]+$/, /^\/ajuda$/];
 
 /**
  * Renova a sessão do Supabase a cada requisição e manda quem não está logado

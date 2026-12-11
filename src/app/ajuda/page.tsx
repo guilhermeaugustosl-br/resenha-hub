@@ -1,0 +1,274 @@
+import Link from "next/link";
+import { Faq, HelpSection, Steps, SteamIdGuide, Tip } from "@/components/help";
+import { getCurrentPlayer } from "@/lib/auth";
+import { hasRole } from "@/lib/permissions";
+
+export const metadata = { title: "Ajuda · RESENHA HUB" };
+
+const sections = [
+  ["comecar", "Primeiros passos"],
+  ["steamid", "SteamID64"],
+  ["lobby", "Entrar num lobby"],
+  ["presenca", "Horário e presença"],
+  ["conectar", "Conectar no servidor"],
+  ["partida", "Durante a partida"],
+  ["ranking", "Nota e ranking"],
+  ["regras", "Regras da Resenha"],
+  ["duvidas", "Dúvidas comuns"],
+] as const;
+
+export default async function HelpPage() {
+  const me = await getCurrentPlayer().catch(() => null);
+  const organizer = me && hasRole(me.role, "organizer");
+
+  return (
+    <div className="flex flex-col gap-10">
+      <header className="flex flex-col gap-3">
+        <h1 className="text-3xl font-bold">Ajuda</h1>
+        <p className="text-zinc-400">
+          Tudo o que você precisa para jogar o mix da Resenha. Leva 3 minutos.
+        </p>
+        <nav aria-label="Nesta página" className="flex flex-wrap gap-2">
+          {sections.map(([id, label]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-300 hover:border-amber-500/60 hover:text-amber-300"
+            >
+              {label}
+            </a>
+          ))}
+          {organizer && (
+            <Link
+              href="/ajuda/organizadores"
+              className="rounded-full border border-amber-600/60 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+            >
+              Guia do organizador
+            </Link>
+          )}
+        </nav>
+      </header>
+
+      <HelpSection id="comecar" title="Primeiros passos">
+        <Steps>
+          <li>
+            Crie sua conta pelo <strong>link de convite</strong> que você recebeu no grupo. Sem convite não tem como
+            entrar: é assim que a Resenha fica só entre a gente.
+          </li>
+          <li>
+            No seu <Link href="/perfil" className="text-amber-400 underline">perfil</Link>, preencha o{" "}
+            <a href="#steamid" className="text-amber-400 underline">SteamID64</a>. Sem ele o servidor não te reconhece.
+          </li>
+          <li>
+            Leia as <a href="#regras" className="text-amber-400 underline">regras</a>.
+          </li>
+          <li>
+            Abra <Link href="/lobbies" className="text-amber-400 underline">Lobbies</Link> e entre no próximo jogo.
+          </li>
+        </Steps>
+        <p className="text-sm text-zinc-400">
+          Seu e-mail fica só com a gente: ninguém da comunidade vê. Para entrar de novo, use{" "}
+          <strong>Entrar</strong> com e-mail e senha.
+        </p>
+      </HelpSection>
+
+      <HelpSection id="steamid" title="Como achar o SteamID64">
+        <SteamIdGuide />
+      </HelpSection>
+
+      <HelpSection id="lobby" title="Entrar num lobby">
+        <Steps>
+          <li>
+            Em <strong>Lobbies</strong> aparecem os jogos abertos, com dia, hora e formato (MD1 ou MD3).
+          </li>
+          <li>
+            Abra o lobby e toque em <strong>Entrar no lobby</strong>. Se as 10 vagas já foram, o botão vira{" "}
+            <strong>Entrar na fila de espera</strong>.
+          </li>
+          <li>Se alguém sair, o primeiro da fila sobe sozinho para a vaga. A tela atualiza sozinha.</li>
+          <li>
+            Não vai dar? Toque em <strong>Sair do lobby</strong> o quanto antes para liberar a vaga para quem está na
+            fila.
+          </li>
+        </Steps>
+        <Tip>
+          Quando o organizador clica em <strong>Montar times</strong>, a lista trava: ninguém entra nem sai mais. Se der
+          problema depois disso, chame o organizador no grupo.
+        </Tip>
+      </HelpSection>
+
+      <HelpSection id="presenca" title="Horário e presença">
+        <p className="text-sm text-zinc-300">
+          Entrar no lobby é um compromisso com outros 9. Esteja com o CS2 aberto uns <strong>10 minutos antes</strong>{" "}
+          do horário marcado. Se for atrasar, avise no grupo.
+        </p>
+        <p className="text-sm text-zinc-300">
+          <strong>Check-in:</strong> perto do horário, o site vai pedir para você confirmar que está chegando. Quem não
+          confirmar a tempo pode perder a vaga para o primeiro da fila. Enquanto o check-in não estiver no ar, quem
+          decide é o organizador do lobby.
+        </p>
+      </HelpSection>
+
+      <HelpSection id="conectar" title="Conectar no servidor">
+        <p className="text-sm text-zinc-300">
+          Quem tem vaga confirmada vê no lobby o quadro <strong>Conectar no servidor</strong>.
+        </p>
+        <Steps>
+          <li>
+            Toque em <strong>Conectar no servidor</strong>: a Steam abre o CS2 já entrando na partida. Faça isso no PC
+            onde você joga.
+          </li>
+          <li>
+            Se não abrir, toque em <strong>Copiar</strong>, abra o console do CS2 (tecla <kbd>&apos;</kbd> ou{" "}
+            <kbd>~</kbd>), cole e aperte Enter.
+          </li>
+          <li>
+            Console não abre? No CS2: Configurações › Jogo › <strong>Ativar console do desenvolvedor</strong> = Sim.
+          </li>
+        </Steps>
+        <Tip>
+          Não repasse o endereço do servidor para quem não está na partida. O servidor só aceita os 10 da lista, pelo
+          SteamID.
+        </Tip>
+      </HelpSection>
+
+      <HelpSection id="partida" title="Durante a partida">
+        <Steps>
+          <li>
+            <strong>Times:</strong> o site monta os dois times mais equilibrados pela nota de cada um. Cada time tem um
+            capitão.
+          </li>
+          <li>
+            <strong>Mapas:</strong> os capitães fazem o veto pelo site (MD1: banem até sobrar 1; MD3: ban, ban, pick,
+            pick, ban, ban e o que sobra é o desempate). O organizador também pode sortear os mapas.
+          </li>
+          <li>
+            <strong>No servidor:</strong> tem aquecimento curto e depois o <strong>round faca</strong>: quem ganha
+            escolhe o lado. Se aparecer aviso para ficar pronto, digite <code className="text-amber-300">.ready</code>{" "}
+            no chat.
+          </li>
+          <li>
+            <strong>Fim:</strong> placar e estatísticas voltam para o site sozinhos. Se algo falhar, o organizador
+            lança o placar na mão.
+          </li>
+        </Steps>
+        <p className="text-sm text-zinc-400">
+          Caiu a conexão? Use o mesmo botão Conectar de novo. Se travar de vez, avise no chat do jogo e no grupo: o
+          organizador pode pausar.
+        </p>
+      </HelpSection>
+
+      <HelpSection id="ranking" title="Nota e ranking">
+        <p className="text-sm text-zinc-300">
+          Cada jogador tem uma nota que sobe quando o time ganha e desce quando perde, levando em conta a força dos dois
+          times. Ganhar de time mais forte vale mais. No começo a nota mexe bastante; depois de algumas partidas ela
+          fica estável. O <Link href="/ranking" className="text-amber-400 underline">Ranking</Link> mostra todo mundo
+          que já jogou.
+        </p>
+        <p className="text-sm text-zinc-400">
+          O nível inicial (1 a 10) é só um ponto de partida para os primeiros times não saírem desequilibrados.
+        </p>
+      </HelpSection>
+
+      <HelpSection id="regras" title="Regras da Resenha">
+        <p className="self-start rounded-full border border-amber-600/60 bg-amber-500/10 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-300">
+          Rascunho · em revisão pela administração
+        </p>
+        <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm leading-relaxed text-zinc-300 marker:font-bold marker:text-amber-500">
+          <li>
+            <strong>Respeito acima de tudo.</strong> Zoeira faz parte, ofensa pessoal não. Racismo, homofobia, machismo
+            ou qualquer preconceito é expulsão na hora.
+          </li>
+          <li>
+            <strong>Zero trapaça.</strong> Cheat, script, macro, config proibida ou bug abusado: banimento permanente,
+            sem segunda chance.
+          </li>
+          <li>
+            <strong>Uma pessoa, uma conta.</strong> Jogue só com a sua conta da Steam e a sua conta do site. Nada de
+            smurf ou de jogar no lugar de outro.
+          </li>
+          <li>
+            <strong>Compromisso com o horário.</strong> Entrou no lobby, aparece. Não vai dar? Sai do lobby com
+            antecedência. Faltar sem avisar repetidas vezes gera suspensão.
+          </li>
+          <li>
+            <strong>Não abandone a partida.</strong> Sair no meio sem motivo prejudica 9 pessoas. Caiu? Volte assim que
+            puder e avise.
+          </li>
+          <li>
+            <strong>Nada de ghosting.</strong> Não assista stream ou ouça call do time adversário durante o jogo.
+          </li>
+          <li>
+            <strong>Jogue para ganhar.</strong> Entregar round, trollar ou sabotar o próprio time tem punição.
+          </li>
+          <li>
+            <strong>Servidor é só para quem está jogando.</strong> Não repasse IP e senha.
+          </li>
+          <li>
+            <strong>O organizador decide.</strong> Pausas, trocas e problemas no jogo: a palavra final é do organizador
+            do lobby. Discordou? Converse com a administração depois, no privado.
+          </li>
+          <li>
+            <strong>Problemas se resolvem com a administração.</strong> Denúncias com print ou clipe ajudam muito.
+          </li>
+        </ol>
+        <p className="text-sm text-zinc-400">
+          Punições vão de aviso a suspensão e banimento, conforme a gravidade e a repetição.
+        </p>
+      </HelpSection>
+
+      <HelpSection id="duvidas" title="Dúvidas comuns">
+        <div className="flex flex-col gap-2">
+          <Faq q="Preciso entrar com a Steam no site?">
+            <p>
+              Não. O site usa só e-mail e senha. A gente nunca pede login, senha ou código da Steam. O SteamID64 é um
+              número público, não dá acesso à sua conta.
+            </p>
+          </Faq>
+          <Faq q="Esqueci minha senha. E agora?">
+            <p>Fale com um admin no grupo do WhatsApp que a gente resolve.</p>
+          </Faq>
+          <Faq q="Posso trocar meu nick?">
+            <p>
+              Pode, no seu <Link href="/perfil" className="text-amber-400 underline">perfil</Link>. Ele aparece nos
+              lobbies e no ranking. Não pode repetir o nick de outra pessoa.
+            </p>
+          </Faq>
+          <Faq q="Apareceu “Esse SteamID já está em outro perfil”.">
+            <p>
+              Cada conta da Steam só pode estar ligada a um perfil. Confira se copiou o número certo. Se for o seu
+              mesmo, fale com um admin.
+            </p>
+          </Faq>
+          <Faq q="Entrei no servidor e fui expulso.">
+            <p>
+              O servidor só aceita os 10 jogadores da partida, pelo SteamID. Confira se o SteamID64 no seu perfil está
+              certo e se você está mesmo na lista do lobby (não na fila de espera). Se estiver tudo certo, avise o
+              organizador.
+            </p>
+          </Faq>
+          <Faq q="O botão Conectar não faz nada.">
+            <p>
+              Ele precisa da Steam instalada no aparelho. No celular não vai abrir o jogo: use no PC. Se mesmo assim não
+              abrir, copie o comando e cole no console do CS2.
+            </p>
+          </Faq>
+          <Faq q="Por que os times ficaram assim?">
+            <p>
+              O site testa as divisões possíveis e escolhe a mais equilibrada pela nota de cada um. A porcentagem ao
+              lado de cada time é a chance estimada de vitória. O organizador pode trocar jogadores se precisar.
+            </p>
+          </Faq>
+          <Faq q="Quem pode criar lobby?">
+            <p>Só organizadores e admins. Se quiser organizar jogos, fale com a administração.</p>
+          </Faq>
+          <Faq q="Achei um erro no site.">
+            <p>
+              Manda no grupo com um print e o que você estava fazendo. O site está em beta: cada aviso ajuda.
+            </p>
+          </Faq>
+        </div>
+      </HelpSection>
+    </div>
+  );
+}
