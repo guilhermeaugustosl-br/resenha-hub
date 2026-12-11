@@ -36,7 +36,11 @@ export function buildMatchConfig(c: ConfigInput) {
     map_sides: sides,
     skip_veto: true,
     clinch_series: true,
-    players_per_team: Object.keys(c.players.A).length,
+    players_per_team: Math.max(
+      1,
+      Object.keys(c.players.A).length,
+      Object.keys(c.players.B).length,
+    ),
     team1: { name: clean(`Time ${c.teamName.A}`), players: c.players.A },
     team2: { name: clean(`Time ${c.teamName.B}`), players: c.players.B },
     cvars: {
