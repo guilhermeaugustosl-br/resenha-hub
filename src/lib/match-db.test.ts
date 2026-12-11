@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
 import { joinLobbyTx, leaveLobbyTx, type AnyDb } from "./lobby-db";
+import { checkInAll } from "@/test/checkin";
 import {
   confirmTeamsTx,
   reshuffleTx,
@@ -60,6 +61,7 @@ beforeEach(async () => {
 
 async function fill(n = 10) {
   for (const p of players.slice(0, n)) await joinLobbyTx(db, lobbyId, p);
+  await checkInAll(db, lobbyId);
 }
 
 describe("montar times (PGlite com as migrações reais)", () => {
