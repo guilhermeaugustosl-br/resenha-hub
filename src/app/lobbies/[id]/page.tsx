@@ -358,7 +358,7 @@ export default async function LobbyPage({
             {slots.map((p, i) => (
               <li
                 key={p?.playerId ?? `vaga-${i}`}
-                className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${p ? "border-zinc-700 bg-zinc-900" : "border-dashed border-zinc-800 text-zinc-600"}`}
+                className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${p ? "border-zinc-700 bg-zinc-900" : "border-dashed border-zinc-700 text-zinc-500"}`}
               >
                 <span className="w-5 text-right text-xs text-zinc-500 tabular-nums">
                   {i + 1}

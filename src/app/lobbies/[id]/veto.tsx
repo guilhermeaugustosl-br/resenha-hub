@@ -101,7 +101,7 @@ export function Veto(p: Props) {
             const free = !bannedBy && !pickedBy && !decider;
             const clickable = canAct && free && next && next.kind !== "side";
             const tone = bannedBy
-              ? "border-zinc-800 text-zinc-600 line-through"
+              ? "border-zinc-800 text-zinc-500 line-through"
               : pickedBy || decider
                 ? "border-emerald-600 bg-emerald-500/10"
                 : "border-zinc-700 bg-zinc-900";
