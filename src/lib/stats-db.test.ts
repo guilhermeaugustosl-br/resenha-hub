@@ -1,0 +1,86 @@
+import { eq } from "drizzle-orm";
+import { beforeAll, describe, expect, it } from "vitest";
+import * as schema from "@/db/schema";
+import { createTestDb } from "@/test/pglite";
+import { joinLobbyTx, type AnyDb } from "./lobby-db";
+import { confirmTeamsTx, startBalancingTx } from "./match-db";
+import { finishMatchTx, saveMapScoreTx } from "./result-db";
+import { playerProfile, statsByPlayer } from "./stats-db";
+import { drawMapsTx } from "./veto-db";
+
+let db: AnyDb;
+const ids: string[] = [];
+
+async function playMatch(scoreA: number, scoreB: number, withStats: boolean) {
+  const [l] = await db
+    .insert(schema.lobbies)
+    .values({ createdBy: ids[0], format: "bo1" })
+    .returning({ id: schema.lobbies.id });
+  for (const p of ids) await joinLobbyTx(db, l.id, p);
+  await startBalancingTx(db, l.id);
+  await confirmTeamsTx(db, l.id);
+  await drawMapsTx(db, l.id);
+  const [m] = await db.select().from(schema.matches).where(eq(schema.matches.lobbyId, l.id));
+  if (withStats)
+    await db.insert(schema.matchPlayerMapStats).values(
+      ids.map((playerId, i) => ({
+        matchId: m.id,
+        mapOrder: 1,
+        playerId,
+        kills: 10 + i,
+        deaths: 10,
+        assists: 2,
+        damage: 1600 + i * 100,
+        headshotKills: 5,
+        roundsPlayed: 20,
+        mvps: i % 3,
+      })),
+    );
+  expect((await saveMapScoreTx(db, l.id, 1, scoreA, scoreB)).ok).toBe(true);
+  expect((await finishMatchTx(db, l.id)).ok).toBe(true);
+  return m.id;
+}
+
+describe("stats no banco (PGlite)", () => {
+  beforeAll(async () => {
+    ({ db } = (await createTestDb()) as unknown as { db: AnyDb });
+    for (let i = 0; i < 10; i++) {
+      const [p] = await db
+        .insert(schema.players)
+        .values({ nickname: `j${i}` })
+        .returning({ id: schema.players.id });
+      ids.push(p.id);
+    }
+    await playMatch(13, 7, true);
+    await playMatch(5, 13, false); // placar lançado à mão, sem stats
+  }, 60_000);
+
+  it("perfil junta partidas, stats e evolução da nota", async () => {
+    const p = (await playerProfile(db, ids[4]))!;
+    expect(p.played).toBe(2);
+    expect(p.statMatches).toBe(1);
+    expect(p.totals).toMatchObject({ kills: 14, deaths: 10, kd: 1.4, adr: 100, hsPct: 35.7, mvps: 1 });
+    expect(p.matches).toHaveLength(2);
+    expect(p.matches.filter((m) => m.stats)).toHaveLength(1);
+    expect(p.matches.every((m) => m.maps.length === 1)).toBe(true);
+    expect(p.ratingSeries).toHaveLength(3);
+    expect(p.ratingSeries.at(-1)!.rating).toBeCloseTo(p.rating, 5);
+    // vitórias batem com o placar do próprio time
+    for (const m of p.matches) {
+      const [map] = m.maps;
+      expect(m.won).toBe(map.scoreMine! > map.scoreTheirs!);
+    }
+  });
+
+  it("perfil de jogador inexistente ou excluído é null", async () => {
+    expect(await playerProfile(db, "00000000-0000-0000-0000-000000000000")).toBeNull();
+  });
+
+  it("totais por jogador para o ranking ignoram jogador de teste", async () => {
+    await db.update(schema.players).set({ isTest: true }).where(eq(schema.players.id, ids[9]));
+    const s = await statsByPlayer(db);
+    expect(s.size).toBe(9);
+    expect(s.get(ids[0])).toMatchObject({ statMatches: 1, totals: { kills: 10, adr: 80 } });
+    expect(s.has(ids[9])).toBe(false);
+  });
+});

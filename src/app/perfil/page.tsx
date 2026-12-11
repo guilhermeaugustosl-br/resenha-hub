@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requirePlayer } from "@/lib/auth";
 import { roleLabel } from "@/lib/permissions";
 import { Alert, Card } from "@/components/ui";
@@ -16,6 +17,11 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
           Papel: <strong className="text-zinc-200">{roleLabel[me.role]}</strong>
         </p>
         <ProfileForm nickname={me.nickname} steamId={me.steamId64 ?? ""} />
+        <p className="mt-4 text-sm">
+          <Link href={`/jogadores/${me.id}`} className="text-amber-400 underline">
+            Ver minhas estatísticas e histórico
+          </Link>
+        </p>
       </Card>
     </div>
   );
