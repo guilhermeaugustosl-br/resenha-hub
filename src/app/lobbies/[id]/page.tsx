@@ -281,14 +281,14 @@ export default async function LobbyPage({
         confirmed.length < l.maxPlayers && (
           <form
             action={fillLobbyWithTestPlayers}
-            className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-zinc-700 px-4 py-3"
+            className="flex flex-col gap-2 rounded-xl border border-dashed border-zinc-700 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
           >
             <input type="hidden" name="id" value={id} />
             <p className="flex-1 text-xs text-zinc-500">
               Só para testar: completa as vagas com jogadores fictícios. Apague
               depois em Jogadores.
             </p>
-            <SubmitButton pending="Criando…" className="text-sm font-semibold text-zinc-300 hover:text-amber-400">
+            <SubmitButton pending="Criando…" className="min-h-10 self-start text-sm font-semibold text-zinc-300 hover:text-amber-400 sm:self-auto">
               Completar com jogadores de teste
             </SubmitButton>
           </form>

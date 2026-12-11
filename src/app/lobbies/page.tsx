@@ -52,20 +52,27 @@ export default async function LobbiesPage() {
             <li key={r.id}>
               <Link
                 href={`/lobbies/${r.id}`}
-                className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 hover:border-amber-500/60"
+                className="flex flex-col gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 hover:border-amber-500/60"
               >
-                <div className="flex flex-col">
-                  <span className="font-semibold">
+                {/* Celular: título e vagas na mesma linha; detalhes embaixo. */}
+                <div className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 font-semibold">
                     {r.scheduledAt ? dateTimeBR.format(r.scheduledAt) : "Sem horário marcado"} · {formatLabel[r.format]}
                   </span>
-                  <span className="text-sm text-zinc-500">por {r.organizer ?? "—"}</span>
+                  <span className="shrink-0 rounded-full bg-zinc-800 px-3 py-1 text-sm font-semibold tabular-nums">
+                    {r.confirmed}/{r.maxPlayers}
+                    {r.waiting > 0 && <span className="font-normal text-zinc-400"> +{r.waiting} na fila</span>}
+                  </span>
                 </div>
-                <span className="ml-auto text-sm text-zinc-400">{statusLabel[r.status]}</span>
-                <span className="rounded-full bg-zinc-800 px-3 py-1 text-sm font-semibold tabular-nums">
-                  {r.confirmed}/{r.maxPlayers}
-                  {r.waiting > 0 && <span className="font-normal text-zinc-400"> +{r.waiting} na fila</span>}
-                </span>
-                {r.iAmIn && <span className="text-xs font-semibold text-amber-400">você está dentro</span>}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <span className="text-zinc-400">{statusLabel[r.status]}</span>
+                  <span className="text-zinc-500">por {r.organizer ?? "—"}</span>
+                  {r.iAmIn && (
+                    <span className="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-400">
+                      você está dentro
+                    </span>
+                  )}
+                </div>
               </Link>
             </li>
           ))}
