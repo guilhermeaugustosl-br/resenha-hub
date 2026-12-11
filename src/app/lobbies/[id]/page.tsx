@@ -23,6 +23,8 @@ import { ServerLoad } from "./server-load";
 import { Result, type RatedPlayer } from "./result";
 
 export const metadata = { title: "Lobby · RESENHA HUB" };
+// "Partida liberada" segue rodando depois da resposta (espera o mapa + 30 s).
+export const maxDuration = 180;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function LobbyPage({
