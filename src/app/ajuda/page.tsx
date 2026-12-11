@@ -168,6 +168,11 @@ export default async function HelpPage() {
         <p className="text-sm text-zinc-400">
           O nível inicial (1 a 10) é só um ponto de partida para os primeiros times não saírem desequilibrados.
         </p>
+        <p className="text-sm text-zinc-400">
+          A nota também vira pontos e patente (de Recruta a Brigadeiro, com três divisões cada). Nas 5 primeiras
+          partidas você está calibrando. Veja a escada em{" "}
+          <Link href="/patentes" className="text-amber-400 underline">Patentes</Link>.
+        </p>
       </HelpSection>
 
       <HelpSection id="regras" title="Regras da Resenha">
