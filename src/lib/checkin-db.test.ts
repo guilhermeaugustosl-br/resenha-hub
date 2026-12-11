@@ -9,8 +9,7 @@ import { activeSuspension, applyManualPenaltyTx, revokePenaltyTx, strikeCount } 
 let db: AnyDb;
 let players: string[];
 let lobbyId: string;
-// Relativo ao relógio: startBalancingTx aplica prazos com a hora real.
-const T0 = new Date(Math.floor(Date.now() / 60_000) * 60_000);
+const T0 = new Date("2026-12-11T20:00:00Z");
 const min = (n: number) => new Date(T0.getTime() + n * 60_000);
 
 async function roster() {

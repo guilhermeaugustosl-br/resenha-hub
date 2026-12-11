@@ -85,13 +85,6 @@
       "when": 1797013730422,
       "tag": "0011_fk_indexes_realtime",
       "breakpoints": true
-    },
-    {
-      "idx": 12,
-      "version": "7",
-      "when": 1797027612485,
-      "tag": "0012_notifications",
-      "breakpoints": true
     }
   ]
 }
