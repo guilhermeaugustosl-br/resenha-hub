@@ -10,6 +10,7 @@ import { joinLobbyTx, type AnyDb } from "@/lib/lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "@/lib/match-db";
 import { TOKEN_HEADER } from "@/lib/matchzy";
 import { drawMapsTx } from "@/lib/veto-db";
+import { checkInAll } from "@/test/checkin";
 import { createTestDb } from "@/test/pglite";
 
 const h = vi.hoisted(() => ({ db: null as unknown }));
@@ -48,6 +49,7 @@ beforeEach(async () => {
     .returning({ id: schema.lobbies.id });
   lobbyId = l.id;
   for (const p of ids) await joinLobbyTx(db, lobbyId, p);
+  await checkInAll(db, lobbyId);
   await startBalancingTx(db, lobbyId);
   await confirmTeamsTx(db, lobbyId);
   await drawMapsTx(db, lobbyId);
