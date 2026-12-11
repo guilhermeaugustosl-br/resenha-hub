@@ -1,5 +1,6 @@
 import { fillLobbyWithTestPlayers } from "@/app/actions/admin";
 import { asc, eq } from "drizzle-orm";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   cancelLobby,
@@ -318,6 +319,14 @@ export default async function LobbyPage({
           players={rated}
           meId={me.id}
         />
+      )}
+      {l.status === "finished" && match?.winner && (
+        <Link
+          href={`/partidas/${match.id}`}
+          className="self-start rounded-md border border-amber-500/60 px-4 py-2 text-sm font-semibold text-amber-400 hover:bg-amber-500/10"
+        >
+          Ver página da partida (placar completo e stats) →
+        </Link>
       )}
 
       {showVeto && match?.vetoStarts && (

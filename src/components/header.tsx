@@ -22,6 +22,9 @@ export async function Header() {
             <Link href="/ranking" className="text-zinc-300 hover:text-white">
               Ranking
             </Link>
+            <Link href="/partidas" className="text-zinc-300 hover:text-white">
+              Partidas
+            </Link>
             {hasRole(me.role, "admin") && (
               <>
                 <Link
