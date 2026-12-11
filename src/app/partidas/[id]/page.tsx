@@ -4,10 +4,12 @@ import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { dateTimeBR, formatLabel } from "@/lib/format";
 import { scoreboard, signed, type ScoreLine } from "@/lib/history";
+import { hasRole } from "@/lib/permissions";
 import { matchDetail } from "@/lib/history-db";
 import type { AnyDb } from "@/lib/lobby-db";
 import { mapsWon } from "@/lib/result";
 import { sideLabel, type Team } from "@/lib/veto";
+import { Correction } from "./correction";
 
 export const metadata = { title: "Partida · RESENHA HUB" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,7 +25,7 @@ export default async function PartidaPage({
   const d = await matchDetail(getDb() as AnyDb, id);
   if (!d) notFound();
   // Partida ainda rolando: o lugar dela é o lobby.
-  if (!d.finished) redirect(`/lobbies/${d.lobbyId}`);
+  if (!d.finished && !d.voided) redirect(`/lobbies/${d.lobbyId}`);
 
   const sp = await searchParams;
   const mapParam = Number(Array.isArray(sp.mapa) ? sp.mapa[0] : sp.mapa);
@@ -65,6 +67,11 @@ export default async function PartidaPage({
             {team.B}
           </span>
         </div>
+        {d.voided && (
+          <p className="text-center text-sm text-red-400">
+            Partida anulada: não vale para nota, ranking, stats nem temporada.
+          </p>
+        )}
         {d.winner && (
           <p className="text-center text-sm">
             🏆 Vitória do <span className="font-semibold">{team[d.winner]}</span>
@@ -184,6 +191,15 @@ export default async function PartidaPage({
           (μ − 3σ), muda só com a série inteira.
         </p>
       </section>
+
+      {hasRole(me.role, "admin") && (
+        <Correction
+          matchId={d.id}
+          maps={d.maps.map((m) => ({ order: m.order, name: m.name, scoreA: m.scoreA, scoreB: m.scoreB }))}
+          winner={d.winner}
+          team={team}
+        />
+      )}
 
       <Link href={`/lobbies/${d.lobbyId}`} className="text-sm text-zinc-500 hover:text-zinc-300">
         Ver o lobby desta partida →

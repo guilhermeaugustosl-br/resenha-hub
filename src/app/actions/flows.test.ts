@@ -44,6 +44,7 @@ const { setPlayerRole, purgeTestData } = await import("./admin");
 const { cancelLobby, kickFromLobby, createLobby, makeTeams, saveMapScore } = await import("./lobbies");
 const { checkInFor, extendCheckin, reportAbandon } = await import("./discipline");
 const { loadOnServer } = await import("./matchzy");
+const { correctMatchResult, voidMatchResult } = await import("./corrections");
 const { createServer } = await import("./servers");
 const { requirePlayer } = await import("@/lib/auth");
 const { hashInviteCode, newInviteCode } = await import("@/lib/crypto");
@@ -240,6 +241,9 @@ describe("ações de admin barram quem não é admin", () => {
       ),
     ).toBe("/?erro=permissao");
     expect(await redirectOf(purgeTestData())).toBe("/?erro=permissao");
+    const anyMatch = { matchId: "00000000-0000-0000-0000-000000000000", reason: "teste", confirm: "on" };
+    expect(await redirectOf(correctMatchResult({}, form(anyMatch)))).toBe("/?erro=permissao");
+    expect(await redirectOf(voidMatchResult({}, form(anyMatch)))).toBe("/?erro=permissao");
     expect(await db.select().from(schema.invites)).toHaveLength(0);
     expect(await db.select().from(schema.gameServers)).toHaveLength(0);
     const [p] = await db.select().from(schema.players).where(eq(schema.players.id, alvo.id));

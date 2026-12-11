@@ -162,6 +162,8 @@ export type MatchDetail = {
   format: Format;
   winner: Team | null;
   finished: boolean;
+  /** Encerrada e anulada pelo admin: não vale para nada. */
+  voided: boolean;
   startedAt: Date | null;
   finishedAt: Date | null;
   createdAt: Date;
@@ -261,6 +263,7 @@ export async function matchDetail(
     format: x.format,
     winner: x.winner,
     finished: row.status === "finished" && !!x.winner,
+    voided: row.status === "finished" && !x.winner && !!x.finishedAt,
     startedAt: x.startedAt,
     finishedAt: x.finishedAt,
     createdAt: x.createdAt,

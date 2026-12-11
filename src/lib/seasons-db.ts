@@ -169,6 +169,34 @@ export async function openSeasonTx(
   });
 }
 
+/**
+ * Refaz a classificação congelada de uma temporada já encerrada (usado quando
+ * o admin corrige ou anula uma partida dela). O campeão pode mudar.
+ */
+export async function refreezeStandingsTx(tx: AnyDb, seasonId: string) {
+  const rows = await liveStandings(tx, seasonId);
+  await tx
+    .delete(schema.seasonStandings)
+    .where(eq(schema.seasonStandings.seasonId, seasonId));
+  if (rows.length)
+    await tx.insert(schema.seasonStandings).values(
+      rows.map((r) => ({
+        seasonId,
+        playerId: r.playerId,
+        position: r.position,
+        rating: r.rating,
+        played: r.played,
+        wins: r.wins,
+      })),
+    );
+  const championId = rows.find((r) => r.position === 1)?.playerId ?? null;
+  await tx
+    .update(schema.seasons)
+    .set({ championId })
+    .where(eq(schema.seasons.id, seasonId));
+  return championId;
+}
+
 /** Encerra a temporada ativa: congela a classificação e grava o campeão. */
 export async function closeSeasonTx(
   db: AnyDb,
