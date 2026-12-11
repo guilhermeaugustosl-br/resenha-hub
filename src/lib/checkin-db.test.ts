@@ -50,9 +50,10 @@ describe("check-in (PGlite com as migrações reais)", () => {
 
   it("não dá para montar times antes de todo mundo confirmar", async () => {
     await fill(10);
-    expect((await startBalancingTx(db, lobbyId)).ok).toBe(false);
+    // Hora fixa: com a hora real o prazo (T0 + 5 min) já teria vencido.
+    expect((await startBalancingTx(db, lobbyId, Math.random, min(1))).ok).toBe(false);
     for (const p of players.slice(0, 10)) expect((await checkInTx(db, lobbyId, p, min(1))).ok).toBe(true);
-    expect((await startBalancingTx(db, lobbyId)).ok).toBe(true);
+    expect((await startBalancingTx(db, lobbyId, Math.random, min(2))).ok).toBe(true);
   });
 
   it("quem não confirma é trocado pelo 1º da fila, que ganha prazo novo, e leva advertência", async () => {
