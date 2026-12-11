@@ -40,13 +40,13 @@ export function Result(p: Props) {
   const preview = seriesWinner(p.format, p.maps);
   const hasStats = p.players.some((pl) => pl.kills !== null);
   const input =
-    "w-16 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-center tabular-nums";
+    "min-h-10 w-14 shrink-0 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-center text-base tabular-nums";
 
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Resultado</h2>
-        <span className="text-2xl font-bold tabular-nums">
+        <span className="text-xl font-bold tabular-nums sm:text-2xl">
           {p.teamName.A} {won.A} x {won.B} {p.teamName.B}
         </span>
       </div>
@@ -61,9 +61,9 @@ export function Result(p: Props) {
         {p.maps.map((m) => (
           <li
             key={m.order}
-            className="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-800 px-3 py-2"
+            className="flex flex-col gap-2 rounded-lg border border-zinc-800 px-3 py-2 sm:flex-row sm:items-center sm:gap-3"
           >
-            <span className="w-28 font-semibold">
+            <span className="font-semibold sm:w-28">
               {m.order}. {m.name}
             </span>
             {p.canEdit ? (
@@ -73,43 +73,47 @@ export function Result(p: Props) {
               >
                 <input type="hidden" name="id" value={p.lobbyId} />
                 <input type="hidden" name="order" value={m.order} />
-                <label
-                  className="text-sm text-zinc-400"
-                  htmlFor={`a-${m.order}`}
-                >
-                  {p.teamName.A}
-                </label>
-                <input
-                  id={`a-${m.order}`}
-                  name="scoreA"
-                  type="number"
-                  min={0}
-                  max={99}
-                  inputMode="numeric"
-                  defaultValue={m.scoreA ?? ""}
-                  required
-                  className={input}
-                />
-                <span className="text-zinc-500">x</span>
-                <input
-                  id={`b-${m.order}`}
-                  name="scoreB"
-                  type="number"
-                  min={0}
-                  max={99}
-                  inputMode="numeric"
-                  defaultValue={m.scoreB ?? ""}
-                  required
-                  className={input}
-                  aria-label={`Placar do Time ${p.teamName.B}`}
-                />
-                <label
-                  className="text-sm text-zinc-400"
-                  htmlFor={`b-${m.order}`}
-                >
-                  {p.teamName.B}
-                </label>
-                <button className="ml-auto rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500">
+                {/* No celular: Time A [13] x [9] Time B numa linha, Salvar embaixo. */}
+                <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
+                  <label
+                    className="min-w-0 flex-1 truncate text-right text-sm text-zinc-400"
+                    htmlFor={`a-${m.order}`}
+                  >
+                    {p.teamName.A}
+                  </label>
+                  <input
+                    id={`a-${m.order}`}
+                    name="scoreA"
+                    type="number"
+                    min={0}
+                    max={99}
+                    inputMode="numeric"
+                    defaultValue={m.scoreA ?? ""}
+                    required
+                    className={input}
+                  />
+                  <span className="text-zinc-400" aria-hidden>
+                    x
+                  </span>
+                  <input
+                    id={`b-${m.order}`}
+                    name="scoreB"
+                    type="number"
+                    min={0}
+                    max={99}
+                    inputMode="numeric"
+                    defaultValue={m.scoreB ?? ""}
+                    required
+                    className={input}
+                  />
+                  <label
+                    className="min-w-0 flex-1 truncate text-sm text-zinc-400"
+                    htmlFor={`b-${m.order}`}
+                  >
+                    {p.teamName.B}
+                  </label>
+                </div>
+                <button className="min-h-10 w-full rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500 sm:w-auto">
                   Salvar
                 </button>
               </form>

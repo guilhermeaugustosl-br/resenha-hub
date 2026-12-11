@@ -82,7 +82,7 @@ function TeamCard({
                 <input type="hidden" name="id" value={props.lobbyId} />
                 <input type="hidden" name="playerId" value={p.playerId} />
                 <button
-                  className="text-xs text-zinc-500 hover:text-amber-400"
+                  className="-my-1.5 -mr-2 min-h-9 rounded px-2 text-xs text-zinc-400 hover:text-amber-400"
                   aria-label={`Fazer ${p.nickname} capitão`}
                 >
                   capitão
@@ -171,7 +171,7 @@ export function Teams(props: Props) {
                 </option>
               ))}
             </select>
-            <button className="rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500">
+            <button className="min-h-10 rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500">
               Trocar
             </button>
           </form>
@@ -190,7 +190,7 @@ export function Teams(props: Props) {
             </form>
             <form action={undoTeams}>
               {hidden("id", props.lobbyId)}
-              <button className="rounded-md px-4 py-2 text-sm text-zinc-500 hover:text-red-400">
+              <button className="rounded-md px-4 py-2 text-sm text-zinc-400 hover:text-red-400">
                 Desfazer times
               </button>
             </form>

@@ -70,7 +70,9 @@ export default async function LobbyPage({
   // IP e senha do servidor: só para quem tem vaga confirmada.
   let connect: { name: string; command: string; steamUrl: string } | null =
     null;
-  if (mine && !mine.waitlist && l.serverId) {
+  // Depois que a partida acaba (ou o lobby é cancelado) o acesso some.
+  const matchOver = l.status === "finished" || l.status === "cancelled";
+  if (mine && !mine.waitlist && l.serverId && !matchOver) {
     const [srv] = await db
       .select()
       .from(schema.gameServers)
@@ -254,7 +256,7 @@ export default async function LobbyPage({
           steamUrl={connect.steamUrl}
         />
       )}
-      {mine && !mine.waitlist && !l.serverId && (
+      {mine && !mine.waitlist && !l.serverId && !matchOver && (
         <p className="text-sm text-zinc-500">
           O organizador ainda não definiu o servidor deste lobby.
         </p>
@@ -370,7 +372,7 @@ export default async function LobbyPage({
                     <input type="hidden" name="id" value={id} />
                     <input type="hidden" name="playerId" value={p.playerId} />
                     <button
-                      className="text-xs text-zinc-500 hover:text-red-400"
+                      className="-my-2 -mr-2 min-h-10 rounded px-2 text-xs text-zinc-400 hover:text-red-400"
                       aria-label={`Tirar ${p.nickname} do lobby`}
                     >
                       tirar
@@ -400,7 +402,10 @@ export default async function LobbyPage({
                   <form action={kickFromLobby}>
                     <input type="hidden" name="id" value={id} />
                     <input type="hidden" name="playerId" value={p.playerId} />
-                    <button className="text-xs text-zinc-500 hover:text-red-400">
+                    <button
+                      className="-my-2 -mr-2 min-h-10 rounded px-2 text-xs text-zinc-400 hover:text-red-400"
+                      aria-label={`Tirar ${p.nickname} da fila`}
+                    >
                       tirar
                     </button>
                   </form>
@@ -414,7 +419,7 @@ export default async function LobbyPage({
       {canCancel && (
         <form action={cancelLobby} className="border-t border-zinc-800 pt-4">
           <input type="hidden" name="id" value={id} />
-          <button className="text-sm text-zinc-500 hover:text-red-400">
+          <button className="min-h-10 text-sm text-zinc-400 hover:text-red-400">
             Cancelar este lobby
           </button>
         </form>
