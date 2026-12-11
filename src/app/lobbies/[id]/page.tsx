@@ -1,4 +1,5 @@
 import { fillLobbyWithTestPlayers } from "@/app/actions/admin";
+import { SubmitButton } from "@/components/submit-button";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -82,7 +83,9 @@ export default async function LobbyPage({
   // IP e senha do servidor: só para quem tem vaga confirmada.
   let connect: { name: string; command: string; steamUrl: string } | null =
     null;
-  if (mine && !mine.waitlist && l.serverId) {
+  // Depois que a partida acaba (ou o lobby é cancelado) o acesso some.
+  const matchOver = l.status === "finished" || l.status === "cancelled";
+  if (mine && !mine.waitlist && l.serverId && !matchOver) {
     const [srv] = await db
       .select()
       .from(schema.gameServers)
@@ -254,9 +257,9 @@ export default async function LobbyPage({
           {mine ? (
             <form action={leaveLobby}>
               <input type="hidden" name="id" value={id} />
-              <button className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-red-500 hover:text-red-300">
+              <SubmitButton pending="Saindo…" className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-red-500 hover:text-red-300">
                 {mine.waitlist ? "Sair da fila" : "Sair do lobby"}
-              </button>
+              </SubmitButton>
             </form>
           ) : suspension?.endsAt ? (
             <p className="rounded-md border border-red-800 bg-red-950/40 px-3 py-2 text-sm text-red-300">
@@ -273,11 +276,11 @@ export default async function LobbyPage({
           ) : (
             <form action={joinLobby}>
               <input type="hidden" name="id" value={id} />
-              <button className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+              <SubmitButton pending="Entrando…" className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
                 {confirmed.length >= l.maxPlayers
                   ? "Entrar na fila de espera"
                   : "Entrar no lobby"}
-              </button>
+              </SubmitButton>
             </form>
           )}
           {mine?.waitlist && (
@@ -308,7 +311,7 @@ export default async function LobbyPage({
           </Link>
         </p>
       )}
-      {mine && !mine.waitlist && !l.serverId && (
+      {mine && !mine.waitlist && !l.serverId && !matchOver && (
         <p className="text-sm text-zinc-500">
           O organizador ainda não definiu o servidor deste lobby.
         </p>
@@ -319,16 +322,16 @@ export default async function LobbyPage({
         confirmed.length < l.maxPlayers && (
           <form
             action={fillLobbyWithTestPlayers}
-            className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-zinc-700 px-4 py-3"
+            className="flex flex-col gap-2 rounded-xl border border-dashed border-zinc-700 px-4 py-3 sm:flex-row sm:items-center sm:gap-3"
           >
             <input type="hidden" name="id" value={id} />
             <p className="flex-1 text-xs text-zinc-500">
               Só para testar: completa as vagas com jogadores fictícios. Apague
               depois em Jogadores.
             </p>
-            <button className="text-sm font-semibold text-zinc-300 hover:text-amber-400">
+            <SubmitButton pending="Criando…" className="min-h-10 self-start text-sm font-semibold text-zinc-300 hover:text-amber-400 sm:self-auto">
               Completar com jogadores de teste
-            </button>
+            </SubmitButton>
           </form>
         )}
 
@@ -360,9 +363,9 @@ export default async function LobbyPage({
             Check-in completo. Monte os times: a lista de jogadores trava até
             você desfazer.
           </p>
-          <button className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+          <SubmitButton pending="Montando…" className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
             Montar times
-          </button>
+          </SubmitButton>
         </form>
       )}
 
@@ -444,7 +447,7 @@ export default async function LobbyPage({
             {slots.map((p, i) => (
               <li
                 key={p?.playerId ?? `vaga-${i}`}
-                className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${p ? "border-zinc-700 bg-zinc-900" : "border-dashed border-zinc-800 text-zinc-600"}`}
+                className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${p ? "border-zinc-700 bg-zinc-900" : "border-dashed border-zinc-700 text-zinc-500"}`}
               >
                 <span className="w-5 text-right text-xs text-zinc-500 tabular-nums">
                   {i + 1}
@@ -483,7 +486,7 @@ export default async function LobbyPage({
                     <input type="hidden" name="id" value={id} />
                     <input type="hidden" name="playerId" value={p.playerId} />
                     <button
-                      className="text-xs text-zinc-500 hover:text-red-400"
+                      className="-my-2 -mr-2 min-h-10 rounded px-2 text-xs text-zinc-400 hover:text-red-400"
                       aria-label={`Tirar ${p.nickname} do lobby`}
                     >
                       tirar
@@ -513,7 +516,10 @@ export default async function LobbyPage({
                   <form action={kickFromLobby}>
                     <input type="hidden" name="id" value={id} />
                     <input type="hidden" name="playerId" value={p.playerId} />
-                    <button className="text-xs text-zinc-500 hover:text-red-400">
+                    <button
+                      className="-my-2 -mr-2 min-h-10 rounded px-2 text-xs text-zinc-400 hover:text-red-400"
+                      aria-label={`Tirar ${p.nickname} da fila`}
+                    >
                       tirar
                     </button>
                   </form>
@@ -527,7 +533,7 @@ export default async function LobbyPage({
       {canCancel && (
         <form action={cancelLobby} className="border-t border-zinc-800 pt-4">
           <input type="hidden" name="id" value={id} />
-          <button className="text-sm text-zinc-500 hover:text-red-400">
+          <button className="min-h-10 text-sm text-zinc-400 hover:text-red-400">
             Cancelar este lobby
           </button>
         </form>

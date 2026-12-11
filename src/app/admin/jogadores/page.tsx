@@ -88,7 +88,7 @@ export default async function PlayersAdminPage() {
                       </option>
                     ))}
                   </select>
-                  <button className="text-xs font-semibold text-amber-400 hover:text-amber-300">
+                  <button className="min-h-10 rounded px-2 text-sm font-semibold text-amber-400 hover:text-amber-300">
                     Salvar
                   </button>
                 </form>
@@ -105,7 +105,7 @@ export default async function PlayersAdminPage() {
                     name="role"
                     value={r.role === "organizer" ? "member" : "organizer"}
                   />
-                  <button className="text-xs text-zinc-500 hover:text-white">
+                  <button className="-ml-2 min-h-10 rounded px-2 text-sm text-zinc-400 hover:text-white">
                     {r.role === "organizer"
                       ? "Tirar organizador"
                       : "Tornar organizador"}
