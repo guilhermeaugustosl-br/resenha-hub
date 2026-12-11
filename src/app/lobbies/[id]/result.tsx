@@ -17,6 +17,10 @@ export type RatedPlayer = {
   sigmaBefore: number;
   muAfter: number | null;
   sigmaAfter: number | null;
+  kills: number | null;
+  deaths: number | null;
+  assists: number | null;
+  adr: string | null;
 };
 
 type Props = {
@@ -34,6 +38,7 @@ type Props = {
 export function Result(p: Props) {
   const won = mapsWon(p.maps);
   const preview = seriesWinner(p.format, p.maps);
+  const hasStats = p.players.some((pl) => pl.kills !== null);
   const input =
     "w-16 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-center tabular-nums";
 
@@ -144,6 +149,12 @@ export function Result(p: Props) {
               <tr>
                 <th className="py-1 font-normal">Jogador</th>
                 <th className="py-1 font-normal">Time</th>
+                {hasStats && (
+                  <th className="py-1 text-right font-normal">K/D/A</th>
+                )}
+                {hasStats && (
+                  <th className="py-1 text-right font-normal">ADR</th>
+                )}
                 <th className="py-1 text-right font-normal">Nota</th>
                 <th className="py-1 text-right font-normal">Variação</th>
               </tr>
@@ -174,6 +185,18 @@ export function Result(p: Props) {
                       <td className="py-1.5 text-zinc-400">
                         {p.teamName[pl.team]}
                       </td>
+                      {hasStats && (
+                        <td className="py-1.5 text-right tabular-nums">
+                          {pl.kills === null
+                            ? "—"
+                            : `${pl.kills}/${pl.deaths}/${pl.assists}`}
+                        </td>
+                      )}
+                      {hasStats && (
+                        <td className="py-1.5 text-right tabular-nums">
+                          {pl.adr ?? "—"}
+                        </td>
+                      )}
                       <td className="py-1.5 text-right tabular-nums">
                         {after.toFixed(1)}
                       </td>

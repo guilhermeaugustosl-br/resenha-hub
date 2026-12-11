@@ -150,6 +150,8 @@ export const gameServers = pgTable(
     host: text("host").notNull(),
     port: integer("port").notNull().default(27015),
     passwordEnc: text("password_enc"),
+    /** Senha RCON nativa, criptografada. Usada só para mandar o comando que carrega a partida. */
+    rconPasswordEnc: text("rcon_password_enc"),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: createdAt(),
   },
@@ -210,6 +212,10 @@ export const matches = pgTable(
     winner: teamSide("winner"),
     /** Chance de vitória do time A prevista no balanceamento (0 a 1). */
     predictedWinA: doublePrecision("predicted_win_a"),
+    /** Id numérico da partida no MatchZy (o plugin só aceita número). */
+    serverMatchId: bigserial("server_match_id", { mode: "number" }).notNull().unique(),
+    /** Quando o site mandou a partida para o servidor (MatchZy). */
+    serverLoadedAt: timestamp("server_loaded_at", { withTimezone: true }),
     startedAt: timestamp("started_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     createdAt: createdAt(),
@@ -264,6 +270,32 @@ export const matchMaps = pgTable(
     scoreB: smallint("score_b"),
   },
   (t) => [primaryKey({ columns: [t.matchId, t.order] }), readForMembers("match_maps_read")],
+).enableRLS();
+
+/**
+ * Stats de cada jogador em cada mapa, vindas do MatchZy (evento round_end traz
+ * o acumulado do mapa; a última versão sobrescreve a anterior).
+ */
+export const matchPlayerMapStats = pgTable(
+  "match_player_map_stats",
+  {
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    mapOrder: smallint("map_order").notNull(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id),
+    kills: smallint("kills").notNull().default(0),
+    deaths: smallint("deaths").notNull().default(0),
+    assists: smallint("assists").notNull().default(0),
+    damage: integer("damage").notNull().default(0),
+    headshotKills: smallint("headshot_kills").notNull().default(0),
+    roundsPlayed: smallint("rounds_played").notNull().default(0),
+    mvps: smallint("mvps").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.matchId, t.mapOrder, t.playerId] }), readForMembers("match_player_map_stats_read")],
 ).enableRLS();
 
 export const vetoActions = pgTable(

@@ -19,6 +19,7 @@ import { ConnectBox } from "./connect-box";
 import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
 import { Veto } from "./veto";
+import { ServerLoad } from "./server-load";
 import { Result, type RatedPlayer } from "./result";
 
 export const metadata = { title: "Lobby · RESENHA HUB" };
@@ -159,6 +160,10 @@ export default async function LobbyPage({
             sigmaBefore: schema.matchPlayers.sigmaBefore,
             muAfter: schema.matchPlayers.muAfter,
             sigmaAfter: schema.matchPlayers.sigmaAfter,
+            kills: schema.matchPlayers.kills,
+            deaths: schema.matchPlayers.deaths,
+            assists: schema.matchPlayers.assists,
+            adr: schema.matchPlayers.adr,
           })
           .from(schema.matchPlayers)
           .innerJoin(
@@ -276,6 +281,13 @@ export default async function LobbyPage({
             Montar times
           </button>
         </form>
+      )}
+
+      {canManage && l.status === "live" && match && (
+        <ServerLoad
+          lobbyId={id}
+          loadedAt={match.serverLoadedAt?.toISOString() ?? null}
+        />
       )}
 
       {showResult && match && (
