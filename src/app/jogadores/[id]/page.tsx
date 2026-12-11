@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Achievements } from "@/components/achievements";
+import { PatenteBadge } from "@/components/patente";
+import { RivalidadesSection } from "@/components/rivalidades";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { dateTimeBR, formatLabel } from "@/lib/format";
 import type { AnyDb } from "@/lib/lobby-db";
 import { roleLabel } from "@/lib/permissions";
 import type { StatTotals } from "@/lib/stats";
+import { patenteDe } from "@/lib/patentes-db";
 import { playerProfile } from "@/lib/stats-db";
 import { RatingChart } from "./rating-chart";
 
@@ -41,7 +44,8 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
   const me = await requirePlayer();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const p = await playerProfile(getDb() as AnyDb, id);
+  const db = getDb() as AnyDb;
+  const [p, pat] = await Promise.all([playerProfile(db, id), patenteDe(db, id)]);
   if (!p) notFound();
 
   const winPct = p.played ? Math.round((p.wins / p.played) * 100) : null;
@@ -65,6 +69,11 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
             {p.streak >= 2 && <span className="text-emerald-400"> · {p.streak} vitórias seguidas</span>}
             {p.streak <= -2 && <span className="text-red-400"> · {-p.streak} derrotas seguidas</span>}
           </p>
+          {!p.isTest && (
+            <div className="mt-1">
+              <PatenteBadge p={pat} mostrarPontos />
+            </div>
+          )}
         </div>
         <div className="text-right">
           <div className="text-xs uppercase tracking-wide text-zinc-500">Nota</div>
@@ -101,6 +110,8 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         <h2 className="mb-2 font-semibold">Evolução da nota</h2>
         <RatingChart points={p.ratingSeries.map((x) => x.rating)} />
       </section>
+
+      {!p.isTest && <RivalidadesSection playerId={p.id} />}
 
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">Conquistas</h2>

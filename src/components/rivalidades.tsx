@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getDb } from "@/db";
 import type { AnyDb } from "@/lib/lobby-db";
 import { MIN_JOGOS_RIVAL } from "@/lib/rivalidades";
@@ -22,7 +23,9 @@ function Bloco({
         <ul className="flex flex-col gap-1 text-sm">
           {itens.map((c) => (
             <li key={c.playerId} className="flex justify-between gap-2">
-              <span className="truncate">{c.nickname}</span>
+              <Link href={`/jogadores/${c.playerId}`} className="truncate hover:underline">
+                {c.nickname}
+              </Link>
               <span className="tabular-nums text-zinc-400">
                 {c.v}V {c.d}D
               </span>
