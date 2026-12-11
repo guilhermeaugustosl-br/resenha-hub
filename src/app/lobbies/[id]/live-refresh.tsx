@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * Escuta o Supabase Realtime: quando alguém entra, sai ou o status muda,
+ * Escuta o Supabase Realtime: quando alguém entra, sai, o status muda ou o placar é salvo,
  * recarrega os dados da página (sem recarregar o navegador).
  * No celular a conexão cai quando a pessoa troca de app (CS, WhatsApp), então
  * também recarrega ao voltar para a aba e quando a internet volta.
@@ -74,6 +74,17 @@ export function LiveRefresh({
             event: "*",
             schema: "public",
             table: "veto_actions",
+            filter: `match_id=eq.${matchId}`,
+          },
+          refresh,
+        );
+        // Placar de cada mapa: quem salvou não é o único a ver na hora.
+        channel.on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "match_maps",
             filter: `match_id=eq.${matchId}`,
           },
           refresh,
