@@ -30,7 +30,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 function MatchLine({ s }: { s: StatTotals }) {
   return (
     <span className="tabular-nums">
-      {s.kills}/{s.deaths}/{s.assists} · K/D {n2(s.kd)} · ADR {n1(s.adr)} · HS {n1(s.hsPct)}%
+      K/D {n2(s.kd)} ({s.kills}/{s.deaths}) · ADR {n1(s.adr)} · HS {n1(s.hsPct)}%
       {s.mvps > 0 && ` · ${s.mvps} MVP`}
     </span>
   );
