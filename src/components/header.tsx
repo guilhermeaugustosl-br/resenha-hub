@@ -22,6 +22,9 @@ export async function Header() {
             <Link href="/ranking" className="text-zinc-300 hover:text-white">
               Ranking
             </Link>
+            <Link href="/partidas" className="text-zinc-300 hover:text-white">
+              Partidas
+            </Link>
             <Link href="/temporadas" className="text-zinc-300 hover:text-white">
               Temporadas
             </Link>
