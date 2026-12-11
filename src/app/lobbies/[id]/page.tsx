@@ -395,7 +395,7 @@ export default async function LobbyPage({
           meId={me.id}
         />
       )}
-      {l.status === "finished" && match?.winner && (
+      {l.status === "finished" && match?.finishedAt && (
         <Link
           href={`/partidas/${match.id}`}
           className="self-start rounded-md border border-amber-500/60 px-4 py-2 text-sm font-semibold text-amber-400 hover:bg-amber-500/10"

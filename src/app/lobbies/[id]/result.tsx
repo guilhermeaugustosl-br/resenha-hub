@@ -52,6 +52,11 @@ export function Result(p: Props) {
         </span>
       </div>
 
+      {p.finished && !p.winner && (
+        <p className="rounded-xl border border-red-800 bg-red-950/40 px-4 py-3 text-sm text-red-300">
+          Partida anulada pelo admin: não vale para nota, ranking, stats nem temporada.
+        </p>
+      )}
       {p.finished && p.winner && (
         <p className="rounded-xl border border-emerald-700 bg-emerald-500/10 px-4 py-3 font-semibold">
           Vitória do Time {p.teamName[p.winner]}!

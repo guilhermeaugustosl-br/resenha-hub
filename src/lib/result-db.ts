@@ -1,6 +1,7 @@
 /** Placar e fechamento da partida no banco, com o lobby travado (FOR UPDATE). */
 import { and, eq, inArray } from "drizzle-orm";
 import * as schema from "@/db/schema";
+import { lockRatings } from "./correction-db";
 import { lockLobby, type AnyDb } from "./lobby-db";
 import { rateMatch, seriesWinner, validScore } from "./result";
 
@@ -56,6 +57,7 @@ export async function finishMatchTx(
 ): Promise<Result & { winner?: "A" | "B" }> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
+    await lockRatings(tx); // mesma trava da correção de resultado
     const match = await liveMatch(tx, lobbyId);
     if (!match) return { ok: false, error: "A partida não está em jogo." };
     const maps = await tx
