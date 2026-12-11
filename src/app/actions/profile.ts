@@ -29,5 +29,6 @@ export async function updateProfile(
     throw err;
   }
   revalidatePath("/perfil");
+  revalidatePath("/bem-vindo");
   return { ok: "Perfil salvo." };
 }
