@@ -13,7 +13,7 @@
   --color-zinc-200: #e4d5bc;
   --color-zinc-300: #cdbda4;
   --color-zinc-400: #a99b87;
-  --color-zinc-500: #877a69;
+  --color-zinc-500: #90836f; /* contraste >= 4,5:1 também sobre os cartões (zinc-900) */
   --color-zinc-600: #5f5547;
   --color-zinc-700: #3b3329;
   --color-zinc-800: #29231b;

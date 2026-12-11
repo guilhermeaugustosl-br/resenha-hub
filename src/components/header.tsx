@@ -4,6 +4,7 @@ import { getCurrentPlayer } from "@/lib/auth";
 import { hasRole } from "@/lib/permissions";
 import { Logo } from "@/components/logo";
 import { NavLink } from "@/components/nav-link";
+import { OnlineBadge } from "@/components/online";
 
 export async function Header() {
   const me = await getCurrentPlayer().catch(() => null);
@@ -15,6 +16,9 @@ export async function Header() {
         </Link>
         {me ? (
           <>
+            <span className="text-sm">
+              <OnlineBadge meId={me.id} />
+            </span>
             <Link
               href="/perfil"
               className="max-w-[9rem] truncate rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-sm font-medium text-zinc-200 hover:border-amber-500/60"
@@ -49,6 +53,8 @@ export async function Header() {
           <NavLink href="/partidas">Partidas</NavLink>
           <NavLink href="/temporadas">Temporadas</NavLink>
           <NavLink href="/conquistas">Conquistas</NavLink>
+          <NavLink href="/mapas">Mapas</NavLink>
+          <NavLink href="/montar-times">Montar times</NavLink>
           <NavLink href="/ajuda">Ajuda</NavLink>
           {hasRole(me.role, "organizer") && <NavLink href="/admin/punicoes">Punições</NavLink>}
           {hasRole(me.role, "admin") && (
