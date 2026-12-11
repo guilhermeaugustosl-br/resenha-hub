@@ -40,3 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# Playwright (testes ponta a ponta)
+/test-results/
+/playwright-report/
+/blob-report/
