@@ -1,5 +1,6 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
@@ -116,6 +117,13 @@ export async function reportAbandon(form: FormData): Promise<void> {
   if (!lobbyId || !playerId) return;
   const me = await requireLobbyManager(lobbyId);
   if (!me || playerId === me.id) return;
+  // Treino não gera falta.
+  const [lobby] = await getDb()
+    .select({ practice: schema.lobbies.practice })
+    .from(schema.lobbies)
+    .where(eq(schema.lobbies.id, lobbyId))
+    .limit(1);
+  if (!lobby || lobby.practice) return;
   await applyManualPenaltyTx(getDb() as AnyDb, {
     playerId,
     reason: "abandon",

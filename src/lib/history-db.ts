@@ -19,6 +19,8 @@ export type HistoryItem = {
   format: Format;
   winner: Team;
   finishedAt: Date;
+  /** Partida de treino (não conta para nota, ranking nem temporada). */
+  practice: boolean;
   teamName: Record<Team, string>;
   maps: HistoryMap[];
   /** Time do jogador filtrado (para mostrar vitória/derrota dele). */
@@ -40,6 +42,7 @@ export async function listFinishedMatches(
   const conds = [isNotNull(m.winner), isNotNull(m.finishedAt)];
   if (from) conds.push(gte(m.finishedAt, from));
   if (until) conds.push(lt(m.finishedAt, until));
+  if (f.kind) conds.push(eq(m.practice, f.kind === "treino"));
   if (f.map)
     conds.push(
       exists(
@@ -66,6 +69,7 @@ export async function listFinishedMatches(
       format: m.format,
       winner: m.winner,
       finishedAt: m.finishedAt,
+      practice: m.practice,
       capA: capA.nickname,
       capB: capB.nickname,
     })
@@ -111,6 +115,7 @@ export async function listFinishedMatches(
       format: r.format,
       winner: r.winner!,
       finishedAt: r.finishedAt!,
+      practice: r.practice,
       teamName: { A: r.capA ?? "A", B: r.capB ?? "B" },
       maps: maps
         .filter((x) => x.matchId === r.id)
@@ -164,6 +169,8 @@ export type MatchDetail = {
   finished: boolean;
   /** Encerrada e anulada pelo admin: não vale para nada. */
   voided: boolean;
+  /** Partida de treino (não conta para nota, ranking nem temporada). */
+  practice: boolean;
   startedAt: Date | null;
   finishedAt: Date | null;
   createdAt: Date;
@@ -264,6 +271,7 @@ export async function matchDetail(
     winner: x.winner,
     finished: row.status === "finished" && !!x.winner,
     voided: row.status === "finished" && !x.winner && !!x.finishedAt,
+    practice: x.practice,
     startedAt: x.startedAt,
     finishedAt: x.finishedAt,
     createdAt: x.createdAt,

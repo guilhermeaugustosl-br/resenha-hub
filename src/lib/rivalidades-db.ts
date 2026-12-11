@@ -21,7 +21,7 @@ export async function rivalidadesDe(db: AnyDb, playerId: string): Promise<Rivali
       .innerJoin(mp, and(eq(mp.matchId, m.id), eq(mp.playerId, playerId)))
       .where(
         and(
-          isNotNull(m.winner),
+          isNotNull(m.winner), eq(m.practice, false),
           sql`not exists (select 1 from ${mp} x join ${p} on ${p.id} = x.player_id
                           where x.match_id = ${m.id} and ${p.isTest})`,
         ),

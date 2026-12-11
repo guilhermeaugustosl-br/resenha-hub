@@ -34,6 +34,8 @@ type Props = {
   winner: Team | null;
   players: RatedPlayer[];
   meId: string;
+  /** Treino: sem nota, então a tabela não mostra nota nem variação. */
+  practice?: boolean;
 };
 
 export function Result(p: Props) {
@@ -60,6 +62,11 @@ export function Result(p: Props) {
       {p.finished && p.winner && (
         <p className="rounded-xl border border-emerald-700 bg-emerald-500/10 px-4 py-3 font-semibold">
           Vitória do Time {p.teamName[p.winner]}!
+          {p.practice && (
+            <span className="block text-sm font-normal text-zinc-400">
+              Treino: não mexeu em nota, ranking nem temporada.
+            </span>
+          )}
         </p>
       )}
 
@@ -146,7 +153,11 @@ export function Result(p: Props) {
           </SubmitButton>
           <span className="text-sm text-zinc-400">
             {preview
-              ? `Vencedor: Time ${p.teamName[preview]}. Ao encerrar, as notas de todos são atualizadas.`
+              ? `Vencedor: Time ${p.teamName[preview]}. ${
+                  p.practice
+                    ? "É treino: as notas não mudam."
+                    : "Ao encerrar, as notas de todos são atualizadas."
+                }`
               : "Salve o placar dos mapas para definir o vencedor."}
           </span>
         </form>
@@ -165,8 +176,12 @@ export function Result(p: Props) {
                 {hasStats && (
                   <th className="py-1 text-right font-normal">ADR</th>
                 )}
-                <th className="py-1 text-right font-normal">Nota</th>
-                <th className="py-1 text-right font-normal">Variação</th>
+                {!p.practice && (
+                  <th className="py-1 text-right font-normal">Nota</th>
+                )}
+                {!p.practice && (
+                  <th className="py-1 text-right font-normal">Variação</th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -207,24 +222,30 @@ export function Result(p: Props) {
                           {pl.adr ?? "—"}
                         </td>
                       )}
-                      <td className="py-1.5 text-right tabular-nums">
-                        {after.toFixed(1)}
-                      </td>
-                      <td
-                        className={`py-1.5 text-right tabular-nums ${delta >= 0 ? "text-emerald-400" : "text-red-400"}`}
-                      >
-                        {delta >= 0 ? "+" : ""}
-                        {delta.toFixed(1)}
-                      </td>
+                      {!p.practice && (
+                        <td className="py-1.5 text-right tabular-nums">
+                          {after.toFixed(1)}
+                        </td>
+                      )}
+                      {!p.practice && (
+                        <td
+                          className={`py-1.5 text-right tabular-nums ${delta >= 0 ? "text-emerald-400" : "text-red-400"}`}
+                        >
+                          {delta >= 0 ? "+" : ""}
+                          {delta.toFixed(1)}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-zinc-500">
-            Nota = μ − 3σ. No começo todo mundo sobe um pouco, porque a
-            incerteza (σ) cai a cada partida.
-          </p>
+          {!p.practice && (
+            <p className="mt-2 text-xs text-zinc-500">
+              Nota = μ − 3σ. No começo todo mundo sobe um pouco, porque a
+              incerteza (σ) cai a cada partida.
+            </p>
+          )}
         </div>
       )}
     </section>

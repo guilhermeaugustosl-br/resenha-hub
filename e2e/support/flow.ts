@@ -17,9 +17,10 @@ export async function login(browser: Browser, p: Player): Promise<Page> {
 }
 
 /** Organizador cria o lobby pela tela e devolve o endereço dele. */
-export async function createLobby(org: Page, format: "bo1" | "bo3") {
+export async function createLobby(org: Page, format: "bo1" | "bo3", opts: { practice?: boolean } = {}) {
   await org.goto("/lobbies/novo");
   await org.getByLabel("Formato").selectOption(format);
+  if (opts.practice) await org.getByLabel(/Partida de treino/).check();
   await org.getByRole("button", { name: "Criar lobby" }).click();
   await org.waitForURL(/\/lobbies\/[0-9a-f-]{36}$/);
   return new URL(org.url()).pathname;

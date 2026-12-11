@@ -60,7 +60,7 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
     })
     .from(mp)
     .innerJoin(m, eq(m.id, mp.matchId))
-    .where(and(eq(mp.playerId, playerId), isNotNull(m.winner)))
+    .where(and(eq(mp.playerId, playerId), isNotNull(m.winner), eq(m.practice, false)))
     .orderBy(desc(m.finishedAt), desc(m.createdAt));
 
   const ids = played.map((r) => r.matchId);
@@ -159,7 +159,7 @@ export async function statsByPlayer(db: AnyDb): Promise<Map<string, LeaderInput>
     .from(s)
     .innerJoin(p, eq(p.id, s.playerId))
     .innerJoin(m, eq(m.id, s.matchId))
-    .where(and(eq(p.status, "active"), eq(p.isTest, false), isNotNull(m.winner)))
+    .where(and(eq(p.status, "active"), eq(p.isTest, false), isNotNull(m.winner), eq(m.practice, false)))
     .groupBy(p.id);
   return new Map(
     rows.map((r) => [

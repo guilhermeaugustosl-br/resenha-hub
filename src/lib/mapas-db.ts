@@ -23,7 +23,7 @@ export async function raioXMapas(db: AnyDb, meId: string): Promise<MapaRaioX[]> 
       .from(m)
       .where(
         and(
-          isNotNull(m.winner),
+          isNotNull(m.winner), eq(m.practice, false),
           sql`not exists (select 1 from ${mp} join ${p} on ${p.id} = ${mp.playerId}
                           where ${mp.matchId} = ${m.id} and ${p.isTest})`,
         ),

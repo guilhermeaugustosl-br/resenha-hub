@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PracticeBadge } from "@/components/practice-badge";
 import { notFound, redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
@@ -50,7 +51,13 @@ export default async function PartidaPage({
           {d.finishedAt && dateTimeBR.format(d.finishedAt)} · {formatLabel[d.format]}
           {d.serverName && ` · ${d.serverName}`}
           {d.organizer && ` · por ${d.organizer}`}
+          {d.practice && <PracticeBadge className="ml-2" />}
         </p>
+        {d.practice && (
+          <p className="text-sm text-zinc-500">
+            Partida de treino: não mexe em nota, patente, ranking, temporada, conquistas nem punições.
+          </p>
+        )}
       </div>
 
       <section className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
@@ -183,7 +190,7 @@ export default async function PartidaPage({
             lines={lines.filter((l) => l.team === t)}
             meId={me.id}
             showStats={hasStats}
-            showDelta={mapOrder === null}
+            showDelta={mapOrder === null && !d.practice}
           />
         ))}
         <p className="text-xs text-zinc-500">

@@ -38,6 +38,16 @@ export function LobbyForm({ servers }: { servers: { id: string; name: string }[]
         <input type="checkbox" name="iPlay" defaultChecked className="size-4 accent-amber-500" />
         Eu vou jogar (já entro no lobby)
       </label>
+      <label className="flex items-start gap-2 text-sm text-zinc-300">
+        <input type="checkbox" name="practice" className="mt-0.5 size-4 accent-amber-500" />
+        <span>
+          Partida de treino
+          <span className="block text-xs text-zinc-500">
+            Mesmo fluxo (times, veto, servidor e placar), mas não mexe em nota, patente, ranking, temporada, conquistas
+            nem punições.
+          </span>
+        </span>
+      </label>
       <Button disabled={pending}>{pending ? "Criando…" : "Criar lobby"}</Button>
     </form>
   );

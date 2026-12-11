@@ -66,7 +66,9 @@ export async function createLobby(
         format: parsed.data.format,
         scheduledAt,
         serverId: parsed.data.serverId,
-        seasonId: season?.id ?? null,
+        practice: parsed.data.practice,
+        // Treino fica fora de qualquer temporada.
+        seasonId: parsed.data.practice ? null : (season?.id ?? null),
       })
       .returning();
     if (parsed.data.iPlay) await addToLobby(tx as AnyDb, lobby, me.id);
@@ -75,6 +77,7 @@ export async function createLobby(
       action: "lobby.created",
       entity: "lobbies",
       entityId: lobby.id,
+      data: parsed.data.practice ? { practice: true } : undefined,
     });
     return lobby.id;
   });

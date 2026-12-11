@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { PracticeBadge } from "@/components/practice-badge";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { dateTimeBR, formatLabel } from "@/lib/format";
@@ -20,7 +21,7 @@ export default async function PartidasPage({
     listFinishedMatches(db, f),
     historyFilterOptions(db),
   ]);
-  const filtered = !!(f.map || f.player || f.from || f.to);
+  const filtered = !!(f.map || f.player || f.from || f.to || f.kind);
   const playerName = options.players.find((p) => p.id === f.player)?.nickname;
   const select =
     "w-full rounded-md border border-zinc-700 bg-zinc-900 px-2 py-2 text-sm text-zinc-100 outline-none focus:border-amber-500";
@@ -36,7 +37,7 @@ export default async function PartidasPage({
 
       <Form
         action="/partidas"
-        className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 sm:grid-cols-5 sm:items-end"
+        className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 sm:grid-cols-6 sm:items-end"
       >
         <label className="flex flex-col gap-1 text-xs text-zinc-400">
           Mapa
@@ -71,7 +72,15 @@ export default async function PartidasPage({
           Até
           <input type="date" name="ate" defaultValue={f.to ?? ""} className={select} />
         </label>
-        <div className="col-span-2 flex gap-2 sm:col-span-1">
+        <label className="flex flex-col gap-1 text-xs text-zinc-400">
+          Tipo
+          <select name="tipo" defaultValue={f.kind ?? ""} className={select}>
+            <option value="">Todas</option>
+            <option value="valendo">Valendo</option>
+            <option value="treino">Treino</option>
+          </select>
+        </label>
+        <div className="flex gap-2 sm:col-span-1">
           <button className="flex-1 rounded-md bg-amber-500 px-3 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400">
             Filtrar
           </button>
@@ -106,6 +115,7 @@ export default async function PartidasPage({
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-400">
                     <span>{dateTimeBR.format(it.finishedAt)}</span>
                     <span>· {formatLabel[it.format]}</span>
+                    {it.practice && <PracticeBadge />}
                     {pov && (
                       <span
                         className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${

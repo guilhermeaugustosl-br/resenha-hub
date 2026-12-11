@@ -109,7 +109,12 @@ export async function startBalancingTx(
     const split = balanceTeams(skills, { random });
     const [match] = await tx
       .insert(schema.matches)
-      .values({ lobbyId, seasonId: lobby.seasonId, format: lobby.format })
+      .values({
+        lobbyId,
+        seasonId: lobby.practice ? null : lobby.seasonId,
+        format: lobby.format,
+        practice: lobby.practice,
+      })
       .returning({ id: schema.matches.id });
     await writeTeams(tx, match.id, skills, split.teamA, split.winA, random);
     await tx

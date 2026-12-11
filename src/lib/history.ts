@@ -14,6 +14,8 @@ export type HistoryFilters = {
   /** Datas "AAAA-MM-DD" no horário de Brasília. */
   from?: string;
   to?: string;
+  /** "treino" só treinos, "valendo" só partidas que contam; vazio = todas. */
+  kind?: "treino" | "valendo";
   page: number;
 };
 
@@ -39,11 +41,13 @@ export function parseFilters(
   const map = one(sp.mapa);
   const player = one(sp.jogador);
   const page = Number.parseInt(one(sp.pagina) ?? "1", 10);
+  const kind = one(sp.tipo);
   return {
     map: map && SLUG.test(map) ? map : undefined,
     player: player && UUID.test(player) ? player : undefined,
     from: validDay(one(sp.de)),
     to: validDay(one(sp.ate)),
+    kind: kind === "treino" || kind === "valendo" ? kind : undefined,
     page: Number.isFinite(page) && page >= 1 && page <= 1000 ? page : 1,
   };
 }
@@ -73,6 +77,7 @@ export function filtersQuery(
   if (g.player) q.set("jogador", g.player);
   if (g.from) q.set("de", g.from);
   if (g.to) q.set("ate", g.to);
+  if (g.kind) q.set("tipo", g.kind);
   if (g.page > 1) q.set("pagina", String(g.page));
   const s = q.toString();
   return s ? `?${s}` : "";

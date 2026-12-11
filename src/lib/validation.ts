@@ -92,6 +92,8 @@ export const lobbySchema = z.object({
   scheduledAt: z.string().trim(),
   serverId: optionalUuid,
   iPlay: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+  /** Partida de treino: não conta para nota, ranking, temporada nem punições. */
+  practice: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
 });
 
 export const serverSchema = z.object({

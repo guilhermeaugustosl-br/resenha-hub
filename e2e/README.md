@@ -9,7 +9,10 @@ cada uma na sua sessão:
    pelos dois capitães, placar, encerrar, ranking, histórico e temporada;
 3. MD3: jogador comum não cria lobby, sorteio de mapas, quem não é capitão só
    espera, placar 2 x 0 encerra sem o 3º mapa, todos com 2 jogos;
-4. fila de espera: o 11º entra na fila, um jogador perde o prazo do check-in,
+4. treino: lobby marcado como treino segue o mesmo fluxo, mas ranking e
+   temporada continuam iguais; o histórico mostra o selo e o filtro separa
+   treino de valendo;
+5. fila de espera: o 11º entra na fila, um jogador perde o prazo do check-in,
    sai com advertência por no-show, o reserva sobe e confirma; o organizador
    cancela o lobby. (O prazo é adiantado direto no banco local, sem esperar.)
 5. timer do veto: o organizador escolhe o tempo por jogada, o contador zera com
