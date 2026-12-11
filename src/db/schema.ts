@@ -185,10 +185,16 @@ export const lobbies = pgTable(
     format: matchFormat("format").notNull().default("bo1"),
     maxPlayers: smallint("max_players").notNull().default(10),
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+    /**
+     * Partida de treino: mesmo fluxo (times, veto, servidor, placar), mas não
+     * mexe em nota, patente, ranking, temporada, conquistas nem punições.
+     */
+    practice: boolean("practice").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [
     index("lobbies_status_idx").on(t.status),
+    check("lobbies_practice_no_season", sql`not ${t.practice} or ${t.seasonId} is null`),
     index("lobbies_created_by_idx").on(t.createdBy),
     index("lobbies_season_idx").on(t.seasonId),
     index("lobbies_server_idx").on(t.serverId),
@@ -242,10 +248,13 @@ export const matches = pgTable(
     serverLoadedAt: timestamp("server_loaded_at", { withTimezone: true }),
     startedAt: timestamp("started_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** Copiado do lobby: treino não conta para nota, ranking nem temporada. */
+    practice: boolean("practice").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [
     index("matches_season_idx").on(t.seasonId),
+    check("matches_practice_no_season", sql`not ${t.practice} or ${t.seasonId} is null`),
     index("matches_captain_a_idx").on(t.captainA),
     index("matches_captain_b_idx").on(t.captainB),
     readForMembers("matches_read"),

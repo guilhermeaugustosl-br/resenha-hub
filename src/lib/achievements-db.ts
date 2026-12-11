@@ -27,7 +27,7 @@ export async function playerAchievements(
     .from(mp)
     .innerJoin(m, eq(m.id, mp.matchId))
     .where(
-      and(eq(mp.playerId, playerId), isNotNull(m.winner), isNotNull(m.finishedAt)),
+      and(eq(mp.playerId, playerId), isNotNull(m.winner), eq(m.practice, false), isNotNull(m.finishedAt)),
     );
   const ids = mine.map((r) => r.matchId);
 

@@ -70,7 +70,10 @@ describe("lobby e servidor", () => {
       scheduledAt: "",
       serverId: null,
       iPlay: true,
+      practice: false,
     }));
+  it("partida de treino é marcada pelo checkbox", () =>
+    expect(lobbySchema.parse({ format: "bo1", scheduledAt: "", serverId: "", practice: "on" }).practice).toBe(true));
   it("checkbox desmarcado = não joga", () =>
     expect(lobbySchema.parse({ format: "bo3", scheduledAt: "", serverId: "" }).iPlay).toBe(false));
   it("recusa formato desconhecido", () =>

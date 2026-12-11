@@ -16,11 +16,19 @@ describe("filtros do histórico", () => {
       player: "0b1e7c1a-1111-4222-8333-444455556666",
       from: "2026-12-01",
       to: "2026-12-31",
+      kind: undefined,
       page: 2,
     });
     expect(
       parseFilters({ mapa: "'; drop", jogador: "x", de: "2026-02-30", pagina: "-3" }),
-    ).toEqual({ map: undefined, player: undefined, from: undefined, to: undefined, page: 1 });
+    ).toEqual({ map: undefined, player: undefined, from: undefined, to: undefined, kind: undefined, page: 1 });
+  });
+
+  it("tipo: só treino ou só valendo", () => {
+    expect(parseFilters({ tipo: "treino" }).kind).toBe("treino");
+    expect(parseFilters({ tipo: "valendo" }).kind).toBe("valendo");
+    expect(parseFilters({ tipo: "x" }).kind).toBeUndefined();
+    expect(filtersQuery(parseFilters({ tipo: "treino", pagina: "2" }))).toBe("?tipo=treino&pagina=2");
   });
 
   it("dia inteiro em Brasília", () => {

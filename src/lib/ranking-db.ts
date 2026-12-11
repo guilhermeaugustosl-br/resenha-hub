@@ -29,7 +29,7 @@ export async function ranking(db: AnyDb): Promise<RankRow[]> {
     .innerJoin(mp, eq(mp.playerId, p.id))
     .innerJoin(m, eq(m.id, mp.matchId))
     .where(
-      and(eq(p.status, "active"), eq(p.isTest, false), isNotNull(m.winner)),
+      and(eq(p.status, "active"), eq(p.isTest, false), isNotNull(m.winner), eq(m.practice, false)),
     )
     .groupBy(p.id);
   return rows

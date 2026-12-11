@@ -2,6 +2,7 @@ import { fillLobbyWithTestPlayers } from "@/app/actions/admin";
 import { SubmitButton } from "@/components/submit-button";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import Link from "next/link";
+import { PracticeBadge } from "@/components/practice-badge";
 import { notFound } from "next/navigation";
 import {
   cancelLobby,
@@ -214,7 +215,7 @@ export default async function LobbyPage({
   const allCheckedIn = confirmed.every((c) => c.checkedInAt);
   const canMakeTeams = canManage && inCheckin && allCheckedIn;
   const showAbandon =
-    canManage && !!match && (l.status === "live" || l.status === "finished");
+    canManage && !l.practice && !!match && (l.status === "live" || l.status === "finished");
   const abandonReported = showAbandon
     ? (
         await db
@@ -244,9 +245,15 @@ export default async function LobbyPage({
             {statusLabel[l.status]} · {formatLabel[l.format]} · organizado por{" "}
             {lobby.organizer ?? "—"}
           </p>
-          <h1 className="text-3xl font-bold">
+          <h1 className="flex flex-wrap items-center gap-3 text-3xl font-bold">
             {l.scheduledAt ? dateTimeBR.format(l.scheduledAt) : "Lobby agora"}
+            {l.practice && <PracticeBadge className="text-sm" />}
           </h1>
+          {l.practice && (
+            <p className="text-sm text-zinc-500">
+              Treino: não mexe em nota, patente, ranking, temporada, conquistas nem punições.
+            </p>
+          )}
         </div>
         <span className="rounded-full bg-zinc-800 px-4 py-1.5 text-lg font-bold tabular-nums">
           {confirmed.length}/{l.maxPlayers}
@@ -390,6 +397,7 @@ export default async function LobbyPage({
           teamName={teamName}
           canEdit={canManage && l.status === "live"}
           finished={l.status === "finished"}
+          practice={l.practice}
           winner={match.winner}
           players={rated}
           meId={me.id}

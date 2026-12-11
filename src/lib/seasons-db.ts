@@ -69,7 +69,7 @@ export async function seasonMatches(
     })
     .from(m)
     .innerJoin(mp, eq(mp.matchId, m.id))
-    .where(and(eq(m.seasonId, seasonId), isNotNull(m.winner)))
+    .where(and(eq(m.seasonId, seasonId), isNotNull(m.winner), eq(m.practice, false)))
     .orderBy(asc(m.finishedAt), asc(m.id));
   const out: SeasonMatch[] = [];
   for (const r of rows) {
@@ -159,7 +159,13 @@ export async function openSeasonTx(
       await tx
         .update(schema.matches)
         .set({ seasonId: s.id })
-        .where(and(isNull(schema.matches.seasonId), isNotNull(schema.matches.winner)));
+        .where(
+          and(
+            isNull(schema.matches.seasonId),
+            isNotNull(schema.matches.winner),
+            eq(schema.matches.practice, false),
+          ),
+        );
       await tx
         .update(schema.ratingHistory)
         .set({ seasonId: s.id })
