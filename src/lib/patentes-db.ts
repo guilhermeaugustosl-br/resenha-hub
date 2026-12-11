@@ -33,7 +33,7 @@ export async function patentes(db: AnyDb): Promise<PatenteRow[]> {
     .from(p)
     .innerJoin(mp, eq(mp.playerId, p.id))
     .innerJoin(m, eq(m.id, mp.matchId))
-    .where(and(eq(p.status, "active"), eq(p.isTest, false), isNotNull(m.winner)))
+    .where(and(eq(p.status, "active"), eq(p.isTest, false), isNotNull(m.winner), eq(m.practice, false)))
     .groupBy(p.id);
   return rows
     .map((r) => ({ ...r, jogadas: Number(r.jogadas), wins: Number(r.wins), nota: displayRating(r.mu, r.sigma) }))

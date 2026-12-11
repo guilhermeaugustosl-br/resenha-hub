@@ -1,5 +1,5 @@
 {
-  "id": "706e13b0-c9dc-4d4e-9ef8-9316c061ad0e",
+  "id": "b2c0f27e-b234-4fbf-8c63-b8d971c61d6f",
   "prevId": "01a772bb-240b-444e-b5b7-a8f383716fc3",
   "version": "7",
   "dialect": "postgresql",
@@ -494,6 +494,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "practice": {
+          "name": "practice",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -618,7 +625,12 @@
           "using": "(select private.is_active_member())"
         }
       },
-      "checkConstraints": {},
+      "checkConstraints": {
+        "lobbies_practice_no_season": {
+          "name": "lobbies_practice_no_season",
+          "value": "not \"lobbies\".\"practice\" or \"lobbies\".\"season_id\" is null"
+        }
+      },
       "isRLSEnabled": true
     },
     "public.lobby_players": {
@@ -1375,6 +1387,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "practice": {
+          "name": "practice",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1513,131 +1532,13 @@
         }
       },
       "checkConstraints": {
+        "matches_practice_no_season": {
+          "name": "matches_practice_no_season",
+          "value": "not \"matches\".\"practice\" or \"matches\".\"season_id\" is null"
+        },
         "matches_veto_turn_seconds": {
           "name": "matches_veto_turn_seconds",
           "value": "\"matches\".\"veto_turn_seconds\" = 0 or \"matches\".\"veto_turn_seconds\" between 10 and 300"
-        }
-      },
-      "isRLSEnabled": true
-    },
-    "public.notifications": {
-      "name": "notifications",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigserial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "notification_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "href": {
-          "name": "href",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "read_at": {
-          "name": "read_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "notifications_player_idx": {
-          "name": "notifications_player_idx",
-          "columns": [
-            {
-              "expression": "player_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "notifications_player_id_players_id_fk": {
-          "name": "notifications_player_id_players_id_fk",
-          "tableFrom": "notifications",
-          "tableTo": "players",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "notifications_read_own": {
-          "name": "notifications_read_own",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "authenticated"
-          ],
-          "using": "\"notifications\".\"player_id\" = (select private.current_player_id())"
-        }
-      },
-      "checkConstraints": {
-        "notifications_title_len": {
-          "name": "notifications_title_len",
-          "value": "char_length(\"notifications\".\"title\") <= 120"
-        },
-        "notifications_body_len": {
-          "name": "notifications_body_len",
-          "value": "char_length(coalesce(\"notifications\".\"body\", '')) <= 300"
-        },
-        "notifications_href_internal": {
-          "name": "notifications_href_internal",
-          "value": "\"notifications\".\"href\" is null or \"notifications\".\"href\" ~ '^/[^/]'"
         }
       },
       "isRLSEnabled": true
@@ -2611,23 +2512,6 @@
       "values": [
         "bo1",
         "bo3"
-      ]
-    },
-    "public.notification_kind": {
-      "name": "notification_kind",
-      "schema": "public",
-      "values": [
-        "lobby_open",
-        "lobby_cancelled",
-        "lobby_kicked",
-        "waitlist_promoted",
-        "checkin_started",
-        "teams_ready",
-        "match_released",
-        "match_finished",
-        "achievement",
-        "penalty",
-        "penalty_revoked"
       ]
     },
     "public.penalty_kind": {

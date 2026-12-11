@@ -1,5 +1,6 @@
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import Link from "next/link";
+import { PracticeBadge } from "@/components/practice-badge";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { dateTimeBR, formatLabel } from "@/lib/format";
@@ -17,6 +18,7 @@ export default async function LobbiesPage() {
       id: l.id,
       status: l.status,
       format: l.format,
+      practice: l.practice,
       maxPlayers: l.maxPlayers,
       scheduledAt: l.scheduledAt,
       createdAt: l.createdAt,
@@ -65,6 +67,7 @@ export default async function LobbiesPage() {
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  {r.practice && <PracticeBadge />}
                   <span className="text-zinc-400">{statusLabel[r.status]}</span>
                   <span className="text-zinc-500">por {r.organizer ?? "—"}</span>
                   {r.iAmIn && (

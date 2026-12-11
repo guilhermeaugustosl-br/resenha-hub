@@ -214,6 +214,65 @@ test("MD3 com sorteio de mapas: série 2 x 0 encerra sem o 3º mapa", async () =
   });
 });
 
+test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
+  let lobby = "";
+
+  await test.step("organizador cria o lobby marcado como treino", async () => {
+    lobby = await createLobby(org, "bo1", { practice: true });
+    await expect(org.getByRole("heading", { level: 1 })).toContainText("Treino");
+    await expect(org.getByText(/não mexe em nota, patente, ranking/).first()).toBeVisible();
+    await org.goto("/lobbies");
+    await expect(org.locator(`a[href="${lobby}"]`)).toContainText("Treino");
+  });
+
+  await test.step("lota, todos confirmam, times e sorteio de mapa", async () => {
+    await fillLobby(others(), lobby);
+    await org.goto(lobby);
+    await org.getByRole("button", { name: "Estou pronto" }).click();
+    for (const p of squad) {
+      await org.getByRole("button", { name: `Confirmar presença de ${p.nick}` }).click();
+      await expect(org.getByRole("button", { name: `Confirmar presença de ${p.nick}` })).toHaveCount(0);
+    }
+    await org.getByRole("button", { name: "Montar times" }).click();
+    await org.getByRole("button", { name: "Confirmar times" }).click();
+    await org.getByRole("button", { name: "Sortear mapa" }).click();
+    await expect(org.locator("ol strong")).toHaveCount(1);
+  });
+
+  await test.step("placar e encerramento sem nota", async () => {
+    await org.goto(lobby);
+    await org.locator("#a-1").fill("13");
+    await org.locator("#b-1").fill("3");
+    await org.getByRole("button", { name: "Salvar" }).click();
+    await expect(org.getByText(/É treino: as notas não mudam\./)).toBeVisible();
+    await org.getByRole("button", { name: "Encerrar partida" }).click();
+    await expect(org.getByText(/^Vitória do Time /)).toBeVisible();
+    await expect(org.getByText("Treino: não mexeu em nota, ranking nem temporada.")).toBeVisible();
+    await expect(org.locator("table thead")).not.toContainText("Variação");
+    // Treino não tem atalho de abandono (não gera falta).
+    await expect(org.getByText("Alguém abandonou a partida?")).toHaveCount(0);
+  });
+
+  await test.step("ranking e temporada continuam com 2 jogos; histórico marca o treino", async () => {
+    const p = others()[2];
+    await p.goto("/ranking");
+    const rows = p.locator("table tbody tr");
+    await expect(rows).toHaveCount(10);
+    for (const r of await rows.all()) expect((await r.locator("td").nth(3).textContent())?.trim()).toBe("2");
+    await p.goto("/temporadas");
+    await expect(p.getByText(/Ainda sem 5 partidas:/)).toContainText(`${players[1].nick} (2)`);
+    await p.goto("/partidas");
+    await expect(p.locator('a[href^="/partidas/"]')).toHaveCount(3);
+    const first = p.locator('a[href^="/partidas/"]').first();
+    await expect(first).toContainText("Treino");
+    await expect(first).toContainText("13 x 3");
+    await p.goto("/partidas?tipo=treino");
+    await expect(p.locator('a[href^="/partidas/"]')).toHaveCount(1);
+    await p.goto("/partidas?tipo=valendo");
+    await expect(p.locator('a[href^="/partidas/"]')).toHaveCount(2);
+  });
+});
+
 test("fila de espera: quem não faz check-in sai, leva advertência e o 1º da fila sobe", async () => {
   let lobby = "";
   const late = squad[8];

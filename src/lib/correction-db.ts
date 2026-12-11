@@ -10,7 +10,7 @@
  * histórico). Todo o resto do site (ranking, stats, patentes, rivalidades,
  * conquistas, temporada ativa) só conta partidas com vencedor, então se
  * ajusta sozinho. Temporada já encerrada tem a classificação congelada:
- * ela é recalculada aqui.
+ * ela é recalculada aqui. Partida de treino não tem nota: só placar e vencedor.
  */
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
@@ -124,6 +124,30 @@ export async function correctMatchTx(
           .where(and(eq(mm.matchId, matchId), eq(mm.order, x.order)));
     }
 
+    const audit = (replayed: number) =>
+      tx.insert(schema.auditLog).values({
+        actorId,
+        action: change.kind === "void" ? "match.voided" : "match.corrected",
+        entity: "matches",
+        entityId: matchId,
+        data: {
+          reason: why,
+          winnerBefore: before,
+          winnerAfter: after,
+          mapsBefore: oldMaps,
+          ...(change.kind === "correct" ? { mapsAfter: change.maps } : {}),
+          replayed,
+          ...(target.practice ? { practice: true } : {}),
+        },
+      });
+
+    // Treino não entra na corrente de notas: só troca placar e vencedor.
+    if (target.practice) {
+      await tx.update(m).set({ winner: after }).where(eq(m.id, matchId));
+      await audit(0);
+      return { ok: true, before, after, replayed: 0, players: 0 };
+    }
+
     // ----- Partidas a refazer: esta e as que terminaram depois -----
     const later = await tx
       .select({ id: m.id, winner: m.winner })
@@ -132,6 +156,7 @@ export async function correctMatchTx(
         and(
           isNotNull(m.winner),
           isNotNull(m.finishedAt),
+          eq(m.practice, false),
           sql`(${m.finishedAt}, ${m.id}) > (${target.finishedAt.toISOString()}::timestamptz, ${matchId}::uuid)`,
         ),
       )
@@ -240,20 +265,7 @@ export async function correctMatchTx(
       if (season && !season.isActive) await refreezeStandingsTx(tx, target.seasonId);
     }
 
-    await tx.insert(schema.auditLog).values({
-      actorId,
-      action: change.kind === "void" ? "match.voided" : "match.corrected",
-      entity: "matches",
-      entityId: matchId,
-      data: {
-        reason: why,
-        winnerBefore: before,
-        winnerAfter: after,
-        mapsBefore: oldMaps,
-        ...(change.kind === "correct" ? { mapsAfter: change.maps } : {}),
-        replayed: later.length,
-      },
-    });
+    await audit(later.length);
     return {
       ok: true,
       before,

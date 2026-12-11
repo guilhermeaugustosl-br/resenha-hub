@@ -49,7 +49,7 @@ export async function saveMapScoreTx(
 /**
  * Encerra a partida: define o vencedor pelo placar, atualiza a nota de cada
  * jogador (OpenSkill) a partir da nota ATUAL dele (travada), grava o histórico
- * e fecha o lobby.
+ * e fecha o lobby. Partida de treino só grava o vencedor e fecha o lobby.
  */
 export async function finishMatchTx(
   db: AnyDb,
@@ -88,6 +88,19 @@ async function finishTx(
     const winner = seriesWinner(match.format, maps) ?? fallbackWinner ?? null;
     if (!winner)
       return { ok: false, error: "Falta placar para definir o vencedor." };
+
+    if (match.practice) {
+      // Treino: sem nota, sem histórico de nota e fora de qualquer temporada.
+      await tx
+        .update(schema.matches)
+        .set({ winner, finishedAt: new Date(), seasonId: null })
+        .where(eq(schema.matches.id, match.id));
+      await tx
+        .update(schema.lobbies)
+        .set({ status: "finished" })
+        .where(eq(schema.lobbies.id, lobbyId));
+      return { ok: true, winner };
+    }
 
     const mp = schema.matchPlayers;
     const roster = await tx

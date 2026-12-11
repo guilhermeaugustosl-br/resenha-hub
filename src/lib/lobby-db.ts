@@ -102,7 +102,7 @@ export async function leaveLobbyTx(db: AnyDb, lobbyId: string, playerId: string,
  * Acerta o check-in do lobby (chamar com o lobby travado):
  * 1. Lobby não lotado: ninguém corre prazo (quem já confirmou continua confirmado).
  * 2. Quem estourou o prazo sem confirmar sai do lobby, o primeiro da fila sobe
- *    e a falta (no-show) entra na escada de punições.
+ *    e a falta (no-show) entra na escada de punições (menos em treino).
  * 3. Ainda lotado: quem ainda não tem prazo ganha um. Jogador de
  *    teste confirma sozinho.
  * Devolve quem foi tirado por no-show.
@@ -137,7 +137,9 @@ export async function syncCheckinTx(tx: AnyDb, lobbyId: string, now = new Date()
       entityId: lobbyId,
       data: { playerId },
     });
-    await applyStrikeTx(tx, { playerId, reason: "no_show", lobbyId, actorId: null, now, settings });
+    // Treino: quem não confirmou sai do lobby, mas não leva falta.
+    if (!lobby.practice)
+      await applyStrikeTx(tx, { playerId, reason: "no_show", lobbyId, actorId: null, now, settings });
   }
   const removed = late.map((l) => l.playerId);
 
