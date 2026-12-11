@@ -34,7 +34,7 @@ export function Field({
 export function Button({ className = "", ...props }: ComponentProps<"button">) {
   return (
     <button
-      className={`rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50 ${className}`}
+      className={`rounded-md bg-amber-500 px-4 py-2 font-display text-base font-bold uppercase tracking-wider text-zinc-950 shadow-[0_0_0_1px_rgb(0_0_0/0.2),0_6px_20px_-8px_rgb(232_159_26/0.6)] hover:bg-amber-400 disabled:opacity-50 ${className}`}
       {...props}
     />
   );
@@ -51,7 +51,8 @@ export function Alert({ kind, children }: { kind: "error" | "ok"; children: Reac
 
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6">
+    <section className="relative overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70 p-5 sm:p-6">
+      <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
       <h1 className="mb-4 text-2xl font-bold">{title}</h1>
       {children}
     </section>
