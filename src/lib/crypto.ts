@@ -77,3 +77,20 @@ export function sameToken(a: string, b: string): boolean {
   const y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 }
+
+/**
+ * Hash para procurar algo no banco sem guardar o valor (ex.: e-mail e IP no
+ * limite de login). Usa HMAC com a SECRETS_KEY quando existe, para que IP e
+ * e-mail não possam ser descobertos testando valores; sem ela, SHA-256.
+ */
+export function lookupHash(value: string, rawKey = process.env.SECRETS_KEY): string {
+  let key: Buffer | null = null;
+  try {
+    key = rawKey ? loadKey(rawKey) : null;
+  } catch {
+    key = null;
+  }
+  return key
+    ? createHmac("sha256", key).update(`lookup:${value}`).digest("base64url")
+    : createHash("sha256").update(`lookup:${value}`).digest("base64url");
+}

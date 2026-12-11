@@ -1,5 +1,5 @@
 {
-  "id": "d03889cc-56d3-4d99-ac9e-d016ad6d451b",
+  "id": "7da6cc76-77ae-4dd6-8896-4ce2646345c8",
   "prevId": "71aed03d-765a-46a4-8405-b70685f07093",
   "version": "7",
   "dialect": "postgresql",
@@ -610,6 +610,60 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
+    "public.login_attempts": {
+      "name": "login_attempts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key_hash": {
+          "name": "key_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "login_attempts_key_idx": {
+          "name": "login_attempts_key_idx",
+          "columns": [
+            {
+              "expression": "key_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
     "public.maps": {
       "name": "maps",
       "schema": "",
@@ -841,13 +895,6 @@
         },
         "mvps": {
           "name": "mvps",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "aces": {
-          "name": "aces",
           "type": "smallint",
           "primaryKey": false,
           "notNull": true,
@@ -1728,116 +1775,6 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.season_standings": {
-      "name": "season_standings",
-      "schema": "",
-      "columns": {
-        "season_id": {
-          "name": "season_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rating": {
-          "name": "rating",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "played": {
-          "name": "played",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "wins": {
-          "name": "wins",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "season_standings_player_idx": {
-          "name": "season_standings_player_idx",
-          "columns": [
-            {
-              "expression": "player_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "season_standings_season_id_seasons_id_fk": {
-          "name": "season_standings_season_id_seasons_id_fk",
-          "tableFrom": "season_standings",
-          "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "season_standings_player_id_players_id_fk": {
-          "name": "season_standings_player_id_players_id_fk",
-          "tableFrom": "season_standings",
-          "tableTo": "players",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "season_standings_season_id_player_id_pk": {
-          "name": "season_standings_season_id_player_id_pk",
-          "columns": [
-            "season_id",
-            "player_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "season_standings_read": {
-          "name": "season_standings_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(select private.is_active_member())"
-        }
-      },
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
     "public.seasons": {
       "name": "seasons",
       "schema": "",
@@ -1874,12 +1811,6 @@
           "notNull": true,
           "default": false
         },
-        "champion_id": {
-          "name": "champion_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1906,21 +1837,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "seasons_champion_id_players_id_fk": {
-          "name": "seasons_champion_id_players_id_fk",
-          "tableFrom": "seasons",
-          "tableTo": "players",
-          "columnsFrom": [
-            "champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {

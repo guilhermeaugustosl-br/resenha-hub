@@ -15,6 +15,9 @@ const SUPABASE_STUBS = `
     if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
     if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
   end $$;
+  -- Como no Supabase: toda tabela nova nasce com permissão total para a API.
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 `;
 
 export async function createTestDb() {

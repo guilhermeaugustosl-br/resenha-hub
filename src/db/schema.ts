@@ -461,3 +461,18 @@ export const penalties = pgTable(
   ],
   // Sem política: histórico de punição só sai pelo servidor (o próprio jogador e organizadores).
 ).enableRLS();
+
+/**
+ * Tentativas de login que falharam, para frear quem tenta adivinhar senha.
+ * Guarda só hashes (HMAC) do e-mail e do IP, nunca o valor puro.
+ * Sem política: só o servidor acessa.
+ */
+export const loginAttempts = pgTable(
+  "login_attempts",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    keyHash: text("key_hash").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("login_attempts_key_idx").on(t.keyHash, t.createdAt)],
+).enableRLS();

@@ -68,8 +68,15 @@
     {
       "idx": 9,
       "version": "7",
-      "when": 1796953390580,
-      "tag": "0009_seasons_achievements",
+      "when": 1796954000836,
+      "tag": "0009_login_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796981478925,
+      "tag": "0010_seasons_achievements",
       "breakpoints": true
     }
   ]
