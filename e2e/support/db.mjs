@@ -22,10 +22,10 @@ const SUPABASE_STUBS = `
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 `;
 
-/** Organizador (admin) + 9 jogadores: dá um 5x5. */
+/** Organizador (admin) + 9 jogadores (um 5x5) + 1 reserva para a fila de espera. */
 export const PLAYERS = [
   { nick: "Organizador", role: "admin" },
-  ...["Bala", "Cacau", "Dentinho", "Espeto", "Farofa", "Gordo", "Hulk", "Ivete", "Jamanta"].map(
+  ...["Bala", "Cacau", "Dentinho", "Espeto", "Farofa", "Gordo", "Hulk", "Ivete", "Jamanta", "Kiko"].map(
     (nick) => ({ nick, role: "member" }),
   ),
 ].map((p, i) => ({

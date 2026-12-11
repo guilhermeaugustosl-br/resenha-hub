@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
 import {
   createLobby,
   fillLobby,
@@ -18,7 +19,10 @@ const pageOf = (nick: string) => {
   if (!p) throw new Error(`sem sessão para ${nick}`);
   return p;
 };
-const others = () => players.slice(1).map((p) => pageOf(p.nick));
+// Os 9 que fecham o 5x5 com o organizador; o 11º (reserva) fica para a fila.
+const squad = players.slice(1, 10);
+const reserve = players[10];
+const others = () => squad.map((p) => pageOf(p.nick));
 
 test.beforeAll(async ({ browser }) => {
   for (const p of players) pages.set(p.nick, await login(browser, p));
@@ -61,7 +65,7 @@ test("MD1: lobby → check-in → times → veto → placar → ranking", async 
     await org.goto(lobby);
     await org.getByRole("button", { name: "Estou pronto" }).click();
     await expect(org.getByText("5/10 confirmaram")).toBeVisible();
-    for (const p of players.slice(5)) {
+    for (const p of squad.slice(4)) {
       await org.getByRole("button", { name: `Confirmar presença de ${p.nick}` }).click();
       await expect(org.getByRole("button", { name: `Confirmar presença de ${p.nick}` })).toHaveCount(0);
     }
@@ -157,7 +161,7 @@ test("MD3 com sorteio de mapas: série 2 x 0 encerra sem o 3º mapa", async () =
     await fillLobby(others(), lobby);
     await org.goto(lobby);
     await org.getByRole("button", { name: "Estou pronto" }).click();
-    for (const p of players.slice(1)) {
+    for (const p of squad) {
       await org.getByRole("button", { name: `Confirmar presença de ${p.nick}` }).click();
       await expect(org.getByRole("button", { name: `Confirmar presença de ${p.nick}` })).toHaveCount(0);
     }
@@ -207,5 +211,77 @@ test("MD3 com sorteio de mapas: série 2 x 0 encerra sem o 3º mapa", async () =
     await expect(p.getByText(/Ainda sem 5 partidas:/)).toContainText(`${players[1].nick} (2)`);
     await p.goto("/partidas");
     await expect(p.locator('a[href^="/partidas/"]')).toHaveCount(2);
+  });
+});
+
+test("fila de espera: quem não faz check-in sai, leva advertência e o 1º da fila sobe", async () => {
+  let lobby = "";
+  const late = squad[8];
+
+  await test.step("lobby lota e o 11º vai para a fila", async () => {
+    lobby = await createLobby(org, "bo1");
+    await fillLobby(others(), lobby);
+    const r = pageOf(reserve.nick);
+    await r.goto(lobby);
+    await r.getByRole("button", { name: "Entrar na fila de espera" }).click();
+    await expect(r.getByText("Você é o 1º da fila.", { exact: false })).toBeVisible();
+    // Na fila não aparece o check-in nem o servidor.
+    await expect(r.getByRole("button", { name: "Estou pronto" })).toHaveCount(0);
+  });
+
+  await test.step(`todos confirmam menos ${late.nick}, e o prazo dele acaba`, async () => {
+    await org.goto(lobby);
+    await org.getByRole("button", { name: "Estou pronto" }).click();
+    for (const p of squad.slice(0, 8)) {
+      await org.getByRole("button", { name: `Confirmar presença de ${p.nick}` }).click();
+      await expect(org.getByRole("button", { name: `Confirmar presença de ${p.nick}` })).toHaveCount(0);
+    }
+    await expect(org.getByText(`Falta confirmar: ${late.nick}.`)).toBeVisible();
+    // Sem esperar 5 minutos: adianta o relógio do prazo direto no banco local.
+    const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+    try {
+      await sql`
+        update lobby_players set checkin_due_at = now() - interval '1 minute'
+        where lobby_id = ${lobby.split("/").pop()!}
+          and player_id = (select id from players where nickname = ${late.nick})`;
+    } finally {
+      await sql.end();
+    }
+  });
+
+  await test.step("ao abrir o lobby: atrasado sai, reserva sobe e confirma", async () => {
+    await org.goto(lobby);
+    await expect(org.getByText(`Falta confirmar: ${reserve.nick}.`)).toBeVisible();
+    await expect(org.getByRole("heading", { name: "Fila de espera" })).toHaveCount(0);
+    const r = pageOf(reserve.nick);
+    await r.goto(lobby);
+    await r.getByRole("button", { name: "Estou pronto" }).click();
+    await expect(r.getByText("Presença confirmada. Aguarde os outros.")).toBeVisible();
+    await org.goto(lobby);
+    await expect(org.getByText("Todo mundo confirmou.")).toBeVisible();
+    await expect(org.getByRole("button", { name: "Montar times" })).toBeVisible();
+  });
+
+  await test.step("a falta vira advertência no perfil e no painel", async () => {
+    const lp = pageOf(late.nick);
+    await lp.goto("/perfil");
+    const box = lp.getByRole("heading", { name: "Advertências e suspensões" }).locator("..");
+    await expect(box).toContainText("advertência");
+    await lp.goto(lobby);
+    // Advertência não suspende: ele ainda pode entrar na fila.
+    await expect(lp.getByRole("button", { name: "Entrar na fila de espera" })).toBeVisible();
+    await org.goto("/admin/punicoes");
+    const item = org.locator("li", { has: org.locator("span.font-semibold", { hasText: late.nick }) });
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText("Advertência");
+    await expect(item).toContainText("Não confirmou presença (no-show)");
+    await expect(item).toContainText("por sistema (check-in)");
+  });
+
+  await test.step("organizador cancela o lobby", async () => {
+    await org.goto(lobby);
+    await org.getByRole("button", { name: "Cancelar este lobby" }).click();
+    await expect(org.getByText(/^Cancelado/)).toBeVisible();
+    await expect(org.getByRole("button", { name: "Estou pronto" })).toHaveCount(0);
   });
 });
