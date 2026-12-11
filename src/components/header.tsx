@@ -51,6 +51,8 @@ export async function Header() {
           <NavLink href="/lobbies">Lobbies</NavLink>
           <NavLink href="/ranking">Ranking</NavLink>
           <NavLink href="/partidas">Partidas</NavLink>
+          <NavLink href="/temporadas">Temporadas</NavLink>
+          <NavLink href="/conquistas">Conquistas</NavLink>
           <NavLink href="/mapas">Mapas</NavLink>
           <NavLink href="/montar-times">Montar times</NavLink>
           <NavLink href="/ajuda">Ajuda</NavLink>

@@ -129,6 +129,7 @@ export async function applyMatchzyEvent(
         headshotKills: p.stats.headshot_kills,
         roundsPlayed: p.stats.rounds_played,
         mvps: p.stats.mvp ?? 0,
+        aces: p.stats["5k"] ?? 0,
       }));
     if (!values.length) return "nenhum jogador reconhecido";
     const s = schema.matchPlayerMapStats;
@@ -145,6 +146,7 @@ export async function applyMatchzyEvent(
           headshotKills: sql`excluded.headshot_kills`,
           roundsPlayed: sql`excluded.rounds_played`,
           mvps: sql`excluded.mvps`,
+          aces: sql`excluded.aces`,
           updatedAt: sql`now()`,
         },
       });

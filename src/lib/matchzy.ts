@@ -71,6 +71,8 @@ const statsPlayer = z.object({
       headshot_kills: num,
       rounds_played: num,
       mvp: num.optional(),
+      /** Rounds com os 5 abates (ace). */
+      "5k": num.optional(),
     })
     .passthrough(),
 });

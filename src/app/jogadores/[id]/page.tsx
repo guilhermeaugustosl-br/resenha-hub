@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Achievements } from "@/components/achievements";
 import { PatenteBadge } from "@/components/patente";
 import { RivalidadesSection } from "@/components/rivalidades";
 import { getDb } from "@/db";
@@ -112,7 +113,10 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
 
       {!p.isTest && <RivalidadesSection playerId={p.id} />}
 
-      {/* Conquistas: componente da thread de temporadas entra aqui. */}
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">Conquistas</h2>
+        <Achievements playerId={id} />
+      </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">Últimas partidas</h2>

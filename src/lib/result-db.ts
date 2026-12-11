@@ -94,6 +94,14 @@ export async function finishMatchTx(
       .filter((r) => r.team === "B")
       .map((r) => byId.get(r.id)!);
     const next = rateMatch(teamA, teamB, winner);
+    // A partida conta na temporada ativa no momento em que termina.
+    const [season] = await tx
+      .select({ id: schema.seasons.id })
+      .from(schema.seasons)
+      .where(eq(schema.seasons.isActive, true))
+      .limit(1)
+      .for("share"); // não deixa a temporada fechar no meio deste encerramento
+    const seasonId = season?.id ?? null;
 
     for (const p of current) {
       const n = next.get(p.id)!;
@@ -115,14 +123,14 @@ export async function finishMatchTx(
       current.map((p) => ({
         playerId: p.id,
         matchId: match.id,
-        seasonId: match.seasonId,
+        seasonId,
         mu: next.get(p.id)!.mu,
         sigma: next.get(p.id)!.sigma,
       })),
     );
     await tx
       .update(schema.matches)
-      .set({ winner, finishedAt: new Date() })
+      .set({ winner, finishedAt: new Date(), seasonId })
       .where(eq(schema.matches.id, match.id));
     await tx
       .update(schema.lobbies)
