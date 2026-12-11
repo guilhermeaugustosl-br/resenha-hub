@@ -1,7 +1,6 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
-import { checkInAll } from "@/test/checkin";
 import { createTestDb } from "@/test/pglite";
 import { parseFilters, scoreboard } from "./history";
 import { historyFilterOptions, listFinishedMatches, matchDetail } from "./history-db";
