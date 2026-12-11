@@ -77,7 +77,8 @@ export async function updateServerSecrets(
   const id = String(form.get("id") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Servidor inválido." };
   const password = String(form.get("password") ?? "");
-  const rcon = String(form.get("rcon") ?? "");
+  // Copiar do painel às vezes traz espaço ou quebra de linha junto.
+  const rcon = String(form.get("rcon") ?? "").trim();
   const clearPassword = form.get("clearPassword") === "on";
   if (password.length > 64 || rcon.length > 128)
     return { error: "Senha longa demais." };
