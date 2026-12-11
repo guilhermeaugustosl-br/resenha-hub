@@ -1,12 +1,87 @@
 @import "tailwindcss";
 
+/*
+ * Identidade visual da Resenha CS2.
+ * Base: preto quente, dourado da mira e creme da xícara.
+ * As escalas "zinc" e "amber" do Tailwind são trocadas pelas cores da marca,
+ * então todo o site (que usa zinc-* e amber-*) já sai com a cara da Resenha.
+ */
+@theme {
+  /* Neutros quentes (fundo, cartões, bordas, textos) */
+  --color-zinc-50: #fbf6ee;
+  --color-zinc-100: #f3e6d0;
+  --color-zinc-200: #e4d5bc;
+  --color-zinc-300: #cdbda4;
+  --color-zinc-400: #a99b87;
+  --color-zinc-500: #877a69;
+  --color-zinc-600: #5f5547;
+  --color-zinc-700: #3b3329;
+  --color-zinc-800: #29231b;
+  --color-zinc-900: #17130f;
+  --color-zinc-950: #0b0907;
+
+  /* Dourado Resenha */
+  --color-amber-50: #fdf6e3;
+  --color-amber-100: #fbe8b8;
+  --color-amber-200: #f9d78a;
+  --color-amber-300: #f7c75e;
+  --color-amber-400: #f4b43a;
+  --color-amber-500: #e89f1a;
+  --color-amber-600: #c98410;
+  --color-amber-700: #9e640b;
+  --color-amber-800: #6e4508;
+  --color-amber-900: #4a2e05;
+  --color-amber-950: #2a1a03;
+
+  /* Creme dos títulos (o "RESENHA" do cartaz) */
+  --color-cream: #f3e6d0;
+}
+
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-saira), var(--font-geist-sans), sans-serif;
+  --font-brush: var(--font-marker), var(--font-saira), cursive;
 }
 
-body {
-  background: #09090b;
-  color: #f4f4f5;
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+@layer base {
+  body {
+    background-color: var(--color-zinc-950);
+    /* brilho dourado no topo, como a luz atrás do personagem do cartaz */
+    background-image:
+      radial-gradient(ellipse 90% 420px at 50% -120px, rgb(232 159 26 / 0.14), transparent 70%),
+      radial-gradient(ellipse 60% 300px at 50% 110%, rgb(232 159 26 / 0.06), transparent 70%);
+    background-attachment: fixed;
+    color: var(--color-zinc-100);
+    font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+
+  h1 {
+    color: var(--color-cream);
+    text-transform: uppercase;
+  }
+
+  ::selection {
+    background: var(--color-amber-500);
+    color: var(--color-zinc-950);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-amber-400);
+    outline-offset: 2px;
+  }
+}
+
+/* Faixa com o lema, no estilo da faixa do cartaz */
+@utility tagline {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.32em;
+  font-weight: 600;
 }

@@ -1,0 +1,155 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Achievements } from "@/components/achievements";
+import { getDb } from "@/db";
+import { requirePlayer } from "@/lib/auth";
+import { dateTimeBR, formatLabel } from "@/lib/format";
+import type { AnyDb } from "@/lib/lobby-db";
+import { roleLabel } from "@/lib/permissions";
+import type { StatTotals } from "@/lib/stats";
+import { playerProfile } from "@/lib/stats-db";
+import { RatingChart } from "./rating-chart";
+
+export const metadata = { title: "Jogador · RESENHA HUB" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const n1 = (x: number | null) => (x === null ? "–" : x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+const n2 = (x: number | null) => (x === null ? "–" : x.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const signed = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${n1(Math.abs(x))}`;
+
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2">
+      <div className="text-xs uppercase tracking-wide text-zinc-500">{label}</div>
+      <div className="text-xl font-bold tabular-nums">{value}</div>
+      {hint && <div className="text-xs text-zinc-500">{hint}</div>}
+    </div>
+  );
+}
+
+function MatchLine({ s }: { s: StatTotals }) {
+  return (
+    <span className="tabular-nums">
+      K/D {n2(s.kd)} ({s.kills}/{s.deaths}) · ADR {n1(s.adr)} · HS {n1(s.hsPct)}%
+      {s.mvps > 0 && ` · ${s.mvps} MVP`}
+    </span>
+  );
+}
+
+export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]">) {
+  const me = await requirePlayer();
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const p = await playerProfile(getDb() as AnyDb, id);
+  if (!p) notFound();
+
+  const winPct = p.played ? Math.round((p.wins / p.played) * 100) : null;
+  const t = p.totals;
+  const hasStats = p.statMatches > 0;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <section className="flex items-center gap-4">
+        <div
+          aria-hidden
+          className="flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-amber-500 bg-zinc-900 text-2xl font-bold text-amber-500"
+        >
+          {p.nickname.slice(0, 1).toUpperCase()}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-bold">{p.nickname}</h1>
+          <p className="text-sm text-zinc-400">
+            {roleLabel[p.role]}
+            {p.isTest && " · jogador de teste"}
+            {p.streak >= 2 && <span className="text-emerald-400"> · {p.streak} vitórias seguidas</span>}
+            {p.streak <= -2 && <span className="text-red-400"> · {-p.streak} derrotas seguidas</span>}
+          </p>
+        </div>
+        <div className="text-right">
+          <div className="text-xs uppercase tracking-wide text-zinc-500">Nota</div>
+          <div className="text-2xl font-bold tabular-nums text-amber-400">{n1(p.rating)}</div>
+        </div>
+      </section>
+
+      {p.id === me.id && (
+        <p className="-mt-2 text-xs text-zinc-500">
+          É assim que a galera vê o seu perfil.{" "}
+          <Link href="/perfil" className="text-amber-400 underline">
+            Editar nick e SteamID
+          </Link>
+        </p>
+      )}
+
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Stat label="Partidas" value={String(p.played)} />
+        <Stat label="Vitórias" value={String(p.wins)} hint={winPct === null ? undefined : `${winPct}% de aproveitamento`} />
+        <Stat label="K/D" value={hasStats ? n2(t.kd) : "–"} hint={hasStats ? `${t.kills} abates · ${t.deaths} mortes` : undefined} />
+        <Stat label="ADR" value={hasStats ? n1(t.adr) : "–"} hint="dano por round" />
+        <Stat label="HS%" value={hasStats ? `${n1(t.hsPct)}%` : "–"} hint="abates na cabeça" />
+        <Stat label="MVPs" value={hasStats ? String(t.mvps) : "–"} />
+        <Stat label="Assistências" value={hasStats ? String(t.assists) : "–"} />
+        <Stat label="Rounds" value={hasStats ? String(t.rounds) : "–"} />
+      </section>
+      {p.played > 0 && p.statMatches < p.played && (
+        <p className="-mt-3 text-xs text-zinc-500">
+          K/D, ADR, HS% e MVPs vêm do servidor: contam {p.statMatches} de {p.played} partidas (as outras tiveram o placar lançado à mão).
+        </p>
+      )}
+
+      <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+        <h2 className="mb-2 font-semibold">Evolução da nota</h2>
+        <RatingChart points={p.ratingSeries.map((x) => x.rating)} />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">Conquistas</h2>
+        <Achievements playerId={id} />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold">Últimas partidas</h2>
+        {p.matches.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-zinc-500">
+            Nenhuma partida encerrada ainda.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {p.matches.slice(0, 20).map((m) => {
+              const delta = m.ratingAfter === null ? null : m.ratingAfter - m.ratingBefore;
+              return (
+                <li key={m.matchId}>
+                  <Link
+                    href={`/partidas/${m.matchId}`}
+                    className={`block rounded-lg border-l-4 bg-zinc-900/60 px-3 py-2 hover:bg-zinc-900 ${m.won ? "border-emerald-500" : "border-red-500"}`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className={`font-semibold ${m.won ? "text-emerald-400" : "text-red-400"}`}>
+                        {m.won ? "Vitória" : "Derrota"}
+                        <span className="ml-2 text-xs font-normal text-zinc-500">{formatLabel[m.format]}</span>
+                      </span>
+                      {delta !== null && (
+                        <span className={`text-sm tabular-nums ${delta >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                          {signed(delta)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-sm text-zinc-300">
+                      {m.maps.length
+                        ? m.maps.map((x) => `${x.name} ${x.scoreMine ?? "?"}–${x.scoreTheirs ?? "?"}`).join(" · ")
+                        : "Sem placar dos mapas"}
+                    </div>
+                    <div className="text-xs text-zinc-500">
+                      {m.stats ? <MatchLine s={m.stats} /> : "Sem stats do servidor"}
+                      {m.finishedAt && <> · {dateTimeBR.format(m.finishedAt)}</>}
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

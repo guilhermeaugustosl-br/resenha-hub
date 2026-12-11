@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono, Permanent_Marker, Saira_Condensed } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/header";
 
@@ -13,20 +13,52 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+/** Títulos e números: condensada, cara de HUD de jogo. */
+const saira = Saira_Condensed({
+  variable: "--font-saira",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+});
+
+/** Pincel do "RESENHA", usado só no logo e em destaques. */
+const marker = Permanent_Marker({
+  variable: "--font-marker",
+  subsets: ["latin"],
+  weight: "400",
+});
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+
 export const metadata: Metadata = {
+  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title: "RESENHA HUB",
-  description: "Plataforma da comunidade Resenha CS2",
+  description: "Mix competitivo da comunidade Resenha CS2: lobbies, times balanceados, veto de mapas e ranking.",
+  applicationName: "RESENHA HUB",
+  openGraph: {
+    title: "RESENHA HUB",
+    description: "Competitividade e evolução. O mix da comunidade Resenha CS2.",
+    locale: "pt_BR",
+    type: "website",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b0907",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${saira.variable} ${marker.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Header />
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">{children}</main>
+        <footer className="border-t border-zinc-900 py-5 text-center">
+          <p className="tagline text-[0.65rem] text-zinc-600">Resenha CS2 · Competitividade e evolução</p>
+        </footer>
       </body>
     </html>
   );
