@@ -9,7 +9,7 @@ import {
   setRoleTx,
 } from "./admin-db";
 import { levelToRating, ratingToLevel } from "./levels";
-import { joinLobbyTx, type AnyDb } from "./lobby-db";
+import { checkInTx, joinLobbyTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
 import { ranking } from "./ranking-db";
 import { finishMatchTx, saveMapScoreTx } from "./result-db";
@@ -70,8 +70,13 @@ describe("admin de jogadores e dados de teste (PGlite)", () => {
       .where(eq(schema.lobbies.id, l.id));
     expect(s).toBe("full");
 
+    // Teste confirma sozinho; os reais ainda precisam do check-in.
+    expect((await startBalancingTx(db, l.id)).ok).toBe(false);
+    expect((await checkInTx(db, l.id, admin)).ok).toBe(true);
+    expect((await checkInTx(db, l.id, real)).ok).toBe(true);
+
     const before = await player(real);
-    await startBalancingTx(db, l.id);
+    expect((await startBalancingTx(db, l.id)).ok).toBe(true);
     await confirmTeamsTx(db, l.id);
     await drawMapsTx(db, l.id);
     await saveMapScoreTx(db, l.id, 1, 13, 4);

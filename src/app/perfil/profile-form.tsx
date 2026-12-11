@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { updateProfile } from "@/app/actions/profile";
 import type { FormState } from "@/app/actions/types";
@@ -14,11 +15,11 @@ export function ProfileForm({ nickname, steamId }: { nickname: string; steamId: 
       {state.ok && <Alert kind="ok">{state.ok}</Alert>}
       <Field label="Nick" name="nickname" defaultValue={nickname} required maxLength={24} error={f.nickname} />
       <Field
-        label="Steam (opcional)"
+        label="SteamID64"
         name="steamId"
         defaultValue={steamId}
         error={f.steamId}
-        hint="SteamID64 ou link steamcommunity.com/profiles/… Só para facilitar convites no jogo. Nunca pedimos login da Steam."
+        hint={<>Necessário para entrar no servidor. 17 dígitos ou o link steamcommunity.com/profiles/…{" "}<Link href="/ajuda#steamid" className="text-amber-400 underline">Onde acho?</Link> Nunca pedimos login da Steam.</>}
       />
       <Button disabled={pending}>{pending ? "Salvando…" : "Salvar"}</Button>
     </form>

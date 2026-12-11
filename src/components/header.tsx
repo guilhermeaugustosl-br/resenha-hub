@@ -22,6 +22,20 @@ export async function Header() {
             <Link href="/ranking" className="text-zinc-300 hover:text-white">
               Ranking
             </Link>
+            <Link href="/partidas" className="text-zinc-300 hover:text-white">
+              Partidas
+            </Link>
+            <Link href="/ajuda" className="text-zinc-300 hover:text-white">
+              Ajuda
+            </Link>
+            {hasRole(me.role, "organizer") && (
+              <Link
+                href="/admin/punicoes"
+                className="text-zinc-300 hover:text-white"
+              >
+                Punições
+              </Link>
+            )}
             {hasRole(me.role, "admin") && (
               <>
                 <Link
@@ -52,9 +66,14 @@ export async function Header() {
             </form>
           </>
         ) : (
-          <Link href="/login" className="text-zinc-300 hover:text-white">
-            Entrar
-          </Link>
+          <>
+            <Link href="/ajuda" className="text-zinc-300 hover:text-white">
+              Ajuda
+            </Link>
+            <Link href="/login" className="text-zinc-300 hover:text-white">
+              Entrar
+            </Link>
+          </>
         )}
       </nav>
     </header>

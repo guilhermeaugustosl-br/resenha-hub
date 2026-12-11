@@ -116,7 +116,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
               return (
                 <li key={m.matchId}>
                   <Link
-                    href={`/lobbies/${m.lobbyId}`}
+                    href={`/partidas/${m.matchId}`}
                     className={`block rounded-lg border-l-4 bg-zinc-900/60 px-3 py-2 hover:bg-zinc-900 ${m.won ? "border-emerald-500" : "border-red-500"}`}
                   >
                     <div className="flex items-baseline justify-between gap-2">
