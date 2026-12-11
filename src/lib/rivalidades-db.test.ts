@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
+import { checkInAll } from "@/test/checkin";
 import { createTestDb } from "@/test/pglite";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
@@ -20,6 +21,7 @@ describe("rivalidades no banco (PGlite)", () => {
     for (let k = 0; k < 2; k++) {
       const [l] = await db.insert(schema.lobbies).values({ createdBy: ids[0], format: "bo1" }).returning({ id: schema.lobbies.id });
       for (const p of ids) await joinLobbyTx(db, l.id, p);
+      await checkInAll(db, l.id);
       await startBalancingTx(db, l.id);
       await confirmTeamsTx(db, l.id);
       await drawMapsTx(db, l.id);

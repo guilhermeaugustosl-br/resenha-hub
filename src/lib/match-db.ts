@@ -5,7 +5,7 @@
 import { and, eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { balanceTeams, strongest, winChance, type Skill } from "./balance";
-import { lockLobby, type AnyDb } from "./lobby-db";
+import { checkinComplete, lockLobby, syncCheckinTx, type AnyDb } from "./lobby-db";
 
 type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
@@ -97,6 +97,9 @@ export async function startBalancingTx(
     if (!lobby) return fail("Lobby não encontrado.");
     if (lobby.status !== "full")
       return fail("O lobby precisa estar lotado para montar os times.");
+    await syncCheckinTx(tx, lobbyId);
+    if (!(await checkinComplete(tx, lobbyId)))
+      return fail("Falta gente confirmar presença no check-in.");
     const skills = await confirmedSkills(tx, lobbyId);
     if (skills.length !== lobby.maxPlayers || skills.length % 2 !== 0)
       return fail("Número de jogadores confirmados não fecha os times.");

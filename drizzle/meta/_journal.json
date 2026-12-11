@@ -57,6 +57,13 @@
       "when": 1796948701706,
       "tag": "0007_matchzy",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796952599378,
+      "tag": "0008_checkin_penalties",
+      "breakpoints": true
     }
   ]
 }
