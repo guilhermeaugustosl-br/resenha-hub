@@ -2,7 +2,7 @@
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { levelToRating } from "./levels";
-import { addToLobby, lockLobby, type AnyDb } from "./lobby-db";
+import { addToLobby, lockLobby, syncCheckinTx, type AnyDb } from "./lobby-db";
 import { rosterIsEditable } from "./lobby";
 
 type Result = { ok: true; count?: number } | { ok: false; error: string };
@@ -125,6 +125,7 @@ export async function fillWithTestPlayersTx(
       await addToLobby(tx, current, id);
       current = (await lockLobby(tx, lobbyId))!;
     }
+    await syncCheckinTx(tx, lobbyId);
     return { ok: true, count: pick.length };
   });
 }

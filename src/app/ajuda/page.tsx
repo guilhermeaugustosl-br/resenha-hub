@@ -103,9 +103,10 @@ export default async function HelpPage() {
           do horário marcado. Se for atrasar, avise no grupo.
         </p>
         <p className="text-sm text-zinc-300">
-          <strong>Check-in:</strong> perto do horário, o site vai pedir para você confirmar que está chegando. Quem não
-          confirmar a tempo pode perder a vaga para o primeiro da fila. Enquanto o check-in não estiver no ar, quem
-          decide é o organizador do lobby.
+          <strong>Check-in:</strong> quando o lobby lota (ou 15 minutos antes do horário marcado), aparece o botão{" "}
+          <strong>Estou pronto</strong>. Você tem 5 minutos para tocar nele. Quem não confirmar a tempo sai do lobby, o
+          primeiro da fila entra no lugar e a falta conta: advertência na 1ª, depois suspensão de 1 dia, 3 dias e 1
+          semana (faltas dos últimos 30 dias). Suspenso não entra em lobby até a suspensão acabar.
         </p>
       </HelpSection>
 
