@@ -2,6 +2,7 @@ import Link from "next/link";
 import { logout } from "@/app/actions/auth";
 import { getCurrentPlayer } from "@/lib/auth";
 import { hasRole } from "@/lib/permissions";
+import { OnlineBadge } from "./online";
 
 export async function Header() {
   const me = await getCurrentPlayer().catch(() => null);
@@ -22,6 +23,10 @@ export async function Header() {
             <Link href="/ranking" className="text-zinc-300 hover:text-white">
               Ranking
             </Link>
+            <Link href="/montar-times" className="text-zinc-300 hover:text-white">
+              Montar times
+            </Link>
+            <OnlineBadge meId={me.id} />
             <Link href="/ajuda" className="text-zinc-300 hover:text-white">
               Ajuda
             </Link>
