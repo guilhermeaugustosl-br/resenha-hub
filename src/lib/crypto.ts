@@ -1,4 +1,11 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 
 /**
  * Criptografia de segredos guardados no banco (ex.: senha do servidor de CS2).
@@ -10,7 +17,8 @@ function loadKey(raw = process.env.SECRETS_KEY): Buffer {
   if (!raw) throw new Error("SECRETS_KEY não configurada");
   const decoded = Buffer.from(raw, "base64");
   if (decoded.length === 32 && /^[A-Za-z0-9+/]{43}=$/.test(raw)) return decoded;
-  if (raw.length >= 32) return createHash("sha256").update(raw, "utf8").digest();
+  if (raw.length >= 32)
+    return createHash("sha256").update(raw, "utf8").digest();
   throw new Error("SECRETS_KEY precisa ter pelo menos 32 caracteres");
 }
 
@@ -20,16 +28,26 @@ export function encryptSecret(plain: string, rawKey?: string): string {
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const enc = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
-  return ["v1", iv, tag, enc].map((p) => (typeof p === "string" ? p : p.toString("base64url"))).join(".");
+  return ["v1", iv, tag, enc]
+    .map((p) => (typeof p === "string" ? p : p.toString("base64url")))
+    .join(".");
 }
 
 export function decryptSecret(payload: string, rawKey?: string): string {
   const key = loadKey(rawKey);
   const [version, iv, tag, enc] = payload.split(".");
-  if (version !== "v1" || !iv || !tag || !enc) throw new Error("Formato de segredo inválido");
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
+  if (version !== "v1" || !iv || !tag || !enc)
+    throw new Error("Formato de segredo inválido");
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    key,
+    Buffer.from(iv, "base64url"),
+  );
   decipher.setAuthTag(Buffer.from(tag, "base64url"));
-  return Buffer.concat([decipher.update(Buffer.from(enc, "base64url")), decipher.final()]).toString("utf8");
+  return Buffer.concat([
+    decipher.update(Buffer.from(enc, "base64url")),
+    decipher.final(),
+  ]).toString("utf8");
 }
 
 /** Códigos de convite: o link leva o código; o banco guarda só o hash. */
@@ -40,4 +58,22 @@ export function newInviteCode(): { code: string; hash: string } {
 
 export function hashInviteCode(code: string): string {
   return createHash("sha256").update(code).digest("hex");
+}
+
+/**
+ * Token de uma partida no MatchZy: HMAC da SECRETS_KEY com o id numérico.
+ * Vai no header das chamadas do servidor (config e eventos); não precisa ser
+ * guardado e não serve para outra partida.
+ */
+export function matchToken(serverMatchId: number, rawKey?: string): string {
+  return createHmac("sha256", loadKey(rawKey))
+    .update(`matchzy:${serverMatchId}`)
+    .digest("base64url");
+}
+
+/** Compara tokens sem vazar tempo. */
+export function sameToken(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
 }

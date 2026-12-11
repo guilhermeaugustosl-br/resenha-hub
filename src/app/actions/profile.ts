@@ -8,7 +8,10 @@ import { isUniqueViolation } from "@/lib/db-errors";
 import { fieldErrors, profileSchema } from "@/lib/validation";
 import type { FormState } from "./types";
 
-export async function updateProfile(_prev: FormState, form: FormData): Promise<FormState> {
+export async function updateProfile(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
   const me = await requirePlayer();
   const parsed = profileSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
@@ -19,8 +22,10 @@ export async function updateProfile(_prev: FormState, form: FormData): Promise<F
       .set({ nickname: parsed.data.nickname, steamId64: parsed.data.steamId })
       .where(eq(schema.players.id, me.id));
   } catch (err) {
-    if (isUniqueViolation(err, "players_nickname_lower_idx")) return { fields: { nickname: "Esse nick já está em uso." } };
-    if (isUniqueViolation(err)) return { fields: { steamId: "Esse SteamID já está em outro perfil." } };
+    if (isUniqueViolation(err, "players_nickname_lower_idx"))
+      return { fields: { nickname: "Esse nick já está em uso." } };
+    if (isUniqueViolation(err))
+      return { fields: { steamId: "Esse SteamID já está em outro perfil." } };
     throw err;
   }
   revalidatePath("/perfil");

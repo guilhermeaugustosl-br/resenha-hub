@@ -1,0 +1,158 @@
+/**
+ * Integração com o MatchZy 0.8.15: monta a config da partida (lida pelo
+ * servidor via matchzy_loadmatch_url) e interpreta os eventos que ele manda
+ * para matchzy_remote_log_url. Funções puras, sem banco.
+ */
+import { z } from "zod";
+import type { Side, Team } from "./veto";
+
+export const TOKEN_HEADER = "X-Resenha-Token";
+
+export type ConfigInput = {
+  serverMatchId: number;
+  teamName: Record<Team, string>;
+  /** Jogadores de cada time: SteamID64 → nick. */
+  players: Record<Team, Record<string, string>>;
+  maps: { slug: string; teamAStartSide: Side | null }[];
+  eventsUrl: string;
+  token: string;
+};
+
+/** Time A do site = team1 do MatchZy; B = team2. Lado nulo = faca. */
+export function buildMatchConfig(c: ConfigInput) {
+  const sides = c.maps.map((m) =>
+    m.teamAStartSide === "CT"
+      ? "team1_ct"
+      : m.teamAStartSide === "T"
+        ? "team1_t"
+        : "knife",
+  );
+  // Nomes e valores de cvar não podem ter aspas nem ";" (o plugin executa como comando).
+  const clean = (s: string) => s.replace(/["';\r\n]/g, "").slice(0, 32);
+  return {
+    matchid: c.serverMatchId,
+    num_maps: c.maps.length,
+    maplist: c.maps.map((m) => m.slug),
+    map_sides: sides,
+    skip_veto: true,
+    clinch_series: true,
+    players_per_team: Object.keys(c.players.A).length,
+    team1: { name: clean(`Time ${c.teamName.A}`), players: c.players.A },
+    team2: { name: clean(`Time ${c.teamName.B}`), players: c.players.B },
+    cvars: {
+      matchzy_remote_log_url: c.eventsUrl,
+      matchzy_remote_log_header_key: TOKEN_HEADER,
+      matchzy_remote_log_header_value: c.token,
+    },
+  };
+}
+
+/** Comando para o console do servidor (aspas em tudo, como pede o MatchZy). */
+export function loadMatchCommand(configUrl: string, token: string): string {
+  return `matchzy_loadmatch_url "${configUrl}" "${TOKEN_HEADER}" "${token}"`;
+}
+
+// ---------- Eventos ----------
+
+const num = z.coerce.number().int().min(0).max(32767).catch(0);
+const statsPlayer = z.object({
+  steamid: z.coerce.string(),
+  name: z.string().optional(),
+  stats: z
+    .object({
+      kills: num,
+      deaths: num,
+      assists: num,
+      damage: z.coerce.number().int().min(0).max(1_000_000).catch(0),
+      headshot_kills: num,
+      rounds_played: num,
+      mvp: num.optional(),
+    })
+    .passthrough(),
+});
+const statsTeam = z
+  .object({ score: num, players: z.array(statsPlayer).catch([]) })
+  .passthrough();
+const winner = z.object({ team: z.string() }).passthrough();
+const base = { matchid: z.coerce.number().int().positive() };
+
+export const matchzyEvent = z.discriminatedUnion("event", [
+  z
+    .object({
+      event: z.literal("round_end"),
+      ...base,
+      map_number: num,
+      team1: statsTeam,
+      team2: statsTeam,
+    })
+    .passthrough(),
+  z
+    .object({
+      event: z.literal("map_result"),
+      ...base,
+      map_number: num,
+      team1: statsTeam,
+      team2: statsTeam,
+      winner,
+    })
+    .passthrough(),
+  z
+    .object({
+      event: z.literal("series_end"),
+      ...base,
+      winner,
+      team1_series_score: num,
+      team2_series_score: num,
+    })
+    .passthrough(),
+]);
+export type MatchzyEvent = z.infer<typeof matchzyEvent>;
+
+/** Só os eventos que o site usa; o resto é ignorado (mas aceito com 200). */
+export function parseEvent(
+  body: unknown,
+): { known: MatchzyEvent } | { ignored: string } | { invalid: string } {
+  if (!body || typeof body !== "object") return { invalid: "corpo vazio" };
+  const name = String((body as { event?: unknown }).event ?? "");
+  if (!["round_end", "map_result", "series_end"].includes(name))
+    return { ignored: name };
+  const r = matchzyEvent.safeParse(body);
+  return r.success
+    ? { known: r.data }
+    : { invalid: r.error.issues[0]?.message ?? "formato" };
+}
+
+export function teamFromMatchzy(t: string): Team | null {
+  return t === "team1" ? "A" : t === "team2" ? "B" : null;
+}
+
+/** Junta as stats dos mapas em totais da partida. */
+export function aggregateStats(
+  rows: {
+    kills: number;
+    deaths: number;
+    assists: number;
+    damage: number;
+    headshotKills: number;
+    roundsPlayed: number;
+  }[],
+) {
+  const t = rows.reduce(
+    (a, r) => ({
+      kills: a.kills + r.kills,
+      deaths: a.deaths + r.deaths,
+      assists: a.assists + r.assists,
+      damage: a.damage + r.damage,
+      hs: a.hs + r.headshotKills,
+      rounds: a.rounds + r.roundsPlayed,
+    }),
+    { kills: 0, deaths: 0, assists: 0, damage: 0, hs: 0, rounds: 0 },
+  );
+  return {
+    kills: t.kills,
+    deaths: t.deaths,
+    assists: t.assists,
+    adr: t.rounds ? Math.round((t.damage / t.rounds) * 10) / 10 : null,
+    hsPct: t.kills ? Math.round((t.hs / t.kills) * 1000) / 10 : null,
+  };
+}

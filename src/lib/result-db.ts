@@ -51,6 +51,8 @@ export async function saveMapScoreTx(
 export async function finishMatchTx(
   db: AnyDb,
   lobbyId: string,
+  /** Vencedor informado pelo servidor, usado se faltar placar de algum mapa. */
+  fallbackWinner?: "A" | "B",
 ): Promise<Result & { winner?: "A" | "B" }> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
@@ -64,7 +66,7 @@ export async function finishMatchTx(
       })
       .from(schema.matchMaps)
       .where(eq(schema.matchMaps.matchId, match.id));
-    const winner = seriesWinner(match.format, maps);
+    const winner = seriesWinner(match.format, maps) ?? fallbackWinner ?? null;
     if (!winner)
       return { ok: false, error: "Falta placar para definir o vencedor." };
 
@@ -109,17 +111,15 @@ export async function finishMatchTx(
         .set({ ratingMu: n.mu, ratingSigma: n.sigma })
         .where(eq(schema.players.id, p.id));
     }
-    await tx
-      .insert(schema.ratingHistory)
-      .values(
-        current.map((p) => ({
-          playerId: p.id,
-          matchId: match.id,
-          seasonId: match.seasonId,
-          mu: next.get(p.id)!.mu,
-          sigma: next.get(p.id)!.sigma,
-        })),
-      );
+    await tx.insert(schema.ratingHistory).values(
+      current.map((p) => ({
+        playerId: p.id,
+        matchId: match.id,
+        seasonId: match.seasonId,
+        mu: next.get(p.id)!.mu,
+        sigma: next.get(p.id)!.sigma,
+      })),
+    );
     await tx
       .update(schema.matches)
       .set({ winner, finishedAt: new Date() })
