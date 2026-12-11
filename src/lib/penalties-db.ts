@@ -6,6 +6,8 @@ import { and, desc, eq, gt, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { DEFAULT_SETTINGS, nextPenalty, STRIKE_REASONS, type DisciplineSettings } from "./discipline";
 import type { AnyDb } from "./lobby-db";
+import { penaltyText, revokedText } from "./notifications";
+import { notifyTx } from "./notifications-db";
 
 type Penalty = typeof schema.penalties.$inferSelect;
 type Reason = Penalty["reason"];
@@ -108,6 +110,12 @@ async function insertPenalty(
     entityId: row.id,
     data: { playerId: v.playerId, kind, reason: v.reason, hours, lobbyId: v.lobbyId ?? null },
   });
+  await notifyTx(tx, [
+    {
+      playerId: v.playerId,
+      ...penaltyText({ kind, reason: v.reason, startsAt: row.startsAt, endsAt: row.endsAt, now }),
+    },
+  ]);
   return row;
 }
 
@@ -163,6 +171,7 @@ export async function revokePenaltyTx(db: AnyDb, penaltyId: string, actorId: str
       entityId: row.id,
       data: { playerId: row.playerId, note: note || null },
     });
+    await notifyTx(tx, [{ playerId: row.playerId, ...revokedText() }]);
     return true;
   });
 }

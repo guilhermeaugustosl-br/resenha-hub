@@ -515,3 +515,53 @@ export const loginAttempts = pgTable(
   },
   (t) => [index("login_attempts_key_idx").on(t.keyHash, t.createdAt)],
 ).enableRLS();
+
+// ---------- Avisos (sininho) ----------
+
+/** Tipo do aviso: decide o ícone e permite filtrar/limpar por tipo. */
+export const notificationKind = pgEnum("notification_kind", [
+  "lobby_open",
+  "lobby_cancelled",
+  "lobby_kicked",
+  "waitlist_promoted",
+  "checkin_started",
+  "teams_ready",
+  "match_released",
+  "match_finished",
+  "achievement",
+  "penalty",
+  "penalty_revoked",
+]);
+
+/**
+ * Avisos de cada jogador. Só o servidor escreve. No navegador, cada um lê
+ * apenas os próprios (RLS por player_id), inclusive pelo Realtime, que
+ * respeita a mesma política. Avisos antigos são apagados depois de 30 dias.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    kind: notificationKind("kind").notNull(),
+    title: text("title").notNull(),
+    body: text("body"),
+    /** Caminho interno do site (sempre começa com "/"). */
+    href: text("href"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("notifications_player_idx").on(t.playerId, t.createdAt),
+    check("notifications_title_len", sql`char_length(${t.title}) <= 120`),
+    check("notifications_body_len", sql`char_length(coalesce(${t.body}, '')) <= 300`),
+    check("notifications_href_internal", sql`${t.href} is null or ${t.href} ~ '^/[^/]'`),
+    pgPolicy("notifications_read_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${t.playerId} = (select private.current_player_id())`,
+    }),
+  ],
+).enableRLS();

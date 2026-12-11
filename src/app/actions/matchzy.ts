@@ -9,6 +9,8 @@ import { decryptSecret, matchToken } from "@/lib/crypto";
 import { autoStartMatch } from "@/lib/autostart";
 import type { AnyDb } from "@/lib/lobby-db";
 import { loadMatchCommand } from "@/lib/matchzy";
+import { releasedText } from "@/lib/notifications";
+import { notifyManyTx } from "@/lib/notifications-db";
 import { configForMatch } from "@/lib/matchzy-db";
 import { rconExec } from "@/lib/rcon";
 import { siteOrigin } from "@/lib/site";
@@ -100,6 +102,15 @@ export async function loadOnServer(
     revalidatePath(`/lobbies/${lobbyId}`);
     if (release) {
       const matchId = row.match.id;
+      const roster = await db
+        .select({ id: schema.matchPlayers.playerId })
+        .from(schema.matchPlayers)
+        .where(eq(schema.matchPlayers.matchId, matchId));
+      await notifyManyTx(
+        db as AnyDb,
+        roster.map((r) => r.id),
+        releasedText(lobbyId),
+      );
       after(async () => {
         const result = await autoStartMatch(
           (cmd) => rconExec(srv.host, srv.port, password, cmd),
