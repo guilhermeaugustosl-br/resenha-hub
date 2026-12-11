@@ -41,6 +41,7 @@ export async function configForMatch(
       nickname: schema.players.nickname,
       steamId: schema.players.steamId64,
       team: schema.matchPlayers.team,
+      isTest: schema.players.isTest,
     })
     .from(schema.matchPlayers)
     .innerJoin(
@@ -48,7 +49,11 @@ export async function configForMatch(
       eq(schema.players.id, schema.matchPlayers.playerId),
     )
     .where(eq(schema.matchPlayers.matchId, m.id));
-  const missing = roster.filter((r) => !r.steamId).map((r) => r.nickname);
+  // Jogadores de teste (sem conta Steam) ficam de fora: o servidor só recebe
+  // quem é de verdade, e dá para testar com 1 pessoa (inicia com css_start).
+  const missing = roster
+    .filter((r) => !r.steamId && !r.isTest)
+    .map((r) => r.nickname);
   if (missing.length)
     return { ok: false, error: "Jogadores sem SteamID no perfil.", missing };
 
@@ -66,7 +71,8 @@ export async function configForMatch(
   const nick = (id: string | null) =>
     roster.find((r) => r.id === id)?.nickname ?? "?";
   const players: Record<Team, Record<string, string>> = { A: {}, B: {} };
-  for (const r of roster) players[r.team][r.steamId!] = r.nickname;
+  for (const r of roster)
+    if (r.steamId) players[r.team][r.steamId] = r.nickname;
   return {
     ok: true,
     config: buildMatchConfig({

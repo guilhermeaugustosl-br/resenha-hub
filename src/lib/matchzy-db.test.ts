@@ -51,6 +51,22 @@ describe("MatchZy no banco (PGlite)", () => {
     expect(r).toMatchObject({ ok: false, missing: ["j9"] });
   });
 
+  it("jogador de teste sem SteamID fica de fora da config", async () => {
+    await db
+      .update(schema.players)
+      .set({ isTest: true })
+      .where(eq(schema.players.id, ids[9]));
+    const m = await match();
+    const r = await configForMatch(db, m.serverMatchId, "https://x/e", "tok");
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const n =
+      Object.keys(r.config.team1.players).length +
+      Object.keys(r.config.team2.players).length;
+    expect(n).toBe(9);
+    expect(r.config.players_per_team).toBe(5);
+  });
+
   it("config completa, eventos gravam stats, placar e encerram a partida", async () => {
     await db
       .update(schema.players)
