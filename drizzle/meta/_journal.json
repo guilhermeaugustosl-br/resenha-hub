@@ -61,8 +61,15 @@
     {
       "idx": 8,
       "version": "7",
-      "when": 1796952610001,
-      "tag": "0008_seasons_achievements",
+      "when": 1796952599378,
+      "tag": "0008_checkin_penalties",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796953390580,
+      "tag": "0009_seasons_achievements",
       "breakpoints": true
     }
   ]

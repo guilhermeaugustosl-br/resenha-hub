@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
+import { checkInAll } from "@/test/checkin";
 import { createTestDb } from "@/test/pglite";
 import { playerAchievements } from "./achievements-db";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
@@ -24,6 +25,7 @@ async function play() {
     .values({ createdBy: ids[0], format: "bo1" })
     .returning({ id: schema.lobbies.id });
   for (const p of ids) await joinLobbyTx(db, l.id, p);
+  await checkInAll(db, l.id);
   await startBalancingTx(db, l.id);
   await confirmTeamsTx(db, l.id);
   await drawMapsTx(db, l.id);

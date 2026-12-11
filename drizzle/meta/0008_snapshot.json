@@ -1,5 +1,5 @@
 {
-  "id": "f4a56783-521e-487d-9998-780485f17443",
+  "id": "71aed03d-765a-46a4-8405-b70685f07093",
   "prevId": "1d568f38-19fc-4f32-8466-12d1b508bd79",
   "version": "7",
   "dialect": "postgresql",
@@ -94,6 +94,108 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.community_settings": {
+      "name": "community_settings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "checkin_window_minutes": {
+          "name": "checkin_window_minutes",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 5
+        },
+        "checkin_lead_minutes": {
+          "name": "checkin_lead_minutes",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 15
+        },
+        "strike_window_days": {
+          "name": "strike_window_days",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 30
+        },
+        "ladder_hours": {
+          "name": "ladder_hours",
+          "type": "integer[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{0,24,72,168}'::integer[]"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "community_settings_updated_by_players_id_fk": {
+          "name": "community_settings_updated_by_players_id_fk",
+          "tableFrom": "community_settings",
+          "tableTo": "players",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "community_settings_read": {
+          "name": "community_settings_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "(select private.is_active_member())"
+        }
+      },
+      "checkConstraints": {
+        "community_settings_singleton": {
+          "name": "community_settings_singleton",
+          "value": "\"community_settings\".\"id\" = 1"
+        },
+        "community_settings_checkin_window": {
+          "name": "community_settings_checkin_window",
+          "value": "\"community_settings\".\"checkin_window_minutes\" between 1 and 60"
+        },
+        "community_settings_checkin_lead": {
+          "name": "community_settings_checkin_lead",
+          "value": "\"community_settings\".\"checkin_lead_minutes\" between 0 and 240"
+        },
+        "community_settings_strike_window": {
+          "name": "community_settings_strike_window",
+          "value": "\"community_settings\".\"strike_window_days\" between 1 and 365"
+        }
+      },
       "isRLSEnabled": true
     },
     "public.game_servers": {
@@ -441,6 +543,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "checkin_due_at": {
+          "name": "checkin_due_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "checked_in_at": {
+          "name": "checked_in_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -727,13 +841,6 @@
         },
         "mvps": {
           "name": "mvps",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "aces": {
-          "name": "aces",
           "type": "smallint",
           "primaryKey": false,
           "notNull": true,
@@ -1149,6 +1256,190 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
+    "public.penalties": {
+      "name": "penalties",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "penalty_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "penalty_reason",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lobby_id": {
+          "name": "lobby_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoked_by": {
+          "name": "revoked_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revoke_note": {
+          "name": "revoke_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "penalties_player_idx": {
+          "name": "penalties_player_idx",
+          "columns": [
+            {
+              "expression": "player_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "penalties_player_id_players_id_fk": {
+          "name": "penalties_player_id_players_id_fk",
+          "tableFrom": "penalties",
+          "tableTo": "players",
+          "columnsFrom": [
+            "player_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "penalties_lobby_id_lobbies_id_fk": {
+          "name": "penalties_lobby_id_lobbies_id_fk",
+          "tableFrom": "penalties",
+          "tableTo": "lobbies",
+          "columnsFrom": [
+            "lobby_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "penalties_created_by_players_id_fk": {
+          "name": "penalties_created_by_players_id_fk",
+          "tableFrom": "penalties",
+          "tableTo": "players",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "penalties_revoked_by_players_id_fk": {
+          "name": "penalties_revoked_by_players_id_fk",
+          "tableFrom": "penalties",
+          "tableTo": "players",
+          "columnsFrom": [
+            "revoked_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "penalties_note_len": {
+          "name": "penalties_note_len",
+          "value": "char_length(coalesce(\"penalties\".\"note\", '')) <= 300"
+        },
+        "penalties_revoke_note_len": {
+          "name": "penalties_revoke_note_len",
+          "value": "char_length(coalesce(\"penalties\".\"revoke_note\", '')) <= 300"
+        },
+        "penalties_kind_ends": {
+          "name": "penalties_kind_ends",
+          "value": "(\"penalties\".\"kind\" = 'warning' and \"penalties\".\"ends_at\" is null) or (\"penalties\".\"kind\" = 'suspension' and \"penalties\".\"ends_at\" > \"penalties\".\"starts_at\")"
+        }
+      },
+      "isRLSEnabled": true
+    },
     "public.players": {
       "name": "players",
       "schema": "",
@@ -1430,116 +1721,6 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "public.season_standings": {
-      "name": "season_standings",
-      "schema": "",
-      "columns": {
-        "season_id": {
-          "name": "season_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rating": {
-          "name": "rating",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "played": {
-          "name": "played",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "wins": {
-          "name": "wins",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "season_standings_player_idx": {
-          "name": "season_standings_player_idx",
-          "columns": [
-            {
-              "expression": "player_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "season_standings_season_id_seasons_id_fk": {
-          "name": "season_standings_season_id_seasons_id_fk",
-          "tableFrom": "season_standings",
-          "tableTo": "seasons",
-          "columnsFrom": [
-            "season_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "season_standings_player_id_players_id_fk": {
-          "name": "season_standings_player_id_players_id_fk",
-          "tableFrom": "season_standings",
-          "tableTo": "players",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "season_standings_season_id_player_id_pk": {
-          "name": "season_standings_season_id_player_id_pk",
-          "columns": [
-            "season_id",
-            "player_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "season_standings_read": {
-          "name": "season_standings_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": [
-            "authenticated"
-          ],
-          "using": "(select private.is_active_member())"
-        }
-      },
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
     "public.seasons": {
       "name": "seasons",
       "schema": "",
@@ -1576,12 +1757,6 @@
           "notNull": true,
           "default": false
         },
-        "champion_id": {
-          "name": "champion_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1608,21 +1783,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "seasons_champion_id_players_id_fk": {
-          "name": "seasons_champion_id_players_id_fk",
-          "tableFrom": "seasons",
-          "tableTo": "players",
-          "columnsFrom": [
-            "champion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {
@@ -1814,6 +1975,24 @@
       "values": [
         "bo1",
         "bo3"
+      ]
+    },
+    "public.penalty_kind": {
+      "name": "penalty_kind",
+      "schema": "public",
+      "values": [
+        "warning",
+        "suspension"
+      ]
+    },
+    "public.penalty_reason": {
+      "name": "penalty_reason",
+      "schema": "public",
+      "values": [
+        "no_show",
+        "abandon",
+        "behavior",
+        "other"
       ]
     },
     "public.player_role": {
