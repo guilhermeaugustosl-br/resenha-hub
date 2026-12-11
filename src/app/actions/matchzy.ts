@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { getDb, schema } from "@/db";
-import { requirePlayer } from "@/lib/auth";
+import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import { decryptSecret, matchToken } from "@/lib/crypto";
 import { autoStartMatch } from "@/lib/autostart";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -30,6 +30,8 @@ export async function loadOnServer(
   // "release" = Partida liberada: carrega, aquece 30 s e começa no round faca.
   const release = form.get("mode") === "release";
   if (!UUID.test(lobbyId)) return { error: "Lobby inválido." };
+  if (!(await requireLobbyManager(lobbyId)))
+    return { error: "Só o organizador que criou este lobby (ou um admin) pode fazer isso." };
   if (!process.env.SECRETS_KEY)
     return { error: "Falta a variável SECRETS_KEY na Vercel." };
 

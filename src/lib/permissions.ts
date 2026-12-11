@@ -12,3 +12,15 @@ export const roleLabel: Record<Role, string> = {
   organizer: "Organizador",
   member: "Jogador",
 };
+
+/**
+ * Quem gerencia um lobby (times, veto, placar, servidor, check-in, expulsar,
+ * cancelar): o organizador que criou e qualquer admin. Decisão do Gui (11/12).
+ */
+export function canManageLobby(
+  player: { id: string; role: Role },
+  lobby: { createdBy: string | null },
+): boolean {
+  if (hasRole(player.role, "admin")) return true;
+  return hasRole(player.role, "organizer") && lobby.createdBy === player.id;
+}

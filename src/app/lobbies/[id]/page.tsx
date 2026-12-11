@@ -19,7 +19,7 @@ import { checkInFor } from "@/app/actions/discipline";
 import { checkinIsOpen, hoursLabel } from "@/lib/discipline";
 import { refreshCheckinTx, type AnyDb } from "@/lib/lobby-db";
 import { activeSuspension, getSettings } from "@/lib/penalties-db";
-import { hasRole } from "@/lib/permissions";
+import { canManageLobby, hasRole } from "@/lib/permissions";
 import type { Action, PlayMap } from "@/lib/veto";
 import { Checkin } from "./checkin";
 import { ReportAbandon } from "./report-abandon";
@@ -74,9 +74,10 @@ export default async function LobbyPage({
   const mine = roster.find((r) => r.playerId === me.id);
   const suspension = mine ? null : await activeSuspension(db as AnyDb, me.id);
   const editable = rosterIsEditable(l.status);
-  const canManage = hasRole(me.role, "organizer");
+  // Só o organizador que criou (ou um admin) gerencia este lobby.
+  const canManage = canManageLobby(me, l);
   const canCancel =
-    (l.createdBy === me.id || hasRole(me.role, "admin")) &&
+    canManage &&
     l.status !== "finished" &&
     l.status !== "cancelled";
 

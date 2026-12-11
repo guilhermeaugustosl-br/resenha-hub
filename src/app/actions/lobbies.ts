@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
-import { requirePlayer } from "@/lib/auth";
+import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import { parseBrasiliaLocal } from "@/lib/lobby";
 import {
   addToLobby,
@@ -20,7 +20,7 @@ import {
   swapPlayersTx,
   undoBalancingTx,
 } from "@/lib/match-db";
-import { hasRole } from "@/lib/permissions";
+import { canManageLobby } from "@/lib/permissions";
 import { finishMatchTx, saveMapScoreTx } from "@/lib/result-db";
 import { drawMapsTx, resetVetoTx, vetoMoveTx } from "@/lib/veto-db";
 import { fieldErrors, lobbySchema } from "@/lib/validation";
@@ -94,10 +94,12 @@ export async function leaveLobby(form: FormData): Promise<void> {
 }
 
 export async function kickFromLobby(form: FormData): Promise<void> {
-  const me = await requirePlayer("organizer");
+  await requirePlayer("organizer");
   const id = idFrom(form);
   const playerId = idFrom(form, "playerId");
   if (!id || !playerId) return;
+  const me = await requireLobbyManager(id);
+  if (!me) return;
   if (await leaveLobbyTx(getDb() as AnyDb, id, playerId)) {
     await getDb().insert(schema.auditLog).values({
       actorId: me.id,
@@ -121,8 +123,7 @@ export async function cancelLobby(form: FormData): Promise<void> {
     .where(eq(schema.lobbies.id, id))
     .limit(1);
   // Organizador cancela os próprios lobbies; admin cancela qualquer um.
-  if (!lobby || (lobby.createdBy !== me.id && !hasRole(me.role, "admin")))
-    return;
+  if (!lobby || !canManageLobby(me, lobby)) return;
   if (lobby.status === "finished" || lobby.status === "cancelled") return;
   await db
     .update(schema.lobbies)
@@ -147,9 +148,12 @@ async function teamAction(
   run: (id: string) => Promise<TeamResult>,
   audit?: string,
 ) {
-  const me = await requirePlayer("organizer");
+  await requirePlayer("organizer");
   const id = idFrom(form);
   if (!id) return;
+  // Só o organizador que criou o lobby (ou um admin) mexe nele.
+  const me = await requireLobbyManager(id);
+  if (!me) return;
   const r = await run(id);
   if (r.ok && audit) {
     await getDb().insert(schema.auditLog).values({
@@ -214,10 +218,16 @@ export async function vetoMove(form: FormData): Promise<void> {
   const mapId = idFrom(form, "mapId") ?? undefined;
   const sideRaw = String(form.get("side") ?? "");
   const side = sideRaw === "CT" || sideRaw === "T" ? sideRaw : undefined;
+  // Jogar pelo capitão ausente: só quem gerencia este lobby.
+  const [lobby] = await getDb()
+    .select({ createdBy: schema.lobbies.createdBy })
+    .from(schema.lobbies)
+    .where(eq(schema.lobbies.id, id))
+    .limit(1);
   const r = await vetoMoveTx(
     getDb() as AnyDb,
     id,
-    { id: me.id, canOverride: hasRole(me.role, "organizer") },
+    { id: me.id, canOverride: !!lobby && canManageLobby(me, lobby) },
     { mapId, side },
   );
   if (r.ok && r.done) {

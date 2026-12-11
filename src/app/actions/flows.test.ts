@@ -41,7 +41,8 @@ vi.mock("@/lib/supabase/admin", () => ({
 const { redeemInvite, login } = await import("./auth");
 const { createInvite, revokeInvite } = await import("./invites");
 const { setPlayerRole, purgeTestData } = await import("./admin");
-const { cancelLobby, kickFromLobby, createLobby } = await import("./lobbies");
+const { cancelLobby, kickFromLobby, createLobby, makeTeams, saveMapScore } = await import("./lobbies");
+const { checkInFor, extendCheckin, reportAbandon } = await import("./discipline");
 const { loadOnServer } = await import("./matchzy");
 const { createServer } = await import("./servers");
 const { requirePlayer } = await import("@/lib/auth");
@@ -309,5 +310,42 @@ describe("lobbies: só organizador gerencia", () => {
     await loggedAs("admin", "chefe");
     await cancelLobby(form({ id: l.id }));
     expect(await status()).toBe("cancelled");
+  });
+
+  it("organizador não gerencia lobby de outro organizador; o dono e o admin gerenciam", async () => {
+    const dono = await loggedAs("organizer", "dono");
+    const jog = await loggedAs("member", "jog");
+    const [l] = await db
+      .insert(schema.lobbies)
+      .values({ createdBy: dono.id, format: "bo1" })
+      .returning();
+    await db.insert(schema.lobbyPlayers).values({ lobbyId: l.id, playerId: jog.id });
+    const roster = async () =>
+      db.select().from(schema.lobbyPlayers).where(eq(schema.lobbyPlayers.lobbyId, l.id));
+
+    await loggedAs("organizer", "outro");
+    await kickFromLobby(form({ id: l.id, playerId: jog.id }));
+    await checkInFor(form({ id: l.id, playerId: jog.id }));
+    await extendCheckin(form({ id: l.id }));
+    await reportAbandon(form({ id: l.id, playerId: jog.id }));
+    await makeTeams(form({ id: l.id }));
+    await saveMapScore(form({ id: l.id, order: "1", scoreA: "13", scoreB: "5" }));
+    const r = await loadOnServer({}, form({ id: l.id }));
+    expect(r.error).toMatch(/Só o organizador que criou/);
+    const [row] = await roster();
+    expect(row.checkedInAt).toBeNull();
+    expect(await db.select().from(schema.penalties)).toHaveLength(0);
+    expect(await db.select().from(schema.auditLog)).toHaveLength(0);
+
+    expect(await roster()).toHaveLength(1);
+
+    h.auth.state.currentUser = dono.userId;
+    await kickFromLobby(form({ id: l.id, playerId: jog.id }));
+    expect(await roster()).toHaveLength(0);
+
+    await loggedAs("admin", "chefe");
+    await cancelLobby(form({ id: l.id }));
+    const [after] = await db.select().from(schema.lobbies).where(eq(schema.lobbies.id, l.id));
+    expect(after.status).toBe("cancelled");
   });
 });
