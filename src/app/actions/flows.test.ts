@@ -107,7 +107,7 @@ describe("cadastro por convite", () => {
     const to = await redirectOf(
       redeemInvite(code, {}, signup("Sadzera", "Gui@Exemplo.com")),
     );
-    expect(to).toBe("/perfil?bemvindo=1");
+    expect(to).toBe("/bem-vindo");
     const [p] = await db.select().from(schema.players);
     expect(p).toMatchObject({ nickname: "Sadzera", role: "organizer", status: "active" });
     const [i] = await db.select().from(schema.invites);
