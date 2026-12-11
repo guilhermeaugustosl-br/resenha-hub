@@ -58,8 +58,8 @@ export async function finishMatchTx(
   fallbackWinner?: "A" | "B",
 ): Promise<Result & { winner?: "A" | "B" }> {
   const r = await finishTx(db, lobbyId, fallbackWinner);
-  if (r.ok) {
-    // Conquistas são calculadas do histórico já gravado; aviso é só um extra.
+  if (r.ok && !r.practice) {
+    // Treino não dá conquista. Conquistas são calculadas do histórico já gravado; aviso é só um extra.
     await notifyNewAchievements(db, r.matchId).catch((e) =>
       console.error("[avisos] conquistas:", (e as Error).message),
     );
@@ -71,7 +71,9 @@ async function finishTx(
   db: AnyDb,
   lobbyId: string,
   fallbackWinner?: "A" | "B",
-): Promise<{ ok: true; winner: "A" | "B"; matchId: string } | { ok: false; error: string }> {
+): Promise<
+  { ok: true; winner: "A" | "B"; matchId: string; practice?: boolean } | { ok: false; error: string }
+> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
     await lockRatings(tx); // mesma trava da correção de resultado
@@ -99,7 +101,15 @@ async function finishTx(
         .update(schema.lobbies)
         .set({ status: "finished" })
         .where(eq(schema.lobbies.id, lobbyId));
-      return { ok: true, winner };
+      const players = await tx
+        .select({ id: schema.matchPlayers.playerId, team: schema.matchPlayers.team })
+        .from(schema.matchPlayers)
+        .where(eq(schema.matchPlayers.matchId, match.id));
+      await notifyTx(
+        tx,
+        players.map((p) => ({ playerId: p.id, ...finishedText(match.id, p.team === winner) })),
+      );
+      return { ok: true, winner, matchId: match.id, practice: true };
     }
 
     const mp = schema.matchPlayers;
