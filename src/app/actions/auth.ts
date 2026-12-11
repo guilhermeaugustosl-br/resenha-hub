@@ -10,7 +10,10 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fieldErrors, loginSchema, signupSchema } from "@/lib/validation";
 import type { FormState } from "./types";
 
-export async function login(_prev: FormState, form: FormData): Promise<FormState> {
+export async function login(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
   const parsed = loginSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
 
@@ -30,33 +33,54 @@ export async function logout(): Promise<void> {
 /** Convite ainda utilizável? (não usado, não revogado, não vencido) */
 function validInvite(codeHash: string) {
   const i = schema.invites;
-  return and(eq(i.codeHash, codeHash), isNull(i.usedAt), isNull(i.revokedAt), gt(i.expiresAt, sql`now()`));
+  return and(
+    eq(i.codeHash, codeHash),
+    isNull(i.usedAt),
+    isNull(i.revokedAt),
+    gt(i.expiresAt, sql`now()`),
+  );
 }
 
-export async function redeemInvite(code: string, _prev: FormState, form: FormData): Promise<FormState> {
+export async function redeemInvite(
+  code: string,
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
   const parsed = signupSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
   const { nickname, email, password } = parsed.data;
   const codeHash = hashInviteCode(code);
   const db = getDb();
 
-  const [invite] = await db.select().from(schema.invites).where(validInvite(codeHash)).limit(1);
-  if (!invite) return { error: "Este convite não vale mais. Peça um novo a um admin." };
+  const [invite] = await db
+    .select()
+    .from(schema.invites)
+    .where(validInvite(codeHash))
+    .limit(1);
+  if (!invite)
+    return { error: "Este convite não vale mais. Peça um novo a um admin." };
 
   const taken = await db
     .select({ id: schema.players.id })
     .from(schema.players)
     .where(sql`lower(${schema.players.nickname}) = lower(${nickname})`)
     .limit(1);
-  if (taken.length) return { fields: { nickname: "Esse nick já está em uso." } };
+  if (taken.length)
+    return { fields: { nickname: "Esse nick já está em uso." } };
 
   // 1) Conta de login. O cadastro público está desligado; só o servidor cria contas.
   const admin = createSupabaseAdminClient();
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
   if (created.error || !created.data.user) {
     const msg = created.error?.message ?? "";
-    if (/already|registered|exists/i.test(msg)) return { fields: { email: "Já existe uma conta com esse e-mail." } };
-    if (/password/i.test(msg)) return { fields: { password: "Senha fraca demais. Tente outra." } };
+    if (/already|registered|exists/i.test(msg))
+      return { fields: { email: "Já existe uma conta com esse e-mail." } };
+    if (/password/i.test(msg))
+      return { fields: { password: "Senha fraca demais. Tente outra." } };
     return { error: "Não foi possível criar a conta agora. Tente de novo." };
   }
   const userId = created.data.user.id;
@@ -64,7 +88,12 @@ export async function redeemInvite(code: string, _prev: FormState, form: FormDat
   // 2) Perfil + consumo do convite, numa transação com o convite travado.
   try {
     await db.transaction(async (tx) => {
-      const [locked] = await tx.select().from(schema.invites).where(validInvite(codeHash)).for("update").limit(1);
+      const [locked] = await tx
+        .select()
+        .from(schema.invites)
+        .where(validInvite(codeHash))
+        .for("update")
+        .limit(1);
       if (!locked) throw new Error("INVITE_GONE");
       const [player] = await tx
         .insert(schema.players)
@@ -86,9 +115,12 @@ export async function redeemInvite(code: string, _prev: FormState, form: FormDat
     // Desfaz a conta de login para não sobrar usuário sem perfil.
     await admin.auth.admin.deleteUser(userId);
     if (err instanceof Error && err.message === "INVITE_GONE") {
-      return { error: "Este convite acabou de ser usado. Peça um novo a um admin." };
+      return {
+        error: "Este convite acabou de ser usado. Peça um novo a um admin.",
+      };
     }
-    if (isUniqueViolation(err)) return { fields: { nickname: "Esse nick já está em uso." } };
+    if (isUniqueViolation(err))
+      return { fields: { nickname: "Esse nick já está em uso." } };
     console.error("redeemInvite", err);
     return { error: "Não foi possível concluir o cadastro. Tente de novo." };
   }

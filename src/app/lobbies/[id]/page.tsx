@@ -19,9 +19,12 @@ import { ConnectBox } from "./connect-box";
 import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
 import { Veto } from "./veto";
+import { ServerLoad } from "./server-load";
 import { Result, type RatedPlayer } from "./result";
 
 export const metadata = { title: "Lobby · RESENHA HUB" };
+// "Partida liberada" segue rodando depois da resposta (espera o mapa + 30 s).
+export const maxDuration = 180;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function LobbyPage({
@@ -65,7 +68,8 @@ export default async function LobbyPage({
     l.status !== "cancelled";
 
   // IP e senha do servidor: só para quem tem vaga confirmada.
-  let connect: { name: string; command: string } | null = null;
+  let connect: { name: string; command: string; steamUrl: string } | null =
+    null;
   if (mine && !mine.waitlist && l.serverId) {
     const [srv] = await db
       .select()
@@ -82,6 +86,8 @@ export default async function LobbyPage({
       connect = {
         name: srv.name,
         command: `connect ${srv.host}:${srv.port}${pass ? `; password ${pass}` : ""}`,
+        // Abre o CS2 pela Steam já conectando (igual GC/Faceit).
+        steamUrl: `steam://connect/${srv.host}:${srv.port}${pass ? `/${encodeURIComponent(pass)}` : ""}`,
       };
     }
   }
@@ -159,6 +165,10 @@ export default async function LobbyPage({
             sigmaBefore: schema.matchPlayers.sigmaBefore,
             muAfter: schema.matchPlayers.muAfter,
             sigmaAfter: schema.matchPlayers.sigmaAfter,
+            kills: schema.matchPlayers.kills,
+            deaths: schema.matchPlayers.deaths,
+            assists: schema.matchPlayers.assists,
+            adr: schema.matchPlayers.adr,
           })
           .from(schema.matchPlayers)
           .innerJoin(
@@ -237,7 +247,13 @@ export default async function LobbyPage({
         </div>
       )}
 
-      {connect && <ConnectBox name={connect.name} command={connect.command} />}
+      {connect && (
+        <ConnectBox
+          name={connect.name}
+          command={connect.command}
+          steamUrl={connect.steamUrl}
+        />
+      )}
       {mine && !mine.waitlist && !l.serverId && (
         <p className="text-sm text-zinc-500">
           O organizador ainda não definiu o servidor deste lobby.
@@ -276,6 +292,13 @@ export default async function LobbyPage({
             Montar times
           </button>
         </form>
+      )}
+
+      {canManage && l.status === "live" && match && (
+        <ServerLoad
+          lobbyId={id}
+          loadedAt={match.serverLoadedAt?.toISOString() ?? null}
+        />
       )}
 
       {showResult && match && (
