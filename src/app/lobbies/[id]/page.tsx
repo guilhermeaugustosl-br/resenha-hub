@@ -1,4 +1,5 @@
 import { fillLobbyWithTestPlayers } from "@/app/actions/admin";
+import { SubmitButton } from "@/components/submit-button";
 import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import {
@@ -226,18 +227,18 @@ export default async function LobbyPage({
           {mine ? (
             <form action={leaveLobby}>
               <input type="hidden" name="id" value={id} />
-              <button className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-red-500 hover:text-red-300">
+              <SubmitButton pending="Saindo…" className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-red-500 hover:text-red-300">
                 {mine.waitlist ? "Sair da fila" : "Sair do lobby"}
-              </button>
+              </SubmitButton>
             </form>
           ) : (
             <form action={joinLobby}>
               <input type="hidden" name="id" value={id} />
-              <button className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+              <SubmitButton pending="Entrando…" className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
                 {confirmed.length >= l.maxPlayers
                   ? "Entrar na fila de espera"
                   : "Entrar no lobby"}
-              </button>
+              </SubmitButton>
             </form>
           )}
           {mine?.waitlist && (
@@ -274,9 +275,9 @@ export default async function LobbyPage({
               Só para testar: completa as vagas com jogadores fictícios. Apague
               depois em Jogadores.
             </p>
-            <button className="text-sm font-semibold text-zinc-300 hover:text-amber-400">
+            <SubmitButton pending="Criando…" className="text-sm font-semibold text-zinc-300 hover:text-amber-400">
               Completar com jogadores de teste
-            </button>
+            </SubmitButton>
           </form>
         )}
 
@@ -290,9 +291,9 @@ export default async function LobbyPage({
             Lobby lotado. Monte os times quando todo mundo estiver pronto: a
             lista de jogadores trava até você desfazer.
           </p>
-          <button className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+          <SubmitButton pending="Montando…" className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
             Montar times
-          </button>
+          </SubmitButton>
         </form>
       )}
 

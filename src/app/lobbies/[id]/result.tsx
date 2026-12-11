@@ -1,4 +1,5 @@
 import { finishMatch, saveMapScore } from "@/app/actions/lobbies";
+import { SubmitButton } from "@/components/submit-button";
 import { displayRating } from "@/lib/balance";
 import { mapsWon, seriesWinner } from "@/lib/result";
 import type { Format, Team } from "@/lib/veto";
@@ -113,9 +114,9 @@ export function Result(p: Props) {
                     {p.teamName.B}
                   </label>
                 </div>
-                <button className="min-h-10 w-full rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500 sm:w-auto">
+                <SubmitButton pending="Salvando…" className="min-h-10 w-full rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500 sm:w-auto">
                   Salvar
-                </button>
+                </SubmitButton>
               </form>
             ) : (
               <span className="tabular-nums text-zinc-300">
@@ -132,12 +133,12 @@ export function Result(p: Props) {
           className="flex flex-wrap items-center gap-3"
         >
           <input type="hidden" name="id" value={p.lobbyId} />
-          <button
+          <SubmitButton pending="Encerrando…"
             disabled={!preview}
             className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Encerrar partida
-          </button>
+          </SubmitButton>
           <span className="text-sm text-zinc-400">
             {preview
               ? `Vencedor: Time ${p.teamName[preview]}. Ao encerrar, as notas de todos são atualizadas.`

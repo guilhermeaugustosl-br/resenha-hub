@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import {
   confirmTeams,
   reshuffleTeams,
@@ -171,22 +172,22 @@ export function Teams(props: Props) {
                 </option>
               ))}
             </select>
-            <button className="min-h-10 rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500">
+            <SubmitButton className="min-h-10 rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500">
               Trocar
-            </button>
+            </SubmitButton>
           </form>
           <div className="flex flex-wrap gap-3">
             <form action={confirmTeams}>
               {hidden("id", props.lobbyId)}
-              <button className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+              <SubmitButton pending="Confirmando…" className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
                 Confirmar times
-              </button>
+              </SubmitButton>
             </form>
             <form action={reshuffleTeams}>
               {hidden("id", props.lobbyId)}
-              <button className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-amber-500">
+              <SubmitButton pending="Sorteando…" className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-amber-500">
                 Sortear de novo
-              </button>
+              </SubmitButton>
             </form>
             <form action={undoTeams}>
               {hidden("id", props.lobbyId)}

@@ -1,4 +1,5 @@
 import { drawMatchMaps, resetVeto, vetoMove } from "@/app/actions/lobbies";
+import { SubmitButton } from "@/components/submit-button";
 import {
   kindVerb,
   sideLabel,
@@ -79,9 +80,9 @@ export function Veto(p: Props) {
                 <form key={side} action={vetoMove}>
                   {hidden}
                   <input type="hidden" name="side" value={side} />
-                  <button className="rounded-md bg-amber-500 px-5 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+                  <SubmitButton className="rounded-md bg-amber-500 px-5 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
                     Começar de {sideLabel[side]}
-                  </button>
+                  </SubmitButton>
                 </form>
               ))}
             </div>
@@ -125,12 +126,12 @@ export function Veto(p: Props) {
                   <form action={vetoMove}>
                     {hidden}
                     <input type="hidden" name="mapId" value={m.id} />
-                    <button
+                    <SubmitButton
                       className={`w-full rounded-lg border px-3 py-3 text-left hover:border-amber-500 ${next.kind === "ban" ? "hover:bg-red-500/10" : "hover:bg-emerald-500/10"} ${tone}`}
                       aria-label={`${next.kind === "ban" ? "Banir" : "Escolher"} ${m.name}`}
                     >
                       {body}
-                    </button>
+                    </SubmitButton>
                   </form>
                 ) : (
                   <div className={`rounded-lg border px-3 py-3 ${tone}`}>
@@ -154,9 +155,9 @@ export function Veto(p: Props) {
             {p.format === "bo1" ? "1 mapa" : "3 mapas"} do pool e pula o veto.
             Lado na faca.
           </p>
-          <button className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-amber-500">
+          <SubmitButton pending="Sorteando…" className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-amber-500">
             Sortear {p.format === "bo1" ? "mapa" : "mapas"}
-          </button>
+          </SubmitButton>
         </form>
       )}
 
