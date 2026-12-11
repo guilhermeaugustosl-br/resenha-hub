@@ -8,3 +8,10 @@ export const dateTimeBR = new Intl.DateTimeFormat("pt-BR", {
 });
 
 export const formatLabel = { bo1: "MD1", bo3: "MD3" } as const;
+
+export const dateBR = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "America/Sao_Paulo",
+});

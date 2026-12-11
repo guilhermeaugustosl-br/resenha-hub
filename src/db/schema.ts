@@ -120,6 +120,8 @@ export const seasons = pgTable(
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     endsAt: timestamp("ends_at", { withTimezone: true }),
     isActive: boolean("is_active").notNull().default(false),
+    /** Primeiro colocado, gravado quando o admin encerra a temporada. */
+    championId: uuid("champion_id").references(() => players.id),
     createdAt: createdAt(),
   },
   (t) => [
@@ -293,9 +295,37 @@ export const matchPlayerMapStats = pgTable(
     headshotKills: smallint("headshot_kills").notNull().default(0),
     roundsPlayed: smallint("rounds_played").notNull().default(0),
     mvps: smallint("mvps").notNull().default(0),
+    /** Rounds em que o jogador matou os 5 adversários (campo "5k" do MatchZy). */
+    aces: smallint("aces").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.matchId, t.mapOrder, t.playerId] }), readForMembers("match_player_map_stats_read")],
+).enableRLS();
+
+/**
+ * Classificação final de uma temporada, congelada quando o admin a encerra.
+ * Enquanto a temporada está ativa a classificação é calculada na hora.
+ */
+export const seasonStandings = pgTable(
+  "season_standings",
+  {
+    seasonId: uuid("season_id")
+      .notNull()
+      .references(() => seasons.id, { onDelete: "cascade" }),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id),
+    /** Nulo para quem não atingiu o mínimo de partidas para classificar. */
+    position: smallint("position"),
+    rating: doublePrecision("rating").notNull(),
+    played: smallint("played").notNull(),
+    wins: smallint("wins").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.seasonId, t.playerId] }),
+    index("season_standings_player_idx").on(t.playerId),
+    readForMembers("season_standings_read"),
+  ],
 ).enableRLS();
 
 export const vetoActions = pgTable(
