@@ -78,6 +78,13 @@
       "when": 1796981478925,
       "tag": "0010_seasons_achievements",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797013730422,
+      "tag": "0011_fk_indexes_realtime",
+      "breakpoints": true
     }
   ]
 }

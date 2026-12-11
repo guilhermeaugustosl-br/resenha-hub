@@ -110,6 +110,10 @@ export const invites = pgTable(
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
+  (t) => [
+    index("invites_created_by_idx").on(t.createdBy),
+    index("invites_used_by_idx").on(t.usedBy),
+  ],
   // Sem política: só o servidor lê e escreve.
 ).enableRLS();
 
@@ -130,6 +134,7 @@ export const seasons = pgTable(
   (t) => [
     // No máximo uma temporada ativa.
     uniqueIndex("seasons_one_active_idx").on(t.isActive).where(sql`${t.isActive}`),
+    index("seasons_champion_idx").on(t.championId),
     readForMembers("seasons_read"),
   ],
 ).enableRLS();
@@ -182,7 +187,13 @@ export const lobbies = pgTable(
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [index("lobbies_status_idx").on(t.status), readForMembers("lobbies_read")],
+  (t) => [
+    index("lobbies_status_idx").on(t.status),
+    index("lobbies_created_by_idx").on(t.createdBy),
+    index("lobbies_season_idx").on(t.seasonId),
+    index("lobbies_server_idx").on(t.serverId),
+    readForMembers("lobbies_read"),
+  ],
 ).enableRLS();
 
 export const lobbyPlayers = pgTable(
@@ -201,7 +212,11 @@ export const lobbyPlayers = pgTable(
     /** Quando a pessoa confirmou presença. */
     checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
   },
-  (t) => [primaryKey({ columns: [t.lobbyId, t.playerId] }), readForMembers("lobby_players_read")],
+  (t) => [
+    primaryKey({ columns: [t.lobbyId, t.playerId] }),
+    index("lobby_players_player_idx").on(t.playerId),
+    readForMembers("lobby_players_read"),
+  ],
 ).enableRLS();
 
 export const matches = pgTable(
@@ -229,7 +244,12 @@ export const matches = pgTable(
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [index("matches_season_idx").on(t.seasonId), readForMembers("matches_read")],
+  (t) => [
+    index("matches_season_idx").on(t.seasonId),
+    index("matches_captain_a_idx").on(t.captainA),
+    index("matches_captain_b_idx").on(t.captainB),
+    readForMembers("matches_read"),
+  ],
 ).enableRLS();
 
 export const matchPlayers = pgTable(
@@ -278,7 +298,11 @@ export const matchMaps = pgTable(
     scoreA: smallint("score_a"),
     scoreB: smallint("score_b"),
   },
-  (t) => [primaryKey({ columns: [t.matchId, t.order] }), readForMembers("match_maps_read")],
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.order] }),
+    index("match_maps_map_idx").on(t.mapId),
+    readForMembers("match_maps_read"),
+  ],
 ).enableRLS();
 
 /**
@@ -306,7 +330,11 @@ export const matchPlayerMapStats = pgTable(
     aces: smallint("aces").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.matchId, t.mapOrder, t.playerId] }), readForMembers("match_player_map_stats_read")],
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.mapOrder, t.playerId] }),
+    index("match_player_map_stats_player_idx").on(t.playerId),
+    readForMembers("match_player_map_stats_read"),
+  ],
 ).enableRLS();
 
 /**
@@ -358,6 +386,8 @@ export const vetoActions = pgTable(
     uniqueIndex("veto_actions_map_once_idx")
       .on(t.matchId, t.mapId)
       .where(sql`${t.kind} in ('ban', 'pick')`),
+    index("veto_actions_actor_idx").on(t.actorId),
+    index("veto_actions_map_idx").on(t.mapId),
     readForMembers("veto_actions_read"),
   ],
 ).enableRLS();
@@ -379,6 +409,8 @@ export const ratingHistory = pgTable(
   },
   (t) => [
     index("rating_history_player_idx").on(t.playerId, t.createdAt),
+    index("rating_history_match_idx").on(t.matchId),
+    index("rating_history_season_idx").on(t.seasonId),
     readForMembers("rating_history_read"),
   ],
 ).enableRLS();
@@ -394,7 +426,10 @@ export const auditLog = pgTable(
     data: jsonb("data"),
     createdAt: createdAt(),
   },
-  (t) => [index("audit_log_entity_idx").on(t.entity, t.entityId)],
+  (t) => [
+    index("audit_log_entity_idx").on(t.entity, t.entityId),
+    index("audit_log_actor_idx").on(t.actorId),
+  ],
   // Sem política: só o servidor (e admins via painel) acessa.
 ).enableRLS();
 
@@ -424,6 +459,7 @@ export const communitySettings = pgTable(
     check("community_settings_checkin_window", sql`${t.checkinWindowMinutes} between 1 and 60`),
     check("community_settings_checkin_lead", sql`${t.checkinLeadMinutes} between 0 and 240`),
     check("community_settings_strike_window", sql`${t.strikeWindowDays} between 1 and 365`),
+    index("community_settings_updated_by_idx").on(t.updatedBy),
     readForMembers("community_settings_read"),
   ],
 ).enableRLS();
@@ -452,6 +488,9 @@ export const penalties = pgTable(
   },
   (t) => [
     index("penalties_player_idx").on(t.playerId, t.createdAt),
+    index("penalties_lobby_idx").on(t.lobbyId),
+    index("penalties_created_by_idx").on(t.createdBy),
+    index("penalties_revoked_by_idx").on(t.revokedBy),
     check("penalties_note_len", sql`char_length(coalesce(${t.note}, '')) <= 300`),
     check("penalties_revoke_note_len", sql`char_length(coalesce(${t.revokeNote}, '')) <= 300`),
     check(
