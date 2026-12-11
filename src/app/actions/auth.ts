@@ -127,5 +127,5 @@ export async function redeemInvite(
 
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signInWithPassword({ email, password });
-  redirect("/perfil?bemvindo=1");
+  redirect("/bem-vindo");
 }

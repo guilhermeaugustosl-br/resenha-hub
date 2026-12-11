@@ -1,6 +1,7 @@
 import { fillLobbyWithTestPlayers } from "@/app/actions/admin";
 import { SubmitButton } from "@/components/submit-button";
 import { asc, eq } from "drizzle-orm";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   cancelLobby,
@@ -256,6 +257,18 @@ export default async function LobbyPage({
           command={connect.command}
           steamUrl={connect.steamUrl}
         />
+      )}
+      {mine && !me.steamId64 && editable && (
+        <p
+          role="alert"
+          className="rounded-md border border-red-800 bg-red-950/50 px-3 py-2 text-sm text-red-300"
+        >
+          Falta o SteamID64 no seu perfil: sem ele o servidor não te deixa
+          entrar.{" "}
+          <Link href="/bem-vindo" className="font-semibold underline">
+            Preencher agora
+          </Link>
+        </p>
       )}
       {mine && !mine.waitlist && !l.serverId && !matchOver && (
         <p className="text-sm text-zinc-500">
