@@ -7,6 +7,8 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 /**
  * Escuta o Supabase Realtime: quando alguém entra, sai ou o status muda,
  * recarrega os dados da página (sem recarregar o navegador).
+ * No celular a conexão cai quando a pessoa troca de app (CS, WhatsApp), então
+ * também recarrega ao voltar para a aba e quando a internet volta.
  */
 export function LiveRefresh({
   lobbyId,
@@ -68,8 +70,15 @@ export function LiveRefresh({
       );
     }
     channel.subscribe();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", refresh);
     return () => {
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", refresh);
       supabase.removeChannel(channel);
     };
   }, [lobbyId, matchId, router]);
