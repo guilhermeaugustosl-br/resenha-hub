@@ -68,7 +68,8 @@ export default async function LobbyPage({
     l.status !== "cancelled";
 
   // IP e senha do servidor: só para quem tem vaga confirmada.
-  let connect: { name: string; command: string } | null = null;
+  let connect: { name: string; command: string; steamUrl: string } | null =
+    null;
   if (mine && !mine.waitlist && l.serverId) {
     const [srv] = await db
       .select()
@@ -85,6 +86,8 @@ export default async function LobbyPage({
       connect = {
         name: srv.name,
         command: `connect ${srv.host}:${srv.port}${pass ? `; password ${pass}` : ""}`,
+        // Abre o CS2 pela Steam já conectando (igual GC/Faceit).
+        steamUrl: `steam://connect/${srv.host}:${srv.port}${pass ? `/${encodeURIComponent(pass)}` : ""}`,
       };
     }
   }
@@ -244,7 +247,13 @@ export default async function LobbyPage({
         </div>
       )}
 
-      {connect && <ConnectBox name={connect.name} command={connect.command} />}
+      {connect && (
+        <ConnectBox
+          name={connect.name}
+          command={connect.command}
+          steamUrl={connect.steamUrl}
+        />
+      )}
       {mine && !mine.waitlist && !l.serverId && (
         <p className="text-sm text-zinc-500">
           O organizador ainda não definiu o servidor deste lobby.
