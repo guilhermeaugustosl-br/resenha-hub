@@ -64,6 +64,13 @@
       "when": 1796952599378,
       "tag": "0008_checkin_penalties",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796954000836,
+      "tag": "0009_login_attempts",
+      "breakpoints": true
     }
   ]
 }
