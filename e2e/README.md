@@ -1,0 +1,40 @@
+# Testes ponta a ponta (Playwright)
+
+Simulam um mix inteiro no navegador, com 10 pessoas, cada uma na sua sessão:
+
+1. admin abre a temporada;
+2. MD1: organizador cria o lobby, os 9 entram, check-in (uns confirmam
+   sozinhos, o organizador confirma o resto), montar e confirmar times, veto
+   pelos dois capitães, placar, encerrar, ranking, histórico e temporada;
+3. MD3: jogador comum não cria lobby, sorteio de mapas, quem não é capitão só
+   espera, placar 2 x 0 encerra sem o 3º mapa, todos com 2 jogos.
+
+## Como funciona
+
+- **Banco**: um Postgres local de verdade. `e2e/support/db.mjs` zera o banco,
+  aplica as migrações de `drizzle/` (com os mesmos stubs do Supabase de
+  `src/test/pglite.ts`) e cria os 10 jogadores. Ele se recusa a rodar se o
+  `DATABASE_URL` não for local.
+- **Login**: `e2e/support/fake-auth.mjs` imita o Supabase Auth só nos endpoints
+  que o app usa (login por senha, renovar sessão, `GET /user`, logout). O app
+  roda **sem nenhuma mudança**: o build de teste só aponta
+  `NEXT_PUBLIC_SUPABASE_URL` para ele. Nenhum login falso entra no código do app.
+- **App**: `next start` do build de produção.
+- O Realtime não existe no teste; as telas são recarregadas.
+
+## Rodar na sua máquina
+
+Precisa de um Postgres 16 em `127.0.0.1:5432` (usuário/senha `postgres`) com o
+banco `resenha_e2e`, ou passe outro `DATABASE_URL` local.
+
+```sh
+npx playwright install chromium   # uma vez
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=e2e-anon npm run build
+npm run e2e
+```
+
+Atenção: esse build aponta para o auth falso. Rode `npm run build` normal de
+novo antes de usar o app de verdade.
+
+No GitHub, o job `e2e` do CI faz tudo isso sozinho e, se falhar, guarda o
+relatório com prints e trace como artefato `playwright-report`.
