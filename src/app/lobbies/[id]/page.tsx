@@ -1,6 +1,6 @@
 import { fillLobbyWithTestPlayers } from "@/app/actions/admin";
 import { SubmitButton } from "@/components/submit-button";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -15,8 +15,14 @@ import { requirePlayer } from "@/lib/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { dateTimeBR, formatLabel } from "@/lib/format";
 import { rosterIsEditable, splitRoster, statusLabel } from "@/lib/lobby";
+import { checkInFor } from "@/app/actions/discipline";
+import { checkinIsOpen, hoursLabel } from "@/lib/discipline";
+import { refreshCheckinTx, type AnyDb } from "@/lib/lobby-db";
+import { activeSuspension, getSettings } from "@/lib/penalties-db";
 import { hasRole } from "@/lib/permissions";
 import type { Action, PlayMap } from "@/lib/veto";
+import { Checkin } from "./checkin";
+import { ReportAbandon } from "./report-abandon";
 import { ConnectBox } from "./connect-box";
 import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
@@ -36,6 +42,8 @@ export default async function LobbyPage({
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const db = getDb();
+  // Aplica prazos de check-in vencidos antes de mostrar a lista.
+  await refreshCheckinTx(db as AnyDb, id);
 
   const [lobby] = await db
     .select({ lobby: schema.lobbies, organizer: schema.players.nickname })
@@ -51,6 +59,8 @@ export default async function LobbyPage({
       playerId: schema.lobbyPlayers.playerId,
       waitlist: schema.lobbyPlayers.waitlist,
       joinedAt: schema.lobbyPlayers.joinedAt,
+      checkinDueAt: schema.lobbyPlayers.checkinDueAt,
+      checkedInAt: schema.lobbyPlayers.checkedInAt,
       nickname: schema.players.nickname,
     })
     .from(schema.lobbyPlayers)
@@ -62,6 +72,7 @@ export default async function LobbyPage({
   const { confirmed, waitlist } = splitRoster(roster);
 
   const mine = roster.find((r) => r.playerId === me.id);
+  const suspension = mine ? null : await activeSuspension(db as AnyDb, me.id);
   const editable = rosterIsEditable(l.status);
   const canManage = hasRole(me.role, "organizer");
   const canCancel =
@@ -194,11 +205,29 @@ export default async function LobbyPage({
         ? ("B" as const)
         : null;
 
-  const canMakeTeams =
-    canManage &&
-    l.status === "full" &&
-    confirmed.length === l.maxPlayers &&
-    !match;
+  const inCheckin =
+    l.status === "full" && confirmed.length === l.maxPlayers && !match;
+  const settings = inCheckin ? await getSettings(db as AnyDb) : null;
+  const checkinOpen =
+    !!settings && checkinIsOpen(new Date(), l.scheduledAt, settings);
+  const allCheckedIn = confirmed.every((c) => c.checkedInAt);
+  const canMakeTeams = canManage && inCheckin && allCheckedIn;
+  const showAbandon =
+    canManage && !!match && (l.status === "live" || l.status === "finished");
+  const abandonReported = showAbandon
+    ? (
+        await db
+          .select({ playerId: schema.penalties.playerId })
+          .from(schema.penalties)
+          .where(
+            and(
+              eq(schema.penalties.lobbyId, id),
+              eq(schema.penalties.reason, "abandon"),
+              isNull(schema.penalties.revokedAt),
+            ),
+          )
+      ).map((r) => r.playerId)
+    : [];
 
   const slots = Array.from(
     { length: l.maxPlayers },
@@ -232,6 +261,18 @@ export default async function LobbyPage({
                 {mine.waitlist ? "Sair da fila" : "Sair do lobby"}
               </SubmitButton>
             </form>
+          ) : suspension?.endsAt ? (
+            <p className="rounded-md border border-red-800 bg-red-950/40 px-3 py-2 text-sm text-red-300">
+              Você está suspenso até {dateTimeBR.format(suspension.endsAt)} (
+              {hoursLabel(
+                Math.round(
+                  (suspension.endsAt.getTime() -
+                    suspension.startsAt.getTime()) /
+                    3_600_000,
+                ),
+              )}
+              ) e não pode entrar em lobbies. Veja o motivo em Meu perfil.
+            </p>
           ) : (
             <form action={joinLobby}>
               <input type="hidden" name="id" value={id} />
@@ -294,6 +335,24 @@ export default async function LobbyPage({
           </form>
         )}
 
+      {inCheckin && settings && (
+        <Checkin
+          lobbyId={id}
+          meId={me.id}
+          players={confirmed}
+          canManage={canManage}
+          opensAt={
+            checkinOpen || !l.scheduledAt
+              ? null
+              : new Date(
+                  l.scheduledAt.getTime() -
+                    settings.checkinLeadMinutes * 60_000,
+                )
+          }
+          windowMinutes={settings.checkinWindowMinutes}
+        />
+      )}
+
       {canMakeTeams && (
         <form
           action={makeTeams}
@@ -301,8 +360,8 @@ export default async function LobbyPage({
         >
           <input type="hidden" name="id" value={id} />
           <p className="mb-3 text-sm text-zinc-300">
-            Lobby lotado. Monte os times quando todo mundo estiver pronto: a
-            lista de jogadores trava até você desfazer.
+            Check-in completo. Monte os times: a lista de jogadores trava até
+            você desfazer.
           </p>
           <SubmitButton pending="Montando…" className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
             Montar times
@@ -333,6 +392,23 @@ export default async function LobbyPage({
           winner={match.winner}
           players={rated}
           meId={me.id}
+        />
+      )}
+      {l.status === "finished" && match?.winner && (
+        <Link
+          href={`/partidas/${match.id}`}
+          className="self-start rounded-md border border-amber-500/60 px-4 py-2 text-sm font-semibold text-amber-400 hover:bg-amber-500/10"
+        >
+          Ver página da partida (placar completo e stats) →
+        </Link>
+      )}
+
+      {showAbandon && (
+        <ReportAbandon
+          lobbyId={id}
+          meId={me.id}
+          players={teamPlayers}
+          reported={abandonReported}
         />
       )}
 
@@ -381,6 +457,30 @@ export default async function LobbyPage({
                 >
                   {p ? p.nickname : "Vaga livre"}
                 </span>
+                {p && inCheckin && checkinOpen && (
+                  <span
+                    className={`text-xs ${p.checkedInAt ? "text-emerald-400" : "text-zinc-500"}`}
+                  >
+                    {p.checkedInAt ? "✔ pronto" : "aguardando"}
+                  </span>
+                )}
+                {p &&
+                  canManage &&
+                  inCheckin &&
+                  checkinOpen &&
+                  !p.checkedInAt &&
+                  p.playerId !== me.id && (
+                    <form action={checkInFor}>
+                      <input type="hidden" name="id" value={id} />
+                      <input type="hidden" name="playerId" value={p.playerId} />
+                      <button
+                        className="text-xs text-zinc-400 hover:text-emerald-300"
+                        aria-label={`Confirmar presença de ${p.nickname}`}
+                      >
+                        confirmar
+                      </button>
+                    </form>
+                  )}
                 {p && canManage && editable && p.playerId !== me.id && (
                   <form action={kickFromLobby}>
                     <input type="hidden" name="id" value={id} />

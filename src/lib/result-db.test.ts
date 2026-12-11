@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
+import { checkInAll } from "@/test/checkin";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
 import { finishMatchTx, saveMapScoreTx } from "./result-db";
 import { drawMapsTx } from "./veto-db";
@@ -26,6 +27,7 @@ async function setup(format: "bo1" | "bo3") {
     .returning({ id: schema.lobbies.id });
   lobbyId = l.id;
   for (const p of ids) await joinLobbyTx(db, lobbyId, p);
+  await checkInAll(db, lobbyId);
   await startBalancingTx(db, lobbyId);
   await confirmTeamsTx(db, lobbyId);
   await drawMapsTx(db, lobbyId);

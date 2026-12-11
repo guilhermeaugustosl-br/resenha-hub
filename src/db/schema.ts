@@ -49,6 +49,9 @@ export const matchFormat = pgEnum("match_format", ["bo1", "bo3"]);
 export const teamSide = pgEnum("team_side", ["A", "B"]);
 export const vetoKind = pgEnum("veto_kind", ["ban", "pick", "side"]);
 export const csSide = pgEnum("cs_side", ["CT", "T"]);
+export const penaltyKind = pgEnum("penalty_kind", ["warning", "suspension"]);
+/** no_show e abandon contam para a escada de punições; os outros não. */
+export const penaltyReason = pgEnum("penalty_reason", ["no_show", "abandon", "behavior", "other"]);
 
 // Política padrão: só quem está logado E tem perfil de jogador ativo pode ler.
 // A função is_active_member() é criada em drizzle/0000_functions.sql.
@@ -191,6 +194,10 @@ export const lobbyPlayers = pgTable(
       .references(() => players.id),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
     waitlist: boolean("waitlist").notNull().default(false),
+    /** Check-in: prazo para confirmar presença (nulo = check-in ainda não começou). */
+    checkinDueAt: timestamp("checkin_due_at", { withTimezone: true }),
+    /** Quando a pessoa confirmou presença. */
+    checkedInAt: timestamp("checked_in_at", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.lobbyId, t.playerId] }), readForMembers("lobby_players_read")],
 ).enableRLS();
@@ -359,4 +366,68 @@ export const auditLog = pgTable(
   },
   (t) => [index("audit_log_entity_idx").on(t.entity, t.entityId)],
   // Sem política: só o servidor (e admins via painel) acessa.
+).enableRLS();
+
+// ---------- Check-in e punições ----------
+
+/**
+ * Configuração da comunidade (uma linha só, id = 1). Valores padrão pensados
+ * para a Resenha; o admin muda em /admin/punicoes.
+ */
+export const communitySettings = pgTable(
+  "community_settings",
+  {
+    id: smallint("id").primaryKey().default(1),
+    /** Minutos que cada jogador tem para confirmar presença. */
+    checkinWindowMinutes: smallint("checkin_window_minutes").notNull().default(5),
+    /** Em lobby com horário marcado, o check-in abre esses minutos antes. */
+    checkinLeadMinutes: smallint("checkin_lead_minutes").notNull().default(15),
+    /** Faltas (no-show/abandono) mais antigas que isso deixam de contar. */
+    strikeWindowDays: smallint("strike_window_days").notNull().default(30),
+    /** Escada: 1ª falta, 2ª, 3ª... em horas de suspensão (0 = só advertência). */
+    ladderHours: integer("ladder_hours").array().notNull().default(sql`'{0,24,72,168}'::integer[]`),
+    updatedBy: uuid("updated_by").references(() => players.id),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("community_settings_singleton", sql`${t.id} = 1`),
+    check("community_settings_checkin_window", sql`${t.checkinWindowMinutes} between 1 and 60`),
+    check("community_settings_checkin_lead", sql`${t.checkinLeadMinutes} between 0 and 240`),
+    check("community_settings_strike_window", sql`${t.strikeWindowDays} between 1 and 365`),
+    readForMembers("community_settings_read"),
+  ],
+).enableRLS();
+
+/** Advertências e suspensões. Nada é apagado: perdão vira revokedAt. */
+export const penalties = pgTable(
+  "penalties",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    kind: penaltyKind("kind").notNull(),
+    reason: penaltyReason("reason").notNull(),
+    lobbyId: uuid("lobby_id").references(() => lobbies.id, { onDelete: "set null" }),
+    note: text("note"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Fim da suspensão. Nulo em advertência. */
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    /** Nulo quando o sistema aplicou sozinho (check-in perdido). */
+    createdBy: uuid("created_by").references(() => players.id),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: uuid("revoked_by").references(() => players.id),
+    revokeNote: text("revoke_note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("penalties_player_idx").on(t.playerId, t.createdAt),
+    check("penalties_note_len", sql`char_length(coalesce(${t.note}, '')) <= 300`),
+    check("penalties_revoke_note_len", sql`char_length(coalesce(${t.revokeNote}, '')) <= 300`),
+    check(
+      "penalties_kind_ends",
+      sql`(${t.kind} = 'warning' and ${t.endsAt} is null) or (${t.kind} = 'suspension' and ${t.endsAt} > ${t.startsAt})`,
+    ),
+  ],
+  // Sem política: histórico de punição só sai pelo servidor (o próprio jogador e organizadores).
 ).enableRLS();
