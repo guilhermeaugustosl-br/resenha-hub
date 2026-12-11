@@ -1,0 +1,81 @@
+import { getDb } from "@/db";
+import { requirePlayer } from "@/lib/auth";
+import type { AnyDb } from "@/lib/lobby-db";
+import { MIN_MAPAS_DESTAQUE } from "@/lib/mapas";
+import { raioXMapas } from "@/lib/mapas-db";
+
+export const metadata = { title: "Mapas · RESENHA HUB" };
+
+function Numero({ label, valor }: { label: string; valor: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className="text-xs uppercase tracking-wide text-zinc-500">{label}</span>
+      <span className="font-semibold tabular-nums">{valor}</span>
+    </div>
+  );
+}
+
+const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x)}%`);
+
+export default async function MapasPage() {
+  const me = await requirePlayer();
+  const mapas = await raioXMapas(getDb() as AnyDb, me.id);
+  const total = mapas.reduce((s, m) => s + m.jogados, 0);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-bold">Mapas</h1>
+        <p className="text-sm text-zinc-400">
+          Raio-X de cada mapa nas partidas da Resenha: quanto é jogado, vetado, como costumam terminar e quem manda nele.
+          {total === 0 && " Os números aparecem depois da primeira partida encerrada."}
+        </p>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {mapas.map((m) => (
+          <li key={m.mapId} className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-lg font-bold">{m.name}</h2>
+              <span className="text-sm text-zinc-400">
+                {m.jogados} {m.jogados === 1 ? "vez" : "vezes"}
+                {!m.inPool && " · fora do pool"}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-sm">
+              <Numero label="Escolhido" valor={String(m.picks)} />
+              <Numero label="Banido" valor={String(m.bans)} />
+              <Numero label="Rounds" valor={m.mediaRounds === null ? "—" : String(m.mediaRounds)} />
+              <Numero label="Começou CT e ganhou" valor={pct(m.vitoriaComecouCT)} />
+              <Numero label="Quem escolheu ganhou" valor={pct(m.vitoriaQuemEscolheu)} />
+              <Numero label="Você" valor={m.meu ? `${m.meu.v}V ${m.meu.d}D` : "—"} />
+            </div>
+            {m.maisApertado && (
+              <p className="text-xs text-zinc-500">
+                Mais apertado {m.maisApertado} · mais largo {m.maisLargo}
+              </p>
+            )}
+            {m.destaques.length > 0 && (
+              <div>
+                <h3 className="mb-1 text-xs uppercase tracking-wide text-zinc-500">
+                  Quem manda (K/D, mín. {MIN_MAPAS_DESTAQUE} mapas)
+                </h3>
+                <ol className="flex flex-col gap-0.5 text-sm">
+                  {m.destaques.map((d, i) => (
+                    <li key={d.playerId} className="flex justify-between gap-2">
+                      <span className="truncate">
+                        <span className="text-zinc-500">{i + 1}.</span> {d.nickname}
+                      </span>
+                      <span className="tabular-nums text-zinc-400">
+                        {d.kd.toFixed(2)} · ADR {d.adr ?? "—"}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
