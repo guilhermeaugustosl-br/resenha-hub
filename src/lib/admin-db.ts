@@ -1,0 +1,223 @@
+/** Operações de admin: nível inicial, papel e jogadores de teste. */
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import * as schema from "@/db/schema";
+import { levelToRating } from "./levels";
+import { addToLobby, lockLobby, type AnyDb } from "./lobby-db";
+import { rosterIsEditable } from "./lobby";
+
+type Result = { ok: true; count?: number } | { ok: false; error: string };
+
+/** Partidas encerradas de um jogador. */
+async function finishedMatches(tx: AnyDb, playerId: string): Promise<number> {
+  const [r] = await tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.matchPlayers)
+    .where(
+      and(
+        eq(schema.matchPlayers.playerId, playerId),
+        isNotNull(schema.matchPlayers.muAfter),
+      ),
+    );
+  return Number(r?.n ?? 0);
+}
+
+/** Define o nível inicial. Só antes da primeira partida: depois quem manda é o resultado. */
+export async function setLevelTx(
+  db: AnyDb,
+  playerId: string,
+  level: number,
+): Promise<Result> {
+  let rating: { mu: number; sigma: number };
+  try {
+    rating = levelToRating(level);
+  } catch {
+    return { ok: false, error: "Nível vai de 1 a 10." };
+  }
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const [p] = await tx
+      .select({ id: schema.players.id })
+      .from(schema.players)
+      .where(eq(schema.players.id, playerId))
+      .for("update");
+    if (!p) return { ok: false, error: "Jogador não encontrado." };
+    if ((await finishedMatches(tx, playerId)) > 0)
+      return { ok: false, error: "Jogador já tem partida registrada." };
+    await tx
+      .update(schema.players)
+      .set({ ratingMu: rating.mu, ratingSigma: rating.sigma })
+      .where(eq(schema.players.id, playerId));
+    return { ok: true };
+  });
+}
+
+/** Promove a organizador ou volta a jogador. Admin não é alterado por aqui. */
+export async function setRoleTx(
+  db: AnyDb,
+  actorId: string,
+  playerId: string,
+  role: "member" | "organizer",
+): Promise<Result> {
+  if (actorId === playerId)
+    return { ok: false, error: "Você não muda o próprio papel." };
+  const updated = await db
+    .update(schema.players)
+    .set({ role })
+    .where(
+      and(
+        eq(schema.players.id, playerId),
+        sql`${schema.players.role} <> 'admin'`,
+      ),
+    )
+    .returning({ id: schema.players.id });
+  return updated.length
+    ? { ok: true }
+    : { ok: false, error: "Jogador não encontrado ou é admin." };
+}
+
+/** Completa as vagas do lobby com jogadores de teste (reaproveita os que já existem). */
+export async function fillWithTestPlayersTx(
+  db: AnyDb,
+  lobbyId: string,
+  randomInt: (max: number) => number = (m) => Math.floor(Math.random() * m),
+): Promise<Result> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const lobby = await lockLobby(tx, lobbyId);
+    if (!lobby || !rosterIsEditable(lobby.status))
+      return { ok: false, error: "Lobby fechado." };
+    const lp = schema.lobbyPlayers;
+    const inLobby = await tx
+      .select({ id: lp.playerId, waitlist: lp.waitlist })
+      .from(lp)
+      .where(eq(lp.lobbyId, lobbyId));
+    const need = lobby.maxPlayers - inLobby.filter((r) => !r.waitlist).length;
+    if (need <= 0) return { ok: true, count: 0 };
+
+    const taken = new Set(inLobby.map((r) => r.id));
+    const existing = await tx
+      .select({ id: schema.players.id, nickname: schema.players.nickname })
+      .from(schema.players)
+      .where(eq(schema.players.isTest, true))
+      .orderBy(asc(schema.players.nickname));
+    const pick = existing
+      .filter((p) => !taken.has(p.id))
+      .slice(0, need)
+      .map((p) => p.id);
+    // Cria os que faltam: teste01, teste02... com níveis variados.
+    let n = existing.length;
+    while (pick.length < need) {
+      n++;
+      const { mu, sigma } = levelToRating(1 + randomInt(10));
+      const [p] = await tx
+        .insert(schema.players)
+        .values({
+          nickname: `teste${String(n).padStart(2, "0")}`,
+          isTest: true,
+          ratingMu: mu,
+          ratingSigma: sigma,
+        })
+        .returning({ id: schema.players.id });
+      pick.push(p.id);
+    }
+    let current = lobby;
+    for (const id of pick) {
+      await addToLobby(tx, current, id);
+      current = (await lockLobby(tx, lobbyId))!;
+    }
+    return { ok: true, count: pick.length };
+  });
+}
+
+/**
+ * Apaga tudo o que envolveu jogadores de teste: partidas, lobbies e os
+ * próprios jogadores. A nota dos jogadores reais volta ao valor de antes da
+ * primeira partida de teste de cada um.
+ */
+export async function purgeTestDataTx(db: AnyDb): Promise<Result> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const testIds = (
+      await tx
+        .select({ id: schema.players.id })
+        .from(schema.players)
+        .where(eq(schema.players.isTest, true))
+    ).map((r) => r.id);
+    if (!testIds.length) return { ok: true, count: 0 };
+
+    const lobbyIds = [
+      ...new Set(
+        (
+          await tx
+            .select({ id: schema.lobbyPlayers.lobbyId })
+            .from(schema.lobbyPlayers)
+            .where(inArray(schema.lobbyPlayers.playerId, testIds))
+        ).map((r) => r.id),
+      ),
+    ];
+    const mp = schema.matchPlayers;
+    const matchIds = [
+      ...new Set(
+        (
+          await tx
+            .select({ id: mp.matchId })
+            .from(mp)
+            .where(inArray(mp.playerId, testIds))
+        ).map((r) => r.id),
+      ),
+      ...(lobbyIds.length
+        ? (
+            await tx
+              .select({ id: schema.matches.id })
+              .from(schema.matches)
+              .where(inArray(schema.matches.lobbyId, lobbyIds))
+          ).map((r) => r.id)
+        : []),
+    ];
+    const uniqueMatches = [...new Set(matchIds)];
+
+    if (uniqueMatches.length) {
+      // Nota de antes da primeira partida de teste encerrada, para cada jogador real.
+      const rows = await tx
+        .select({
+          playerId: mp.playerId,
+          mu: mp.muBefore,
+          sigma: mp.sigmaBefore,
+          at: schema.matches.finishedAt,
+        })
+        .from(mp)
+        .innerJoin(schema.matches, eq(schema.matches.id, mp.matchId))
+        .innerJoin(schema.players, eq(schema.players.id, mp.playerId))
+        .where(
+          and(
+            inArray(mp.matchId, uniqueMatches),
+            eq(schema.players.isTest, false),
+            isNotNull(mp.muAfter),
+          ),
+        )
+        .orderBy(asc(schema.matches.finishedAt));
+      const restore = new Map<string, { mu: number; sigma: number }>();
+      for (const r of rows)
+        if (!restore.has(r.playerId))
+          restore.set(r.playerId, { mu: r.mu, sigma: r.sigma });
+      for (const [id, v] of restore) {
+        await tx
+          .update(schema.players)
+          .set({ ratingMu: v.mu, ratingSigma: v.sigma })
+          .where(eq(schema.players.id, id));
+      }
+      await tx
+        .delete(schema.matches)
+        .where(inArray(schema.matches.id, uniqueMatches));
+    }
+    if (lobbyIds.length)
+      await tx
+        .delete(schema.lobbies)
+        .where(inArray(schema.lobbies.id, lobbyIds));
+    await tx
+      .delete(schema.lobbyPlayers)
+      .where(inArray(schema.lobbyPlayers.playerId, testIds));
+    await tx.delete(schema.players).where(inArray(schema.players.id, testIds));
+    return { ok: true, count: testIds.length };
+  });
+}

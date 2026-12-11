@@ -43,6 +43,13 @@
       "when": 1796942279707,
       "tag": "0005_invites_created_by_nullable",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796947282306,
+      "tag": "0006_players_is_test",
+      "breakpoints": true
     }
   ]
 }
