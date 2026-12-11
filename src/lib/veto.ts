@@ -195,3 +195,40 @@ export function drawMaps(
       teamAStartSide: null,
     }));
 }
+
+// ---------- Timer por jogada ----------
+
+/** Opções do organizador para o timer (0 = desligado). */
+export const TURN_SECONDS_OPTIONS = [0, 20, 30, 45, 60, 90] as const;
+export const DEFAULT_TURN_SECONDS = 30;
+/**
+ * A primeira jogada ganha esse tempo a mais: os capitães acabaram de ver os
+ * times e ainda estão abrindo a tela (e o organizador pode querer sortear).
+ */
+export const FIRST_TURN_BONUS_SECONDS = 60;
+
+export function validTurnSeconds(n: number): boolean {
+  return (TURN_SECONDS_OPTIONS as readonly number[]).includes(n);
+}
+
+/** Até quando vale a vez atual. null = sem timer (desligado ou sem início). */
+export function turnDeadline(
+  startedAt: Date | null,
+  seconds: number,
+  stepIndex: number,
+): Date | null {
+  if (!startedAt || seconds <= 0) return null;
+  const total = seconds + (stepIndex === 0 ? FIRST_TURN_BONUS_SECONDS : 0);
+  return new Date(startedAt.getTime() + total * 1000);
+}
+
+/** Jogada aleatória para quando o tempo do capitão acaba. */
+export function randomMove(
+  state: VetoState,
+  randomInt: (max: number) => number,
+): Move {
+  const step = state.next;
+  if (!step) return {};
+  if (step.kind === "side") return { side: randomInt(2) === 0 ? "CT" : "T" };
+  return { mapId: state.available[randomInt(state.available.length)] };
+}
