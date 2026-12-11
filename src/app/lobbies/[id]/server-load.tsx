@@ -21,22 +21,31 @@ export function ServerLoad({
       <div>
         <h2 className="font-semibold">Servidor (MatchZy)</h2>
         <p className="text-sm text-zinc-400">
-          Carrega times, mapas e lados no servidor. Quem não está na partida é
-          barrado, e o placar e as stats voltam para o site sozinhos no fim de
-          cada mapa.
+          <strong className="text-zinc-200">Partida liberada</strong> carrega
+          times e mapas no servidor, troca para o mapa certo, dá 30 s de
+          aquecimento e começa o round faca.{" "}
+          <strong className="text-zinc-200">Só carregar</strong> deixa no
+          aquecimento até todo mundo dar .ready. Quem não está na partida é
+          barrado, e placar e stats voltam para o site sozinhos.
         </p>
       </div>
       <form action={action} className="flex flex-wrap items-center gap-3">
         <input type="hidden" name="id" value={lobbyId} />
         <button
+          name="mode"
+          value="release"
           disabled={pending}
-          className="rounded-md bg-sky-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-sky-400 disabled:opacity-50"
+          className="rounded-md bg-emerald-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
         >
-          {pending
-            ? "Enviando…"
-            : loadedAt
-              ? "Carregar de novo"
-              : "Carregar no servidor"}
+          {pending ? "Enviando…" : "Partida liberada"}
+        </button>
+        <button
+          name="mode"
+          value="load"
+          disabled={pending}
+          className="rounded-md border border-sky-700 px-4 py-2 text-sm font-semibold text-sky-300 hover:bg-sky-500/10 disabled:opacity-50"
+        >
+          {loadedAt ? "Só carregar de novo" : "Só carregar"}
         </button>
         {loadedAt && !state.ok && !state.error && (
           <span className="text-sm text-zinc-400">Já enviada ao servidor.</span>

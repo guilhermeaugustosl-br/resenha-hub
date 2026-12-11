@@ -2,9 +2,11 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { decryptSecret, matchToken } from "@/lib/crypto";
+import { autoStartMatch } from "@/lib/autostart";
 import type { AnyDb } from "@/lib/lobby-db";
 import { loadMatchCommand } from "@/lib/matchzy";
 import { configForMatch } from "@/lib/matchzy-db";
@@ -25,6 +27,8 @@ export async function loadOnServer(
 ): Promise<FormState> {
   const me = await requirePlayer("organizer");
   const lobbyId = String(form.get("id") ?? "");
+  // "release" = Partida liberada: carrega, aquece 30 s e começa no round faca.
+  const release = form.get("mode") === "release";
   if (!UUID.test(lobbyId)) return { error: "Lobby inválido." };
   if (!process.env.SECRETS_KEY)
     return { error: "Falta a variável SECRETS_KEY na Vercel." };
@@ -78,26 +82,48 @@ export async function loadOnServer(
       command,
     };
 
+  const password = decryptSecret(srv.rconPasswordEnc);
   try {
-    const out = await rconExec(
-      srv.host,
-      srv.port,
-      decryptSecret(srv.rconPasswordEnc),
-      command,
-    );
+    const out = await rconExec(srv.host, srv.port, password, command);
     await db
       .update(schema.matches)
       .set({ serverLoadedAt: new Date() })
       .where(eq(schema.matches.id, row.match.id));
-    await db
-      .insert(schema.auditLog)
-      .values({
-        actorId: me.id,
-        action: "match.server_loaded",
-        entity: "lobbies",
-        entityId: lobbyId,
-      });
+    await db.insert(schema.auditLog).values({
+      actorId: me.id,
+      action: release ? "match.server_released" : "match.server_loaded",
+      entity: "lobbies",
+      entityId: lobbyId,
+    });
     revalidatePath(`/lobbies/${lobbyId}`);
+    if (release) {
+      const matchId = row.match.id;
+      after(async () => {
+        const result = await autoStartMatch(
+          (cmd) => rconExec(srv.host, srv.port, password, cmd),
+          {
+            map: check.config.maplist[0],
+            warmupSeconds: 30,
+            stillWanted: async () => {
+              const [now] = await db
+                .select({ status: schema.lobbies.status })
+                .from(schema.lobbies)
+                .innerJoin(
+                  schema.matches,
+                  eq(schema.matches.lobbyId, schema.lobbies.id),
+                )
+                .where(eq(schema.matches.id, matchId))
+                .limit(1);
+              return now?.status === "live";
+            },
+          },
+        );
+        console.info(`[matchzy] lobby ${lobbyId}: ${result}`);
+      });
+      return {
+        ok: "Partida liberada! Assim que o mapa carregar, o servidor dá 30 s de aquecimento e começa o round faca.",
+      };
+    }
     // A resposta do console ajuda a ver erro do plugin (ex.: partida já carregada).
     const reply = out.trim().split("\n").slice(-3).join(" ").slice(0, 300);
     return {
@@ -105,7 +131,7 @@ export async function loadOnServer(
     };
   } catch (e) {
     return {
-      error: `${(e as Error).message}. Cole o comando abaixo no console do painel.`,
+      error: `${(e as Error).message}. Cole o comando abaixo no console do painel${release ? " e, depois do aquecimento, mande css_start" : ""}.`,
       command,
     };
   }
