@@ -6,12 +6,20 @@ type Row = Record<string, unknown>;
 let query: (sql: string) => Promise<Row[]>;
 
 /** Tabelas que só o servidor acessa: sem política e sem leitura pela API. */
-const SERVER_ONLY = ["audit_log", "game_servers", "invites"];
+const SERVER_ONLY = ["audit_log", "game_servers", "invites", "login_attempts"];
 
 beforeAll(async () => {
   const { client } = await createTestDb();
   query = async (sql) => (await client.query<Row>(sql)).rows;
 });
+
+async function tables(): Promise<string[]> {
+  const rows = await query(
+    `select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind = 'r' order by 1`,
+  );
+  return rows.map((r) => String(r.name));
+}
 
 describe("segurança do banco", () => {
   it("toda tabela pública tem RLS ligado", async () => {
@@ -42,6 +50,26 @@ describe("segurança do banco", () => {
     }
   });
 
+  it("visitante sem login (anon) não tem permissão em tabela nenhuma", async () => {
+    for (const t of await tables()) {
+      const [r] = await query(
+        `select has_table_privilege('anon', 'public.${t}', 'SELECT,INSERT,UPDATE,DELETE') as any`,
+      );
+      expect(r.any, t).toBe(false);
+    }
+  });
+
+  it("logado não escreve em nada pela API, e não lê as tabelas do servidor", async () => {
+    for (const t of await tables()) {
+      const [r] = await query(
+        `select has_table_privilege('authenticated', 'public.${t}', 'INSERT,UPDATE,DELETE,TRUNCATE') as w,
+                has_table_privilege('authenticated', 'public.${t}', 'SELECT') as r`,
+      );
+      expect(r.w, `${t} escrita`).toBe(false);
+      if (SERVER_ONLY.includes(t)) expect(r.r, `${t} leitura`).toBe(false);
+    }
+  });
+
   it("função usada no RLS fica fora da API e não roda para anon", async () => {
     const [r] = await query(
       `select n.nspname as schema, p.prosecdef as definer,
@@ -50,5 +78,17 @@ describe("segurança do banco", () => {
        where p.proname = 'is_active_member'`,
     );
     expect(r).toEqual({ schema: "private", definer: true, anon: false });
+  });
+});
+
+describe("tabela nova criada depois das migrações", () => {
+  it("já nasce sem permissão para anon e sem escrita para logados", async () => {
+    await query(`create table public.tabela_nova (id int primary key)`);
+    const [r] = await query(
+      `select has_table_privilege('anon', 'public.tabela_nova', 'SELECT') as anon,
+              has_table_privilege('authenticated', 'public.tabela_nova', 'INSERT,UPDATE,DELETE') as w`,
+    );
+    expect(r).toEqual({ anon: false, w: false });
+    await query(`drop table public.tabela_nova`);
   });
 });

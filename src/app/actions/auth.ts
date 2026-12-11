@@ -1,10 +1,19 @@
 "use server";
 
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
 import { hashInviteCode } from "@/lib/crypto";
 import { isUniqueViolation } from "@/lib/db-errors";
+import type { AnyDb } from "@/lib/lobby-db";
+import {
+  clearLoginFailures,
+  clientIp,
+  LOGIN_WINDOW_MIN,
+  loginAllowed,
+  recordLoginFailure,
+} from "@/lib/login-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fieldErrors, loginSchema, signupSchema } from "@/lib/validation";
@@ -17,10 +26,30 @@ export async function login(
   const parsed = loginSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
 
+  const db = getDb() as AnyDb;
+  const who = { email: parsed.data.email, ip: clientIp(await headers()) };
+  // Se a checagem falhar (ex.: banco fora), não trancamos todo mundo fora.
+  const allowed = await loginAllowed(db, who).catch((e) => {
+    console.error("loginAllowed", e);
+    return true;
+  });
+  if (!allowed)
+    return {
+      error: `Muitas tentativas erradas. Espere ${LOGIN_WINDOW_MIN} minutos e tente de novo.`,
+    };
+
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   // Mensagem genérica: não revelamos se o e-mail existe.
-  if (error) return { error: "E-mail ou senha incorretos." };
+  if (error) {
+    await recordLoginFailure(db, who).catch((e) =>
+      console.error("recordLoginFailure", e),
+    );
+    return { error: "E-mail ou senha incorretos." };
+  }
+  await clearLoginFailures(db, parsed.data.email).catch((e) =>
+    console.error("clearLoginFailures", e),
+  );
   redirect("/");
 }
 
