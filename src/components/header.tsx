@@ -7,8 +7,11 @@ export async function Header() {
   const me = await getCurrentPlayer().catch(() => null);
   return (
     <header className="border-b border-zinc-800 bg-zinc-950">
-      <nav className="mx-auto flex max-w-3xl items-center gap-4 px-4 py-3 text-sm">
-        <Link href="/" className="mr-auto font-bold tracking-tight text-amber-500">
+      <nav className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
+        <Link
+          href="/"
+          className="mr-auto font-bold tracking-tight text-amber-500"
+        >
           RESENHA HUB
         </Link>
         {me ? (
@@ -16,12 +19,27 @@ export async function Header() {
             <Link href="/lobbies" className="text-zinc-300 hover:text-white">
               Lobbies
             </Link>
+            <Link href="/ranking" className="text-zinc-300 hover:text-white">
+              Ranking
+            </Link>
             {hasRole(me.role, "admin") && (
               <>
-                <Link href="/admin/convites" className="text-zinc-300 hover:text-white">
+                <Link
+                  href="/admin/jogadores"
+                  className="text-zinc-300 hover:text-white"
+                >
+                  Jogadores
+                </Link>
+                <Link
+                  href="/admin/convites"
+                  className="text-zinc-300 hover:text-white"
+                >
                   Convites
                 </Link>
-                <Link href="/admin/servidores" className="text-zinc-300 hover:text-white">
+                <Link
+                  href="/admin/servidores"
+                  className="text-zinc-300 hover:text-white"
+                >
                   Servidores
                 </Link>
               </>

@@ -1,3 +1,4 @@
+import { fillLobbyWithTestPlayers } from "@/app/actions/admin";
 import { asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import {
@@ -242,6 +243,24 @@ export default async function LobbyPage({
           O organizador ainda não definiu o servidor deste lobby.
         </p>
       )}
+
+      {editable &&
+        hasRole(me.role, "admin") &&
+        confirmed.length < l.maxPlayers && (
+          <form
+            action={fillLobbyWithTestPlayers}
+            className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-zinc-700 px-4 py-3"
+          >
+            <input type="hidden" name="id" value={id} />
+            <p className="flex-1 text-xs text-zinc-500">
+              Só para testar: completa as vagas com jogadores fictícios. Apague
+              depois em Jogadores.
+            </p>
+            <button className="text-sm font-semibold text-zinc-300 hover:text-amber-400">
+              Completar com jogadores de teste
+            </button>
+          </form>
+        )}
 
       {canMakeTeams && (
         <form

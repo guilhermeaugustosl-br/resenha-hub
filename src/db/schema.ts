@@ -80,6 +80,8 @@ export const players = pgTable(
     /** OpenSkill (Weng-Lin): habilidade estimada e incerteza. */
     ratingMu: doublePrecision("rating_mu").notNull().default(25),
     ratingSigma: doublePrecision("rating_sigma").notNull().default(25 / 3),
+    /** Jogador fictício criado pelo admin para testar o fluxo. Fica fora do ranking e pode ser apagado. */
+    isTest: boolean("is_test").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [
