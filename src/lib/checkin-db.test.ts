@@ -141,3 +141,18 @@ describe("punições", () => {
     expect(sus[1].endsAt!.getTime() - sus[1].startsAt.getTime()).toBe(72 * 3_600_000);
   });
 });
+
+describe("check-in com várias faltas", () => {
+  it("todos que estouraram o prazo levam falta, mesmo se o lobby deixar de lotar", async () => {
+    await fill(11);
+    for (const p of players.slice(3, 10)) await checkInTx(db, lobbyId, p, min(1));
+    const removed = await refreshCheckinTx(db, lobbyId, min(6));
+    expect(removed.sort()).toEqual(players.slice(0, 3).sort());
+    for (const p of players.slice(0, 3)) expect(await penaltiesOf(p)).toHaveLength(1);
+    const r = await roster();
+    expect(r.confirmed.map((x) => x.playerId)).toContain(players[10]);
+    expect(r.confirmed).toHaveLength(8);
+    // Lobby reabriu: o promovido não corre prazo até lotar de novo.
+    expect(r.confirmed.find((x) => x.playerId === players[10])?.checkinDueAt).toBeNull();
+  });
+});

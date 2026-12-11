@@ -14,6 +14,7 @@ import { requirePlayer } from "@/lib/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { dateTimeBR, formatLabel } from "@/lib/format";
 import { rosterIsEditable, splitRoster, statusLabel } from "@/lib/lobby";
+import { checkInFor } from "@/app/actions/discipline";
 import { checkinIsOpen, hoursLabel } from "@/lib/discipline";
 import { refreshCheckinTx, type AnyDb } from "@/lib/lobby-db";
 import { activeSuspension, getSettings } from "@/lib/penalties-db";
@@ -445,6 +446,30 @@ export default async function LobbyPage({
                 >
                   {p ? p.nickname : "Vaga livre"}
                 </span>
+                {p && inCheckin && checkinOpen && (
+                  <span
+                    className={`text-xs ${p.checkedInAt ? "text-emerald-400" : "text-zinc-500"}`}
+                  >
+                    {p.checkedInAt ? "✔ pronto" : "aguardando"}
+                  </span>
+                )}
+                {p &&
+                  canManage &&
+                  inCheckin &&
+                  checkinOpen &&
+                  !p.checkedInAt &&
+                  p.playerId !== me.id && (
+                    <form action={checkInFor}>
+                      <input type="hidden" name="id" value={id} />
+                      <input type="hidden" name="playerId" value={p.playerId} />
+                      <button
+                        className="text-xs text-zinc-400 hover:text-emerald-300"
+                        aria-label={`Confirmar presença de ${p.nickname}`}
+                      >
+                        confirmar
+                      </button>
+                    </form>
+                  )}
                 {p && canManage && editable && p.playerId !== me.id && (
                   <form action={kickFromLobby}>
                     <input type="hidden" name="id" value={id} />

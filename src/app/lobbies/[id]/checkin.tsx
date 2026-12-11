@@ -1,4 +1,4 @@
-import { checkIn, checkInFor, extendCheckin } from "@/app/actions/discipline";
+import { checkIn, extendCheckin } from "@/app/actions/discipline";
 import { dateTimeBR } from "@/lib/format";
 import { Countdown } from "./countdown";
 
@@ -71,35 +71,13 @@ export function Checkin({
         </form>
       )}
       {me?.checkedInAt && <p className="mb-3 text-sm text-emerald-300">Presença confirmada. Aguarde os outros.</p>}
+      {pending.length > 0 && (
+        <p className="text-xs text-zinc-500">Falta confirmar: {pending.map((p) => p.nickname).join(", ")}.</p>
+      )}
       {pending.length === 0 && (
         <p className="mb-3 text-sm text-emerald-300">Todo mundo confirmou. O organizador já pode montar os times.</p>
       )}
 
-      <ul className="grid gap-1.5 sm:grid-cols-2">
-        {players.map((p) => (
-          <li key={p.playerId} className="flex items-center gap-2 text-sm">
-            <span aria-hidden className={p.checkedInAt ? "text-emerald-400" : "text-zinc-500"}>
-              {p.checkedInAt ? "✔" : "…"}
-            </span>
-            <span className={`flex-1 ${p.playerId === meId ? "font-semibold text-amber-400" : ""}`}>
-              {p.nickname}
-              <span className="sr-only">{p.checkedInAt ? " confirmou" : " ainda não confirmou"}</span>
-            </span>
-            {canManage && !p.checkedInAt && p.playerId !== meId && (
-              <form action={checkInFor}>
-                <input type="hidden" name="id" value={lobbyId} />
-                <input type="hidden" name="playerId" value={p.playerId} />
-                <button
-                  className="text-xs text-zinc-500 hover:text-emerald-300"
-                  aria-label={`Confirmar presença de ${p.nickname}`}
-                >
-                  confirmar por ele
-                </button>
-              </form>
-            )}
-          </li>
-        ))}
-      </ul>
 
       {canManage && pending.length > 0 && (
         <form action={extendCheckin} className="mt-3 border-t border-zinc-800 pt-3">

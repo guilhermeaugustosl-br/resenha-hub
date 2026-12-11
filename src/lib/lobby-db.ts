@@ -100,62 +100,63 @@ export async function leaveLobbyTx(db: AnyDb, lobbyId: string, playerId: string,
  * 1. Lobby não lotado: ninguém corre prazo (quem já confirmou continua confirmado).
  * 2. Quem estourou o prazo sem confirmar sai do lobby, o primeiro da fila sobe
  *    e a falta (no-show) entra na escada de punições.
- * 3. Lotado e check-in aberto: quem ainda não tem prazo ganha um. Jogador de
+ * 3. Ainda lotado: quem ainda não tem prazo ganha um. Jogador de
  *    teste confirma sozinho.
  * Devolve quem foi tirado por no-show.
  */
 export async function syncCheckinTx(tx: AnyDb, lobbyId: string, now = new Date()): Promise<string[]> {
   const lp = schema.lobbyPlayers;
-  const removed: string[] = [];
-  let settings: Awaited<ReturnType<typeof getSettings>> | null = null;
-  // Cada saída pode subir alguém da fila, que ganha prazo novo: repete até estabilizar.
-  for (let round = 0; round < 50; round++) {
-    const [lobby] = await tx.select().from(schema.lobbies).where(eq(schema.lobbies.id, lobbyId)).limit(1);
-    if (!lobby || !rosterIsEditable(lobby.status)) return removed;
-    if (lobby.status !== "full") {
-      await tx
-        .update(lp)
-        .set({ checkinDueAt: null })
-        .where(and(eq(lp.lobbyId, lobbyId), isNull(lp.checkedInAt)));
-      return removed;
-    }
-    settings ??= await getSettings(tx);
-    if (!checkinIsOpen(now, lobby.scheduledAt, settings)) return removed;
-
-    const [late] = await tx
-      .select({ playerId: lp.playerId })
-      .from(lp)
-      .where(and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false), isNull(lp.checkedInAt), lt(lp.checkinDueAt, now)))
-      .orderBy(asc(lp.joinedAt))
-      .limit(1);
-    if (late) {
-      await removeFromLobby(tx, lobby, late.playerId);
-      await tx.insert(schema.auditLog).values({
-        actorId: null,
-        action: "lobby.checkin_missed",
-        entity: "lobbies",
-        entityId: lobbyId,
-        data: { playerId: late.playerId },
-      });
-      await applyStrikeTx(tx, { playerId: late.playerId, reason: "no_show", lobbyId, actorId: null, now, settings });
-      removed.push(late.playerId);
-      continue;
-    }
-
-    // Jogadores de teste confirmam sozinhos (para o Gui testar sem 10 pessoas).
-    const testIds = tx.select({ id: schema.players.id }).from(schema.players).where(eq(schema.players.isTest, true));
+  const [lobby] = await tx.select().from(schema.lobbies).where(eq(schema.lobbies.id, lobbyId)).limit(1);
+  if (!lobby || !rosterIsEditable(lobby.status)) return [];
+  if (lobby.status !== "full") {
     await tx
       .update(lp)
-      .set({ checkedInAt: now })
-      .where(
-        and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false), isNull(lp.checkedInAt), inArray(lp.playerId, testIds)),
-      );
+      .set({ checkinDueAt: null })
+      .where(and(eq(lp.lobbyId, lobbyId), isNull(lp.checkedInAt)));
+    return [];
+  }
+  const settings = await getSettings(tx);
+  if (!checkinIsOpen(now, lobby.scheduledAt, settings)) return [];
+
+  // Todos que estouraram o prazo saem de uma vez (mesmo que o lobby deixe de lotar no meio).
+  const late = await tx
+    .select({ playerId: lp.playerId })
+    .from(lp)
+    .where(and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false), isNull(lp.checkedInAt), lt(lp.checkinDueAt, now)))
+    .orderBy(asc(lp.joinedAt));
+  for (const { playerId } of late) {
+    const current = (await lockLobby(tx, lobbyId))!;
+    await removeFromLobby(tx, current, playerId);
+    await tx.insert(schema.auditLog).values({
+      actorId: null,
+      action: "lobby.checkin_missed",
+      entity: "lobbies",
+      entityId: lobbyId,
+      data: { playerId },
+    });
+    await applyStrikeTx(tx, { playerId, reason: "no_show", lobbyId, actorId: null, now, settings });
+  }
+  const removed = late.map((l) => l.playerId);
+
+  const [after] = await tx.select({ status: schema.lobbies.status }).from(schema.lobbies).where(eq(schema.lobbies.id, lobbyId));
+  if (after?.status !== "full") {
     await tx
       .update(lp)
-      .set({ checkinDueAt: checkinDueAt(now, lobby.scheduledAt, settings) })
-      .where(and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false), isNull(lp.checkedInAt), isNull(lp.checkinDueAt)));
+      .set({ checkinDueAt: null })
+      .where(and(eq(lp.lobbyId, lobbyId), isNull(lp.checkedInAt)));
     return removed;
   }
+  // Jogadores de teste confirmam sozinhos (para o Gui testar sem 10 pessoas).
+  const testIds = tx.select({ id: schema.players.id }).from(schema.players).where(eq(schema.players.isTest, true));
+  await tx
+    .update(lp)
+    .set({ checkedInAt: now })
+    .where(and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false), isNull(lp.checkedInAt), inArray(lp.playerId, testIds)));
+  // Quem subiu da fila (ou entrou agora) ganha prazo próprio.
+  await tx
+    .update(lp)
+    .set({ checkinDueAt: checkinDueAt(now, lobby.scheduledAt, settings) })
+    .where(and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false), isNull(lp.checkedInAt), isNull(lp.checkinDueAt)));
   return removed;
 }
 

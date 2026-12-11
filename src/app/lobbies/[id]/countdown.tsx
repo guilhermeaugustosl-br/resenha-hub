@@ -26,7 +26,7 @@ export function Countdown({ until }: { until: string }) {
   const s = Math.max(0, Math.ceil(left / 1000));
   const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   return (
-    <span className={`font-bold tabular-nums ${s <= 60 ? "text-red-400" : "text-amber-300"}`} aria-live="polite">
+    <span className={`font-bold tabular-nums ${s <= 60 ? "text-red-400" : "text-amber-300"}`} aria-live="polite" suppressHydrationWarning>
       {text}
     </span>
   );
