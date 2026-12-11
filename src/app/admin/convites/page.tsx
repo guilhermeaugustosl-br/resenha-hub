@@ -60,7 +60,7 @@ export default async function InvitesPage() {
                   <span className="text-zinc-500">
                     {r.usedBy ? `usado por ${r.usedBy}` : `vence ${fmt.format(r.expiresAt)}`}
                   </span>
-                  <span className="ml-auto text-zinc-600">por {r.createdBy ?? "—"}</span>
+                  <span className="ml-auto text-zinc-500">por {r.createdBy ?? "—"}</span>
                   {status === "Ativo" && (
                     <form action={revokeInvite}>
                       <input type="hidden" name="id" value={r.id} />
