@@ -1,19 +1,23 @@
 # Testes ponta a ponta (Playwright)
 
-Simulam um mix inteiro no navegador, com 10 pessoas, cada uma na sua sessão:
+Simulam mixes inteiros no navegador (`e2e/partida.spec.ts`), com 11 pessoas,
+cada uma na sua sessão:
 
 1. admin abre a temporada;
 2. MD1: organizador cria o lobby, os 9 entram, check-in (uns confirmam
    sozinhos, o organizador confirma o resto), montar e confirmar times, veto
    pelos dois capitães, placar, encerrar, ranking, histórico e temporada;
 3. MD3: jogador comum não cria lobby, sorteio de mapas, quem não é capitão só
-   espera, placar 2 x 0 encerra sem o 3º mapa, todos com 2 jogos.
+   espera, placar 2 x 0 encerra sem o 3º mapa, todos com 2 jogos;
+4. fila de espera: o 11º entra na fila, um jogador perde o prazo do check-in,
+   sai com advertência por no-show, o reserva sobe e confirma; o organizador
+   cancela o lobby. (O prazo é adiantado direto no banco local, sem esperar.)
 
 ## Como funciona
 
 - **Banco**: um Postgres local de verdade. `e2e/support/db.mjs` zera o banco,
   aplica as migrações de `drizzle/` (com os mesmos stubs do Supabase de
-  `src/test/pglite.ts`) e cria os 10 jogadores. Ele se recusa a rodar se o
+  `src/test/pglite.ts`) e cria os 11 jogadores. Ele se recusa a rodar se o
   `DATABASE_URL` não for local.
 - **Login**: `e2e/support/fake-auth.mjs` imita o Supabase Auth só nos endpoints
   que o app usa (login por senha, renovar sessão, `GET /user`, logout). O app
