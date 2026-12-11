@@ -6,6 +6,7 @@ import { createTestDb } from "@/test/pglite";
 import { parseFilters, scoreboard } from "./history";
 import { historyFilterOptions, listFinishedMatches, matchDetail } from "./history-db";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
+import { checkInAll } from "@/test/checkin";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
 import { finishMatchTx, saveMapScoreTx } from "./result-db";
 import { drawMapsTx } from "./veto-db";
