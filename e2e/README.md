@@ -15,6 +15,10 @@ cada uma na sua sessão:
 5. fila de espera: o 11º entra na fila, um jogador perde o prazo do check-in,
    sai com advertência por no-show, o reserva sobe e confirma; o organizador
    cancela o lobby. (O prazo é adiantado direto no banco local, sem esperar.)
+5. timer do veto: o organizador escolhe o tempo por jogada, o contador zera com
+   a página aberta e a tela mostra o ban automático sozinha; ninguém volta e o
+   veto termina sozinho, com a partida em jogo. (O relógio da vez também é
+   adiantado no banco.)
 
 ## Como funciona
 

@@ -17,6 +17,7 @@ export function Checkin({
   canManage,
   opensAt,
   windowMinutes,
+  serverNow,
 }: {
   lobbyId: string;
   meId: string;
@@ -25,6 +26,8 @@ export function Checkin({
   /** Preenchido quando o check-in ainda não abriu (lobby com horário). */
   opensAt: Date | null;
   windowMinutes: number;
+  /** Hora do servidor (ms) para o contador não depender do relógio do celular. */
+  serverNow: number;
 }) {
   const done = players.filter((p) => p.checkedInAt).length;
   const pending = players.filter((p) => !p.checkedInAt);
@@ -37,7 +40,8 @@ export function Checkin({
   if (opensAt) {
     return (
       <section className="rounded-xl border border-zinc-700 p-4 text-sm text-zinc-300">
-        Lobby lotado. O check-in de presença abre {dateTimeBR.format(opensAt)}.
+        Lobby lotado. O check-in de presença abre {dateTimeBR.format(opensAt)} (em{" "}
+        <Countdown until={opensAt.toISOString()} serverNow={serverNow} warnBelow={0} />).
       </section>
     );
   }
@@ -53,7 +57,7 @@ export function Checkin({
         </h2>
         {due && (
           <p className="text-sm text-zinc-300">
-            Prazo: <Countdown until={due.toISOString()} />
+            Prazo: <Countdown until={due.toISOString()} serverNow={serverNow} />
           </p>
         )}
       </div>

@@ -22,7 +22,12 @@ import {
 } from "@/lib/match-db";
 import { canManageLobby } from "@/lib/permissions";
 import { finishMatchTx, saveMapScoreTx } from "@/lib/result-db";
-import { drawMapsTx, resetVetoTx, vetoMoveTx } from "@/lib/veto-db";
+import {
+  drawMapsTx,
+  resetVetoTx,
+  setVetoTimerTx,
+  vetoMoveTx,
+} from "@/lib/veto-db";
 import { fieldErrors, lobbySchema } from "@/lib/validation";
 import type { FormState } from "./types";
 
@@ -249,6 +254,17 @@ export async function resetVeto(form: FormData): Promise<void> {
     form,
     (id) => resetVetoTx(getDb() as AnyDb, id),
     "match.veto_reset",
+  );
+}
+
+/** Organizador escolhe o tempo por jogada do veto (0 = sem timer). */
+export async function setVetoTimer(form: FormData): Promise<void> {
+  const seconds = Number(form.get("seconds"));
+  if (!Number.isInteger(seconds)) return;
+  await teamAction(
+    form,
+    (id) => setVetoTimerTx(getDb() as AnyDb, id, seconds),
+    "match.veto_timer",
   );
 }
 

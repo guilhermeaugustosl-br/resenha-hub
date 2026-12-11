@@ -246,6 +246,10 @@ export const matches = pgTable(
     serverMatchId: bigserial("server_match_id", { mode: "number" }).notNull().unique(),
     /** Quando o site mandou a partida para o servidor (MatchZy). */
     serverLoadedAt: timestamp("server_loaded_at", { withTimezone: true }),
+    /** Segundos por jogada no veto (0 = sem timer). Estourou: o sistema joga sozinho. */
+    vetoTurnSeconds: smallint("veto_turn_seconds").notNull().default(30),
+    /** Quando começou a vez atual do veto (base do timer). */
+    vetoTurnStartedAt: timestamp("veto_turn_started_at", { withTimezone: true }),
     startedAt: timestamp("started_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     /** Copiado do lobby: treino não conta para nota, ranking nem temporada. */
@@ -257,6 +261,7 @@ export const matches = pgTable(
     check("matches_practice_no_season", sql`not ${t.practice} or ${t.seasonId} is null`),
     index("matches_captain_a_idx").on(t.captainA),
     index("matches_captain_b_idx").on(t.captainB),
+    check("matches_veto_turn_seconds", sql`${t.vetoTurnSeconds} = 0 or ${t.vetoTurnSeconds} between 10 and 300`),
     readForMembers("matches_read"),
   ],
 ).enableRLS();
