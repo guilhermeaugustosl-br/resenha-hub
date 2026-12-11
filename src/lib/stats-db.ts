@@ -1,0 +1,186 @@
+/** Estatísticas e perfil público dos jogadores, lidos do banco. */
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import * as schema from "@/db/schema";
+import { displayRating } from "./balance";
+import type { AnyDb } from "./lobby-db";
+import { currentStreak, sumStats, type LeaderInput, type MapStatRow, type StatTotals } from "./stats";
+
+export type ProfileMatch = {
+  matchId: string;
+  lobbyId: string;
+  finishedAt: Date | null;
+  format: "bo1" | "bo3";
+  team: "A" | "B";
+  won: boolean;
+  maps: { name: string; scoreMine: number | null; scoreTheirs: number | null }[];
+  /** null quando a partida não teve stats do servidor (placar lançado à mão). */
+  stats: StatTotals | null;
+  ratingBefore: number;
+  ratingAfter: number | null;
+};
+
+export type PlayerProfile = {
+  id: string;
+  nickname: string;
+  role: "admin" | "organizer" | "member";
+  isTest: boolean;
+  memberSince: Date;
+  rating: number;
+  played: number;
+  wins: number;
+  streak: number;
+  /** Partidas que tiveram stats do servidor. */
+  statMatches: number;
+  totals: StatTotals;
+  /** Nota depois de cada partida, da mais velha para a mais nova (primeiro ponto = antes da 1ª). */
+  ratingSeries: { at: Date | null; rating: number }[];
+  /** Mais novas primeiro. */
+  matches: ProfileMatch[];
+};
+
+export async function playerProfile(db: AnyDb, playerId: string): Promise<PlayerProfile | null> {
+  const p = schema.players;
+  const [player] = await db.select().from(p).where(eq(p.id, playerId)).limit(1);
+  if (!player || player.status === "deleted") return null;
+
+  const mp = schema.matchPlayers;
+  const m = schema.matches;
+  const played = await db
+    .select({
+      matchId: m.id,
+      lobbyId: m.lobbyId,
+      finishedAt: m.finishedAt,
+      format: m.format,
+      winner: m.winner,
+      team: mp.team,
+      muBefore: mp.muBefore,
+      sigmaBefore: mp.sigmaBefore,
+      muAfter: mp.muAfter,
+      sigmaAfter: mp.sigmaAfter,
+    })
+    .from(mp)
+    .innerJoin(m, eq(m.id, mp.matchId))
+    .where(and(eq(mp.playerId, playerId), isNotNull(m.winner)))
+    .orderBy(desc(m.finishedAt), desc(m.createdAt));
+
+  const ids = played.map((r) => r.matchId);
+  const mapRows = ids.length
+    ? await db
+        .select({
+          matchId: schema.matchMaps.matchId,
+          order: schema.matchMaps.order,
+          name: schema.maps.name,
+          scoreA: schema.matchMaps.scoreA,
+          scoreB: schema.matchMaps.scoreB,
+        })
+        .from(schema.matchMaps)
+        .innerJoin(schema.maps, eq(schema.maps.id, schema.matchMaps.mapId))
+        .where(inArray(schema.matchMaps.matchId, ids))
+        .orderBy(asc(schema.matchMaps.order))
+    : [];
+  const s = schema.matchPlayerMapStats;
+  const statRows = ids.length
+    ? await db
+        .select()
+        .from(s)
+        .where(and(eq(s.playerId, playerId), inArray(s.matchId, ids)))
+    : [];
+
+  const matches: ProfileMatch[] = played.map((r) => {
+    const mine = statRows.filter((x) => x.matchId === r.matchId);
+    return {
+      matchId: r.matchId,
+      lobbyId: r.lobbyId,
+      finishedAt: r.finishedAt,
+      format: r.format,
+      team: r.team,
+      won: r.team === r.winner,
+      maps: mapRows
+        .filter((x) => x.matchId === r.matchId && (x.scoreA !== null || x.scoreB !== null))
+        .map((x) => ({
+          name: x.name,
+          scoreMine: r.team === "A" ? x.scoreA : x.scoreB,
+          scoreTheirs: r.team === "A" ? x.scoreB : x.scoreA,
+        })),
+      stats: mine.length ? sumStats(mine) : null,
+      ratingBefore: displayRating(r.muBefore, r.sigmaBefore),
+      ratingAfter: r.muAfter !== null && r.sigmaAfter !== null ? displayRating(r.muAfter, r.sigmaAfter) : null,
+    };
+  });
+
+  const oldestFirst = [...matches].reverse();
+  const ratingSeries = oldestFirst.length
+    ? [
+        { at: null, rating: oldestFirst[0].ratingBefore },
+        ...oldestFirst
+          .filter((x) => x.ratingAfter !== null)
+          .map((x) => ({ at: x.finishedAt, rating: x.ratingAfter! })),
+      ]
+    : [];
+
+  return {
+    id: player.id,
+    nickname: player.nickname,
+    role: player.role,
+    isTest: player.isTest,
+    memberSince: player.createdAt,
+    rating: displayRating(player.ratingMu, player.ratingSigma),
+    played: matches.length,
+    wins: matches.filter((x) => x.won).length,
+    streak: currentStreak(matches.map((x) => x.won)),
+    statMatches: matches.filter((x) => x.stats).length,
+    totals: sumStats(statRows as MapStatRow[]),
+    ratingSeries,
+    matches,
+  };
+}
+
+/**
+ * Totais de stats de todos os jogadores reais e ativos, só de partidas
+ * encerradas. Base dos destaques e das colunas K/D e ADR do ranking.
+ */
+export async function statsByPlayer(db: AnyDb): Promise<Map<string, LeaderInput>> {
+  const p = schema.players;
+  const s = schema.matchPlayerMapStats;
+  const m = schema.matches;
+  const rows = await db
+    .select({
+      id: p.id,
+      nickname: p.nickname,
+      statMatches: sql<number>`count(distinct ${s.matchId})::int`,
+      kills: sql<number>`sum(${s.kills})::int`,
+      deaths: sql<number>`sum(${s.deaths})::int`,
+      assists: sql<number>`sum(${s.assists})::int`,
+      damage: sql<number>`sum(${s.damage})::int`,
+      headshotKills: sql<number>`sum(${s.headshotKills})::int`,
+      roundsPlayed: sql<number>`sum(${s.roundsPlayed})::int`,
+      mvps: sql<number>`sum(${s.mvps})::int`,
+    })
+    .from(s)
+    .innerJoin(p, eq(p.id, s.playerId))
+    .innerJoin(m, eq(m.id, s.matchId))
+    .where(and(eq(p.status, "active"), eq(p.isTest, false), isNotNull(m.winner)))
+    .groupBy(p.id);
+  return new Map(
+    rows.map((r) => [
+      r.id,
+      {
+        id: r.id,
+        nickname: r.nickname,
+        statMatches: Number(r.statMatches),
+        wins: 0,
+        totals: sumStats([
+          {
+            kills: Number(r.kills),
+            deaths: Number(r.deaths),
+            assists: Number(r.assists),
+            damage: Number(r.damage),
+            headshotKills: Number(r.headshotKills),
+            roundsPlayed: Number(r.roundsPlayed),
+            mvps: Number(r.mvps),
+          },
+        ]),
+      },
+    ]),
+  );
+}

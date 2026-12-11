@@ -1,4 +1,5 @@
 import { desc, eq } from "drizzle-orm";
+import Link from "next/link";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { hoursLabel, reasonLabel } from "@/lib/discipline";
@@ -45,6 +46,11 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
           Papel: <strong className="text-zinc-200">{roleLabel[me.role]}</strong>
         </p>
         <ProfileForm nickname={me.nickname} steamId={me.steamId64 ?? ""} />
+        <p className="mt-4 text-sm">
+          <Link href={`/jogadores/${me.id}`} className="text-amber-400 underline">
+            Ver minhas estatísticas e histórico
+          </Link>
+        </p>
       </Card>
       {mine.length > 0 && (
         <section className="rounded-xl border border-zinc-800 p-4">
