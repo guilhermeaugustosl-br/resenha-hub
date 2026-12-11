@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
-import { requirePlayer } from "@/lib/auth";
+import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import { parseLadder } from "@/lib/discipline";
 import { checkInTx, extendCheckinTx, type AnyDb } from "@/lib/lobby-db";
 import { applyManualPenaltyTx, revokePenaltyTx, saveSettingsTx, type ManualMode } from "@/lib/penalties-db";
@@ -28,10 +28,12 @@ export async function checkIn(form: FormData): Promise<void> {
 
 /** Organizador confirma por alguém (ex.: avisou no WhatsApp que está entrando). */
 export async function checkInFor(form: FormData): Promise<void> {
-  const me = await requirePlayer("organizer");
+  await requirePlayer("organizer");
   const id = idOf(form, "id");
   const playerId = idOf(form, "playerId");
   if (!id || !playerId) return;
+  const me = await requireLobbyManager(id);
+  if (!me) return;
   const r = await checkInTx(getDb() as AnyDb, id, playerId);
   if (r.ok) {
     await getDb().insert(schema.auditLog).values({
@@ -46,9 +48,11 @@ export async function checkInFor(form: FormData): Promise<void> {
 }
 
 export async function extendCheckin(form: FormData): Promise<void> {
-  const me = await requirePlayer("organizer");
+  await requirePlayer("organizer");
   const id = idOf(form, "id");
   if (!id) return;
+  const me = await requireLobbyManager(id);
+  if (!me) return;
   const r = await extendCheckinTx(getDb() as AnyDb, id);
   if (r.ok) {
     await getDb().insert(schema.auditLog).values({
@@ -106,10 +110,12 @@ export async function applyPenalty(_prev: FormState, form: FormData): Promise<Fo
 
 /** Atalho da página do lobby: "Registrar abandono" (segue a escada). */
 export async function reportAbandon(form: FormData): Promise<void> {
-  const me = await requirePlayer("organizer");
+  await requirePlayer("organizer");
   const lobbyId = idOf(form, "id");
   const playerId = idOf(form, "playerId");
-  if (!lobbyId || !playerId || playerId === me.id) return;
+  if (!lobbyId || !playerId) return;
+  const me = await requireLobbyManager(lobbyId);
+  if (!me || playerId === me.id) return;
   await applyManualPenaltyTx(getDb() as AnyDb, {
     playerId,
     reason: "abandon",

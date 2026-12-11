@@ -38,6 +38,10 @@ export default async function OrganizerGuidePage() {
           <li>
             <strong>Eu vou jogar</strong> já vem marcado: desmarque se você só vai organizar. Depois mande o link do lobby no grupo.
           </li>
+          <li>
+            O lobby é seu: só você (e os admins) monta times, faz check-in pelos outros, lança placar e manda a partida
+            para o servidor. Lobby de outro organizador você vê, mas não mexe.
+          </li>
         </Steps>
       </HelpSection>
 
