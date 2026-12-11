@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   applyMove,
   drawMaps,
+  FIRST_TURN_BONUS_SECONDS,
+  randomMove,
+  turnDeadline,
+  validTurnSeconds,
   vetoPlan,
   vetoState,
   type Action,
@@ -125,5 +129,59 @@ describe("veto", () => {
     }
     expect(seen.size).toBe(7);
     for (const n of seen.values()) expect(n).toBeGreaterThan(80);
+  });
+});
+
+describe("timer do veto", () => {
+  const t0 = new Date("2026-12-11T20:00:00Z");
+
+  it("sem timer: desligado (0) ou sem início não tem prazo", () => {
+    expect(turnDeadline(t0, 0, 1)).toBeNull();
+    expect(turnDeadline(null, 30, 1)).toBeNull();
+  });
+
+  it("1ª jogada ganha bônus; as outras têm só o tempo da vez", () => {
+    expect(turnDeadline(t0, 30, 0)!.getTime() - t0.getTime()).toBe(
+      (30 + FIRST_TURN_BONUS_SECONDS) * 1000,
+    );
+    expect(turnDeadline(t0, 30, 3)!.getTime() - t0.getTime()).toBe(30_000);
+  });
+
+  it("só aceita os tempos oferecidos ao organizador", () => {
+    expect(validTurnSeconds(0)).toBe(true);
+    expect(validTurnSeconds(30)).toBe(true);
+    expect(validTurnSeconds(7)).toBe(false);
+    expect(validTurnSeconds(-30)).toBe(false);
+  });
+
+  it("jogada aleatória é sempre válida para o time da vez", () => {
+    const ids = ["a", "b", "c", "d", "e", "f", "g"];
+    const actions: Action[] = [];
+    // Joga o MD3 inteiro só com jogadas aleatórias (sorteio sempre no último índice).
+    for (;;) {
+      const s = vetoState("bo3", "B", ids, actions);
+      if (!s.next) break;
+      const move = randomMove(s, (max) => max - 1);
+      const r = applyMove(s, s.next.team, move);
+      expect(r.ok).toBe(true);
+      if (r.ok) actions.push(r.action);
+    }
+    const done = vetoState("bo3", "B", ids, actions);
+    expect(done.done).toBe(true);
+    expect(done.maps).toHaveLength(3);
+    expect(done.maps[0].teamAStartSide).not.toBeNull();
+  });
+
+  it("lado aleatório: 0 = CT, 1 = TR", () => {
+    const ids = ["a", "b", "c", "d", "e", "f", "g"];
+    const actions: Action[] = [
+      { step: 0, team: "A", kind: "ban", mapId: "a", side: null },
+      { step: 1, team: "B", kind: "ban", mapId: "b", side: null },
+      { step: 2, team: "A", kind: "pick", mapId: "c", side: null },
+    ];
+    const s = vetoState("bo3", "A", ids, actions);
+    expect(s.next?.kind).toBe("side");
+    expect(randomMove(s, () => 0)).toEqual({ side: "CT" });
+    expect(randomMove(s, () => 1)).toEqual({ side: "T" });
   });
 });

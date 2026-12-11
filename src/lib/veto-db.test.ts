@@ -5,7 +5,15 @@ import { createTestDb } from "@/test/pglite";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { checkInAll } from "@/test/checkin";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
-import { drawMapsTx, poolIds, resetVetoTx, vetoMoveTx } from "./veto-db";
+import {
+  drawMapsTx,
+  poolIds,
+  refreshVetoTx,
+  resetVetoTx,
+  setVetoTimerTx,
+  vetoMoveTx,
+} from "./veto-db";
+import { FIRST_TURN_BONUS_SECONDS } from "./veto";
 
 let db: AnyDb;
 let lobbyId: string;
@@ -203,4 +211,136 @@ describe("sorteio de mapas no banco", () => {
     await resetVetoTx(db, lobbyId);
     expect((await drawMapsTx(db, lobbyId)).ok).toBe(true);
   });
+});
+
+describe("timer do veto no banco", () => {
+  const t0 = new Date("2026-12-11T20:00:00Z");
+  const at = (s: number) => new Date(t0.getTime() + s * 1000);
+  const first = 30 + FIRST_TURN_BONUS_SECONDS; // 1ª vez: 30 s + bônus
+  const actions = async () =>
+    db
+      .select()
+      .from(schema.vetoActions)
+      .where(eq(schema.vetoActions.matchId, (await match()).id))
+      .orderBy(asc(schema.vetoActions.step));
+
+  beforeEach(async () => {
+    await setup("bo1");
+    // Veto liberado em t0 com o timer padrão (30 s).
+    await db
+      .update(schema.matches)
+      .set({ vetoTurnStartedAt: t0 })
+      .where(eq(schema.matches.lobbyId, lobbyId));
+  }, 30_000);
+
+  it("confirmar os times liga o timer padrão de 30 s", async () => {
+    const m = await match();
+    expect(m.vetoTurnSeconds).toBe(30);
+    expect(m.vetoTurnStartedAt).not.toBeNull();
+  });
+
+  it("dentro do prazo nada acontece; vencido, o sistema bane pelo time da vez", async () => {
+    expect(await refreshVetoTx(db, lobbyId, at(first - 1))).toEqual({
+      auto: 0,
+      done: false,
+    });
+    expect(await actions()).toHaveLength(0);
+    const r = await refreshVetoTx(db, lobbyId, at(first + 1), () => 0);
+    expect(r).toEqual({ auto: 1, done: false });
+    const [a] = await actions();
+    expect(a.team).toBe("A");
+    expect(a.kind).toBe("ban");
+    expect(a.actorId).toBeNull();
+    // A próxima vez começa no fim da anterior (não na hora em que alguém abriu a página).
+    expect((await match()).vetoTurnStartedAt?.getTime()).toBe(
+      at(first).getTime(),
+    );
+  });
+
+  it("ninguém joga: o veto inteiro se resolve sozinho e o lobby entra em jogo", async () => {
+    const r = await refreshVetoTx(db, lobbyId, at(first + 6 * 30));
+    expect(r.done).toBe(true);
+    expect(r.auto).toBe(6);
+    expect(await status()).toBe("live");
+    const maps = await db
+      .select()
+      .from(schema.matchMaps)
+      .where(eq(schema.matchMaps.matchId, (await match()).id));
+    expect(maps).toHaveLength(1);
+    expect((await match()).vetoTurnStartedAt).toBeNull();
+  });
+
+  it("vez vencida: a jogada atrasada do capitão não vale", async () => {
+    const m = await match();
+    const pool = await poolIds(db);
+    const late = await vetoMoveTx(
+      db,
+      lobbyId,
+      { id: m.captainA!, canOverride: false },
+      { mapId: pool[0] },
+      at(first + 5),
+    );
+    expect(late.ok).toBe(false);
+    const list = await actions();
+    expect(list).toHaveLength(1);
+    expect(list[0].actorId).toBeNull();
+  });
+
+  it("jogada no prazo reinicia o relógio para a vez seguinte", async () => {
+    const m = await match();
+    const pool = await poolIds(db);
+    const ok = await vetoMoveTx(
+      db,
+      lobbyId,
+      { id: m.captainA!, canOverride: false },
+      { mapId: pool[0] },
+      at(10),
+    );
+    expect(ok.ok).toBe(true);
+    expect((await match()).vetoTurnStartedAt?.getTime()).toBe(
+      at(10).getTime(),
+    );
+    // 2ª vez: 30 s a partir de t0+10 (sem bônus).
+    expect((await refreshVetoTx(db, lobbyId, at(39))).auto).toBe(0);
+    expect((await refreshVetoTx(db, lobbyId, at(41))).auto).toBe(1);
+  });
+
+  it("organizador desliga o timer: nada é jogado sozinho", async () => {
+    expect((await setVetoTimerTx(db, lobbyId, 0, at(5))).ok).toBe(true);
+    expect((await refreshVetoTx(db, lobbyId, at(3600))).auto).toBe(0);
+    expect(await status()).toBe("veto");
+  });
+
+  it("organizador muda o tempo: a vez atual recomeça com o tempo novo", async () => {
+    expect((await setVetoTimerTx(db, lobbyId, 60, at(20))).ok).toBe(true);
+    expect((await setVetoTimerTx(db, lobbyId, 7, at(20))).ok).toBe(false);
+    const m = await match();
+    expect(m.vetoTurnSeconds).toBe(60);
+    // Ainda é a 1ª vez: 60 s + bônus a partir de t0+20.
+    const limit = 20 + 60 + FIRST_TURN_BONUS_SECONDS;
+    expect((await refreshVetoTx(db, lobbyId, at(limit - 1))).auto).toBe(0);
+    expect((await refreshVetoTx(db, lobbyId, at(limit + 1))).auto).toBe(1);
+  });
+
+  it("recomeçar o veto zera o relógio", async () => {
+    await refreshVetoTx(db, lobbyId, at(first + 1));
+    expect(await actions()).toHaveLength(1);
+    await resetVetoTx(db, lobbyId, at(200));
+    expect(await actions()).toHaveLength(0);
+    expect((await refreshVetoTx(db, lobbyId, at(200 + first - 1))).auto).toBe(
+      0,
+    );
+  });
+
+  it("MD3: lado escolhido pelo sistema quando o tempo acaba", async () => {
+    await setup("bo3");
+    await db
+      .update(schema.matches)
+      .set({ vetoTurnStartedAt: t0 })
+      .where(eq(schema.matches.lobbyId, lobbyId));
+    const r = await refreshVetoTx(db, lobbyId, at(first + 7 * 30), () => 1);
+    expect(r).toEqual({ auto: 8, done: true });
+    const sides = (await actions()).filter((a) => a.kind === "side");
+    expect(sides.map((s) => s.side)).toEqual(["T", "T"]);
+  }, 30_000);
 });

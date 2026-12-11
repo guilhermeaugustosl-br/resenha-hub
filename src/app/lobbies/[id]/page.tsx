@@ -18,9 +18,10 @@ import { rosterIsEditable, splitRoster, statusLabel } from "@/lib/lobby";
 import { checkInFor } from "@/app/actions/discipline";
 import { checkinIsOpen, hoursLabel } from "@/lib/discipline";
 import { refreshCheckinTx, type AnyDb } from "@/lib/lobby-db";
+import { refreshVetoTx } from "@/lib/veto-db";
 import { activeSuspension, getSettings } from "@/lib/penalties-db";
 import { canManageLobby, hasRole } from "@/lib/permissions";
-import type { Action, PlayMap } from "@/lib/veto";
+import { turnDeadline, type Action, type PlayMap } from "@/lib/veto";
 import { Checkin } from "./checkin";
 import { ReportAbandon } from "./report-abandon";
 import { ConnectBox } from "./connect-box";
@@ -44,6 +45,9 @@ export default async function LobbyPage({
   const db = getDb();
   // Aplica prazos de check-in vencidos antes de mostrar a lista.
   await refreshCheckinTx(db as AnyDb, id);
+  // Timer do veto: joga pelo capitão cuja vez já venceu.
+  await refreshVetoTx(db as AnyDb, id);
+  const serverNow = new Date().getTime();
 
   const [lobby] = await db
     .select({ lobby: schema.lobbies, organizer: schema.players.nickname })
@@ -138,7 +142,7 @@ export default async function LobbyPage({
         .where(eq(schema.maps.inPool, true))
         .orderBy(asc(schema.maps.name))
     : [];
-  const vetoActions: Action[] =
+  const vetoActions: (Action & { actorId: string | null })[] =
     showVeto && match
       ? await db
           .select({
@@ -147,6 +151,7 @@ export default async function LobbyPage({
             kind: schema.vetoActions.kind,
             mapId: schema.vetoActions.mapId,
             side: schema.vetoActions.side,
+            actorId: schema.vetoActions.actorId,
           })
           .from(schema.vetoActions)
           .where(eq(schema.vetoActions.matchId, match.id))
@@ -351,6 +356,7 @@ export default async function LobbyPage({
                 )
           }
           windowMinutes={settings.checkinWindowMinutes}
+          serverNow={serverNow}
         />
       )}
 
@@ -425,6 +431,17 @@ export default async function LobbyPage({
           canOverride={canManage}
           open={l.status === "veto"}
           played={played}
+          turnSeconds={match.vetoTurnSeconds}
+          deadline={
+            l.status === "veto"
+              ? (turnDeadline(
+                  match.vetoTurnStartedAt,
+                  match.vetoTurnSeconds,
+                  vetoActions.length,
+                )?.toISOString() ?? null)
+              : null
+          }
+          serverNow={serverNow}
         />
       )}
 

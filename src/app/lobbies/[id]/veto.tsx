@@ -1,14 +1,21 @@
-import { drawMatchMaps, resetVeto, vetoMove } from "@/app/actions/lobbies";
+import {
+  drawMatchMaps,
+  resetVeto,
+  setVetoTimer,
+  vetoMove,
+} from "@/app/actions/lobbies";
 import { SubmitButton } from "@/components/submit-button";
 import {
   kindVerb,
   sideLabel,
+  TURN_SECONDS_OPTIONS,
   vetoState,
   type Action,
   type Format,
   type PlayMap,
   type Team,
 } from "@/lib/veto";
+import { Countdown } from "./countdown";
 
 type MapInfo = { id: string; name: string };
 
@@ -17,12 +24,15 @@ type Props = {
   format: Format;
   starts: Team;
   pool: MapInfo[];
-  actions: Action[];
+  actions: (Action & { actorId?: string | null })[];
   teamName: Record<Team, string>;
   myTeam: Team | null; // time do qual sou capitão
   canOverride: boolean;
   open: boolean; // status do lobby = veto
   played: PlayMap[]; // mapas gravados na partida (veto terminado ou sorteio)
+  turnSeconds: number; // tempo por jogada (0 = sem timer)
+  deadline: string | null; // fim da vez atual (ISO), null sem timer
+  serverNow: number;
 };
 
 export function Veto(p: Props) {
@@ -41,6 +51,11 @@ export function Veto(p: Props) {
   const drawn = p.actions.length === 0 && p.played.length > 0;
   const finalMaps = p.played.length ? p.played : s.maps;
   const canDraw = p.open && p.canOverride && p.actions.length === 0;
+  // Mapas em que o sistema jogou porque o tempo do capitão acabou.
+  const autoMaps = new Set(
+    p.actions.filter((a) => a.actorId === null && a.kind !== "side").map((a) => a.mapId),
+  );
+  const autoSides = p.actions.filter((a) => a.actorId === null && a.kind === "side");
 
   return (
     <section className="flex flex-col gap-4">
@@ -59,10 +74,30 @@ export function Veto(p: Props) {
 
       {next && (
         <div className="rounded-xl border border-amber-700/60 bg-amber-500/5 px-4 py-3">
-          <p className="font-semibold">
-            Vez do Time {p.teamName[next.team]}: {kindVerb[next.kind]}
-            {next.kind === "side" && s.sideFor && <> na {name(s.sideFor)}</>}
-          </p>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="font-semibold">
+              Vez do Time {p.teamName[next.team]}: {kindVerb[next.kind]}
+              {next.kind === "side" && s.sideFor && <> na {name(s.sideFor)}</>}
+            </p>
+            {p.deadline && (
+              <p className="text-sm text-zinc-300" data-testid="veto-timer">
+                Tempo:{" "}
+                <Countdown
+                  key={p.deadline}
+                  until={p.deadline}
+                  serverNow={p.serverNow}
+                  warnBelow={10}
+                />
+              </p>
+            )}
+          </div>
+          {p.deadline && (
+            <p className="text-xs text-zinc-400">
+              Se o tempo acabar, o sistema{" "}
+              {next.kind === "side" ? "sorteia o lado" : `${next.kind === "ban" ? "bane" : "escolhe"} um mapa aleatório`}{" "}
+              pelo Time {p.teamName[next.team]}.
+            </p>
+          )}
           {canAct && actingFor && (
             <p className="text-xs text-zinc-400">
               Você é organizador: pode jogar pelo capitão se ele não estiver
@@ -105,10 +140,11 @@ export function Veto(p: Props) {
               : pickedBy || decider
                 ? "border-emerald-600 bg-emerald-500/10"
                 : "border-zinc-700 bg-zinc-900";
+            const auto = autoMaps.has(m.id) ? " (tempo esgotado)" : "";
             const caption = bannedBy
-              ? `banido por ${p.teamName[bannedBy]}`
+              ? `banido por ${p.teamName[bannedBy]}${auto}`
               : pickedBy
-                ? `escolhido por ${p.teamName[pickedBy]}`
+                ? `escolhido por ${p.teamName[pickedBy]}${auto}`
                 : decider
                   ? "decider"
                   : "";
@@ -182,6 +218,44 @@ export function Veto(p: Props) {
             ))}
           </ol>
         </div>
+      )}
+
+      {autoSides.length > 0 && (
+        <p className="text-xs text-zinc-500">
+          Lado sorteado pelo sistema (tempo esgotado) em:{" "}
+          {autoSides.map((a) => name(a.mapId)).join(", ")}.
+        </p>
+      )}
+
+      {p.open && p.canOverride && (
+        <form
+          action={setVetoTimer}
+          className="flex flex-wrap items-center gap-2 text-sm text-zinc-400"
+        >
+          {hidden}
+          <label htmlFor="veto-seconds">Tempo por jogada:</label>
+          <select
+            id="veto-seconds"
+            name="seconds"
+            defaultValue={p.turnSeconds}
+            className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-100"
+          >
+            {TURN_SECONDS_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                {n === 0 ? "sem timer" : `${n} s`}
+              </option>
+            ))}
+          </select>
+          <SubmitButton
+            pending="Salvando…"
+            className="rounded-md border border-zinc-700 px-3 py-1 font-semibold hover:border-amber-500"
+          >
+            Aplicar
+          </SubmitButton>
+          <span className="text-xs text-zinc-500">
+            A vez atual recomeça com o tempo novo.
+          </span>
+        </form>
       )}
 
       {p.open && p.canOverride && p.actions.length > 0 && (

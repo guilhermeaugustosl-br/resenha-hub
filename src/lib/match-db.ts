@@ -92,6 +92,7 @@ export async function startBalancingTx(
   db: AnyDb,
   lobbyId: string,
   random: Random = Math.random,
+  now = new Date(),
 ): Promise<Result & { matchId?: string }> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
@@ -99,7 +100,7 @@ export async function startBalancingTx(
     if (!lobby) return fail("Lobby não encontrado.");
     if (lobby.status !== "full")
       return fail("O lobby precisa estar lotado para montar os times.");
-    await syncCheckinTx(tx, lobbyId);
+    await syncCheckinTx(tx, lobbyId, now);
     if (!(await checkinComplete(tx, lobbyId)))
       return fail("Falta gente confirmar presença no check-in.");
     const skills = await confirmedSkills(tx, lobbyId);
@@ -217,6 +218,7 @@ export async function setCaptainTx(
 export async function confirmTeamsTx(
   db: AnyDb,
   lobbyId: string,
+  now = new Date(),
 ): Promise<Result> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
@@ -230,6 +232,11 @@ export async function confirmTeamsTx(
       .update(schema.lobbies)
       .set({ status: "veto" })
       .where(eq(schema.lobbies.id, lobbyId));
+    // Começa a contar a 1ª vez do veto (timer por jogada).
+    await tx
+      .update(schema.matches)
+      .set({ vetoTurnStartedAt: now })
+      .where(eq(schema.matches.id, match.id));
     const roster = await tx
       .select({ id: schema.matchPlayers.playerId })
       .from(schema.matchPlayers)
