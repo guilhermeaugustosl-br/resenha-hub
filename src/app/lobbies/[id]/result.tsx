@@ -34,7 +34,7 @@ type Props = {
   winner: Team | null;
   players: RatedPlayer[];
   meId: string;
-  /** Treino: sem nota, então a tabela não mostra nota nem variação. */
+  /** Treino: sem rating, então a tabela não mostra rating nem variação. */
   practice?: boolean;
 };
 
@@ -56,7 +56,7 @@ export function Result(p: Props) {
 
       {p.finished && !p.winner && (
         <p className="rounded-xl border border-red-800 bg-red-950/40 px-4 py-3 text-sm text-red-300">
-          Partida anulada pelo admin: não vale para nota, ranking, stats nem temporada.
+          Partida anulada pelo admin: não vale para rating, ranking, stats nem temporada.
         </p>
       )}
       {p.finished && p.winner && (
@@ -64,7 +64,7 @@ export function Result(p: Props) {
           Vitória do Time {p.teamName[p.winner]}!
           {p.practice && (
             <span className="block text-sm font-normal text-zinc-400">
-              Treino: não mexeu em nota, ranking nem temporada.
+              Treino: não mexeu em rating, ranking nem temporada.
             </span>
           )}
         </p>
@@ -155,8 +155,8 @@ export function Result(p: Props) {
             {preview
               ? `Vencedor: Time ${p.teamName[preview]}. ${
                   p.practice
-                    ? "É treino: as notas não mudam."
-                    : "Ao encerrar, as notas de todos são atualizadas."
+                    ? "É treino: os ratings não mudam."
+                    : "Ao encerrar, os ratings de todos são atualizados."
                 }`
               : "Salve o placar dos mapas para definir o vencedor."}
           </span>
@@ -177,7 +177,7 @@ export function Result(p: Props) {
                   <th className="py-1 text-right font-normal">ADR</th>
                 )}
                 {!p.practice && (
-                  <th className="py-1 text-right font-normal">Nota</th>
+                  <th className="py-1 text-right font-normal">Rating</th>
                 )}
                 {!p.practice && (
                   <th className="py-1 text-right font-normal">Variação</th>
@@ -242,7 +242,7 @@ export function Result(p: Props) {
           </table>
           {!p.practice && (
             <p className="mt-2 text-xs text-zinc-500">
-              Nota = μ − 3σ. No começo todo mundo sobe um pouco, porque a
+              Rating = μ − 3σ. No começo todo mundo sobe um pouco, porque a
               incerteza (σ) cai a cada partida.
             </p>
           )}

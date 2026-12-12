@@ -39,7 +39,7 @@ export default async function RankingPage() {
         <p className="eyebrow text-amber-500">Quem manda na Resenha</p>
         <h1 className="text-4xl font-bold">Ranking</h1>
         <p className="text-sm text-zinc-400">
-          A nota sobe com vitórias (vale mais ganhar de time forte) e fica mais
+          O rating sobe com vitórias (vale mais ganhar de time forte) e fica mais
           confiável a cada partida. Toque no nick para ver o perfil.
         </p>
       </div>
@@ -117,7 +117,7 @@ export default async function RankingPage() {
               <tr>
                 <th className="px-3 py-2 font-normal">#</th>
                 <th className="w-full px-3 py-2 font-normal">Jogador</th>
-                <th className="px-3 py-2 text-right font-normal">Nota</th>
+                <th className="px-3 py-2 text-right font-normal">Rating</th>
                 <th className="px-3 py-2 text-right font-normal">Jogos</th>
                 <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
                 <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">K/D</th>

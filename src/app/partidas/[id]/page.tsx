@@ -56,7 +56,7 @@ export default async function PartidaPage({
         </p>
         {d.practice && (
           <p className="text-sm text-zinc-500">
-            Partida de treino: não mexe em nota, patente, ranking, temporada, conquistas nem punições.
+            Partida de treino: não mexe em rating, patente, ranking, temporada, conquistas nem punições.
           </p>
         )}
       </div>
@@ -77,7 +77,7 @@ export default async function PartidaPage({
         </div>
         {d.voided && (
           <p className="text-center text-sm text-red-400">
-            Partida anulada: não vale para nota, ranking, stats nem temporada.
+            Partida anulada: não vale para rating, ranking, stats nem temporada.
           </p>
         )}
         {d.winner && (
@@ -199,7 +199,7 @@ export default async function PartidaPage({
           />
         ))}
         <p className="text-xs text-zinc-500">
-          ADR = dano médio por round · HS% = kills com headshot · Nota = OpenSkill
+          ADR = dano médio por round · HS% = kills com headshot · Rating = OpenSkill
           (μ − 3σ), muda só com a série inteira.
         </p>
       </section>
@@ -275,7 +275,7 @@ function ScoreTable({
                 <th className={`${th} ${mvp}`}>MVP</th>
               </>
             )}
-            {showDelta && <th className={`${th} pr-3`}>Nota</th>}
+            {showDelta && <th className={`${th} pr-3`}>Rating</th>}
           </tr>
         </thead>
         <tbody>

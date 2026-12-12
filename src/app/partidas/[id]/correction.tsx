@@ -31,7 +31,7 @@ export function Correction({
         {voided ? "Restaurar partida anulada (admin)" : "Corrigir ou anular resultado (admin)"}
       </summary>
       <p className="mt-2 text-xs text-zinc-500">
-        As notas são refeitas nesta partida e em todas as que terminaram depois dela, na ordem.
+        Os ratings são refeitos nesta partida e em todas as que terminaram depois dela, na ordem.
         Ranking, stats, patentes, rivalidades, conquistas e temporada se ajustam. Fica registrado
         quem mudou e por quê.
       </p>
@@ -101,7 +101,7 @@ export function Correction({
           <input type="hidden" name="matchId" value={matchId} />
           <h3 className="text-sm font-semibold text-red-400">Anular partida</h3>
           <p className="text-xs text-zinc-500">
-            A partida continua no histórico como anulada, mas deixa de valer para nota, ranking,
+            A partida continua no histórico como anulada, mas deixa de valer para rating, ranking,
             stats e temporada. Dá para restaurar depois.
           </p>
           {vd.error && <Alert kind="error">{vd.error}</Alert>}

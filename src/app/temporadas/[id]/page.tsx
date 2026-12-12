@@ -48,7 +48,7 @@ export default async function SeasonPage({
               {champion.nickname}
             </p>
             <p className="text-sm text-zinc-400">
-              nota {champion.rating.toFixed(1)} · {champion.wins} vitórias em{" "}
+              rating {champion.rating.toFixed(1)} · {champion.wins} vitórias em{" "}
               {champion.played} partidas
             </p>
           </div>

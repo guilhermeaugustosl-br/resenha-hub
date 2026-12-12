@@ -34,7 +34,7 @@ export default async function PatentesPage() {
       <div>
         <h1 className="text-2xl font-bold">Patentes</h1>
         <p className="text-sm text-zinc-400">
-          Sua nota vira pontos e os pontos viram patente. Cada divisão tem{" "}
+          Seu rating vira pontos e os pontos viram patente. Cada divisão tem{" "}
           {PONTOS_POR_DIVISAO} pontos.
         </p>
       </div>
@@ -66,13 +66,13 @@ export default async function PatentesPage() {
         <h2 className="text-lg font-semibold text-zinc-100">Como funciona</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            Pontos = nota do <Link href="/ranking" className="text-amber-400 underline">ranking</Link>{" "}
+            Pontos = rating do <Link href="/ranking" className="text-amber-400 underline">ranking</Link>{" "}
             × {PONTOS_POR_NOTA}. Ganhar dá pontos; ganhar de time mais forte dá
             mais. Perder tira pontos, perder para time mais fraco tira mais.
           </li>
           <li>
-            Nas {PARTIDAS_CALIBRACAO} primeiras partidas você está calibrando: a
-            nota ainda mexe muito, então a patente fica escondida.
+            Nas {PARTIDAS_CALIBRACAO} primeiras partidas você está calibrando: o
+            rating ainda mexe muito, então a patente fica escondida.
           </li>
           <li>
             No começo até uma derrota pode render alguns pontos, porque o site

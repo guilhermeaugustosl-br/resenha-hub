@@ -137,7 +137,7 @@ export function finishedText(matchId: string, won: boolean): NotificationText {
   return {
     kind: "match_finished",
     title: won ? "Vitória! Partida encerrada" : "Derrota. Partida encerrada",
-    body: "Placar, nota e estatísticas já estão na página da partida.",
+    body: "Placar, rating e estatísticas já estão na página da partida.",
     href: `/partidas/${matchId}`,
   };
 }

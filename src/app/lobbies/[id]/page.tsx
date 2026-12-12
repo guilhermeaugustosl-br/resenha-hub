@@ -270,7 +270,7 @@ export default async function LobbyPage({
             </p>
             {l.practice && (
               <p className="text-sm text-zinc-500">
-                Treino: não mexe em nota, patente, ranking, temporada, conquistas nem punições.
+                Treino: não mexe em rating, patente, ranking, temporada, conquistas nem punições.
               </p>
             )}
           </div>

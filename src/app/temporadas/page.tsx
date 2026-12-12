@@ -29,9 +29,9 @@ export default async function SeasonsPage({
       <div>
         <h1 className="text-2xl font-bold">Temporadas</h1>
         <p className="text-sm text-zinc-400">
-          Cada temporada começa do zero: todo mundo com a mesma nota, e só
+          Cada temporada começa do zero: todo mundo com o mesmo rating, e só
           contam as partidas jogadas nela. Para disputar o título é preciso
-          jogar pelo menos {MIN_SEASON_MATCHES} partidas. A nota geral do{" "}
+          jogar pelo menos {MIN_SEASON_MATCHES} partidas. O rating geral do{" "}
           <Link href="/ranking" className="text-amber-400 hover:underline">
             ranking
           </Link>{" "}
