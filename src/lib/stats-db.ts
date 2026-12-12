@@ -2,6 +2,8 @@
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { displayRating } from "./balance";
+import { finalRating } from "./commitment";
+import { commitmentOfOne, type Commitment } from "./commitment-db";
 import type { AnyDb } from "./lobby-db";
 import { currentStreak, sumStats, type LeaderInput, type MapStatRow, type StatTotals } from "./stats";
 
@@ -27,7 +29,12 @@ export type PlayerProfile = {
   /** SteamID64 público informado pelo jogador (opcional). */
   steamId64: string | null;
   memberSince: Date;
+  /** Rating mostrado: skill menos o desconto do Nível de Comprometimento. */
   rating: number;
+  /** Rating só de skill (OpenSkill μ − 3σ), o que o balanceamento usa. */
+  skillRating: number;
+  /** Nível de Comprometimento (0 a 100) e faltas que contam. */
+  commitment: Commitment;
   played: number;
   wins: number;
   streak: number;
@@ -110,6 +117,7 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
     };
   });
 
+  const commitment = await commitmentOfOne(db, player.id);
   const oldestFirst = [...matches].reverse();
   const ratingSeries = oldestFirst.length
     ? [
@@ -127,7 +135,9 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
     isTest: player.isTest,
     steamId64: player.steamId64,
     memberSince: player.createdAt,
-    rating: displayRating(player.ratingMu, player.ratingSigma),
+    rating: finalRating(displayRating(player.ratingMu, player.ratingSigma), commitment.score),
+    skillRating: displayRating(player.ratingMu, player.ratingSigma),
+    commitment,
     played: matches.length,
     wins: matches.filter((x) => x.won).length,
     streak: currentStreak(matches.map((x) => x.won)),

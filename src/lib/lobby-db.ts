@@ -9,7 +9,7 @@ import { checkinDueAt, checkinIsOpen } from "./discipline";
 import { afterLeave, placeJoin, rosterIsEditable } from "./lobby";
 import { checkinText, promotedText } from "./notifications";
 import { notifyManyTx, notifyTx } from "./notifications-db";
-import { activeSuspension, applyStrikeTx, getSettings } from "./penalties-db";
+import { getSettings, recordFaltaTx } from "./penalties-db";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type AnyDb = PgDatabase<PgQueryResultHKT, typeof schema, any>;
@@ -71,13 +71,12 @@ export async function removeFromLobby(tx: AnyDb, lobby: Lobby, playerId: string)
   return true;
 }
 
-/** Entrar: trava, confere se ainda dá para mexer na lista e entra. Suspenso não entra. */
+/** Entrar: trava, confere se ainda dá para mexer na lista e entra. */
 export async function joinLobbyTx(db: AnyDb, lobbyId: string, playerId: string, now = new Date()): Promise<boolean> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
     const lobby = await lockLobby(tx, lobbyId);
     if (!lobby || !rosterIsEditable(lobby.status)) return false;
-    if (await activeSuspension(tx, playerId, now)) return false;
     const ok = await addToLobby(tx, lobby, playerId);
     if (ok) await syncCheckinTx(tx, lobbyId, now);
     return ok;
@@ -102,7 +101,7 @@ export async function leaveLobbyTx(db: AnyDb, lobbyId: string, playerId: string,
  * Acerta o check-in do lobby (chamar com o lobby travado):
  * 1. Lobby não lotado: ninguém corre prazo (quem já confirmou continua confirmado).
  * 2. Quem estourou o prazo sem confirmar sai do lobby, o primeiro da fila sobe
- *    e a falta (no-show) entra na escada de punições (menos em treino).
+ *    e a falta (no-show) tira pontos do comprometimento (menos em treino).
  * 3. Ainda lotado: quem ainda não tem prazo ganha um. Jogador de
  *    teste confirma sozinho.
  * Devolve quem foi tirado por no-show.
@@ -139,7 +138,7 @@ export async function syncCheckinTx(tx: AnyDb, lobbyId: string, now = new Date()
     });
     // Treino: quem não confirmou sai do lobby, mas não leva falta.
     if (!lobby.practice)
-      await applyStrikeTx(tx, { playerId, reason: "no_show", lobbyId, actorId: null, now, settings });
+      await recordFaltaTx(tx, { playerId, reason: "no_show", lobbyId, actorId: null, now });
   }
   const removed = late.map((l) => l.playerId);
 

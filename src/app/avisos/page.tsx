@@ -18,7 +18,7 @@ export default async function AvisosPage() {
       <div>
         <h1 className="text-2xl font-bold">Avisos</h1>
         <p className="text-sm text-zinc-400">
-          Lobby aberto, vaga liberada, check-in, partida liberada, resultado, conquistas e punições.
+          Lobby aberto, vaga liberada, check-in, partida liberada, resultado, conquistas e faltas (comprometimento).
           Ficam aqui por {KEEP_DAYS} dias.
         </p>
       </div>

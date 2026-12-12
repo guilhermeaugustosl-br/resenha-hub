@@ -2,7 +2,11 @@ import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { hoursLabel, reasonLabel } from "@/lib/discipline";
+import { COMMITMENT } from "@/lib/commitment";
+import { commitmentOfOne } from "@/lib/commitment-db";
+import { reasonLabel } from "@/lib/discipline";
+import type { AnyDb } from "@/lib/lobby-db";
+import { CommitmentCard } from "@/components/commitment";
 import { dateTimeBR } from "@/lib/format";
 import { roleLabel } from "@/lib/permissions";
 import { Alert, Card } from "@/components/ui";
@@ -17,11 +21,8 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
   const mine = await getDb()
     .select({
       id: p.id,
-      kind: p.kind,
       reason: p.reason,
       note: p.note,
-      startsAt: p.startsAt,
-      endsAt: p.endsAt,
       createdAt: p.createdAt,
       revokedAt: p.revokedAt,
     })
@@ -29,18 +30,11 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
     .where(eq(p.playerId, me.id))
     .orderBy(desc(p.createdAt))
     .limit(20);
-  const now = new Date();
-  const suspendedUntil = mine
-    .filter((x) => x.kind === "suspension" && !x.revokedAt && x.endsAt && x.endsAt > now && x.startsAt <= now)
-    .map((x) => x.endsAt!)
-    .sort((a, b) => b.getTime() - a.getTime())[0];
+  const commitment = await commitmentOfOne(getDb() as AnyDb, me.id);
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4">
       {bemvindo && <Alert kind="ok">Conta criada! Bem-vindo à Resenha.</Alert>}
-      {suspendedUntil && (
-        <Alert kind="error">Você está suspenso até {dateTimeBR.format(suspendedUntil)} e não pode entrar em lobbies.</Alert>
-      )}
       <Card title="Meu perfil">
         <p className="mb-4 text-sm text-zinc-400">
           Papel: <strong className="text-zinc-200">{roleLabel[me.role]}</strong>
@@ -52,27 +46,27 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
           </Link>
         </p>
       </Card>
-      {mine.length > 0 && (
-        <section className="rounded-xl border border-zinc-800 p-4">
-          <h2 className="section-title mb-2">Advertências e suspensões</h2>
-          <ul className="flex flex-col gap-2 text-sm">
-            {mine.map((x) => (
-              <li key={x.id} className={x.revokedAt ? "text-zinc-500 line-through" : "text-zinc-300"}>
-                {dateTimeBR.format(x.createdAt)}:{" "}
-                {x.kind === "suspension" && x.endsAt
-                  ? `suspensão de ${hoursLabel(Math.round((x.endsAt.getTime() - x.startsAt.getTime()) / 3_600_000))}`
-                  : "advertência"}{" "}
-                · {reasonLabel[x.reason]}
-                {x.note ? ` · “${x.note}”` : ""}
-                {x.revokedAt && <span className="ml-1 text-emerald-400 no-underline">(perdoada)</span>}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-zinc-500">
-            Falta é não confirmar presença no check-in a tempo ou abandonar partida. Achou injusto? Fale com um
-            organizador.
-          </p>
-        </section>
+      {!me.isTest && (
+        <CommitmentCard score={commitment.score} faltas={commitment.faltas} own>
+          {mine.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-1.5 border-t border-zinc-800 pt-3 text-sm">
+              {mine.map((x) => {
+                const counts = x.reason === "no_show" || x.reason === "abandon";
+                return (
+                  <li key={x.id} className={x.revokedAt ? "text-zinc-500 line-through" : "text-zinc-300"}>
+                    {dateTimeBR.format(x.createdAt)}: {reasonLabel[x.reason]}
+                    {counts && ` (−${x.reason === "abandon" ? COMMITMENT.abandon : COMMITMENT.noShow})`}
+                    {x.note ? ` · “${x.note}”` : ""}
+                    {x.revokedAt && <span className="ml-1 text-emerald-400 no-underline">(anulada)</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {mine.length > 0 && (
+            <p className="mt-2 text-xs text-zinc-500">Achou injusto? Fale com um organizador: ele pode anular a falta.</p>
+          )}
+        </CommitmentCard>
       )}
     </div>
   );

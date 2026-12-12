@@ -485,7 +485,7 @@ export const matchzyEvents = pgTable(
 
 /**
  * Configuração da comunidade (uma linha só, id = 1). Valores padrão pensados
- * para a Resenha; o admin muda em /admin/punicoes.
+ * para a Resenha; o admin muda em /admin/comprometimento.
  */
 export const communitySettings = pgTable(
   "community_settings",
@@ -512,7 +512,10 @@ export const communitySettings = pgTable(
   ],
 ).enableRLS();
 
-/** Advertências e suspensões. Nada é apagado: perdão vira revokedAt. */
+/**
+ * Faltas (no-show/abandono) que tiram pontos do Nível de Comprometimento.
+ * Advertência/suspensão é só histórico antigo (PR 22). Nada é apagado: anular vira revokedAt.
+ */
 export const penalties = pgTable(
   "penalties",
   {
