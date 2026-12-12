@@ -7,9 +7,12 @@ import type { FormState } from "@/app/actions/types";
 export function ServerLoad({
   lobbyId,
   loadedAt,
+  lastEvent,
 }: {
   lobbyId: string;
   loadedAt: string | null;
+  /** Hora (BRT) do último evento que o servidor mandou para o site. */
+  lastEvent: string | null;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     loadOnServer,
@@ -57,6 +60,13 @@ export function ServerLoad({
           <span className="text-sm text-red-400">{state.error}</span>
         )}
       </form>
+      {loadedAt && (
+        <p className="text-xs text-zinc-400">
+          {lastEvent
+            ? `Servidor conectado ao site: último aviso às ${lastEvent}.`
+            : "O servidor ainda não mandou nenhum aviso. Se a partida já começou, o placar pode ser salvo à mão aqui embaixo."}
+        </p>
+      )}
       {state.command && (
         <div className="flex flex-col gap-2">
           <code className="block overflow-x-auto rounded-md bg-zinc-950 px-3 py-2 text-xs text-zinc-300">

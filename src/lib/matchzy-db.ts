@@ -1,5 +1,5 @@
 /** MatchZy no banco: monta a config da partida e aplica os eventos do servidor. */
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import type { AnyDb } from "./lobby-db";
 import {
@@ -8,6 +8,7 @@ import {
   teamFromMatchzy,
   type MatchzyEvent,
 } from "./matchzy";
+import { seriesWinner } from "./result";
 import { finishMatchTx } from "./result-db";
 import type { Team } from "./veto";
 
@@ -86,86 +87,81 @@ export async function configForMatch(
   };
 }
 
-/** Aplica um evento. Devolve o que fez (para log). Eventos de partida fora de jogo são ignorados. */
-export async function applyMatchzyEvent(
+type StatsPlayer = Extract<MatchzyEvent, { event: "round_end" }>["team1"]["players"][number];
+
+/**
+ * Grava o acumulado de cada jogador no mapa. Evento atrasado (com menos rounds
+ * jogados do que o que já está salvo) não apaga o mais novo.
+ */
+async function upsertMapStats(
   db: AnyDb,
-  ev: MatchzyEvent,
-): Promise<string> {
-  const row = await matchByServerId(db, ev.matchid);
-  if (!row) return "partida desconhecida";
-  if (row.lobby.status !== "live") return "partida não está em jogo";
-  const matchId = row.match.id;
-
-  if (ev.event === "round_end") {
-    const all = [...ev.team1.players, ...ev.team2.players];
-    if (!all.length) return "sem stats";
-    const known = await db
-      .select({ id: schema.players.id, steamId: schema.players.steamId64 })
-      .from(schema.matchPlayers)
-      .innerJoin(
-        schema.players,
-        eq(schema.players.id, schema.matchPlayers.playerId),
-      )
-      .where(
-        and(
-          eq(schema.matchPlayers.matchId, matchId),
-          inArray(
-            schema.players.steamId64,
-            all.map((p) => p.steamid),
-          ),
+  matchId: string,
+  mapOrder: number,
+  all: StatsPlayer[],
+): Promise<number> {
+  if (!all.length) return 0;
+  const known = await db
+    .select({ id: schema.players.id, steamId: schema.players.steamId64 })
+    .from(schema.matchPlayers)
+    .innerJoin(
+      schema.players,
+      eq(schema.players.id, schema.matchPlayers.playerId),
+    )
+    .where(
+      and(
+        eq(schema.matchPlayers.matchId, matchId),
+        inArray(
+          schema.players.steamId64,
+          all.map((p) => p.steamid),
         ),
-      );
-    const bySteam = new Map(known.map((k) => [k.steamId, k.id]));
-    const values = all
-      .filter((p) => bySteam.has(p.steamid))
-      .map((p) => ({
-        matchId,
-        mapOrder: ev.map_number + 1,
-        playerId: bySteam.get(p.steamid)!,
-        kills: p.stats.kills,
-        deaths: p.stats.deaths,
-        assists: p.stats.assists,
-        damage: p.stats.damage,
-        headshotKills: p.stats.headshot_kills,
-        roundsPlayed: p.stats.rounds_played,
-        mvps: p.stats.mvp ?? 0,
-        aces: p.stats["5k"] ?? 0,
-      }));
-    if (!values.length) return "nenhum jogador reconhecido";
-    const s = schema.matchPlayerMapStats;
-    await db
-      .insert(s)
-      .values(values)
-      .onConflictDoUpdate({
-        target: [s.matchId, s.mapOrder, s.playerId],
-        set: {
-          kills: sql`excluded.kills`,
-          deaths: sql`excluded.deaths`,
-          assists: sql`excluded.assists`,
-          damage: sql`excluded.damage`,
-          headshotKills: sql`excluded.headshot_kills`,
-          roundsPlayed: sql`excluded.rounds_played`,
-          mvps: sql`excluded.mvps`,
-          aces: sql`excluded.aces`,
-          updatedAt: sql`now()`,
-        },
-      });
-    return `stats de ${values.length} jogadores`;
-  }
+      ),
+    );
+  const bySteam = new Map(known.map((k) => [k.steamId, k.id]));
+  const values = all
+    .filter((p) => bySteam.has(p.steamid))
+    .map((p) => ({
+      matchId,
+      mapOrder,
+      playerId: bySteam.get(p.steamid)!,
+      kills: p.stats.kills,
+      deaths: p.stats.deaths,
+      assists: p.stats.assists,
+      damage: p.stats.damage,
+      headshotKills: p.stats.headshot_kills,
+      roundsPlayed: p.stats.rounds_played,
+      mvps: p.stats.mvp ?? 0,
+      aces: p.stats["5k"] ?? 0,
+    }));
+  if (!values.length) return 0;
+  const s = schema.matchPlayerMapStats;
+  await db
+    .insert(s)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [s.matchId, s.mapOrder, s.playerId],
+      set: {
+        kills: sql`excluded.kills`,
+        deaths: sql`excluded.deaths`,
+        assists: sql`excluded.assists`,
+        damage: sql`excluded.damage`,
+        headshotKills: sql`excluded.headshot_kills`,
+        roundsPlayed: sql`excluded.rounds_played`,
+        mvps: sql`excluded.mvps`,
+        aces: sql`excluded.aces`,
+        updatedAt: sql`now()`,
+      },
+      setWhere: sql`excluded.rounds_played >= ${s.roundsPlayed}`,
+    });
+  return values.length;
+}
 
-  if (ev.event === "map_result") {
-    const a = ev.team1.score;
-    const b = ev.team2.score;
-    if (a === b) return "mapa empatado, placar fica para o organizador";
-    const mm = schema.matchMaps;
-    await db
-      .update(mm)
-      .set({ scoreA: a, scoreB: b })
-      .where(and(eq(mm.matchId, matchId), eq(mm.order, ev.map_number + 1)));
-    return `placar do mapa ${ev.map_number + 1}: ${a} x ${b}`;
-  }
-
-  // series_end: grava os totais de cada jogador e encerra (notas, ranking).
+/** Soma as stats dos mapas em cada jogador e encerra a partida (notas, ranking). */
+async function finishFromServer(
+  db: AnyDb,
+  matchId: string,
+  lobbyId: string,
+  fallback?: Team,
+): Promise<string> {
   const s = schema.matchPlayerMapStats;
   const stats = await db.select().from(s).where(eq(s.matchId, matchId));
   const byPlayer = new Map<string, typeof stats>();
@@ -189,9 +185,137 @@ export async function applyMatchzyEvent(
         ),
       );
   }
-  const fallback = teamFromMatchzy(ev.winner.team) ?? undefined;
-  const r = await finishMatchTx(db, row.lobby.id, fallback);
+  const r = await finishMatchTx(db, lobbyId, fallback);
   return r.ok
     ? `partida encerrada, vitória do time ${r.winner}`
     : `não encerrou: ${r.error}`;
+}
+
+/**
+ * Aplica um evento. Devolve o que fez (para o log). Tudo é idempotente: o
+ * mesmo evento duas vezes, ou fora de ordem, deixa o banco igual. Eventos de
+ * partida que não está em jogo são ignorados (ex.: organizador já encerrou).
+ */
+export async function applyMatchzyEvent(
+  db: AnyDb,
+  ev: MatchzyEvent,
+): Promise<string> {
+  const row = await matchByServerId(db, ev.matchid);
+  if (!row) return "partida desconhecida";
+  if (row.lobby.status !== "live") return "partida não está em jogo";
+  const matchId = row.match.id;
+  const m = schema.matches;
+
+  if (ev.event === "round_end") {
+    const mapOrder = ev.map_number + 1;
+    const round = ev.round_number ?? ev.team1.score + ev.team2.score;
+    // Placar ao vivo: só avança (round atrasado não volta o placar).
+    await db
+      .update(m)
+      .set({
+        liveMap: mapOrder,
+        liveRound: round,
+        liveScoreA: ev.team1.score,
+        liveScoreB: ev.team2.score,
+      })
+      .where(
+        and(
+          eq(m.id, matchId),
+          or(
+            sql`${m.liveMap} is null`,
+            sql`${m.liveMap} < ${mapOrder}`,
+            and(eq(m.liveMap, mapOrder), sql`${m.liveRound} <= ${round}`),
+          ),
+        ),
+      );
+    const n = await upsertMapStats(db, matchId, mapOrder, [
+      ...ev.team1.players,
+      ...ev.team2.players,
+    ]);
+    return `round ${round} do mapa ${mapOrder} (${ev.team1.score} x ${ev.team2.score}), stats de ${n} jogadores`;
+  }
+
+  if (ev.event === "map_result") {
+    const mapOrder = ev.map_number + 1;
+    // O map_result traz as stats finais do mapa: cobre um round_end perdido.
+    await upsertMapStats(db, matchId, mapOrder, [
+      ...ev.team1.players,
+      ...ev.team2.players,
+    ]);
+    const a = ev.team1.score;
+    const b = ev.team2.score;
+    if (a === b) return "mapa empatado, placar fica para o organizador";
+    const mm = schema.matchMaps;
+    await db
+      .update(mm)
+      .set({ scoreA: a, scoreB: b })
+      .where(and(eq(mm.matchId, matchId), eq(mm.order, mapOrder)));
+    let msg = `placar do mapa ${mapOrder}: ${a} x ${b}`;
+    // Série decidida (MD1 ou 2 mapas na MD3): encerra já, sem esperar o
+    // series_end, que pode não chegar (o MatchZy não reenvia).
+    const maps = await db
+      .select({ order: mm.order, scoreA: mm.scoreA, scoreB: mm.scoreB })
+      .from(mm)
+      .where(eq(mm.matchId, matchId));
+    if (seriesWinner(row.match.format, maps))
+      msg += `; ${await finishFromServer(db, matchId, row.lobby.id)}`;
+    return msg;
+  }
+
+  // series_end: normalmente a partida já fechou no map_result; aqui fecha se
+  // faltou algum placar, usando o vencedor que o servidor informou.
+  const fallback = teamFromMatchzy(ev.winner.team) ?? undefined;
+  return finishFromServer(db, matchId, row.lobby.id, fallback);
+}
+
+/**
+ * Registra o evento no log. Devolve false se o mesmo corpo já chegou antes
+ * (o MatchZy às vezes manda duas vezes): aí não aplica de novo.
+ */
+export async function recordMatchzyEvent(
+  db: AnyDb,
+  e: {
+    serverMatchId: number;
+    event: string;
+    mapNumber: number | null;
+    roundNumber: number | null;
+    bodyHash: string;
+    payload: unknown;
+  },
+): Promise<{ id: number } | null> {
+  const [row] = await db
+    .insert(schema.matchzyEvents)
+    .values({ ...e, payload: e.payload ?? null })
+    .onConflictDoNothing({ target: schema.matchzyEvents.bodyHash })
+    .returning({ id: schema.matchzyEvents.id });
+  if (!row) return null;
+  // Sinal de vida do servidor para a página do lobby.
+  await db
+    .update(schema.matches)
+    .set({ serverEventAt: new Date() })
+    .where(
+      and(
+        eq(schema.matches.serverMatchId, e.serverMatchId),
+        // No máximo uma vez a cada 20 s: cada mudança recarrega a página de quem vê o lobby.
+        sql`(${schema.matches.serverEventAt} is null or ${schema.matches.serverEventAt} < now() - interval '20 seconds')`,
+      ),
+    );
+  return row;
+}
+
+export async function setMatchzyEventResult(
+  db: AnyDb,
+  id: number,
+  result: string,
+  /** Falhou ao aplicar: libera o hash para o mesmo evento poder ser mandado de novo. */
+  failed = false,
+) {
+  const e = schema.matchzyEvents;
+  await db
+    .update(e)
+    .set({
+      result: result.slice(0, 300),
+      ...(failed ? { bodyHash: sql`${e.bodyHash} || ':falhou:' || ${e.id}` } : {}),
+    })
+    .where(eq(e.id, id));
 }

@@ -118,8 +118,29 @@ describe("MatchZy no banco (PGlite)", () => {
             team2: { score: 8, players: teamPlayers("B", k - 2) },
           }),
         ),
-      ).toBe("stats de 10 jogadores");
+      ).toMatch(/stats de 10 jogadores/);
     }
+    // Round atrasado (menos rounds jogados) não apaga o acumulado mais novo.
+    const late = teamPlayers("A", 1).map((p) => ({
+      ...p,
+      stats: { ...p.stats, rounds_played: 3 },
+    }));
+    await applyMatchzyEvent(
+      db,
+      ev({
+        event: "round_end",
+        matchid: m.serverMatchId,
+        map_number: 0,
+        round_number: 3,
+        team1: { score: 2, players: late },
+        team2: { score: 1, players: [] },
+      }),
+    );
+    const [live] = await db
+      .select()
+      .from(schema.matches)
+      .where(eq(schema.matches.id, m.id));
+    expect([live.liveMap, live.liveRound, live.liveScoreA, live.liveScoreB]).toEqual([1, 18, 10, 8]);
     expect(
       await applyMatchzyEvent(
         db,
@@ -132,18 +153,7 @@ describe("MatchZy no banco (PGlite)", () => {
           team2: { score: 9, players: [] },
         }),
       ),
-    ).toMatch(/13 x 9/);
-    const out = await applyMatchzyEvent(
-      db,
-      ev({
-        event: "series_end",
-        matchid: m.serverMatchId,
-        winner: { team: "team1" },
-        team1_series_score: 1,
-        team2_series_score: 0,
-      }),
-    );
-    expect(out).toMatch(/encerrada.*A/);
+    ).toMatch(/13 x 9.*encerrada.*A/); // MD1: o map_result já fecha a partida
 
     const [{ s }] = await db
       .select({ s: schema.lobbies.status })
@@ -160,7 +170,7 @@ describe("MatchZy no banco (PGlite)", () => {
     expect(Number(a.hsPct)).toBe(25);
     expect(a.muAfter).not.toBeNull();
 
-    // Evento repetido depois de encerrada é ignorado.
+    // series_end chega depois (ou de novo) e não mexe em nada.
     expect(
       await applyMatchzyEvent(
         db,
@@ -185,5 +195,48 @@ describe("MatchZy no banco (PGlite)", () => {
         }),
       ),
     ).toBe("partida desconhecida");
+  });
+});
+
+describe("MatchZy MD3 (PGlite)", () => {
+  it("1º mapa não encerra; series_end sem placar do 2º usa o vencedor do servidor", async () => {
+    // Recria como MD3.
+    await db.update(schema.lobbies).set({ status: "cancelled" }).where(eq(schema.lobbies.id, lobbyId));
+    const [l] = await db
+      .insert(schema.lobbies)
+      .values({ createdBy: ids[0], format: "bo3" })
+      .returning({ id: schema.lobbies.id });
+    lobbyId = l.id;
+    for (const p of ids) await joinLobbyTx(db, lobbyId, p);
+    await checkInAll(db, lobbyId);
+    await startBalancingTx(db, lobbyId);
+    await confirmTeamsTx(db, lobbyId);
+    await drawMapsTx(db, lobbyId);
+    const m = await match();
+    const mapResult = (n: number, a: number, b: number) =>
+      ev({
+        event: "map_result",
+        matchid: m.serverMatchId,
+        map_number: n,
+        winner: { team: a > b ? "team1" : "team2" },
+        team1: { score: a, players: [] },
+        team2: { score: b, players: [] },
+      });
+    expect(await applyMatchzyEvent(db, mapResult(0, 13, 5))).toBe("placar do mapa 1: 13 x 5");
+    // O mesmo map_result de novo não muda nada.
+    expect(await applyMatchzyEvent(db, mapResult(0, 13, 5))).toBe("placar do mapa 1: 13 x 5");
+    const out = await applyMatchzyEvent(
+      db,
+      ev({
+        event: "series_end",
+        matchid: m.serverMatchId,
+        winner: { team: "team1" },
+        team1_series_score: 2,
+        team2_series_score: 0,
+      }),
+    );
+    expect(out).toMatch(/encerrada.*A/);
+    const [after] = await db.select().from(schema.matches).where(eq(schema.matches.id, m.id));
+    expect(after.winner).toBe("A");
   });
 });

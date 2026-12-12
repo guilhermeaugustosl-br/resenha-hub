@@ -88,6 +88,8 @@ export const matchzyEvent = z.discriminatedUnion("event", [
       event: z.literal("round_end"),
       ...base,
       map_number: num,
+      /** Número do round no mapa (o MatchZy começa do 1). */
+      round_number: num.optional(),
       team1: statsTeam,
       team2: statsTeam,
     })
@@ -160,5 +162,26 @@ export function aggregateStats(
     assists: t.assists,
     adr: t.rounds ? Math.round((t.damage / t.rounds) * 10) / 10 : null,
     hsPct: t.kills ? Math.round((t.hs / t.kills) * 1000) / 10 : null,
+  };
+}
+
+/** Eventos cujo corpo vale guardar (poucos por partida e bastam para refazer o resultado). */
+export const KEEP_PAYLOAD = new Set(["map_result", "series_end"]);
+
+/** Campos que identificam o evento no log, lidos sem validar o resto do corpo. */
+export function eventMeta(body: unknown): {
+  event: string;
+  mapNumber: number | null;
+  roundNumber: number | null;
+} {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const small = (v: unknown) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 0 && n <= 32767 ? n : null;
+  };
+  return {
+    event: String(b.event ?? "").slice(0, 40),
+    mapNumber: small(b.map_number),
+    roundNumber: small(b.round_number),
   };
 }

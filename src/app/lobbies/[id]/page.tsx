@@ -16,7 +16,7 @@ import {
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { decryptSecret } from "@/lib/crypto";
-import { dateTimeBR, formatLabel } from "@/lib/format";
+import { dateTimeBR, formatLabel, timeBR } from "@/lib/format";
 import { rosterIsEditable, splitRoster, statusLabel } from "@/lib/lobby";
 import { checkInFor } from "@/app/actions/discipline";
 import { checkinIsOpen, hoursLabel } from "@/lib/discipline";
@@ -32,6 +32,7 @@ import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
 import { Veto } from "./veto";
 import { ServerLoad } from "./server-load";
+import { LiveScore } from "./live-score";
 import { Result, type RatedPlayer } from "./result";
 
 export const metadata = { title: "Lobby · RESENHA HUB" };
@@ -405,10 +406,29 @@ export default async function LobbyPage({
         </form>
       )}
 
+      {l.status === "live" && match?.liveMap != null && (
+        <LiveScore
+          mapOrder={match.liveMap}
+          mapCount={played.length}
+          mapName={
+            vetoPool.find(
+              (x) => x.id === played.find((m) => m.order === match.liveMap)?.mapId,
+            )?.name ?? "?"
+          }
+          round={match.liveRound}
+          scoreA={match.liveScoreA ?? 0}
+          scoreB={match.liveScoreB ?? 0}
+          teamName={teamName}
+        />
+      )}
+
       {canManage && l.status === "live" && match && (
         <ServerLoad
           lobbyId={id}
           loadedAt={match.serverLoadedAt?.toISOString() ?? null}
+          lastEvent={
+            match.serverEventAt ? timeBR.format(match.serverEventAt) : null
+          }
         />
       )}
 
