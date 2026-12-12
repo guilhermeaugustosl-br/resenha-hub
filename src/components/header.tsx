@@ -5,9 +5,14 @@ import { hasRole } from "@/lib/permissions";
 import { Logo } from "@/components/logo";
 import { NavLink } from "@/components/nav-link";
 import { OnlineBadge } from "@/components/online";
+import { NotificationBell } from "@/components/notification-bell";
+import { getDb } from "@/db";
+import type { AnyDb } from "@/lib/lobby-db";
+import { unreadCount } from "@/lib/notifications-db";
 
 export async function Header() {
   const me = await getCurrentPlayer().catch(() => null);
+  const unread = me ? await unreadCount(getDb() as AnyDb, me.id).catch(() => 0) : 0;
   return (
     <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur">
       <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 pt-3 pb-2">
@@ -19,6 +24,7 @@ export async function Header() {
             <span className="text-sm">
               <OnlineBadge meId={me.id} />
             </span>
+            <NotificationBell meId={me.id} initialUnread={unread} />
             <Link
               href="/perfil"
               className="max-w-[9rem] truncate rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-sm font-medium text-zinc-200 hover:border-amber-500/60"

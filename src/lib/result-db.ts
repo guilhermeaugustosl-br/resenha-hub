@@ -3,6 +3,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { lockRatings } from "./correction-db";
 import { lockLobby, type AnyDb } from "./lobby-db";
+import { finishedText } from "./notifications";
+import { notifyNewAchievements, notifyTx } from "./notifications-db";
 import { rateMatch, seriesWinner, validScore } from "./result";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -55,6 +57,23 @@ export async function finishMatchTx(
   /** Vencedor informado pelo servidor, usado se faltar placar de algum mapa. */
   fallbackWinner?: "A" | "B",
 ): Promise<Result & { winner?: "A" | "B" }> {
+  const r = await finishTx(db, lobbyId, fallbackWinner);
+  if (r.ok && !r.practice) {
+    // Treino não dá conquista. Conquistas são calculadas do histórico já gravado; aviso é só um extra.
+    await notifyNewAchievements(db, r.matchId).catch((e) =>
+      console.error("[avisos] conquistas:", (e as Error).message),
+    );
+  }
+  return r.ok ? { ok: true, winner: r.winner } : r;
+}
+
+async function finishTx(
+  db: AnyDb,
+  lobbyId: string,
+  fallbackWinner?: "A" | "B",
+): Promise<
+  { ok: true; winner: "A" | "B"; matchId: string; practice?: boolean } | { ok: false; error: string }
+> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
     await lockRatings(tx); // mesma trava da correção de resultado
@@ -82,7 +101,15 @@ export async function finishMatchTx(
         .update(schema.lobbies)
         .set({ status: "finished" })
         .where(eq(schema.lobbies.id, lobbyId));
-      return { ok: true, winner };
+      const players = await tx
+        .select({ id: schema.matchPlayers.playerId, team: schema.matchPlayers.team })
+        .from(schema.matchPlayers)
+        .where(eq(schema.matchPlayers.matchId, match.id));
+      await notifyTx(
+        tx,
+        players.map((p) => ({ playerId: p.id, ...finishedText(match.id, p.team === winner) })),
+      );
+      return { ok: true, winner, matchId: match.id, practice: true };
     }
 
     const mp = schema.matchPlayers;
@@ -151,6 +178,10 @@ export async function finishMatchTx(
       .update(schema.lobbies)
       .set({ status: "finished" })
       .where(eq(schema.lobbies.id, lobbyId));
-    return { ok: true, winner };
+    await notifyTx(
+      tx,
+      roster.map((p) => ({ playerId: p.id, ...finishedText(match.id, p.team === winner) })),
+    );
+    return { ok: true, winner, matchId: match.id };
   });
 }

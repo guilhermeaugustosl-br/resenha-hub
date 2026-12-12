@@ -6,6 +6,8 @@ import { and, eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { balanceTeams, strongest, winChance, type Skill } from "./balance";
 import { checkinComplete, lockLobby, syncCheckinTx, type AnyDb } from "./lobby-db";
+import { teamsReadyText } from "./notifications";
+import { notifyTx } from "./notifications-db";
 
 type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
@@ -240,6 +242,15 @@ export async function confirmTeamsTx(
       .update(schema.matches)
       .set({ vetoTurnStartedAt: now })
       .where(eq(schema.matches.id, match.id));
+    const roster = await tx
+      .select({ id: schema.matchPlayers.playerId })
+      .from(schema.matchPlayers)
+      .where(eq(schema.matchPlayers.matchId, match.id));
+    const captains = [match.captainA, match.captainB];
+    await notifyTx(
+      tx,
+      roster.map((p) => ({ playerId: p.id, ...teamsReadyText(lobbyId, captains.includes(p.id)) })),
+    );
     return OK;
   });
 }

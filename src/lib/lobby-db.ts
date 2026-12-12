@@ -7,6 +7,8 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
 import { checkinDueAt, checkinIsOpen } from "./discipline";
 import { afterLeave, placeJoin, rosterIsEditable } from "./lobby";
+import { checkinText, promotedText } from "./notifications";
+import { notifyManyTx, notifyTx } from "./notifications-db";
 import { activeSuspension, applyStrikeTx, getSettings } from "./penalties-db";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,6 +63,7 @@ export async function removeFromLobby(tx: AnyDb, lobby: Lobby, playerId: string)
   const next = afterLeave(!removed.waitlist, confirmedBefore, queue.map((q) => q.playerId), lobby.maxPlayers);
   if (next.promote) {
     await tx.update(lp).set({ waitlist: false }).where(and(eq(lp.lobbyId, lobby.id), eq(lp.playerId, next.promote)));
+    await notifyManyTx(tx, [next.promote], promotedText(lobby.id));
   }
   if (next.status !== lobby.status) {
     await tx.update(schema.lobbies).set({ status: next.status }).where(eq(schema.lobbies.id, lobby.id));
@@ -154,11 +157,16 @@ export async function syncCheckinTx(tx: AnyDb, lobbyId: string, now = new Date()
     .update(lp)
     .set({ checkedInAt: now })
     .where(and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false), isNull(lp.checkedInAt), inArray(lp.playerId, testIds)));
-  // Quem subiu da fila (ou entrou agora) ganha prazo próprio.
-  await tx
+  // Quem subiu da fila (ou entrou agora) ganha prazo próprio, e um aviso no sininho.
+  const started = await tx
     .update(lp)
     .set({ checkinDueAt: checkinDueAt(now, lobby.scheduledAt, settings) })
-    .where(and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false), isNull(lp.checkedInAt), isNull(lp.checkinDueAt)));
+    .where(and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false), isNull(lp.checkedInAt), isNull(lp.checkinDueAt)))
+    .returning({ playerId: lp.playerId, dueAt: lp.checkinDueAt });
+  await notifyTx(
+    tx,
+    started.map((r) => ({ playerId: r.playerId, ...checkinText(lobbyId, r.dueAt!) })),
+  );
   return removed;
 }
 

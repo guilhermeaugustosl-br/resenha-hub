@@ -337,11 +337,33 @@ test("fila de espera: quem não faz check-in sai, leva advertência e o 1º da f
     await expect(item).toContainText("por sistema (check-in)");
   });
 
+  await test.step("sininho: reserva viu a vaga, atrasado viu a advertência", async () => {
+    const r = pageOf(reserve.nick);
+    await r.goto("/lobbies");
+    const bell = r.getByRole("button", { name: /^Avisos, \d+ não lidos?$/ });
+    await expect(bell).toBeVisible();
+    await bell.click();
+    const panel = r.getByRole("dialog", { name: "Avisos" });
+    await expect(panel.getByText("Abriu vaga: você saiu da fila")).toBeVisible();
+    await expect(panel.getByText("Lobby lotado: confirme presença").first()).toBeVisible();
+    // Abrir o sininho marca tudo como lido.
+    await expect(r.getByRole("button", { name: "Avisos", exact: true })).toBeVisible();
+    const lp = pageOf(late.nick);
+    await lp.goto("/avisos");
+    await expect(lp.getByText("Você recebeu uma advertência")).toBeVisible();
+    // Ninguém vê aviso de outro: o organizador não recebeu a advertência.
+    await org.goto("/avisos");
+    await expect(org.getByText("Você recebeu uma advertência")).toHaveCount(0);
+  });
+
   await test.step("organizador cancela o lobby", async () => {
     await org.goto(lobby);
     await org.getByRole("button", { name: "Cancelar este lobby" }).click();
     await expect(org.getByText(/^Cancelado/)).toBeVisible();
     await expect(org.getByRole("button", { name: "Estou pronto" })).toHaveCount(0);
+    const r = pageOf(reserve.nick);
+    await r.goto("/avisos");
+    await expect(r.getByText("Lobby cancelado")).toBeVisible();
   });
 });
 

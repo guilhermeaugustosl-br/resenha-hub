@@ -21,6 +21,8 @@ import {
   undoBalancingTx,
 } from "@/lib/match-db";
 import { canManageLobby } from "@/lib/permissions";
+import { kickedText, lobbyCancelledText, lobbyOpenText } from "@/lib/notifications";
+import { lobbyPlayerIds, notifyAllMembersTx, notifyManyTx } from "@/lib/notifications-db";
 import { finishMatchTx, saveMapScoreTx } from "@/lib/result-db";
 import {
   drawMapsTx,
@@ -72,6 +74,17 @@ export async function createLobby(
       })
       .returning();
     if (parsed.data.iPlay) await addToLobby(tx as AnyDb, lobby, me.id);
+    // Sininho de todo mundo (menos de quem abriu).
+    await notifyAllMembersTx(
+      tx as AnyDb,
+      me.id,
+      lobbyOpenText({
+        lobbyId: lobby.id,
+        creator: me.nickname,
+        format: lobby.format,
+        scheduledAt: lobby.scheduledAt,
+      }),
+    );
     await tx.insert(schema.auditLog).values({
       actorId: me.id,
       action: "lobby.created",
@@ -109,6 +122,8 @@ export async function kickFromLobby(form: FormData): Promise<void> {
   const me = await requireLobbyManager(id);
   if (!me) return;
   if (await leaveLobbyTx(getDb() as AnyDb, id, playerId)) {
+    if (playerId !== me.id)
+      await notifyManyTx(getDb() as AnyDb, [playerId], kickedText(id));
     await getDb().insert(schema.auditLog).values({
       actorId: me.id,
       action: "lobby.kicked",
@@ -133,10 +148,18 @@ export async function cancelLobby(form: FormData): Promise<void> {
   // Organizador cancela os próprios lobbies; admin cancela qualquer um.
   if (!lobby || !canManageLobby(me, lobby)) return;
   if (lobby.status === "finished" || lobby.status === "cancelled") return;
-  await db
-    .update(schema.lobbies)
-    .set({ status: "cancelled" })
-    .where(eq(schema.lobbies.id, id));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(schema.lobbies)
+      .set({ status: "cancelled" })
+      .where(eq(schema.lobbies.id, id));
+    const ids = await lobbyPlayerIds(tx as AnyDb, id);
+    await notifyManyTx(
+      tx as AnyDb,
+      ids.filter((p) => p !== me.id),
+      lobbyCancelledText(id),
+    );
+  });
   await db.insert(schema.auditLog).values({
     actorId: me.id,
     action: "lobby.cancelled",
