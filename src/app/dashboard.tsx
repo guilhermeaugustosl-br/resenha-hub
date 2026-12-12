@@ -65,7 +65,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Big label="Nota" value={profile && played > 0 ? n1(profile.rating) : "–"} accent />
+            <Big label="Rating" value={profile && played > 0 ? n1(profile.rating) : "–"} accent />
             <Big label="Posição" value={pos >= 0 ? `#${pos + 1}` : "–"} />
             <Big label="Partidas" value={String(played)} />
             <Big label="Vitórias" value={played ? `${Math.round((wins / played) * 100)}%` : "–"} />

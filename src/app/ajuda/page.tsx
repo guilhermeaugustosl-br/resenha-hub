@@ -16,7 +16,7 @@ const sections = [
   ["comprometimento", "Nível de Comprometimento"],
   ["conectar", "Conectar no servidor"],
   ["partida", "Durante a partida"],
-  ["ranking", "Nota e ranking"],
+  ["ranking", "Rating e ranking"],
   ["mais", "Avisos, treino e temporadas"],
   ["regras", "Regras da Resenha"],
   ["duvidas", "Dúvidas comuns"],
@@ -175,7 +175,7 @@ export default async function HelpPage() {
       <HelpSection id="partida" title="Durante a partida">
         <Steps>
           <li>
-            <strong>Times:</strong> o site monta os dois times mais equilibrados pela nota de cada um. Cada time tem um
+            <strong>Times:</strong> o site monta os dois times mais equilibrados pelo rating de cada um. Cada time tem um
             capitão.
           </li>
           <li>
@@ -198,10 +198,10 @@ export default async function HelpPage() {
         </p>
       </HelpSection>
 
-      <HelpSection id="ranking" title="Nota e ranking">
+      <HelpSection id="ranking" title="Rating e ranking">
         <p className="text-sm text-zinc-300">
-          Cada jogador tem uma nota que sobe quando o time ganha e desce quando perde, levando em conta a força dos dois
-          times. Ganhar de time mais forte vale mais. No começo a nota mexe bastante; depois de algumas partidas ela
+          Cada jogador tem um rating que sobe quando o time ganha e desce quando perde, levando em conta a força dos dois
+          times. Ganhar de time mais forte vale mais. No começo o rating mexe bastante; depois de algumas partidas ele
           fica estável. O <Link href="/ranking" className="text-amber-400 underline">Ranking</Link> mostra todo mundo
           que já jogou.
         </p>
@@ -209,7 +209,7 @@ export default async function HelpPage() {
           O nível inicial (1 a 10) é só um ponto de partida para os primeiros times não saírem desequilibrados.
         </p>
         <p className="text-sm text-zinc-400">
-          A nota também vira pontos e patente (de Recruta a Brigadeiro, com três divisões cada). Nas 5 primeiras
+          O rating também vira pontos e patente (de Recruta a Brigadeiro, com três divisões cada). Nas 5 primeiras
           partidas você está calibrando. Veja a escada em{" "}
           <Link href="/patentes" className="text-amber-400 underline">Patentes</Link>.
         </p>
@@ -231,7 +231,7 @@ export default async function HelpPage() {
             acabar, o site bane (ou escolhe o lado) sozinho, no sorteio. A primeira jogada ganha 1 minuto a mais.
           </li>
           <li>
-            <strong>Treino:</strong> lobby com o selo <strong>Treino</strong> é só para jogar. Não mexe na nota, no
+            <strong>Treino:</strong> lobby com o selo <strong>Treino</strong> é só para jogar. Não mexe no rating, no
             ranking, na temporada, nas conquistas e não mexe no comprometimento.
           </li>
           <li>
@@ -339,7 +339,7 @@ export default async function HelpPage() {
           </Faq>
           <Faq q="Por que os times ficaram assim?">
             <p>
-              O site testa as divisões possíveis e escolhe a mais equilibrada pela nota de cada um. A porcentagem ao
+              O site testa as divisões possíveis e escolhe a mais equilibrada pelo rating de cada um. A porcentagem ao
               lado de cada time é a chance estimada de vitória. O organizador pode trocar jogadores se precisar.
             </p>
           </Faq>

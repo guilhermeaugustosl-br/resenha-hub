@@ -79,7 +79,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
           )}
         </div>
         <div className="text-right">
-          <div className="eyebrow text-zinc-500">Nota</div>
+          <div className="eyebrow text-zinc-500">Rating</div>
           <div className="font-display text-4xl leading-none font-bold tabular-nums text-amber-400">{n1(p.rating)}</div>
           {p.rating !== p.skillRating && (
             <div className="mt-1 text-xs text-zinc-500" title="Rating de skill menos o desconto do comprometimento">
@@ -126,7 +126,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
       )}
 
       <section className="surface p-4">
-        <h2 className="section-title mb-2">Evolução da nota</h2>
+        <h2 className="section-title mb-2">Evolução do rating</h2>
         <RatingChart points={p.ratingSeries.map((x) => x.rating)} />
       </section>
 

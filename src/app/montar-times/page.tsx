@@ -33,7 +33,7 @@ export default async function MontarTimesPage() {
       <div>
         <h1 className="text-2xl font-bold">Montar times</h1>
         <p className="text-sm text-zinc-400">
-          Marque quem vai jogar e sorteie dois times equilibrados pela nota. Nada fica salvo: serve para combinar no
+          Marque quem vai jogar e sorteie dois times equilibrados pelo rating. Nada fica salvo: serve para combinar no
           grupo. Para jogar valendo ranking, crie um lobby.
         </p>
       </div>

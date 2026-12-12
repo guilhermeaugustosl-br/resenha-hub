@@ -38,7 +38,7 @@ então qualquer classe `zinc-*` ou `amber-*` já sai na paleta. Verde e vermelho
 Classes utilitárias em `src/app/globals.css`, para não repetir cor e fonte página a página:
 - `btn` (Saira em caixa alta, toque que afunda) + `btn-glow` (brilho dourado do botão principal).
 - `surface`: cartão padrão com relevo leve. `section-title`: subtítulo com o risco dourado.
-- `eyebrow`: rótulo pequeno em caixa alta (NOTA, POSIÇÃO…).
+- `eyebrow`: rótulo pequeno em caixa alta (RATING, POSIÇÃO…).
 - Todo `h2` sai em caixa alta; um grão leve de pôster fica por cima do site inteiro.
 
 Navegação: no celular, barra fixa embaixo (`src/components/mobile-nav.tsx`) com Início, Lobbies,

@@ -8,7 +8,7 @@ import { Dashboard } from "./dashboard";
 const pilares = [
   { titulo: "Mix competitivo", texto: "Lobby 5x5 com times balanceados pelo nível de cada um." },
   { titulo: "Veto de mapas", texto: "Capitães vetam ao vivo, ou o site sorteia o mapa." },
-  { titulo: "Ranking e evolução", texto: "Placar, notas e ranking para ver quem está subindo." },
+  { titulo: "Ranking e evolução", texto: "Placar, ratings e ranking para ver quem está subindo." },
   { titulo: "Resenha sem tilt", texto: "Comunicação, gameplay e respeito. CS raiz entre amigos." },
 ];
 
