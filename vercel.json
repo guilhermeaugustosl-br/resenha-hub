@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["gru1"]
+  "regions": ["gru1"],
+  "redirects": [
+    {
+      "source": "/feedback",
+      "destination": "https://guilhermeasl-portfolio.notion.site/434753c552c880d1988cdac3b4bf5754",
+      "permanent": false
+    }
+  ]
 }
