@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import bonecoCafe from "@/assets/boneco-cafe.webp";
 import { getCurrentPlayer } from "@/lib/auth";
 import { roleLabel } from "@/lib/permissions";
 import { Alert } from "@/components/ui";
@@ -22,9 +24,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     return (
       <div className="flex flex-col items-center gap-10 pt-4 pb-8 text-center">
         <section className="relative flex flex-col items-center gap-5">
-          <LogoMark cup={false} className="pointer-events-none absolute -top-10 size-72 text-amber-500 opacity-[0.07]" />
-          <LogoMark className="relative size-24 text-amber-500 drop-shadow-[0_0_24px_rgb(232_159_26/0.35)]" />
-          <h1 className="relative flex flex-col items-center leading-[0.85] normal-case">
+          <Image
+            src={bonecoCafe}
+            alt="Jogador de CS com máscara de gás tomando um cafezinho, o mascote da Resenha"
+            priority
+            sizes="(min-width: 640px) 420px, 78vw"
+            className="relative -mb-16 h-auto w-[78vw] max-w-[420px] sm:-mb-20"
+          />
+          <h1 className="relative flex flex-col items-center leading-[0.85] normal-case drop-shadow-[0_4px_12px_rgb(0_0_0/0.9)]">
             <span className="font-brush text-6xl text-cream -rotate-3 sm:text-7xl">Resenha</span>
             <span className="font-brush text-5xl text-amber-500 -rotate-3 sm:text-6xl">CS2</span>
           </h1>
