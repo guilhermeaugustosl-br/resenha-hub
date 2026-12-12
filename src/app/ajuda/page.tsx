@@ -232,7 +232,14 @@ export default async function HelpPage() {
             </p>
           </Faq>
           <Faq q="Esqueci minha senha. E agora?">
-            <p>Fale com um admin no grupo do WhatsApp que a gente resolve.</p>
+            <p>
+              Na tela de login, toque em{" "}
+              <Link href="/esqueci-senha" className="text-amber-400 underline">
+                Esqueci minha senha
+              </Link>{" "}
+              e digite seu e-mail. Chega um link para criar uma senha nova. Se o e-mail não chegar (olhe o spam), fale
+              com um admin no grupo do WhatsApp.
+            </p>
           </Faq>
           <Faq q="Posso trocar meu nick?">
             <p>

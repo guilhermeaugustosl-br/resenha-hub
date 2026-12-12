@@ -49,6 +49,15 @@ export const loginSchema = z.object({
   password: z.string().min(1, { error: "Informe a senha." }),
 });
 
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+
+export const newPasswordSchema = z
+  .object({ password: passwordSchema, confirm: z.string() })
+  .refine((d) => d.password === d.confirm, {
+    path: ["confirm"],
+    error: "As senhas não conferem.",
+  });
+
 export const signupSchema = z
   .object({
     nickname: nicknameSchema,
