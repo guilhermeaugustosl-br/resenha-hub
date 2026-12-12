@@ -10,7 +10,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { getDb } from "@/db";
 import type { AnyDb } from "@/lib/lobby-db";
 import { unreadCount } from "@/lib/notifications-db";
-import { feedbackLinks } from "@/lib/feedback-links";
+import { feedbackLink } from "@/lib/feedback-links";
 
 /** Menu principal: no computador fica no topo; no celular, os 4 primeiros vão para a barra de baixo. */
 const MAIN: NavItem[] = [
@@ -26,6 +26,7 @@ const MAIN: NavItem[] = [
 
 export async function Header() {
   const me = await getCurrentPlayer().catch(() => null);
+  const feedback = feedbackLink();
   const unread = me ? await unreadCount(getDb() as AnyDb, me.id).catch(() => 0) : 0;
   const admin: NavItem[] = [];
   if (me && hasRole(me.role, "organizer")) admin.push({ href: "/admin/comprometimento", label: "Comprometimento" });
@@ -99,7 +100,7 @@ export async function Header() {
         <MobileNav
           main={[{ href: "/", label: "Início" }, ...MAIN.slice(0, 3)]}
           more={[...MAIN.slice(3), { href: "/perfil", label: "Meu perfil" }, ...admin]}
-          external={feedbackLinks().map(({ href, label }) => ({ href, label }))}
+          external={feedback ? [{ href: feedback.href, label: feedback.short }] : []}
         />
       )}
     </>

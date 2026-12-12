@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { feedbackLinks, safeExternalUrl } from "./feedback-links";
+import { feedbackLink, safeExternalUrl } from "./feedback-links";
 
 describe("safeExternalUrl", () => {
   it("aceita link https do Notion", () => {
@@ -14,21 +14,21 @@ describe("safeExternalUrl", () => {
   });
 });
 
-describe("feedbackLinks", () => {
-  it("sem variáveis, nenhum botão aparece", () => {
-    expect(feedbackLinks({})).toEqual([]);
+describe("feedbackLink", () => {
+  it("sem variável, o botão não aparece", () => {
+    expect(feedbackLink(undefined)).toBeNull();
+    expect(feedbackLink("")).toBeNull();
   });
 
-  it("mostra só os links cadastrados, bug primeiro", () => {
-    expect(feedbackLinks({ ideia: "https://x.notion.site/ideias" }).map((l) => l.key)).toEqual(["ideia"]);
-    const both = feedbackLinks({ bug: "https://x.notion.site/bug", ideia: "https://x.notion.site/ideias" });
-    expect(both.map((l) => [l.label, l.href])).toEqual([
-      ["Reportar bug", "https://x.notion.site/bug"],
-      ["Dar sugestão", "https://x.notion.site/ideias"],
-    ]);
+  it("com o link do formulário, devolve o botão", () => {
+    expect(feedbackLink("https://x.notion.site/form")).toEqual({
+      href: "https://x.notion.site/form",
+      label: "Enviar ideia ou reportar bug",
+      short: "Ideia ou bug",
+    });
   });
 
   it("endereço inválido esconde o botão em vez de quebrar", () => {
-    expect(feedbackLinks({ bug: "javascript:alert(1)", ideia: "nada" })).toEqual([]);
+    expect(feedbackLink("javascript:alert(1)")).toBeNull();
   });
 });

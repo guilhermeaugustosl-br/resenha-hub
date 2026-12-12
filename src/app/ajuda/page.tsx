@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Faq, HelpSection, Steps, SteamIdGuide, Tip } from "@/components/help";
 import { getCurrentPlayer } from "@/lib/auth";
 import { COMMITMENT } from "@/lib/commitment";
-import { feedbackLinks } from "@/lib/feedback-links";
+import { feedbackLink } from "@/lib/feedback-links";
 import { hasRole } from "@/lib/permissions";
 
 export const metadata = { title: "Ajuda · RESENHA HUB" };
@@ -21,13 +21,13 @@ const sections = [
   ["mais", "Avisos, treino e temporadas"],
   ["regras", "Regras da Resenha"],
   ["duvidas", "Dúvidas comuns"],
-  ["bug", "Bug ou sugestão"],
+  ["bug", "Ideia ou bug"],
 ] as const;
 
 export default async function HelpPage() {
   const me = await getCurrentPlayer().catch(() => null);
   const organizer = me && hasRole(me.role, "organizer");
-  const feedback = feedbackLinks();
+  const feedback = feedbackLink();
 
   return (
     <div className="flex flex-col gap-10">
@@ -357,10 +357,10 @@ export default async function HelpPage() {
           </Faq>
           <Faq q="Achei um erro no site.">
             <p>
-              {feedback.some((l) => l.key === "bug") ? (
+              {feedback ? (
                 <>
-                  Use o <a href="#bug" className="text-amber-400 underline">Reportar bug</a> aqui embaixo, com um
-                  print e o que você estava fazendo.
+                  Use o <a href="#bug" className="text-amber-400 underline">formulário de ideias e bugs</a> aqui
+                  embaixo, com um print e o que você estava fazendo.
                 </>
               ) : (
                 <>Manda no grupo com um print e o que você estava fazendo.</>
@@ -371,31 +371,22 @@ export default async function HelpPage() {
         </div>
       </HelpSection>
 
-      <HelpSection id="bug" title="Bug ou sugestão">
-        {feedback.length > 0 ? (
+      <HelpSection id="bug" title="Ideia ou bug">
+        {feedback ? (
           <>
             <p className="text-zinc-300">
-              Achou um erro ou tem uma ideia para o site e para o mix? Conta pra gente. As páginas abrem no Notion, em
-              outra aba.
+              Tem uma ideia, sugestão ou achou um erro? Preencha o formulário: escolha o tipo (Ideia, Sugestão ou
+              Report de Bug), descreva e, se for bug, mande o print. Ele abre no Notion, em outra aba.
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {feedback.map((l) => (
-                <a
-                  key={l.key}
-                  href={l.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="surface flex flex-col gap-1 rounded-xl border border-zinc-800 p-4 hover:border-amber-500/60"
-                >
-                  <span className="font-display text-lg font-bold uppercase tracking-wider text-amber-300">
-                    {l.key === "bug" ? "🐞 " : "💡 "}
-                    {l.label} <span aria-hidden>↗</span>
-                    <span className="sr-only"> (abre em nova aba)</span>
-                  </span>
-                  <span className="text-sm text-zinc-400">{l.hint}</span>
-                </a>
-              ))}
-            </div>
+            <a
+              href={feedback.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-glow self-start rounded-lg bg-amber-500 px-4 py-2.5 text-zinc-950 hover:bg-amber-400"
+            >
+              💡 {feedback.label} <span aria-hidden>↗</span>
+              <span className="sr-only"> (abre em nova aba)</span>
+            </a>
             <Tip>
               No bug, diga em qual tela estava, o que tentou fazer e o que apareceu. Print ajuda muito. Nunca mande
               senha, e-mail ou código de nada.
@@ -403,7 +394,7 @@ export default async function HelpPage() {
           </>
         ) : (
           <p className="text-zinc-300">
-            Achou um erro ou tem uma ideia? Manda no grupo do WhatsApp com um print e o que você estava fazendo.
+            Tem uma ideia ou achou um erro? Manda no grupo do WhatsApp com um print e o que você estava fazendo.
           </p>
         )}
       </HelpSection>
