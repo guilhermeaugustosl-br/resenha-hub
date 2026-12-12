@@ -1,14 +1,21 @@
+import { createHash } from "node:crypto";
 import { getDb } from "@/db";
 import { matchToken, sameToken } from "@/lib/crypto";
 import type { AnyDb } from "@/lib/lobby-db";
-import { parseEvent, TOKEN_HEADER } from "@/lib/matchzy";
-import { applyMatchzyEvent } from "@/lib/matchzy-db";
+import { eventMeta, KEEP_PAYLOAD, parseEvent, TOKEN_HEADER } from "@/lib/matchzy";
+import {
+  applyMatchzyEvent,
+  recordMatchzyEvent,
+  setMatchzyEventResult,
+} from "@/lib/matchzy-db";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Eventos do MatchZy (matchzy_remote_log_url). O MatchZy não reenvia evento
  * que falhou, então respondemos rápido e só recusamos o que não é dele.
+ * Cada evento vai para o log (matchzy_events); corpo repetido não é aplicado
+ * de novo, e a aplicação em si também é idempotente.
  */
 export async function POST(request: Request) {
   const raw = await request.text();
@@ -31,15 +38,35 @@ export async function POST(request: Request) {
   }
 
   const parsed = parseEvent(body);
-  if ("ignored" in parsed)
-    return Response.json({ ok: true, ignored: parsed.ignored });
   if ("invalid" in parsed) {
     console.warn(
       `[matchzy] evento inválido da partida ${matchid}: ${parsed.invalid}`,
     );
     return Response.json({ error: parsed.invalid }, { status: 400 });
   }
-  const result = await applyMatchzyEvent(getDb() as AnyDb, parsed.known);
+
+  const db = getDb() as AnyDb;
+  const meta = eventMeta(body);
+  const logged = await recordMatchzyEvent(db, {
+    serverMatchId: matchid,
+    ...meta,
+    bodyHash: createHash("sha256").update(raw).digest("hex"),
+    payload: KEEP_PAYLOAD.has(meta.event) ? body : null,
+  });
+  if (!logged) return Response.json({ ok: true, duplicate: true });
+  if ("ignored" in parsed)
+    return Response.json({ ok: true, ignored: parsed.ignored });
+
+  let result: string;
+  try {
+    result = await applyMatchzyEvent(db, parsed.known);
+  } catch (e) {
+    result = `erro: ${(e as Error).message}`;
+    await setMatchzyEventResult(db, logged.id, result, true).catch(() => {});
+    console.error(`[matchzy] partida ${matchid} ${parsed.known.event}: ${result}`);
+    return Response.json({ error: "falha ao aplicar" }, { status: 500 });
+  }
+  await setMatchzyEventResult(db, logged.id, result);
   console.info(`[matchzy] partida ${matchid} ${parsed.known.event}: ${result}`);
   return Response.json({ ok: true, result });
 }

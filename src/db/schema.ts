@@ -28,6 +28,7 @@ import {
   uniqueIndex,
   uuid,
   bigserial,
+  bigint,
 } from "drizzle-orm/pg-core";
 import { authenticatedRole, authUsers } from "drizzle-orm/supabase";
 
@@ -246,6 +247,13 @@ export const matches = pgTable(
     serverMatchId: bigserial("server_match_id", { mode: "number" }).notNull().unique(),
     /** Quando o site mandou a partida para o servidor (MatchZy). */
     serverLoadedAt: timestamp("server_loaded_at", { withTimezone: true }),
+    /** Placar ao vivo mandado pelo servidor a cada round (mapa 1, 2, 3). */
+    liveMap: smallint("live_map"),
+    liveRound: smallint("live_round"),
+    liveScoreA: smallint("live_score_a"),
+    liveScoreB: smallint("live_score_b"),
+    /** Último evento do MatchZy aceito para esta partida (mostra que o servidor está falando com o site). */
+    serverEventAt: timestamp("server_event_at", { withTimezone: true }),
     /** Segundos por jogada no veto (0 = sem timer). Estourou: o sistema joga sozinho. */
     vetoTurnSeconds: smallint("veto_turn_seconds").notNull().default(30),
     /** Quando começou a vez atual do veto (base do timer). */
@@ -445,6 +453,32 @@ export const auditLog = pgTable(
     index("audit_log_actor_idx").on(t.actorId),
   ],
   // Sem política: só o servidor (e admins via painel) acessa.
+).enableRLS();
+
+/**
+ * Eventos recebidos do MatchZy. O plugin não reenvia o que falhou e às vezes
+ * manda o mesmo evento duas vezes: o hash do corpo barra o repetido. Guarda o
+ * corpo só de map_result e series_end (dá para reprocessar sem pesar o banco).
+ */
+export const matchzyEvents = pgTable(
+  "matchzy_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    serverMatchId: bigint("server_match_id", { mode: "number" }).notNull(),
+    event: text("event").notNull(),
+    mapNumber: smallint("map_number"),
+    roundNumber: smallint("round_number"),
+    bodyHash: text("body_hash").notNull().unique(),
+    payload: jsonb("payload"),
+    result: text("result"),
+    receivedAt: createdAt(),
+  },
+  (t) => [
+    index("matchzy_events_match_idx").on(t.serverMatchId, t.receivedAt),
+    check("matchzy_events_event_len", sql`char_length(${t.event}) <= 40`),
+    check("matchzy_events_result_len", sql`char_length(coalesce(${t.result}, '')) <= 300`),
+  ],
+  // Sem política: só o servidor (via DATABASE_URL) lê e grava.
 ).enableRLS();
 
 // ---------- Check-in e punições ----------

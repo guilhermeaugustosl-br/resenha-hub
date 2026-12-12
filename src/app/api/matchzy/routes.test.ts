@@ -111,6 +111,41 @@ describe("POST /api/matchzy/events", () => {
     expect(await score()).toEqual([13, 7]);
   });
 
+  it("o mesmo evento duas vezes é aplicado uma vez só e fica no log", async () => {
+    const tok = matchToken(serverMatchId, KEY);
+    const body = mapResult(serverMatchId, 13, 11);
+    expect(await (await event(body, tok)).json()).toMatchObject({ ok: true, result: expect.stringMatching(/13 x 11/) });
+    expect(await (await event(body, tok)).json()).toMatchObject({ ok: true, duplicate: true });
+    const log = await db.select().from(schema.matchzyEvents);
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ event: "map_result", mapNumber: 0, serverMatchId });
+    expect(log[0].result).toMatch(/13 x 11/);
+    expect(log[0].payload).not.toBeNull();
+    const [m] = await db.select().from(schema.matches).where(eq(schema.matches.lobbyId, lobbyId));
+    expect(m.serverEventAt).not.toBeNull();
+  });
+
+  it("round_end atualiza o placar ao vivo e não guarda o corpo", async () => {
+    const tok = matchToken(serverMatchId, KEY);
+    const r = await event(
+      {
+        event: "round_end",
+        matchid: serverMatchId,
+        map_number: 0,
+        round_number: 5,
+        team1: { score: 3, players: [] },
+        team2: { score: 2, players: [] },
+      },
+      tok,
+    );
+    expect(r.status).toBe(200);
+    const [m] = await db.select().from(schema.matches).where(eq(schema.matches.lobbyId, lobbyId));
+    expect([m.liveMap, m.liveRound, m.liveScoreA, m.liveScoreB]).toEqual([1, 5, 3, 2]);
+    const [log] = await db.select().from(schema.matchzyEvents);
+    expect(log.payload).toBeNull();
+    expect(log.roundNumber).toBe(5);
+  });
+
   it("evento que o site não usa é aceito e ignorado", async () => {
     const r = await event(
       { event: "player_say", matchid: serverMatchId },
