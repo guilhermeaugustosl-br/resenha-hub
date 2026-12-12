@@ -9,6 +9,7 @@ const PUBLIC = [
   /^\/ajuda$/,
   /^\/esqueci-senha$/,
   /^\/auth\/confirm$/,
+  /^\/confirmar-email$/,
 ];
 
 /**
