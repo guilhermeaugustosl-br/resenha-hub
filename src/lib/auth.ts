@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getDb, schema } from "@/db";
+import { emailConfirmationRequired } from "./email-confirmation";
 import { canManageLobby, hasRole, type Role } from "./permissions";
 import { createSupabaseServerClient } from "./supabase/server";
 
@@ -16,6 +17,8 @@ export const getCurrentPlayer = cache(async (): Promise<CurrentPlayer | null> =>
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
+  // O Supabase já barra o login sem confirmação; isto é a segunda tranca.
+  if (emailConfirmationRequired() && !data.user.email_confirmed_at) return null;
   const [player] = await getDb()
     .select()
     .from(schema.players)

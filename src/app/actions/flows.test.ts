@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   db: null as unknown,
   client: null as unknown,
   auth: null as unknown as ReturnType<typeof import("@/test/server-mocks").fakeAuth>,
+  cookies: new Map<string, string>(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -29,6 +30,11 @@ vi.mock("next/navigation", async () => ({
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ host: "resenha.test", "x-forwarded-proto": "https" }),
+  cookies: async () => ({
+    get: (name: string) => (h.cookies.has(name) ? { name, value: h.cookies.get(name) } : undefined),
+    set: (name: string, value: string) => void h.cookies.set(name, value),
+    getAll: () => [...h.cookies].map(([name, value]) => ({ name, value })),
+  }),
 }));
 vi.mock("next/server", () => ({ after: () => {} }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -38,8 +44,8 @@ vi.mock("@/lib/supabase/admin", () => ({
   createSupabaseAdminClient: () => h.auth.admin,
 }));
 
-const { redeemInvite, login } = await import("./auth");
-const { createInvite, revokeInvite } = await import("./invites");
+const { redeemInvite, login, resendConfirmation } = await import("./auth");
+const { createInvite, revokeInvite, confirmEmailManually } = await import("./invites");
 const { setPlayerRole, purgeTestData } = await import("./admin");
 const { cancelLobby, kickFromLobby, createLobby, makeTeams, saveMapScore } = await import("./lobbies");
 const { checkInFor, extendCheckin, reportAbandon } = await import("./discipline");
@@ -57,6 +63,8 @@ beforeEach(async () => {
   h.db = db;
   h.client = t.client;
   h.auth = fakeAuth(() => t.client);
+  h.cookies.clear();
+  vi.unstubAllEnvs();
 }, 30_000);
 
 const form = (data: Record<string, string>) => {
@@ -278,6 +286,107 @@ describe("ações de admin barram quem não é admin", () => {
     await setPlayerRole(form({ playerId: outro.id, role: "member" }));
     const roles = await db.select({ n: schema.players.nickname, r: schema.players.role }).from(schema.players);
     expect(roles.every((x) => x.r === "admin")).toBe(true);
+  });
+});
+
+describe("cadastro com confirmação de e-mail ligada", () => {
+  beforeEach(() => {
+    vi.stubEnv("REQUIRE_EMAIL_CONFIRMATION", "true");
+  });
+
+  it("cria a conta sem confirmar, gasta o convite, manda o link e não deixa logado", async () => {
+    const code = await invite();
+    const to = await redirectOf(redeemInvite(code, {}, signup("Novato", "novato@exemplo.com")));
+    expect(to).toBe("/confirmar-email");
+    expect(h.auth.state.currentUser).toBeNull();
+    expect(h.auth.users.get("novato@exemplo.com")?.confirmed).toBe(false);
+    expect(h.auth.state.sentConfirmations).toEqual([
+      { email: "novato@exemplo.com", redirectTo: "https://resenha.test/auth/confirm?next=/bem-vindo" },
+    ]);
+    const [i] = await db.select().from(schema.invites);
+    expect(i.usedAt).not.toBeNull();
+    expect(h.cookies.get("rh_pending_email")).toBe("novato@exemplo.com");
+  });
+
+  it("login antes de confirmar avisa e oferece reenviar; depois de confirmar entra", async () => {
+    const code = await invite();
+    await redirectOf(redeemInvite(code, {}, signup("Novato", "novato@exemplo.com")));
+    const r = await login({}, form({ email: "novato@exemplo.com", password: "senha-forte-123" }));
+    expect(r.error).toMatch(/confirmar seu e-mail/);
+    expect(r.pendingEmail).toBe("novato@exemplo.com");
+    // Mesmo com sessão, conta sem confirmação não vale como jogador.
+    h.auth.state.currentUser = h.auth.users.get("novato@exemplo.com")!.id;
+    expect(await redirectOf(requirePlayer())).toBe("/login");
+    h.auth.state.currentUser = null;
+
+    h.auth.users.get("novato@exemplo.com")!.confirmed = true;
+    const ok = await redirectOf(login({}, form({ email: "novato@exemplo.com", password: "senha-forte-123" })));
+    expect(ok).toBe("/");
+  });
+
+  it("senha errada de conta não confirmada continua com a mensagem genérica", async () => {
+    await redirectOf(redeemInvite(await invite(), {}, signup("Novato", "novato@exemplo.com")));
+    const r = await login({}, form({ email: "novato@exemplo.com", password: "outra-senha-123" }));
+    expect(r.error).toBe("E-mail ou senha incorretos.");
+    expect(r.pendingEmail).toBeUndefined();
+  });
+
+  it("reenviar tem freio por e-mail e não revela se a conta existe", async () => {
+    await redirectOf(redeemInvite(await invite(), {}, signup("Novato", "novato@exemplo.com")));
+    const a = await resendConfirmation({}, form({ email: "ninguem@exemplo.com" }));
+    expect(a.ok).toMatch(/Se essa conta/);
+    for (let n = 0; n < 3; n++) {
+      const r = await resendConfirmation({}, form({ email: "novato@exemplo.com" }));
+      expect(r.ok).toMatch(/Se essa conta/);
+    }
+    const blocked = await resendConfirmation({}, form({ email: "novato@exemplo.com" }));
+    expect(blocked.error).toMatch(/Espere 15 minutos/);
+    expect(h.auth.state.sentConfirmations).toHaveLength(4); // cadastro + 3 reenvios
+  });
+
+  it("errou o e-mail: o mesmo convite refaz o cadastro na mesma conta, sem gastar outro", async () => {
+    const code = await invite({ role: "organizer" });
+    await redirectOf(redeemInvite(code, {}, signup("Novato", "errado@exemplo.com")));
+    const to = await redirectOf(redeemInvite(code, {}, signup("NovatoCerto", "certo@exemplo.com", "outra-senha-456")));
+    expect(to).toBe("/confirmar-email");
+    const players = await db.select().from(schema.players);
+    expect(players).toHaveLength(1);
+    expect(players[0]).toMatchObject({ nickname: "NovatoCerto", role: "organizer" });
+    expect(h.auth.users.has("errado@exemplo.com")).toBe(false);
+    expect(h.auth.users.get("certo@exemplo.com")).toMatchObject({ id: players[0].userId, password: "outra-senha-456" });
+    expect(h.auth.state.sentConfirmations.at(-1)?.email).toBe("certo@exemplo.com");
+  });
+
+  it("depois de confirmado, o convite não serve para mais nada", async () => {
+    const code = await invite();
+    await redirectOf(redeemInvite(code, {}, signup("Novato", "novato@exemplo.com")));
+    h.auth.users.get("novato@exemplo.com")!.confirmed = true;
+    await (h.client as { query: (q: string) => Promise<unknown> }).query("update auth.users set email_confirmed_at = now()");
+    const r = await redeemInvite(code, {}, signup("Intruso", "intruso@exemplo.com"));
+    expect(r.error).toMatch(/não vale mais/);
+    expect(h.auth.users.has("novato@exemplo.com")).toBe(true);
+  });
+
+  it("e-mail que não sai: conta fica esperando e a tela avisa", async () => {
+    h.auth.state.failResend = { status: 500, message: "Error sending confirmation email" };
+    const to = await redirectOf(redeemInvite(await invite(), {}, signup("Novato", "novato@exemplo.com")));
+    expect(to).toBe("/confirmar-email?envio=falhou");
+  });
+
+  it("admin confirma na mão quem não recebeu o e-mail", async () => {
+    await redirectOf(redeemInvite(await invite(), {}, signup("Novato", "novato@exemplo.com")));
+    const [novato] = await db.select().from(schema.players);
+    await loggedAs("admin", "chefe");
+    await confirmEmailManually(form({ playerId: novato.id }));
+    expect(h.auth.users.get("novato@exemplo.com")?.confirmed).toBe(true);
+  });
+
+  it("jogador comum não confirma e-mail de ninguém", async () => {
+    await redirectOf(redeemInvite(await invite(), {}, signup("Novato", "novato@exemplo.com")));
+    const [novato] = await db.select().from(schema.players);
+    await loggedAs("member", "comum");
+    await redirectOf(confirmEmailManually(form({ playerId: novato.id })));
+    expect(h.auth.users.get("novato@exemplo.com")?.confirmed).toBe(false);
   });
 });
 

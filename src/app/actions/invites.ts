@@ -4,6 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { newInviteCode } from "@/lib/crypto";
 import { siteOrigin } from "@/lib/site";
 import { fieldErrors, inviteSchema } from "@/lib/validation";
@@ -77,5 +78,36 @@ export async function revokeInvite(form: FormData): Promise<void> {
         entityId: id,
       });
   }
+  revalidatePath("/admin/convites");
+}
+
+/**
+ * Plano B do admin: marca como confirmado o e-mail de quem não recebeu o link
+ * (ex.: e-mail fora do ar). Só para contas que ainda não confirmaram.
+ */
+export async function confirmEmailManually(form: FormData): Promise<void> {
+  const me = await requirePlayer("admin");
+  const playerId = String(form.get("playerId") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(playerId)) return;
+  const db = getDb();
+  const [player] = await db
+    .select({ userId: schema.players.userId })
+    .from(schema.players)
+    .where(eq(schema.players.id, playerId))
+    .limit(1);
+  if (!player?.userId) return;
+  const { error } = await createSupabaseAdminClient().auth.admin.updateUserById(player.userId, {
+    email_confirm: true,
+  });
+  if (error) {
+    console.error("confirmEmailManually", error.message);
+    return;
+  }
+  await db.insert(schema.auditLog).values({
+    actorId: me.id,
+    action: "player.email_confirmed_by_admin",
+    entity: "players",
+    entityId: playerId,
+  });
   revalidatePath("/admin/convites");
 }

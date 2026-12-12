@@ -1,7 +1,10 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { hashInviteCode } from "@/lib/crypto";
+import { emailConfirmationRequired, maskEmail, pendingAccountForInvite } from "@/lib/email-confirmation";
+import type { AnyDb } from "@/lib/lobby-db";
 import { roleLabel } from "@/lib/permissions";
+import { ResendConfirmation } from "@/components/resend-confirmation";
 import { Alert, Card } from "@/components/ui";
 import { SignupForm } from "./signup-form";
 
@@ -17,6 +20,11 @@ export default async function InvitePage({ params }: PageProps<"/convite/[code]"
         .where(and(eq(i.codeHash, hashInviteCode(code)), isNull(i.usedAt), isNull(i.revokedAt), gt(i.expiresAt, sql`now()`)))
         .limit(1)
     : [];
+  // Convite já usado, mas a conta nunca confirmou o e-mail: deixa refazer.
+  const pending =
+    !invite && code.length <= 64 && emailConfirmationRequired()
+      ? await pendingAccountForInvite(getDb() as AnyDb, hashInviteCode(code))
+      : null;
 
   return (
     <div className="mx-auto max-w-sm">
@@ -26,6 +34,20 @@ export default async function InvitePage({ params }: PageProps<"/convite/[code]"
             <p className="mb-4 text-sm text-zinc-400">
               Você foi convidado como <strong className="text-zinc-200">{roleLabel[invite.role]}</strong>. Crie sua conta
               com e-mail e senha.
+            </p>
+            <SignupForm code={code} />
+          </>
+        ) : pending ? (
+          <>
+            <p className="mb-4 text-sm text-zinc-300">
+              Este convite já criou uma conta para <strong className="text-zinc-100">{maskEmail(pending.email)}</strong>,
+              que ainda não confirmou o e-mail.
+            </p>
+            <div className="mb-6">
+              <ResendConfirmation />
+            </div>
+            <p className="mb-4 text-sm text-zinc-400">
+              Errou o e-mail? Refaça o cadastro abaixo. A conta antiga é trocada por esta e o convite continua valendo.
             </p>
             <SignupForm code={code} />
           </>
