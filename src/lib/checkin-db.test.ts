@@ -4,7 +4,8 @@ import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
 import { checkInTx, extendCheckinTx, joinLobbyTx, refreshCheckinTx, type AnyDb } from "./lobby-db";
 import { startBalancingTx } from "./match-db";
-import { activeSuspension, applyManualPenaltyTx, revokePenaltyTx, strikeCount } from "./penalties-db";
+import { commitmentOfOne } from "./commitment-db";
+import { registerFaltaTx, revokePenaltyTx } from "./penalties-db";
 
 let db: AnyDb;
 let players: string[];
@@ -57,7 +58,7 @@ describe("check-in (PGlite com as migrações reais)", () => {
     expect((await startBalancingTx(db, lobbyId, Math.random, min(2))).ok).toBe(true);
   });
 
-  it("quem não confirma é trocado pelo 1º da fila, que ganha prazo novo, e leva advertência", async () => {
+  it("quem não confirma é trocado pelo 1º da fila, que ganha prazo novo, e perde comprometimento", async () => {
     await fill(11);
     for (const p of players.slice(1, 10)) await checkInTx(db, lobbyId, p, min(2));
     const removed = await refreshCheckinTx(db, lobbyId, min(6));
@@ -67,7 +68,8 @@ describe("check-in (PGlite com as migrações reais)", () => {
     const promoted = r.confirmed.find((x) => x.playerId === players[10]);
     expect(promoted?.checkinDueAt?.getTime()).toBe(min(11).getTime());
     const [pen] = await penaltiesOf(players[0]);
-    expect(pen).toMatchObject({ kind: "warning", reason: "no_show", lobbyId, createdBy: null });
+    expect(pen).toMatchObject({ kind: "warning", reason: "no_show", lobbyId, createdBy: null, endsAt: null });
+    expect((await commitmentOfOne(db, players[0])).score).toBe(90);
     // Quem perdeu o prazo não volta confirmando.
     expect((await checkInTx(db, lobbyId, players[0], min(6))).ok).toBe(false);
   });
@@ -101,46 +103,71 @@ describe("check-in (PGlite com as migrações reais)", () => {
   });
 });
 
-describe("punições", () => {
-  it("segunda falta suspende 24 h e o suspenso não entra em lobby", async () => {
+/** Partida encerrada (valendo ou treino) com o jogador, terminando em `at`. */
+async function playedMatch(playerId: string, at: Date, practice = false) {
+  const [l] = await db.insert(schema.lobbies).values({ createdBy: players[0], practice }).returning({ id: schema.lobbies.id });
+  const [m] = await db
+    .insert(schema.matches)
+    .values({ lobbyId: l.id, format: "bo1", winner: "A", finishedAt: at, practice })
+    .returning({ id: schema.matches.id });
+  await db.insert(schema.matchPlayers).values({ matchId: m.id, playerId, team: "A", muBefore: 25, sigmaBefore: 8 });
+}
+
+describe("Nível de Comprometimento (sem suspensão)", () => {
+  it("falta tira pontos, ninguém fica impedido de entrar em lobby", async () => {
     const p = players[5];
-    await applyManualPenaltyTx(db, { playerId: p, reason: "no_show", actorId: players[0], mode: "ladder", now: T0 });
-    await applyManualPenaltyTx(db, { playerId: p, reason: "abandon", actorId: players[0], mode: "ladder", now: T0 });
+    await registerFaltaTx(db, { playerId: p, reason: "no_show", actorId: players[0], now: T0 });
+    await registerFaltaTx(db, { playerId: p, reason: "abandon", actorId: players[0], now: T0 });
     const list = await penaltiesOf(p);
-    expect(list.map((x) => x.kind)).toEqual(["warning", "suspension"]);
-    expect(list[1].endsAt?.getTime()).toBe(T0.getTime() + 24 * 3_600_000);
-    expect(await joinLobbyTx(db, lobbyId, p, min(60))).toBe(false);
-    expect(await joinLobbyTx(db, lobbyId, p, min(25 * 60))).toBe(true);
-    expect(await activeSuspension(db, p, min(60))).not.toBeNull();
-    expect(await activeSuspension(db, p, min(25 * 60))).toBeNull();
+    expect(list.map((x) => [x.kind, x.endsAt])).toEqual([
+      ["warning", null],
+      ["warning", null],
+    ]);
+    expect(await commitmentOfOne(db, p)).toEqual({ score: 70, faltas: 2 });
+    expect(await joinLobbyTx(db, lobbyId, p, min(1))).toBe(true);
   });
 
-  it("perdoar tira a suspensão e a falta deixa de contar", async () => {
+  it("partidas valendo depois da falta devolvem pontos; treino não", async () => {
     const p = players[6];
-    await applyManualPenaltyTx(db, { playerId: p, reason: "behavior", actorId: players[0], mode: "suspension", hours: 48 });
+    await playedMatch(p, min(-10)); // antes da falta: não conta
+    await registerFaltaTx(db, { playerId: p, reason: "abandon", actorId: players[0], now: T0 });
+    expect((await commitmentOfOne(db, p)).score).toBe(80);
+    await playedMatch(p, min(10), true);
+    expect((await commitmentOfOne(db, p)).score).toBe(80);
+    await playedMatch(p, min(20));
+    await playedMatch(p, min(30));
+    expect((await commitmentOfOne(db, p)).score).toBe(90);
+    // Quem nunca faltou tem 100 sem consulta extra.
+    expect(await commitmentOfOne(db, players[7])).toEqual({ score: 100, faltas: 0 });
+  });
+
+  it("anular a falta devolve os pontos e fica no log", async () => {
+    const p = players[6];
+    await registerFaltaTx(db, { playerId: p, reason: "no_show", actorId: players[0] });
     const [pen] = await penaltiesOf(p);
-    expect(await joinLobbyTx(db, lobbyId, p)).toBe(false);
-    expect(await revokePenaltyTx(db, pen.id, players[0], "Combinado com ele")).toBe(true);
+    expect((await commitmentOfOne(db, p)).score).toBe(90);
+    expect(await revokePenaltyTx(db, pen.id, players[0], "Caiu a luz")).toBe(true);
     expect(await revokePenaltyTx(db, pen.id, players[0], null)).toBe(false);
-    expect(await joinLobbyTx(db, lobbyId, p)).toBe(true);
-    expect(await strikeCount(db, p, 30)).toBe(0);
+    expect(await commitmentOfOne(db, p)).toEqual({ score: 100, faltas: 0 });
     const audit = await db
       .select()
       .from(schema.auditLog)
       .where(and(eq(schema.auditLog.entity, "penalties"), eq(schema.auditLog.entityId, pen.id)));
-    expect(audit.map((a) => a.action).sort()).toEqual(["penalty.applied", "penalty.revoked"]);
+    expect(audit.map((a) => a.action).sort()).toEqual(["falta.anulada", "falta.registrada"]);
   });
 
-  it("suspensão nova começa quando a atual acabar", async () => {
+  it("suspensão antiga no banco não impede mais de entrar", async () => {
     const p = players[7];
-    await applyManualPenaltyTx(db, { playerId: p, reason: "no_show", actorId: null, mode: "ladder", now: T0 });
-    await applyManualPenaltyTx(db, { playerId: p, reason: "no_show", actorId: null, mode: "ladder", now: T0 });
-    await applyManualPenaltyTx(db, { playerId: p, reason: "no_show", actorId: null, mode: "ladder", now: T0 });
-    const list = await penaltiesOf(p);
-    const sus = list.filter((x) => x.kind === "suspension").sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
-    expect(sus).toHaveLength(2);
-    expect(sus[1].startsAt.getTime()).toBe(sus[0].endsAt!.getTime());
-    expect(sus[1].endsAt!.getTime() - sus[1].startsAt.getTime()).toBe(72 * 3_600_000);
+    await db.insert(schema.penalties).values({
+      playerId: p,
+      kind: "suspension",
+      reason: "behavior",
+      startsAt: min(-1),
+      endsAt: min(60 * 24),
+    });
+    expect(await joinLobbyTx(db, lobbyId, p, min(1))).toBe(true);
+    // Comportamento não é falta de presença: não mexe no comprometimento.
+    expect((await commitmentOfOne(db, p)).score).toBe(100);
   });
 });
 

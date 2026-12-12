@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { COMMITMENT, commitmentColor } from "@/lib/commitment";
 import { PatenteBadge } from "@/components/patente";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
@@ -122,6 +123,9 @@ export default async function RankingPage() {
                 <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
                 <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">K/D</th>
                 <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">ADR</th>
+                <th className="hidden px-3 py-2 text-right font-normal sm:table-cell" title="Nível de Comprometimento">
+                  Compr.
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -150,6 +154,14 @@ export default async function RankingPage() {
                     </td>
                     <td className="px-3 py-2 text-right font-display text-base font-bold tabular-nums text-cream">
                       {r.rating.toFixed(1)}
+                      {r.commitment < COMMITMENT.max && (
+                        <div
+                          className={`text-[11px] font-normal sm:hidden ${commitmentColor(r.commitment)}`}
+                          title="Nível de Comprometimento"
+                        >
+                          compr. {r.commitment}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {r.played}
@@ -166,12 +178,24 @@ export default async function RankingPage() {
                     <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">
                       {n1(s?.totals.adr)}
                     </td>
+                    <td className={`hidden px-3 py-2 text-right tabular-nums sm:table-cell ${commitmentColor(r.commitment)}`}>
+                      {r.commitment}
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
+      )}
+      {rows.length > 0 && (
+        <p className="text-xs text-zinc-500">
+          O Rating já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e
+          cada abandono {COMMITMENT.abandon}; cada partida jogada até o fim devolve {COMMITMENT.recoverPerMatch}.{" "}
+          <Link href="/ajuda#comprometimento" className="underline hover:text-zinc-300">
+            Como funciona
+          </Link>
+        </p>
       )}
     </div>
   );

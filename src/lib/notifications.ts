@@ -2,7 +2,8 @@
  * Textos dos avisos do sininho. Funções puras (sem banco) para testar fácil.
  * Horários sempre no fuso de Brasília.
  */
-import { hoursLabel, reasonLabel } from "./discipline";
+import { COMMITMENT, lossOf, ratingPenalty } from "./commitment";
+import { reasonLabel } from "./discipline";
 import { formatLabel } from "./format";
 
 export type NotificationKind =
@@ -151,40 +152,30 @@ export function achievementText(a: { title: string; description: string; icon: s
   };
 }
 
-export function penaltyText(p: {
-  kind: "warning" | "suspension";
-  reason: keyof typeof reasonLabel;
-  startsAt: Date;
-  endsAt: Date | null;
-  now: Date;
-}): NotificationText {
-  const why = reasonLabel[p.reason];
-  if (p.kind === "warning") {
-    return {
-      kind: "penalty",
-      title: "Você recebeu uma advertência",
-      body: cut(`Motivo: ${why}. A próxima falta pode virar suspensão.`, 300),
-      href: "/perfil",
-    };
-  }
-  const hours = Math.round((p.endsAt!.getTime() - p.startsAt.getTime()) / 3_600_000);
-  const later = p.startsAt.getTime() > p.now.getTime() + 60_000;
+const pts = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** Falta registrada: quanto caiu o comprometimento e como recuperar. */
+export function faltaText(p: { reason: "no_show" | "abandon"; score: number }): NotificationText {
+  const loss = lossOf(p.reason);
+  const desconto = ratingPenalty(p.score);
   return {
     kind: "penalty",
-    title: cut(`Suspensão de ${hoursLabel(hours)}`, 120),
+    title: `Comprometimento −${loss}`,
     body: cut(
-      `Motivo: ${why}. ${later ? `Começa ${dayTimeBR.format(p.startsAt)} e vai` : "Vale"} até ${dayTimeBR.format(p.endsAt!)}. Enquanto isso você não entra em lobby.`,
+      `Motivo: ${reasonLabel[p.reason]}. Seu Nível de Comprometimento agora é ${p.score}` +
+        (desconto > 0 ? ` (−${pts(desconto)} no Rating)` : "") +
+        `. Cada partida jogada até o fim devolve ${COMMITMENT.recoverPerMatch} pontos.`,
       300,
     ),
     href: "/perfil",
   };
 }
 
-export function revokedText(): NotificationText {
+export function faltaAnuladaText(score: number): NotificationText {
   return {
     kind: "penalty_revoked",
-    title: "Punição perdoada",
-    body: "Uma punição sua foi retirada e não conta mais.",
+    title: "Falta anulada",
+    body: `Um organizador anulou uma falta sua. Seu Nível de Comprometimento agora é ${score}.`,
     href: "/perfil",
   };
 }

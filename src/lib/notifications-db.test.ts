@@ -7,7 +7,7 @@ import { createTestDb } from "@/test/pglite";
 import { checkInAll } from "@/test/checkin";
 import { joinLobbyTx, leaveLobbyTx, refreshCheckinTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
-import { lobbyOpenText, penaltyText, timeAgo } from "./notifications";
+import { faltaText, lobbyOpenText, timeAgo } from "./notifications";
 import {
   listNotifications,
   markReadTx,
@@ -15,7 +15,7 @@ import {
   purgeOldTx,
   unreadCount,
 } from "./notifications-db";
-import { applyManualPenaltyTx, revokePenaltyTx } from "./penalties-db";
+import { registerFaltaTx, revokePenaltyTx } from "./penalties-db";
 import { finishMatchTx, saveMapScoreTx } from "./result-db";
 import { drawMapsTx } from "./veto-db";
 
@@ -69,7 +69,7 @@ describe("avisos no banco (PGlite com as migrações reais)", () => {
     expect(await kinds(ids[10])).toEqual(["waitlist_promoted", "checkin_started"]);
   });
 
-  it("no-show: quem perdeu o prazo recebe a punição; perdão também avisa", async () => {
+  it("no-show: quem perdeu o prazo recebe o aviso da falta; anular também avisa", async () => {
     const t0 = new Date();
     for (const p of ids.slice(0, 11)) await joinLobbyTx(db, lobbyId, p, t0);
     for (const p of ids.slice(1, 10)) {
@@ -80,17 +80,20 @@ describe("avisos no banco (PGlite com as migrações reais)", () => {
     }
     await refreshCheckinTx(db, lobbyId, new Date(t0.getTime() + 6 * MIN));
     expect(await kinds(ids[0])).toEqual(["checkin_started", "penalty"]);
+    const [aviso] = await listNotifications(db, ids[0]);
+    expect(aviso.title).toBe("Comprometimento −10");
+    expect(aviso.body).toContain("agora é 90 (−1,0 no Rating)");
     const [pen] = await db.select().from(schema.penalties).where(eq(schema.penalties.playerId, ids[0]));
     expect(await revokePenaltyTx(db, pen.id, ids[1], null)).toBe(true);
     expect(await kinds(ids[0])).toEqual(["checkin_started", "penalty", "penalty_revoked"]);
   });
 
-  it("suspensão manual diz até quando vale", async () => {
-    await applyManualPenaltyTx(db, { playerId: ids[2], reason: "behavior", actorId: ids[0], mode: "suspension", hours: 24 });
+  it("abandono registrado pelo organizador tira 20", async () => {
+    await registerFaltaTx(db, { playerId: ids[2], reason: "abandon", actorId: ids[0] });
     const [n] = await listNotifications(db, ids[2]);
     expect(n.kind).toBe("penalty");
-    expect(n.title).toBe("Suspensão de 1 dia");
-    expect(n.body).toMatch(/até \d\d\/\d\d/);
+    expect(n.title).toBe("Comprometimento −20");
+    expect(n.body).toContain("Abandonou a partida");
   });
 
   it("jogador de teste e jogador sem conta não recebem aviso", async () => {
@@ -202,17 +205,10 @@ describe("RLS dos avisos (como o navegador enxerga)", () => {
 });
 
 describe("textos dos avisos", () => {
-  it("suspensão que começa depois diz quando começa", () => {
-    const now = new Date("2026-12-11T20:00:00Z");
-    const t = penaltyText({
-      kind: "suspension",
-      reason: "no_show",
-      startsAt: new Date("2026-12-12T20:00:00Z"),
-      endsAt: new Date("2026-12-15T20:00:00Z"),
-      now,
-    });
-    expect(t.title).toBe("Suspensão de 3 dias");
-    expect(t.body).toContain("Começa 12/12, 17:00");
+  it("falta sem desconto no Rating não fala de Rating", () => {
+    const t = faltaText({ reason: "no_show", score: 100 });
+    expect(t.body).not.toContain("Rating)");
+    expect(faltaText({ reason: "abandon", score: 60 }).body).toContain("(−4,0 no Rating)");
   });
 
   it("tempo relativo", () => {

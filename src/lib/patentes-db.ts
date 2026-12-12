@@ -1,7 +1,9 @@
-/** Patente de cada jogador a partir do banco (nota atual + partidas jogadas). */
+/** Patente de cada jogador a partir do banco (Rating final, já com o comprometimento, + partidas jogadas). */
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { displayRating } from "./balance";
+import { COMMITMENT, ratingPenalty } from "./commitment";
+import { commitmentOf } from "./commitment-db";
 import type { AnyDb } from "./lobby-db";
 import { patente, type Patente } from "./patentes";
 
@@ -35,15 +37,19 @@ export async function patentes(db: AnyDb): Promise<PatenteRow[]> {
     .innerJoin(m, eq(m.id, mp.matchId))
     .where(and(eq(p.status, "active"), eq(p.isTest, false), isNotNull(m.winner), eq(m.practice, false)))
     .groupBy(p.id);
+  const commitment = await commitmentOf(db, rows.map((r) => r.id));
   return rows
-    .map((r) => ({ ...r, jogadas: Number(r.jogadas), wins: Number(r.wins), nota: displayRating(r.mu, r.sigma) }))
+    .map((r) => {
+      const desconto = ratingPenalty(commitment.get(r.id)?.score ?? COMMITMENT.max);
+      return { ...r, jogadas: Number(r.jogadas), wins: Number(r.wins), desconto, nota: displayRating(r.mu, r.sigma) - desconto };
+    })
     .sort((a, b) => b.nota - a.nota || b.wins - a.wins || a.nickname.localeCompare(b.nickname))
     .map((r, i) => ({
       id: r.id,
       nickname: r.nickname,
       jogadas: r.jogadas,
       posicao: i + 1,
-      patente: patente({ mu: r.mu, sigma: r.sigma, jogadas: r.jogadas }, i + 1),
+      patente: patente({ mu: r.mu, sigma: r.sigma, jogadas: r.jogadas, desconto: r.desconto }, i + 1),
     }));
 }
 

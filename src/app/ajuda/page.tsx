@@ -1,15 +1,19 @@
 import Link from "next/link";
 import { Faq, HelpSection, Steps, SteamIdGuide, Tip } from "@/components/help";
 import { getCurrentPlayer } from "@/lib/auth";
+import { COMMITMENT } from "@/lib/commitment";
 import { hasRole } from "@/lib/permissions";
 
 export const metadata = { title: "Ajuda · RESENHA HUB" };
+
+const oneDecimal = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const sections = [
   ["comecar", "Primeiros passos"],
   ["steamid", "SteamID64"],
   ["lobby", "Entrar num lobby"],
   ["presenca", "Horário e presença"],
+  ["comprometimento", "Nível de Comprometimento"],
   ["conectar", "Conectar no servidor"],
   ["partida", "Durante a partida"],
   ["ranking", "Nota e ranking"],
@@ -106,9 +110,43 @@ export default async function HelpPage() {
         <p className="text-sm text-zinc-300">
           <strong>Check-in:</strong> quando o lobby lota (ou 15 minutos antes do horário marcado), aparece o botão{" "}
           <strong>Estou pronto</strong>. Você tem 5 minutos para tocar nele. Quem não confirmar a tempo sai do lobby, o
-          primeiro da fila entra no lugar e a falta conta: advertência na 1ª, depois suspensão de 1 dia, 3 dias e 1
-          semana (faltas dos últimos 30 dias). Suspenso não entra em lobby até a suspensão acabar.
+          primeiro da fila entra no lugar e você perde pontos de{" "}
+          <a href="#comprometimento" className="text-amber-400 underline">
+            comprometimento
+          </a>
+          . Ninguém é suspenso.
         </p>
+      </HelpSection>
+
+      <HelpSection id="comprometimento" title="Nível de Comprometimento">
+        <p className="text-sm text-zinc-300">
+          A Resenha é entre amigos e todo mundo ajuda a pagar o servidor, então aqui não tem advertência nem suspensão.
+          Quem marca e não aparece perde pontos de comprometimento, e isso pesa no Rating.
+        </p>
+        <Steps>
+          <li>
+            Todo mundo começa com <strong>{COMMITMENT.max}</strong>.
+          </li>
+          <li>
+            Não confirmou presença no check-in: <strong>−{COMMITMENT.noShow}</strong>. Abandonou a partida (o
+            organizador registra): <strong>−{COMMITMENT.abandon}</strong>.
+          </li>
+          <li>
+            Cada partida valendo jogada até o fim devolve <strong>+{COMMITMENT.recoverPerMatch}</strong>, até voltar a{" "}
+            {COMMITMENT.max}.
+          </li>
+          <li>
+            Cada ponto abaixo de {COMMITMENT.max} tira {oneDecimal(COMMITMENT.ratingPerPoint)} do Rating que aparece no
+            ranking, no perfil e na patente. Uma falta no check-in custa {oneDecimal(COMMITMENT.noShow * COMMITMENT.ratingPerPoint)}{" "}
+            de Rating; um abandono, {oneDecimal(COMMITMENT.abandon * COMMITMENT.ratingPerPoint)}.
+          </li>
+          <li>
+            Os times continuam sendo montados pelo seu nível de jogo, sem o desconto, para as partidas seguirem
+            equilibradas.
+          </li>
+          <li>Treino não tira nem devolve pontos. Sair do lobby antes do check-in também não tira nada.</li>
+          <li>Teve um motivo (caiu a luz, avisou no grupo)? O organizador pode anular a falta.</li>
+        </Steps>
       </HelpSection>
 
       <HelpSection id="conectar" title="Conectar no servidor">
@@ -194,7 +232,7 @@ export default async function HelpPage() {
           </li>
           <li>
             <strong>Treino:</strong> lobby com o selo <strong>Treino</strong> é só para jogar. Não mexe na nota, no
-            ranking, na temporada, nas conquistas e não gera punição por falta.
+            ranking, na temporada, nas conquistas e não mexe no comprometimento.
           </li>
           <li>
             <strong>Temporadas e conquistas:</strong> cada{" "}
@@ -228,7 +266,7 @@ export default async function HelpPage() {
           </li>
           <li>
             <strong>Compromisso com o horário.</strong> Entrou no lobby, aparece. Não vai dar? Sai do lobby com
-            antecedência. Faltar sem avisar repetidas vezes gera suspensão.
+            antecedência. Faltar sem avisar tira pontos de comprometimento e baixa o seu Rating.
           </li>
           <li>
             <strong>Não abandone a partida.</strong> Sair no meio sem motivo prejudica 9 pessoas. Caiu? Volte assim que
@@ -238,7 +276,7 @@ export default async function HelpPage() {
             <strong>Nada de ghosting.</strong> Não assista stream ou ouça call do time adversário durante o jogo.
           </li>
           <li>
-            <strong>Jogue para ganhar.</strong> Entregar round, trollar ou sabotar o próprio time tem punição.
+            <strong>Jogue para ganhar.</strong> Entregar round, trollar ou sabotar o próprio time é caso para a administração.
           </li>
           <li>
             <strong>Servidor é só para quem está jogando.</strong> Não repasse IP e senha.
@@ -252,7 +290,7 @@ export default async function HelpPage() {
           </li>
         </ol>
         <p className="text-sm text-zinc-400">
-          Punições vão de aviso a suspensão e banimento, conforme a gravidade e a repetição.
+          Falta e abandono só mexem no comprometimento. Casos graves (trapaça, preconceito) a administração resolve e podem tirar a pessoa da Resenha.
         </p>
       </HelpSection>
 

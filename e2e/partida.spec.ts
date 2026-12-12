@@ -321,23 +321,24 @@ test("fila de espera: quem não faz check-in sai, leva advertência e o 1º da f
     await expect(org.getByRole("button", { name: "Montar times" })).toBeVisible();
   });
 
-  await test.step("a falta vira advertência no perfil e no painel", async () => {
+  await test.step("a falta tira comprometimento no perfil e aparece no painel", async () => {
     const lp = pageOf(late.nick);
     await lp.goto("/perfil");
-    const box = lp.getByRole("heading", { name: "Advertências e suspensões" }).locator("..");
-    await expect(box).toContainText("advertência");
+    const box = lp.getByRole("heading", { name: "Nível de Comprometimento" }).locator("..");
+    await expect(box).toContainText("90");
+    await expect(box).toContainText("Não confirmou presença no check-in");
     await lp.goto(lobby);
-    // Advertência não suspende: ele ainda pode entrar na fila.
+    // Ninguém é suspenso: ele ainda pode entrar na fila.
     await expect(lp.getByRole("button", { name: "Entrar na fila de espera" })).toBeVisible();
-    await org.goto("/admin/punicoes");
+    await org.goto("/admin/comprometimento");
     const item = org.locator("li", { has: org.locator("span.font-semibold", { hasText: late.nick }) });
     await expect(item).toHaveCount(1);
-    await expect(item).toContainText("Advertência");
-    await expect(item).toContainText("Não confirmou presença (no-show)");
+    await expect(item).toContainText("−10");
+    await expect(item).toContainText("Não confirmou presença no check-in");
     await expect(item).toContainText("por sistema (check-in)");
   });
 
-  await test.step("sininho: reserva viu a vaga, atrasado viu a advertência", async () => {
+  await test.step("sininho: reserva viu a vaga, atrasado viu a falta", async () => {
     const r = pageOf(reserve.nick);
     await r.goto("/lobbies");
     const bell = r.getByRole("button", { name: /^Avisos, \d+ não lidos?$/ });
@@ -350,10 +351,10 @@ test("fila de espera: quem não faz check-in sai, leva advertência e o 1º da f
     await expect(r.getByRole("button", { name: "Avisos", exact: true })).toBeVisible();
     const lp = pageOf(late.nick);
     await lp.goto("/avisos");
-    await expect(lp.getByText("Você recebeu uma advertência")).toBeVisible();
-    // Ninguém vê aviso de outro: o organizador não recebeu a advertência.
+    await expect(lp.getByText("Comprometimento −10")).toBeVisible();
+    // Ninguém vê aviso de outro: o organizador não recebeu o aviso da falta.
     await org.goto("/avisos");
-    await expect(org.getByText("Você recebeu uma advertência")).toHaveCount(0);
+    await expect(org.getByText("Comprometimento −10")).toHaveCount(0);
   });
 
   await test.step("organizador cancela o lobby", async () => {
