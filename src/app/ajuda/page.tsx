@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Faq, HelpSection, Steps, SteamIdGuide, Tip } from "@/components/help";
 import { getCurrentPlayer } from "@/lib/auth";
 import { COMMITMENT } from "@/lib/commitment";
+import { feedbackLinks } from "@/lib/feedback-links";
 import { hasRole } from "@/lib/permissions";
 
 export const metadata = { title: "Ajuda · RESENHA HUB" };
@@ -20,11 +21,13 @@ const sections = [
   ["mais", "Avisos, treino e temporadas"],
   ["regras", "Regras da Resenha"],
   ["duvidas", "Dúvidas comuns"],
+  ["bug", "Bug ou sugestão"],
 ] as const;
 
 export default async function HelpPage() {
   const me = await getCurrentPlayer().catch(() => null);
   const organizer = me && hasRole(me.role, "organizer");
+  const feedback = feedbackLinks();
 
   return (
     <div className="flex flex-col gap-10">
@@ -354,10 +357,55 @@ export default async function HelpPage() {
           </Faq>
           <Faq q="Achei um erro no site.">
             <p>
-              Manda no grupo com um print e o que você estava fazendo. O site está em beta: cada aviso ajuda.
+              {feedback.some((l) => l.key === "bug") ? (
+                <>
+                  Use o <a href="#bug" className="text-amber-400 underline">Reportar bug</a> aqui embaixo, com um
+                  print e o que você estava fazendo.
+                </>
+              ) : (
+                <>Manda no grupo com um print e o que você estava fazendo.</>
+              )}{" "}
+              O site está em beta: cada aviso ajuda.
             </p>
           </Faq>
         </div>
+      </HelpSection>
+
+      <HelpSection id="bug" title="Bug ou sugestão">
+        {feedback.length > 0 ? (
+          <>
+            <p className="text-zinc-300">
+              Achou um erro ou tem uma ideia para o site e para o mix? Conta pra gente. As páginas abrem no Notion, em
+              outra aba.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {feedback.map((l) => (
+                <a
+                  key={l.key}
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="surface flex flex-col gap-1 rounded-xl border border-zinc-800 p-4 hover:border-amber-500/60"
+                >
+                  <span className="font-display text-lg font-bold uppercase tracking-wider text-amber-300">
+                    {l.key === "bug" ? "🐞 " : "💡 "}
+                    {l.label} <span aria-hidden>↗</span>
+                    <span className="sr-only"> (abre em nova aba)</span>
+                  </span>
+                  <span className="text-sm text-zinc-400">{l.hint}</span>
+                </a>
+              ))}
+            </div>
+            <Tip>
+              No bug, diga em qual tela estava, o que tentou fazer e o que apareceu. Print ajuda muito. Nunca mande
+              senha, e-mail ou código de nada.
+            </Tip>
+          </>
+        ) : (
+          <p className="text-zinc-300">
+            Achou um erro ou tem uma ideia? Manda no grupo do WhatsApp com um print e o que você estava fazendo.
+          </p>
+        )}
       </HelpSection>
     </div>
   );

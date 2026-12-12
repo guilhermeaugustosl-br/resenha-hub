@@ -58,7 +58,16 @@ const isActive = (path: string, href: string) =>
  * Menu fixo embaixo, só no celular: os 4 lugares mais usados + "Mais",
  * que abre a gaveta com o resto (e o Sair). Some a partir do md.
  */
-export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) {
+export function MobileNav({
+  main,
+  more,
+  external = [],
+}: {
+  main: NavItem[];
+  more: NavItem[];
+  /** Links que abrem fora do site (Notion), em nova aba. */
+  external?: NavItem[];
+}) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const moreActive = more.some((m) => isActive(path, m.href));
@@ -108,6 +117,20 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
                   >
                     {m.label}
                   </Link>
+                </li>
+              ))}
+              {external.map((m) => (
+                <li key={m.href}>
+                  <a
+                    href={m.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-12 items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 font-display font-semibold uppercase tracking-wider text-zinc-200"
+                  >
+                    {m.label}
+                    <span aria-hidden className="text-zinc-500">↗</span>
+                    <span className="sr-only">(abre em nova aba)</span>
+                  </a>
                 </li>
               ))}
             </ul>
