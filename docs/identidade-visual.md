@@ -8,6 +8,13 @@ Mira do CS com a xícara da resenha no meio: competitividade (mira) + resenha se
 Arquivo: `src/components/logo.tsx` (`<LogoMark />` e `<Logo />`). Ícones gerados: `src/app/icon.svg`,
 `favicon.ico`, `apple-icon.png`, `opengraph-image.jpg` (prévia do link no WhatsApp) e `public/logo-512.png`.
 
+## Mascote (boneco do café)
+O jogador de máscara de gás tomando café, recortado do cartaz da comunidade, é a imagem principal da página inicial.
+Arquivo: `src/assets/boneco-cafe.webp` (395x365, bordas já esfumadas com transparência para se fundir ao fundo),
+usado com `next/image` em `src/app/page.tsx`, que entrega AVIF/WebP no tamanho certo para cada tela.
+A prévia do link no WhatsApp (`src/app/opengraph-image.jpg`) também usa o mascote ao lado do logo.
+A mira com a xícara continua como símbolo pequeno (cabeçalho, ícones).
+
 ## Cores
 | Uso | Cor | Classe Tailwind |
 | --- | --- | --- |
