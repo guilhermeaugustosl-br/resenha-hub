@@ -1,3 +1,4 @@
+import { fixedSiteUrl } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Permanent_Marker, Saira_Condensed } from "next/font/google";
 import "./globals.css";
@@ -27,7 +28,7 @@ const marker = Permanent_Marker({
   weight: "400",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+const siteUrl = fixedSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
