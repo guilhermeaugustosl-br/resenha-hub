@@ -1,0 +1,104 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  externalRanks,
+  faceitLevelColor,
+  parseFaceitPlayer,
+  parseLeetifyProfile,
+  premierColor,
+} from "./external-ranks";
+
+const STEAM = "76561198000000001";
+
+describe("parseFaceitPlayer", () => {
+  it("lê level, elo e link", () => {
+    expect(
+      parseFaceitPlayer({
+        nickname: "Sadzera",
+        faceit_url: "https://www.faceit.com/{lang}/players/Sadzera",
+        games: { cs2: { skill_level: 8, faceit_elo: 1734, game_player_id: STEAM } },
+      }),
+    ).toEqual({ level: 8, elo: 1734, nickname: "Sadzera", url: "https://www.faceit.com/pt-br/players/Sadzera" });
+  });
+  it("ignora quem não tem CS2 ou dado estranho", () => {
+    expect(parseFaceitPlayer({ nickname: "x", games: { csgo: { skill_level: 5 } } })).toBeNull();
+    expect(parseFaceitPlayer({ games: { cs2: { skill_level: 42 } } })).toBeNull();
+    expect(parseFaceitPlayer(null)).toBeNull();
+    expect(parseFaceitPlayer("oops")).toBeNull();
+  });
+  it("não aceita link de outro domínio", () => {
+    const r = parseFaceitPlayer({ nickname: "a b", faceit_url: "javascript:alert(1)", games: { cs2: { skill_level: 3 } } });
+    expect(r?.url).toBe("https://www.faceit.com/pt-br/players/a%20b");
+  });
+});
+
+describe("parseLeetifyProfile", () => {
+  it("lê Premier e Faceit", () => {
+    expect(parseLeetifyProfile({ ranks: { premier: 15234, faceit: 7, faceit_elo: 1450 } })).toEqual({
+      premier: 15234,
+      faceit: { level: 7, elo: 1450, nickname: null, url: null },
+    });
+  });
+  it("sem Premier", () => {
+    expect(parseLeetifyProfile({ ranks: { premier: null, faceit: null } })).toEqual({ premier: null, faceit: null });
+    expect(parseLeetifyProfile({ ranks: { premier: 0 } })?.premier).toBeNull();
+  });
+});
+
+describe("cores", () => {
+  it("faixas", () => {
+    expect(faceitLevelColor(10)).toContain("red");
+    expect(faceitLevelColor(2)).toContain("emerald");
+    expect(premierColor(4999)).toContain("zinc");
+    expect(premierColor(30000)).toContain("amber");
+  });
+});
+
+describe("externalRanks", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("sem SteamID não chama nada", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    expect((await externalRanks(null)).faceit).toBeNull();
+    expect((await externalRanks("123")).premier).toBeNull();
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("sem chave da Faceit usa só o Leetify", async () => {
+    vi.stubEnv("FACEIT_API_KEY", "");
+    const f = vi.fn(async (url: string) => {
+      expect(url).toContain("leetify");
+      return Response.json({ ranks: { premier: 12000, faceit: 5, faceit_elo: 1100 } });
+    });
+    vi.stubGlobal("fetch", f);
+    const r = await externalRanks(STEAM);
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(r).toMatchObject({ premier: 12000, faceitConfigured: false, leetify: true, faceit: { level: 5 } });
+  });
+
+  it("com chave usa a Faceit oficial e manda a chave só para ela", async () => {
+    vi.stubEnv("FACEIT_API_KEY", "segredo");
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      const auth = new Headers(init?.headers).get("authorization");
+      if (url.startsWith("https://open.faceit.com/")) {
+        expect(url).toContain(`game_player_id=${STEAM}`);
+        expect(auth).toBe("Bearer segredo");
+        return Response.json({ nickname: "N", games: { cs2: { skill_level: 10, faceit_elo: 2400 } } });
+      }
+      expect(auth).toBeNull();
+      return new Response("not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", f);
+    const r = await externalRanks(STEAM);
+    expect(r).toMatchObject({ faceit: { level: 10, elo: 2400 }, premier: null, leetify: false, faceitConfigured: true });
+  });
+
+  it("erro de rede vira 'sem dado'", async () => {
+    vi.stubEnv("FACEIT_API_KEY", "k");
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("timeout"); }));
+    expect(await externalRanks(STEAM)).toEqual({ faceit: null, premier: null, leetify: false, faceitConfigured: true });
+  });
+});

@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Achievements } from "@/components/achievements";
+import { ExternalRanksSection, ExternalRanksSkeleton } from "@/components/external-ranks";
 import { PatenteBadge } from "@/components/patente";
 import { RivalidadesSection } from "@/components/rivalidades";
 import { getDb } from "@/db";
@@ -104,6 +106,15 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         <p className="-mt-3 text-xs text-zinc-500">
           K/D, ADR, HS% e MVPs vêm do servidor: contam {p.statMatches} de {p.played} partidas (as outras tiveram o placar lançado à mão).
         </p>
+      )}
+
+      {!p.isTest && (
+        <section className="flex flex-col gap-2">
+          <h2 className="section-title">Faceit e Premier</h2>
+          <Suspense fallback={<ExternalRanksSkeleton />}>
+            <ExternalRanksSection steamId={p.steamId64} own={p.id === me.id} />
+          </Suspense>
+        </section>
       )}
 
       <section className="surface p-4">

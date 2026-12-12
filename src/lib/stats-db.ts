@@ -24,6 +24,8 @@ export type PlayerProfile = {
   nickname: string;
   role: "admin" | "organizer" | "member";
   isTest: boolean;
+  /** SteamID64 público informado pelo jogador (opcional). */
+  steamId64: string | null;
   memberSince: Date;
   rating: number;
   played: number;
@@ -123,6 +125,7 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
     nickname: player.nickname,
     role: player.role,
     isTest: player.isTest,
+    steamId64: player.steamId64,
     memberSince: player.createdAt,
     rating: displayRating(player.ratingMu, player.ratingSigma),
     played: matches.length,

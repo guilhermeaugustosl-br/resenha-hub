@@ -19,7 +19,7 @@ export function ProfileForm({ nickname, steamId }: { nickname: string; steamId: 
         name="steamId"
         defaultValue={steamId}
         error={f.steamId}
-        hint={<>Necessário para entrar no servidor. 17 dígitos ou o link steamcommunity.com/profiles/…{" "}<Link href="/ajuda#steamid" className="text-amber-400 underline">Onde acho?</Link> Nunca pedimos login da Steam.</>}
+        hint={<>Necessário para entrar no servidor. 17 dígitos ou o link steamcommunity.com/profiles/…{" "}<Link href="/ajuda#steamid" className="text-amber-400 underline">Onde acho?</Link> Também mostra seu level da Faceit e Premier no perfil. Nunca pedimos login da Steam.</>}
       />
       <Button disabled={pending}>{pending ? "Salvando…" : "Salvar"}</Button>
     </form>
