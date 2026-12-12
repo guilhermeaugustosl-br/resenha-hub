@@ -101,7 +101,7 @@ test("MD1: lobby → check-in → times → veto → placar → ranking", async 
     await expect(org.getByText(/^Vencedor: Time /)).toBeVisible();
     await org.getByRole("button", { name: "Encerrar partida" }).click();
     await expect(org.getByText(/^Vitória do Time /)).toBeVisible();
-    // Tabela de notas: lê quem ganhou (variação positiva maior) e quem perdeu.
+    // Tabela de ratings: lê quem ganhou (variação positiva maior) e quem perdeu.
     const rows = org.locator("table tbody tr");
     await expect(rows).toHaveCount(10);
     const winnerName = (await org.getByText(/^Vitória do Time /).textContent())!
@@ -220,7 +220,7 @@ test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
   await test.step("organizador cria o lobby marcado como treino", async () => {
     lobby = await createLobby(org, "bo1", { practice: true });
     await expect(org.getByRole("heading", { level: 1 })).toContainText("Treino");
-    await expect(org.getByText(/não mexe em nota, patente, ranking/).first()).toBeVisible();
+    await expect(org.getByText(/não mexe em rating, patente, ranking/).first()).toBeVisible();
     await org.goto("/lobbies");
     await expect(org.locator(`a[href="${lobby}"]`)).toContainText("Treino");
   });
@@ -239,15 +239,15 @@ test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
     await expect(org.locator("ol strong")).toHaveCount(1);
   });
 
-  await test.step("placar e encerramento sem nota", async () => {
+  await test.step("placar e encerramento sem rating", async () => {
     await org.goto(lobby);
     await org.locator("#a-1").fill("13");
     await org.locator("#b-1").fill("3");
     await org.getByRole("button", { name: "Salvar" }).click();
-    await expect(org.getByText(/É treino: as notas não mudam\./)).toBeVisible();
+    await expect(org.getByText(/É treino: os ratings não mudam\./)).toBeVisible();
     await org.getByRole("button", { name: "Encerrar partida" }).click();
     await expect(org.getByText(/^Vitória do Time /)).toBeVisible();
-    await expect(org.getByText("Treino: não mexeu em nota, ranking nem temporada.")).toBeVisible();
+    await expect(org.getByText("Treino: não mexeu em rating, ranking nem temporada.")).toBeVisible();
     await expect(org.locator("table thead")).not.toContainText("Variação");
     // Treino não tem atalho de abandono (não gera falta).
     await expect(org.getByText("Alguém abandonou a partida?")).toHaveCount(0);

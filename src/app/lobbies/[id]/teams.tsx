@@ -77,7 +77,7 @@ function TeamCard({
             </span>
             <span
               className="text-xs text-zinc-500 tabular-nums"
-              title="Nota (μ − 3σ)"
+              title="Rating (μ − 3σ)"
             >
               {displayRating(p.mu, p.sigma).toFixed(1)}
             </span>
@@ -200,8 +200,8 @@ export function Teams(props: Props) {
             </form>
           </div>
           <p className="text-xs text-zinc-500">
-            Os times saem da divisão mais equilibrada pela nota de cada um.
-            Enquanto todo mundo tem nota inicial, o resultado é quase um
+            Os times saem da divisão mais equilibrada pelo rating de cada um.
+            Enquanto todo mundo tem rating inicial, o resultado é quase um
             sorteio; ele melhora a cada partida registrada.
           </p>
         </div>

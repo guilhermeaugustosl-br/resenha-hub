@@ -28,7 +28,7 @@ export function Standings({
               <tr>
                 <th className="px-3 py-2 font-normal">#</th>
                 <th className="px-3 py-2 font-normal">Jogador</th>
-                <th className="px-3 py-2 text-right font-normal">Nota</th>
+                <th className="px-3 py-2 text-right font-normal">Rating</th>
                 <th className="px-3 py-2 text-right font-normal">Jogos</th>
                 <th className="px-3 py-2 text-right font-normal">Vitórias</th>
               </tr>

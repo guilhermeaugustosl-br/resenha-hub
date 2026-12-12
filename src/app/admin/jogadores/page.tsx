@@ -49,8 +49,8 @@ export default async function PlayersAdminPage() {
       <div>
         <h1 className="text-2xl font-bold">Jogadores</h1>
         <p className="text-sm text-zinc-400">
-          O nível inicial (1 a 10) só vale antes da primeira partida. Depois, a
-          nota anda sozinha com os resultados.
+          O nível inicial (1 a 10) só vale antes da primeira partida. Depois, o
+          rating anda sozinho com os resultados.
         </p>
       </div>
 
@@ -67,7 +67,7 @@ export default async function PlayersAdminPage() {
               </span>
               <span className="w-24 text-zinc-400">{roleLabel[r.role]}</span>
               <span className="w-28 tabular-nums text-zinc-400">
-                nota {displayRating(r.mu, r.sigma).toFixed(1)} · {games}{" "}
+                rating {displayRating(r.mu, r.sigma).toFixed(1)} · {games}{" "}
                 {games === 1 ? "jogo" : "jogos"}
               </span>
               {games === 0 ? (
@@ -122,7 +122,7 @@ export default async function PlayersAdminPage() {
         <p className="mb-3 text-sm text-zinc-400">
           Existem {tests} jogadores de teste. Para criá-los, abra um lobby e use
           “Completar com jogadores de teste”. Apagar remove os jogadores de
-          teste, os lobbies e as partidas em que eles estavam, e devolve a nota
+          teste, os lobbies e as partidas em que eles estavam, e devolve o rating
           dos jogadores reais ao valor de antes.
         </p>
         <form action={purgeTestData}>

@@ -118,11 +118,11 @@ export default async function OrganizerGuidePage() {
       <HelpSection id="placar" title="6. Placar e encerramento">
         <p className="text-sm text-zinc-300">
           Normalmente você não precisa fazer nada: no fim do jogo o servidor manda placar, abates, mortes e ADR para o
-          site, encerra a partida e atualiza as notas e o ranking.
+          site, encerra a partida e atualiza os ratings e o ranking.
         </p>
         <p className="text-sm text-zinc-300">
           <strong>Se não chegar sozinho:</strong> no quadro de resultado, digite o placar de cada mapa, toque em{" "}
-          <strong>Salvar</strong> e depois em <strong>Encerrar partida</strong>. Confira antes: encerrar mexe na nota
+          <strong>Salvar</strong> e depois em <strong>Encerrar partida</strong>. Confira antes: encerrar mexe no rating
           de todo mundo.
         </p>
       </HelpSection>

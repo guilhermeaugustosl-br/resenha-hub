@@ -44,7 +44,7 @@ export function LobbyForm({ servers }: { servers: { id: string; name: string }[]
         <span>
           Partida de treino
           <span className="block text-xs text-zinc-500">
-            Mesmo fluxo (times, veto, servidor e placar), mas não mexe em nota, patente, ranking, temporada, conquistas
+            Mesmo fluxo (times, veto, servidor e placar), mas não mexe em rating, patente, ranking, temporada, conquistas
             nem punições.
           </span>
         </span>

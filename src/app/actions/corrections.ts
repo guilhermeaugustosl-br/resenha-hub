@@ -17,8 +17,8 @@ const num = (v: FormDataEntryValue | null) => {
 
 function recalcText(r: { before: string | null; after: string | null; replayed: number; players: number }) {
   return r.replayed
-    ? ` Notas refeitas nesta e em ${r.replayed} partida${r.replayed > 1 ? "s" : ""} depois dela (${r.players} jogadores).`
-    : ` Notas de ${r.players} jogadores refeitas.`;
+    ? ` Ratings refeitos nesta e em ${r.replayed} partida${r.replayed > 1 ? "s" : ""} depois dela (${r.players} jogadores).`
+    : ` Ratings de ${r.players} jogadores refeitos.`;
 }
 
 /** Admin corrige o placar e/ou o vencedor de uma partida encerrada (ou restaura uma anulada). */
@@ -43,7 +43,7 @@ export async function correctMatchResult(_: FormState, form: FormData): Promise<
   return { ok: `Resultado corrigido.${recalcText(r)}` };
 }
 
-/** Admin anula a partida: ela deixa de contar para nota, ranking, stats e temporada. */
+/** Admin anula a partida: ela deixa de contar para rating, ranking, stats e temporada. */
 export async function voidMatchResult(_: FormState, form: FormData): Promise<FormState> {
   const me = await requirePlayer("admin");
   const id = String(form.get("matchId") ?? "");
