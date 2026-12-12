@@ -39,8 +39,8 @@ export default async function RankingPage() {
         <p className="eyebrow text-amber-500">Quem manda na Resenha</p>
         <h1 className="text-4xl font-bold">Ranking</h1>
         <p className="text-sm text-zinc-400">
-          Nota pelo OpenSkill (μ − 3σ): sobe com vitórias e fica mais confiável
-          a cada partida. Toque no nick para ver o perfil.
+          A nota sobe com vitórias (vale mais ganhar de time forte) e fica mais
+          confiável a cada partida. Toque no nick para ver o perfil.
         </p>
       </div>
       {rows.length >= 3 && (

@@ -69,6 +69,8 @@ export const profileSchema = z.object({
 export const inviteSchema = z.object({
   role: z.enum(["member", "organizer", "admin"]),
   days: z.coerce.number().int().min(1).max(30),
+  /** Quantos links de uma vez (o beta convida o grupo inteiro). */
+  count: z.coerce.number().int().min(1).max(60).default(1),
 });
 
 /** Primeira mensagem de erro por campo, para mostrar no formulário. */
