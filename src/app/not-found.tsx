@@ -7,7 +7,7 @@ export default function NotFound() {
     <section className="mx-auto flex max-w-md flex-col items-center gap-4 surface p-6 text-center">
       <h1 className="text-xl font-bold">Página não encontrada</h1>
       <p className="text-sm text-zinc-400">
-        O link pode estar errado, ou o lobby foi apagado.
+        O link pode estar errado, ou o que você procura foi apagado.
       </p>
       <div className="flex flex-wrap justify-center gap-3">
         <Link

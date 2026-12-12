@@ -3,7 +3,6 @@ import Link from "next/link";
 import bonecoCafe from "@/assets/boneco-cafe.webp";
 import { getCurrentPlayer } from "@/lib/auth";
 import { Alert } from "@/components/ui";
-import { LogoMark } from "@/components/logo";
 import { Dashboard } from "./dashboard";
 
 const pilares = [

@@ -13,6 +13,8 @@ if (!DB) throw new Error("DATABASE_URL não configurada");
 assertLocal(DB);
 const SECRET = randomUUID();
 const sql = postgres(DB, { max: 2 });
+// Senhas de quem se cadastrou por convite durante o teste (os semeados usam E2E_PASSWORD).
+const passwords = new Map();
 
 const b64 = (v) => Buffer.from(typeof v === "string" ? v : JSON.stringify(v)).toString("base64url");
 const sign = (data) => createHmac("sha256", SECRET).update(data).digest("base64url");
@@ -88,7 +90,7 @@ createServer(async (req, res) => {
       const grant = url.searchParams.get("grant_type");
       if (grant === "password") {
         const [u] = await sql`select id, email from auth.users where email = ${String(body.email ?? "").toLowerCase()}`;
-        if (!u || body.password !== E2E_PASSWORD)
+        if (!u || body.password !== (passwords.get(u.id) ?? E2E_PASSWORD))
           return fail(res, 400, "invalid_credentials", "Invalid login credentials");
         return send(res, 200, session(u));
       }
@@ -114,6 +116,29 @@ createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/auth/v1/logout") {
       res.writeHead(204);
       return res.end();
+    }
+
+    // API admin (service_role): o cadastro por convite cria e, se der errado, apaga a conta.
+    if (url.pathname.startsWith("/auth/v1/admin/users")) {
+      if ((req.headers.authorization ?? "") !== `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`)
+        return fail(res, 401, "no_authorization", "service role required");
+      if (req.method === "POST" && url.pathname === "/auth/v1/admin/users") {
+        const body = await readJson(req);
+        const email = String(body.email ?? "").toLowerCase();
+        if (String(body.password ?? "").length < 6)
+          return fail(res, 422, "weak_password", "Password should be at least 6 characters");
+        const [dup] = await sql`select 1 from auth.users where email = ${email}`;
+        if (dup) return fail(res, 422, "email_exists", "A user with this email address has already been registered");
+        const [u] = await sql`insert into auth.users (id, email) values (gen_random_uuid(), ${email}) returning id, email`;
+        passwords.set(u.id, String(body.password));
+        return send(res, 200, userJson(u));
+      }
+      const id = url.pathname.split("/").pop();
+      if (req.method === "DELETE" && /^[0-9a-f-]{36}$/.test(id)) {
+        await sql`delete from auth.users where id = ${id}`;
+        passwords.delete(id);
+        return send(res, 200, {});
+      }
     }
 
     // Realtime e o resto: não existe aqui (a página cai no recarregar manual).

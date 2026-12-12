@@ -13,6 +13,7 @@ const sections = [
   ["conectar", "Conectar no servidor"],
   ["partida", "Durante a partida"],
   ["ranking", "Nota e ranking"],
+  ["mais", "Avisos, treino e temporadas"],
   ["regras", "Regras da Resenha"],
   ["duvidas", "Dúvidas comuns"],
 ] as const;
@@ -176,6 +177,38 @@ export default async function HelpPage() {
         </p>
       </HelpSection>
 
+      <HelpSection id="mais" title="Avisos, treino e temporadas">
+        <Steps>
+          <li>
+            <strong>Sininho:</strong> o sino no topo avisa quando abre lobby, quando você sobe da fila para a vaga,
+            quando começa o check-in, quando os times saem e quando acaba a partida. Os avisos ficam em{" "}
+            <Link href="/avisos" className="text-amber-400 underline">Avisos</Link> por 30 dias.
+          </li>
+          <li>
+            <strong>Como app:</strong> no celular, abra o site e use <strong>Adicionar à tela inicial</strong> (no
+            iPhone, pelo botão Compartilhar do Safari). Ele abre como um app, sem a barra do navegador.
+          </li>
+          <li>
+            <strong>Veto com tempo:</strong> o organizador pode ligar um relógio por jogada. Se o tempo do capitão
+            acabar, o site bane (ou escolhe o lado) sozinho, no sorteio. A primeira jogada ganha 1 minuto a mais.
+          </li>
+          <li>
+            <strong>Treino:</strong> lobby com o selo <strong>Treino</strong> é só para jogar. Não mexe na nota, no
+            ranking, na temporada, nas conquistas e não gera punição por falta.
+          </li>
+          <li>
+            <strong>Temporadas e conquistas:</strong> cada{" "}
+            <Link href="/temporadas" className="text-amber-400 underline">temporada</Link> tem a sua tabela, que
+            começa do zero. As <Link href="/conquistas" className="text-amber-400 underline">conquistas</Link> são
+            medalhas por marcos: primeira vitória, sequência de vitórias, MVP e outras.
+          </li>
+          <li>
+            <strong>Faceit e Premier:</strong> com o SteamID no perfil, o site mostra seu level da Faceit e seus pontos
+            do Premier, quando dá para ver. É só para mostrar: não entra no cálculo dos times.
+          </li>
+        </Steps>
+      </HelpSection>
+
       <HelpSection id="regras" title="Regras da Resenha">
         <p className="self-start rounded-full border border-amber-600/60 bg-amber-500/10 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-300">
           Rascunho · em revisão pela administração
@@ -274,6 +307,12 @@ export default async function HelpPage() {
           </Faq>
           <Faq q="Quem pode criar lobby?">
             <p>Só organizadores e admins. Se quiser organizar jogos, fale com a administração.</p>
+          </Faq>
+          <Faq q="Meu level da Faceit ou o Premier não aparece.">
+            <p>
+              Confira o SteamID64 no perfil. A Faceit precisa estar ligada a essa mesma conta da Steam. O Premier vem
+              do Leetify (leetify.com): ele só aparece se você tem conta lá, entrando com a Steam no site deles.
+            </p>
           </Faq>
           <Faq q="Achei um erro no site.">
             <p>

@@ -17,33 +17,37 @@ export async function createInvite(
   const parsed = inviteSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
 
-  const { code, hash } = newInviteCode();
-  const expiresAt = new Date(
-    Date.now() + parsed.data.days * 24 * 60 * 60 * 1000,
-  );
+  const { days, role, count } = parsed.data;
+  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  const codes = Array.from({ length: count }, () => newInviteCode());
   const db = getDb();
-  const [invite] = await db
-    .insert(schema.invites)
-    .values({
-      codeHash: hash,
-      role: parsed.data.role,
-      createdBy: me.id,
-      expiresAt,
-    })
-    .returning({ id: schema.invites.id });
-  await db.insert(schema.auditLog).values({
-    actorId: me.id,
-    action: "invite.created",
-    entity: "invites",
-    entityId: invite.id,
-    data: { role: parsed.data.role, days: parsed.data.days },
+  await db.transaction(async (tx) => {
+    const created = await tx
+      .insert(schema.invites)
+      .values(codes.map(({ hash }) => ({ codeHash: hash, role, createdBy: me.id, expiresAt })))
+      .returning({ id: schema.invites.id });
+    await tx.insert(schema.auditLog).values(
+      created.map((invite) => ({
+        actorId: me.id,
+        action: "invite.created",
+        entity: "invites",
+        entityId: invite.id,
+        data: { role, days, batch: count },
+      })),
+    );
   });
 
   revalidatePath("/admin/convites");
   // O código só existe neste link: o banco guarda apenas o hash.
+  const origin = await siteOrigin();
+  const links = codes.map(({ code }) => `${origin}/convite/${code}`);
   return {
-    ok: "Convite criado. Copie o link agora, ele não aparece de novo.",
-    link: `${await siteOrigin()}/convite/${code}`,
+    ok:
+      count === 1
+        ? "Convite criado. Copie o link agora, ele não aparece de novo."
+        : `${count} convites criados. Copie os links agora, eles não aparecem de novo.`,
+    link: links[0],
+    links,
   };
 }
 

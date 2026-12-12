@@ -65,7 +65,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Big label="Nota" value={profile ? n1(profile.rating) : "–"} accent />
+            <Big label="Nota" value={profile && played > 0 ? n1(profile.rating) : "–"} accent />
             <Big label="Posição" value={pos >= 0 ? `#${pos + 1}` : "–"} />
             <Big label="Partidas" value={String(played)} />
             <Big label="Vitórias" value={played ? `${Math.round((wins / played) * 100)}%` : "–"} />
@@ -92,6 +92,24 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
           )}
         </div>
       </section>
+
+      {!me.steamId64 && (
+        <section
+          aria-label="Falta o SteamID64"
+          className="flex flex-col gap-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <p className="font-bold text-amber-300">Falta seu SteamID64</p>
+            <p className="text-sm text-zinc-300">Sem ele o servidor não te deixa entrar na partida. Leva 1 minuto.</p>
+          </div>
+          <Link
+            href="/bem-vindo"
+            className="btn btn-glow self-start rounded-md bg-amber-500 px-4 py-2 text-zinc-950 hover:bg-amber-400 sm:self-auto"
+          >
+            Colar meu SteamID
+          </Link>
+        </section>
+      )}
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">

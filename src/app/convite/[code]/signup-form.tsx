@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { redeemInvite } from "@/app/actions/auth";
+import { keepValues } from "@/components/keep-form";
 import type { FormState } from "@/app/actions/types";
 import { Alert, Button, Field } from "@/components/ui";
 
@@ -9,7 +10,7 @@ export function SignupForm({ code }: { code: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(redeemInvite.bind(null, code), {});
   const f = state.fields ?? {};
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-4">
       {state.error && <Alert kind="error">{state.error}</Alert>}
       <Field label="Nick" name="nickname" required maxLength={24} autoComplete="nickname" error={f.nickname} hint="Como você aparece nos lobbies e no ranking." />
       <Field label="E-mail" name="email" type="email" required autoComplete="email" error={f.email} hint="Ninguém da comunidade vê seu e-mail." />

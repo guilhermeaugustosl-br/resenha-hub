@@ -46,7 +46,10 @@ describe("perfil e convite", () => {
   it("perfil sem Steam", () =>
     expect(profileSchema.parse({ nickname: "Gui", steamId: "" })).toEqual({ nickname: "Gui", steamId: null }));
   it("convite: papel e validade", () => {
-    expect(inviteSchema.parse({ role: "organizer", days: "7" })).toEqual({ role: "organizer", days: 7 });
+    expect(inviteSchema.parse({ role: "organizer", days: "7" })).toEqual({ role: "organizer", days: 7, count: 1 });
+    expect(inviteSchema.parse({ role: "member", days: "7", count: "40" }).count).toBe(40);
+    expect(inviteSchema.safeParse({ role: "member", days: "7", count: "61" }).success).toBe(false);
+    expect(inviteSchema.safeParse({ role: "member", days: "7", count: "0" }).success).toBe(false);
     expect(inviteSchema.safeParse({ role: "root", days: "7" }).success).toBe(false);
     expect(inviteSchema.safeParse({ role: "member", days: "90" }).success).toBe(false);
   });

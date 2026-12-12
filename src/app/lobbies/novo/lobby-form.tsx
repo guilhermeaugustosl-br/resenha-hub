@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { createLobby } from "@/app/actions/lobbies";
+import { keepValues } from "@/components/keep-form";
 import type { FormState } from "@/app/actions/types";
 import { Alert, Button, Field } from "@/components/ui";
 
@@ -11,7 +12,7 @@ export function LobbyForm({ servers }: { servers: { id: string; name: string }[]
   const [state, action, pending] = useActionState<FormState, FormData>(createLobby, {});
   const f = state.fields ?? {};
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-4">
       {state.error && <Alert kind="error">{state.error}</Alert>}
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium text-zinc-300">Formato</span>
