@@ -75,7 +75,7 @@ export default async function PenaltiesPage() {
       </div>
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Suspensos agora</h2>
+        <h2 className="section-title mb-2 text-lg">Suspensos agora</h2>
         {suspended.length === 0 ? (
           <p className="text-sm text-zinc-500">Ninguém suspenso.</p>
         ) : (
@@ -94,7 +94,7 @@ export default async function PenaltiesPage() {
       </Card>
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Histórico</h2>
+        <h2 className="section-title mb-2 text-lg">Histórico</h2>
         {history.length === 0 ? (
           <p className="text-sm text-zinc-500">Nenhuma punição registrada.</p>
         ) : (

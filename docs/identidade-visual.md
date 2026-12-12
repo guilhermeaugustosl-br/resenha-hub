@@ -26,3 +26,17 @@ então qualquer classe `zinc-*` ou `amber-*` já sai na paleta. Verde e vermelho
 - **Saira Condensed** (`font-display`): títulos, menu e botões, em caixa alta.
 - **Geist** (`font-sans`): textos corridos e formulários.
 - Lema: classe `tagline` ("COMPETITIVIDADE E EVOLUÇÃO").
+
+## Componentes visuais (dez/2026)
+Classes utilitárias em `src/app/globals.css`, para não repetir cor e fonte página a página:
+- `btn` (Saira em caixa alta, toque que afunda) + `btn-glow` (brilho dourado do botão principal).
+- `surface`: cartão padrão com relevo leve. `section-title`: subtítulo com o risco dourado.
+- `eyebrow`: rótulo pequeno em caixa alta (NOTA, POSIÇÃO…).
+- Todo `h2` sai em caixa alta; um grão leve de pôster fica por cima do site inteiro.
+
+Navegação: no celular, barra fixa embaixo (`src/components/mobile-nav.tsx`) com Início, Lobbies,
+Ranking, Partidas e "Mais" (resto do menu + Sair). No computador, menu no topo com as telas de
+organização agrupadas em "Admin". Link novo vai no array `MAIN` de `header.tsx`.
+
+Peças reutilizáveis: `LobbyCard`, `StatusPill` e `SlotsBar` (`src/components/lobby-card.tsx`),
+`mapBackground()` (`src/components/map-art.ts`, arte dos mapas só com CSS, sem imagem oficial do jogo).

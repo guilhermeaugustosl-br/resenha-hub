@@ -14,7 +14,7 @@ function Bloco({
   itens: ConfrontoNick[];
 }) {
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+    <div className="surface p-4">
       <h3 className="font-semibold">{titulo}</h3>
       <p className="mb-2 text-xs text-zinc-500">{dica}</p>
       {itens.length === 0 ? (
@@ -42,7 +42,7 @@ export async function RivalidadesSection({ playerId }: { playerId: string }) {
   const r = await rivalidadesDe(getDb() as AnyDb, playerId);
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">Rivalidades</h2>
+      <h2 className="section-title text-lg">Rivalidades</h2>
       <p className="text-xs text-zinc-500">
         Pelo resultado das partidas, com pelo menos {MIN_JOGOS_RIVAL} jogos juntos ou contra.
       </p>

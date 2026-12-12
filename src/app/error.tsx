@@ -18,7 +18,7 @@ export default function Error({
   return (
     <section
       role="alert"
-      className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 text-center"
+      className="mx-auto flex max-w-md flex-col items-center gap-4 surface p-6 text-center"
     >
       <h1 className="text-xl font-bold">Algo deu errado</h1>
       <p className="text-sm text-zinc-400">
@@ -28,13 +28,13 @@ export default function Error({
       <div className="flex flex-wrap justify-center gap-3">
         <button
           onClick={() => retry()}
-          className="min-h-11 rounded-md bg-amber-500 px-5 py-2 font-semibold text-zinc-950 hover:bg-amber-400"
+          className="min-h-11 rounded-md bg-amber-500 px-5 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400"
         >
           Tentar de novo
         </button>
         <Link
           href="/"
-          className="flex min-h-11 items-center rounded-md border border-zinc-700 px-5 py-2 font-semibold hover:border-amber-500"
+          className="flex min-h-11 items-center rounded-md border border-zinc-700 px-5 py-2 btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300"
         >
           Ir para o início
         </Link>

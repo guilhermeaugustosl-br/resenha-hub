@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { getCurrentPlayer } from "@/lib/auth";
-import { roleLabel } from "@/lib/permissions";
 import { Alert } from "@/components/ui";
 import { LogoMark } from "@/components/logo";
+import { Dashboard } from "./dashboard";
 
 const pilares = [
   { titulo: "Mix competitivo", texto: "Lobby 5x5 com times balanceados pelo nível de cada um." },
@@ -60,31 +60,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <div className="flex flex-col gap-6">
       {erro === "permissao" && <Alert kind="error">Você não tem permissão para acessar aquela página.</Alert>}
-      <div>
-        <p className="tagline text-xs text-amber-500">{roleLabel[me.role]}</p>
-        <h1 className="text-4xl font-bold">Fala, {me.nickname}!</h1>
-        <p className="mt-1 text-zinc-400">Bora pro mix? Entre num lobby aberto ou confira como está o ranking.</p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Link
-          href="/lobbies"
-          className="group relative overflow-hidden rounded-xl border border-amber-500/40 bg-gradient-to-br from-amber-500/15 to-zinc-900 p-5 hover:border-amber-500"
-        >
-          <LogoMark cup={false} className="absolute -right-6 -bottom-6 size-28 text-amber-500 opacity-15" />
-          <h2 className="text-2xl font-bold uppercase text-cream">Lobbies</h2>
-          <p className="text-sm text-zinc-400">Veja os mixes abertos e garanta sua vaga.</p>
-          <span className="mt-3 inline-block font-display font-bold uppercase tracking-wider text-amber-400 group-hover:translate-x-1 transition-transform">
-            Ver lobbies →
-          </span>
-        </Link>
-        <Link href="/ranking" className="group rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 hover:border-amber-500/60">
-          <h2 className="text-2xl font-bold uppercase text-cream">Ranking</h2>
-          <p className="text-sm text-zinc-400">Quem está no topo da Resenha.</p>
-          <span className="mt-3 inline-block font-display font-bold uppercase tracking-wider text-amber-400 group-hover:translate-x-1 transition-transform">
-            Ver ranking →
-          </span>
-        </Link>
-      </div>
+      <Dashboard me={me} />
     </div>
   );
 }

@@ -54,7 +54,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
       </Card>
       {mine.length > 0 && (
         <section className="rounded-xl border border-zinc-800 p-4">
-          <h2 className="mb-2 font-semibold">Advertências e suspensões</h2>
+          <h2 className="section-title mb-2">Advertências e suspensões</h2>
           <ul className="flex flex-col gap-2 text-sm">
             {mine.map((x) => (
               <li key={x.id} className={x.revokedAt ? "text-zinc-500 line-through" : "text-zinc-300"}>

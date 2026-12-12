@@ -48,7 +48,7 @@ export function Result(p: Props) {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">Resultado</h2>
+        <h2 className="section-title text-lg">Resultado</h2>
         <span className="text-xl font-bold tabular-nums sm:text-2xl">
           {p.teamName.A} {won.A} x {won.B} {p.teamName.B}
         </span>
@@ -126,7 +126,7 @@ export function Result(p: Props) {
                     {p.teamName.B}
                   </label>
                 </div>
-                <SubmitButton pending="Salvando…" className="min-h-10 w-full rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500 sm:w-auto">
+                <SubmitButton pending="Salvando…" className="min-h-10 w-full rounded-md border border-zinc-700 px-3 py-1.5 text-sm btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300 sm:w-auto">
                   Salvar
                 </SubmitButton>
               </form>
@@ -147,7 +147,7 @@ export function Result(p: Props) {
           <input type="hidden" name="id" value={p.lobbyId} />
           <SubmitButton pending="Encerrando…"
             disabled={!preview}
-            className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Encerrar partida
           </SubmitButton>

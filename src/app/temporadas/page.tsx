@@ -61,8 +61,8 @@ export default async function SeasonsPage({
       )}
 
       {isAdmin && (
-        <section className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <h2 className="font-semibold">Administração</h2>
+        <section className="flex flex-col gap-3 surface p-4">
+          <h2 className="section-title">Administração</h2>
           {active ? (
             <form action={closeSeason} className="flex flex-col gap-3">
               <input type="hidden" name="id" value={active.id} />
@@ -103,7 +103,7 @@ export default async function SeasonsPage({
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Anteriores</h2>
+        <h2 className="section-title text-xl">Anteriores</h2>
         {past.length === 0 ? (
           <p className="text-sm text-zinc-500">
             Nenhuma temporada encerrada ainda.
@@ -114,7 +114,7 @@ export default async function SeasonsPage({
               <li key={s.id}>
                 <Link
                   href={`/temporadas/${s.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 hover:border-amber-500/60"
+                  className="flex flex-wrap items-center justify-between gap-2 surface px-4 py-3 hover:border-amber-500/60"
                 >
                   <span className="flex flex-col">
                     <span className="font-semibold">{s.name}</span>

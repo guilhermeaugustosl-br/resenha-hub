@@ -118,7 +118,7 @@ export default async function PlayersAdminPage() {
       </ul>
 
       <section className="rounded-xl border border-zinc-800 p-4">
-        <h2 className="mb-1 font-semibold">Jogadores de teste</h2>
+        <h2 className="section-title mb-1">Jogadores de teste</h2>
         <p className="mb-3 text-sm text-zinc-400">
           Existem {tests} jogadores de teste. Para criá-los, abra um lobby e use
           “Completar com jogadores de teste”. Apagar remove os jogadores de

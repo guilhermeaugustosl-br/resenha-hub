@@ -2,6 +2,8 @@ import { fillLobbyWithTestPlayers } from "@/app/actions/admin";
 import { SubmitButton } from "@/components/submit-button";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import Link from "next/link";
+import { LobbySteps } from "./steps";
+import { SlotsBar, StatusPill } from "@/components/lobby-card";
 import { PracticeBadge } from "@/components/practice-badge";
 import { notFound } from "next/navigation";
 import {
@@ -244,33 +246,53 @@ export default async function LobbyPage({
   return (
     <div className="flex flex-col gap-6">
       <LiveRefresh lobbyId={id} matchId={match?.id} />
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-zinc-500">
-            {statusLabel[l.status]} · {formatLabel[l.format]} · organizado por{" "}
-            {lobby.organizer ?? "—"}
-          </p>
-          <h1 className="flex flex-wrap items-center gap-3 text-3xl font-bold">
-            {l.scheduledAt ? dateTimeBR.format(l.scheduledAt) : "Lobby agora"}
-            {l.practice && <PracticeBadge className="text-sm" />}
-          </h1>
-          {l.practice && (
+      <section className="surface relative overflow-hidden p-4 sm:p-5">
+        <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              {l.status !== "finished" && l.status !== "cancelled" ? (
+                <StatusPill status={l.status} />
+              ) : (
+                <span className="eyebrow text-zinc-400">{statusLabel[l.status]}</span>
+              )}
+              <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-display text-xs font-bold tracking-wider text-zinc-200">
+                {formatLabel[l.format]}
+              </span>
+            </div>
+            <h1 className="mt-1 flex flex-wrap items-center gap-3 text-3xl font-bold sm:text-4xl">
+              {l.scheduledAt ? dateTimeBR.format(l.scheduledAt) : "Lobby agora"}
+              {l.practice && <PracticeBadge className="text-sm" />}
+            </h1>
             <p className="text-sm text-zinc-500">
-              Treino: não mexe em nota, patente, ranking, temporada, conquistas nem punições.
+              organizado por {lobby.organizer ?? "—"}
             </p>
-          )}
+            {l.practice && (
+              <p className="text-sm text-zinc-500">
+                Treino: não mexe em nota, patente, ranking, temporada, conquistas nem punições.
+              </p>
+            )}
+          </div>
+          <span className="shrink-0 text-right">
+            <span className="block font-display text-4xl leading-none font-bold tabular-nums text-cream">
+              {confirmed.length}
+              <span className="text-xl text-zinc-500">/{l.maxPlayers}</span>
+            </span>
+            <span className="eyebrow text-zinc-500">jogadores</span>
+          </span>
         </div>
-        <span className="rounded-full bg-zinc-800 px-4 py-1.5 text-lg font-bold tabular-nums">
-          {confirmed.length}/{l.maxPlayers}
-        </span>
-      </div>
+        <div className="mt-4">
+          <SlotsBar filled={confirmed.length} max={l.maxPlayers} />
+        </div>
+        {l.status !== "cancelled" && <LobbySteps status={l.status} />}
+      </section>
 
       {editable && (
         <div className="flex flex-wrap gap-3">
           {mine ? (
             <form action={leaveLobby}>
               <input type="hidden" name="id" value={id} />
-              <SubmitButton pending="Saindo…" className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-red-500 hover:text-red-300">
+              <SubmitButton pending="Saindo…" className="rounded-md border border-zinc-700 px-4 py-2 btn hover:border-red-500 hover:text-red-300">
                 {mine.waitlist ? "Sair da fila" : "Sair do lobby"}
               </SubmitButton>
             </form>
@@ -289,7 +311,7 @@ export default async function LobbyPage({
           ) : (
             <form action={joinLobby}>
               <input type="hidden" name="id" value={id} />
-              <SubmitButton pending="Entrando…" className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+              <SubmitButton pending="Entrando…" className="rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400">
                 {confirmed.length >= l.maxPlayers
                   ? "Entrar na fila de espera"
                   : "Entrar no lobby"}
@@ -377,7 +399,7 @@ export default async function LobbyPage({
             Check-in completo. Monte os times: a lista de jogadores trava até
             você desfazer.
           </p>
-          <SubmitButton pending="Montando…" className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+          <SubmitButton pending="Montando…" className="rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400">
             Montar times
           </SubmitButton>
         </form>
@@ -468,15 +490,26 @@ export default async function LobbyPage({
 
       {!match && (
         <section>
-          <h2 className="mb-3 text-lg font-semibold">Jogadores</h2>
+          <h2 className="section-title mb-3 text-lg">Jogadores</h2>
           <ol className="grid gap-2 sm:grid-cols-2">
             {slots.map((p, i) => (
               <li
                 key={p?.playerId ?? `vaga-${i}`}
-                className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${p ? "border-zinc-700 bg-zinc-900" : "border-dashed border-zinc-700 text-zinc-500"}`}
+                className={`flex min-h-12 items-center gap-3 rounded-lg border px-2.5 py-1.5 ${
+                  p
+                    ? p.playerId === me.id
+                      ? "border-amber-500/50 bg-amber-500/10"
+                      : "border-zinc-800 bg-zinc-900"
+                    : "border-dashed border-zinc-800 text-zinc-600"
+                }`}
               >
-                <span className="w-5 text-right text-xs text-zinc-500 tabular-nums">
-                  {i + 1}
+                <span
+                  aria-hidden
+                  className={`flex size-8 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold ${
+                    p ? "bg-zinc-800 text-cream ring-1 ring-amber-500/40" : "border border-dashed border-zinc-700 text-zinc-600"
+                  }`}
+                >
+                  {p ? p.nickname.slice(0, 1).toUpperCase() : i + 1}
                 </span>
                 <span
                   className={`flex-1 ${p?.playerId === me.id ? "font-semibold text-amber-400" : ""}`}
@@ -527,7 +560,7 @@ export default async function LobbyPage({
 
       {waitlist.length > 0 && (
         <section>
-          <h2 className="mb-3 text-lg font-semibold">Fila de espera</h2>
+          <h2 className="section-title mb-3 text-lg">Fila de espera</h2>
           <ol className="flex flex-col gap-2">
             {waitlist.map((p, i) => (
               <li

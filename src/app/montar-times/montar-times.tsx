@@ -116,12 +116,12 @@ export function MontarTimes({ pessoas, meId }: { pessoas: Item[]; meId: string }
         })}
       </ul>
 
-      <div className="sticky bottom-3 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-950/95 p-3">
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-3 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-950/95 p-3">
         <button
           type="button"
           onClick={sorteia}
           disabled={!podeSortear(n)}
-          className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+          className="rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
         >
           {sorteio ? "Sortear de novo" : "Sortear times"}
         </button>
@@ -161,7 +161,7 @@ export function MontarTimes({ pessoas, meId }: { pessoas: Item[]; meId: string }
             <button
               type="button"
               onClick={copia}
-              className="rounded-md border border-zinc-700 px-4 py-2 text-sm font-semibold hover:border-zinc-500"
+              className="rounded-md border border-zinc-700 px-4 py-2 text-sm btn hover:border-zinc-500"
             >
               {copiado ? "Copiado!" : "Copiar times"}
             </button>
