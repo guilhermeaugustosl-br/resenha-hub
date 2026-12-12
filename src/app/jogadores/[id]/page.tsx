@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Achievements } from "@/components/achievements";
+import { CommitmentCard } from "@/components/commitment";
 import { ExternalRanksSection, ExternalRanksSkeleton } from "@/components/external-ranks";
 import { PatenteBadge } from "@/components/patente";
 import { RivalidadesSection } from "@/components/rivalidades";
@@ -80,6 +81,11 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         <div className="text-right">
           <div className="eyebrow text-zinc-500">Nota</div>
           <div className="font-display text-4xl leading-none font-bold tabular-nums text-amber-400">{n1(p.rating)}</div>
+          {p.rating !== p.skillRating && (
+            <div className="mt-1 text-xs text-zinc-500" title="Rating de skill menos o desconto do comprometimento">
+              {n1(p.skillRating)} − {n1(p.skillRating - p.rating)} compr.
+            </div>
+          )}
         </div>
       </section>
 
@@ -107,6 +113,8 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
           K/D, ADR, HS% e MVPs vêm do servidor: contam {p.statMatches} de {p.played} partidas (as outras tiveram o placar lançado à mão).
         </p>
       )}
+
+      {!p.isTest && <CommitmentCard score={p.commitment.score} faltas={p.commitment.faltas} own={p.id === me.id} />}
 
       {!p.isTest && (
         <section className="flex flex-col gap-2">

@@ -56,7 +56,7 @@ export default async function PartidaPage({
         </p>
         {d.practice && (
           <p className="text-sm text-zinc-500">
-            Partida de treino: não mexe em nota, patente, ranking, temporada, conquistas nem punições.
+            Partida de treino: não mexe em nota, patente, ranking, temporada, conquistas nem comprometimento.
           </p>
         )}
       </div>

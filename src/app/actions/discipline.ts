@@ -4,9 +4,8 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
-import { parseLadder } from "@/lib/discipline";
 import { checkInTx, extendCheckinTx, type AnyDb } from "@/lib/lobby-db";
-import { applyManualPenaltyTx, revokePenaltyTx, saveSettingsTx, type ManualMode } from "@/lib/penalties-db";
+import { registerFaltaTx, revokePenaltyTx, saveSettingsTx } from "@/lib/penalties-db";
 import type { FormState } from "./types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -66,50 +65,35 @@ export async function extendCheckin(form: FormData): Promise<void> {
   revalidatePath(`/lobbies/${id}`);
 }
 
-// ---------- Punições ----------
+// ---------- Faltas (Nível de Comprometimento) ----------
 
-const REASONS = ["no_show", "abandon", "behavior", "other"] as const;
+const REASONS = ["no_show", "abandon"] as const;
 type Reason = (typeof REASONS)[number];
 
-function modeOf(form: FormData, reason: Reason): ManualMode | null {
-  const mode = String(form.get("mode") ?? "ladder");
-  if (mode === "warning") return { mode: "warning" };
-  if (mode === "suspension") {
-    const hours = Number(form.get("hours"));
-    return Number.isInteger(hours) && hours >= 1 && hours <= 24 * 365 ? { mode: "suspension", hours } : null;
-  }
-  // A escada só faz sentido para falta (no-show/abandono).
-  if (reason === "no_show" || reason === "abandon") return { mode: "ladder" };
-  return { mode: "warning" };
-}
-
-export async function applyPenalty(_prev: FormState, form: FormData): Promise<FormState> {
+/** Organizador registra uma falta à mão (tira pontos do comprometimento). */
+export async function registerFalta(_prev: FormState, form: FormData): Promise<FormState> {
   const me = await requirePlayer("organizer");
   const playerId = idOf(form, "playerId");
   const reasonRaw = String(form.get("reason") ?? "");
   const reason = (REASONS as readonly string[]).includes(reasonRaw) ? (reasonRaw as Reason) : null;
   if (!playerId) return { fields: { playerId: "Escolha o jogador." } };
   if (!reason) return { fields: { reason: "Escolha o motivo." } };
-  if (playerId === me.id) return { error: "Você não pode punir a si mesmo." };
-  const mode = modeOf(form, reason);
-  if (!mode) return { fields: { hours: "Informe as horas (1 a 8760)." } };
+  if (playerId === me.id) return { error: "Você não pode registrar falta para si mesmo." };
   const lobbyId = idOf(form, "lobbyId");
-  const note = textOf(form, "note");
-  const row = await applyManualPenaltyTx(getDb() as AnyDb, {
+  const row = await registerFaltaTx(getDb() as AnyDb, {
     playerId,
     reason,
     lobbyId,
-    note,
+    note: textOf(form, "note"),
     actorId: me.id,
-    ...mode,
   });
   if (!row) return { error: "Não deu para registrar. Confira os dados." };
-  revalidatePath("/admin/punicoes");
+  revalidatePath("/admin/comprometimento");
   if (lobbyId) revalidatePath(`/lobbies/${lobbyId}`);
-  return { ok: row.kind === "warning" ? "Advertência registrada." : "Suspensão registrada." };
+  return { ok: "Falta registrada." };
 }
 
-/** Atalho da página do lobby: "Registrar abandono" (segue a escada). */
+/** Atalho da página do lobby: "Registrar abandono". */
 export async function reportAbandon(form: FormData): Promise<void> {
   await requirePlayer("organizer");
   const lobbyId = idOf(form, "id");
@@ -124,47 +108,43 @@ export async function reportAbandon(form: FormData): Promise<void> {
     .where(eq(schema.lobbies.id, lobbyId))
     .limit(1);
   if (!lobby || lobby.practice) return;
-  await applyManualPenaltyTx(getDb() as AnyDb, {
+  await registerFaltaTx(getDb() as AnyDb, {
     playerId,
     reason: "abandon",
     lobbyId,
     note: textOf(form, "note"),
     actorId: me.id,
-    mode: "ladder",
   });
   revalidatePath(`/lobbies/${lobbyId}`);
-  revalidatePath("/admin/punicoes");
+  revalidatePath("/admin/comprometimento");
 }
 
+/** Anular falta (ex.: avisou antes, caiu a internet). */
 export async function revokePenalty(form: FormData): Promise<void> {
   const me = await requirePlayer("organizer");
   const id = idOf(form, "penaltyId");
   if (!id) return;
   await revokePenaltyTx(getDb() as AnyDb, id, me.id, textOf(form, "note"));
-  revalidatePath("/admin/punicoes");
+  revalidatePath("/admin/comprometimento");
 }
 
 export async function saveDisciplineSettings(_prev: FormState, form: FormData): Promise<FormState> {
   const me = await requirePlayer("admin");
   const win = Number(form.get("checkinWindowMinutes"));
   const lead = Number(form.get("checkinLeadMinutes"));
-  const days = Number(form.get("strikeWindowDays"));
-  const ladder = parseLadder(String(form.get("ladderHours") ?? ""));
   const fields: Record<string, string> = {};
   if (!Number.isInteger(win) || win < 1 || win > 60) fields.checkinWindowMinutes = "De 1 a 60 minutos.";
   if (!Number.isInteger(lead) || lead < 0 || lead > 240) fields.checkinLeadMinutes = "De 0 a 240 minutos.";
-  if (!Number.isInteger(days) || days < 1 || days > 365) fields.strikeWindowDays = "De 1 a 365 dias.";
-  if (!ladder) fields.ladderHours = "Números em horas, separados por vírgula, sem diminuir (ex.: 0, 24, 72, 168).";
-  if (Object.keys(fields).length || !ladder) return { fields };
-  const settings = { checkinWindowMinutes: win, checkinLeadMinutes: lead, strikeWindowDays: days, ladderHours: ladder };
+  if (Object.keys(fields).length) return { fields };
+  const settings = { checkinWindowMinutes: win, checkinLeadMinutes: lead };
   await saveSettingsTx(getDb() as AnyDb, me.id, settings);
   await getDb().insert(schema.auditLog).values({
     actorId: me.id,
-    action: "settings.discipline_saved",
+    action: "settings.checkin_saved",
     entity: "community_settings",
     entityId: "1",
     data: settings,
   });
-  revalidatePath("/admin/punicoes");
+  revalidatePath("/admin/comprometimento");
   return { ok: "Regras salvas." };
 }

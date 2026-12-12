@@ -27,7 +27,7 @@ export async function Header() {
   const me = await getCurrentPlayer().catch(() => null);
   const unread = me ? await unreadCount(getDb() as AnyDb, me.id).catch(() => 0) : 0;
   const admin: NavItem[] = [];
-  if (me && hasRole(me.role, "organizer")) admin.push({ href: "/admin/punicoes", label: "Punições" });
+  if (me && hasRole(me.role, "organizer")) admin.push({ href: "/admin/comprometimento", label: "Comprometimento" });
   if (me && hasRole(me.role, "admin"))
     admin.push(
       { href: "/admin/jogadores", label: "Jogadores" },

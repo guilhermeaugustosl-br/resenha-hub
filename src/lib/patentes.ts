@@ -33,8 +33,9 @@ const DIVISOES = ["I", "II", "III"] as const;
 export const PONTOS_ULTIMA_DIVISAO =
   (PATENTES.length * DIVISOES.length - 1) * PONTOS_POR_DIVISAO;
 
-export function pontos(mu: number, sigma: number): number {
-  return Math.max(0, Math.round(displayRating(mu, sigma) * PONTOS_POR_NOTA));
+/** `desconto`: Rating tirado pelo Nível de Comprometimento (0 = nenhum). */
+export function pontos(mu: number, sigma: number, desconto = 0): number {
+  return Math.max(0, Math.round((displayRating(mu, sigma) - desconto) * PONTOS_POR_NOTA));
 }
 
 /** Variação de pontos numa partida (nota antes e depois). */
@@ -63,7 +64,7 @@ export type Patente =
  * topo; passe null quando não souber.
  */
 export function patente(
-  p: { mu: number; sigma: number; jogadas: number },
+  p: { mu: number; sigma: number; jogadas: number; desconto?: number },
   posicaoRanking: number | null = null,
 ): Patente {
   if (p.jogadas < PARTIDAS_CALIBRACAO)
@@ -72,7 +73,7 @@ export function patente(
       jogadas: p.jogadas,
       faltam: PARTIDAS_CALIBRACAO - p.jogadas,
     };
-  const pts = pontos(p.mu, p.sigma);
+  const pts = pontos(p.mu, p.sigma, p.desconto ?? 0);
   const ultima = PATENTES.length * DIVISOES.length - 1;
   const degrau = Math.min(ultima, Math.floor(pts / PONTOS_POR_DIVISAO));
   if (

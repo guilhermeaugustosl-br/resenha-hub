@@ -13,7 +13,7 @@ export function SettingsForm({ settings }: { settings: DisciplineSettings }) {
     <form action={action} className="flex flex-col gap-4">
       {state.error && <Alert kind="error">{state.error}</Alert>}
       {state.ok && <Alert kind="ok">{state.ok}</Alert>}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field
           label="Prazo do check-in (min)"
           name="checkinWindowMinutes"
@@ -33,23 +33,7 @@ export function SettingsForm({ settings }: { settings: DisciplineSettings }) {
           error={f.checkinLeadMinutes}
           hint="Só em lobby com horário marcado."
         />
-        <Field
-          label="Falta vale por (dias)"
-          name="strikeWindowDays"
-          type="number"
-          min={1}
-          max={365}
-          defaultValue={settings.strikeWindowDays}
-          error={f.strikeWindowDays}
-        />
       </div>
-      <Field
-        label="Escada de punições (horas, por falta)"
-        name="ladderHours"
-        defaultValue={settings.ladderHours.join(", ")}
-        error={f.ladderHours}
-        hint="1ª falta, 2ª, 3ª… 0 = só advertência. Depois do último degrau, repete o último."
-      />
       <Button disabled={pending} className="self-start">
         {pending ? "Salvando…" : "Salvar regras"}
       </Button>

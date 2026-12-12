@@ -50,7 +50,7 @@ export function ReportAbandon({
         </form>
       )}
       <p className="mt-2 text-xs text-zinc-500">
-        Conta como falta: advertência na 1ª, depois suspensão crescente. Dá para perdoar em Punições.
+        Tira 20 pontos do Nível de Comprometimento (desconta no Rating). Dá para anular em Comprometimento.
       </p>
     </details>
   );

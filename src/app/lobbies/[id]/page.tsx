@@ -19,10 +19,10 @@ import { decryptSecret } from "@/lib/crypto";
 import { dateTimeBR, formatLabel, timeBR } from "@/lib/format";
 import { rosterIsEditable, splitRoster, statusLabel } from "@/lib/lobby";
 import { checkInFor } from "@/app/actions/discipline";
-import { checkinIsOpen, hoursLabel } from "@/lib/discipline";
+import { checkinIsOpen } from "@/lib/discipline";
 import { refreshCheckinTx, type AnyDb } from "@/lib/lobby-db";
 import { refreshVetoTx } from "@/lib/veto-db";
-import { activeSuspension, getSettings } from "@/lib/penalties-db";
+import { getSettings } from "@/lib/penalties-db";
 import { canManageLobby, hasRole } from "@/lib/permissions";
 import { turnDeadline, type Action, type PlayMap } from "@/lib/veto";
 import { Checkin } from "./checkin";
@@ -80,7 +80,6 @@ export default async function LobbyPage({
   const { confirmed, waitlist } = splitRoster(roster);
 
   const mine = roster.find((r) => r.playerId === me.id);
-  const suspension = mine ? null : await activeSuspension(db as AnyDb, me.id);
   const editable = rosterIsEditable(l.status);
   // Só o organizador que criou (ou um admin) gerencia este lobby.
   const canManage = canManageLobby(me, l);
@@ -297,18 +296,6 @@ export default async function LobbyPage({
                 {mine.waitlist ? "Sair da fila" : "Sair do lobby"}
               </SubmitButton>
             </form>
-          ) : suspension?.endsAt ? (
-            <p className="rounded-md border border-red-800 bg-red-950/40 px-3 py-2 text-sm text-red-300">
-              Você está suspenso até {dateTimeBR.format(suspension.endsAt)} (
-              {hoursLabel(
-                Math.round(
-                  (suspension.endsAt.getTime() -
-                    suspension.startsAt.getTime()) /
-                    3_600_000,
-                ),
-              )}
-              ) e não pode entrar em lobbies. Veja o motivo em Meu perfil.
-            </p>
           ) : (
             <form action={joinLobby}>
               <input type="hidden" name="id" value={id} />

@@ -1,13 +1,21 @@
-/** Ranking: jogadores reais e ativos com pelo menos uma partida encerrada. */
+/**
+ * Ranking: jogadores reais e ativos com pelo menos uma partida encerrada.
+ * Ordem pelo Rating final, que já desconta o Nível de Comprometimento.
+ */
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { displayRating } from "./balance";
+import { COMMITMENT, finalRating } from "./commitment";
+import { commitmentOf } from "./commitment-db";
 import type { AnyDb } from "./lobby-db";
 
 export type RankRow = {
   id: string;
   nickname: string;
+  /** Rating final (skill − desconto do comprometimento). */
   rating: number;
+  /** Nível de Comprometimento (0 a 100). */
+  commitment: number;
   played: number;
   wins: number;
 };
@@ -32,11 +40,13 @@ export async function ranking(db: AnyDb): Promise<RankRow[]> {
       and(eq(p.status, "active"), eq(p.isTest, false), isNotNull(m.winner), eq(m.practice, false)),
     )
     .groupBy(p.id);
+  const commitment = await commitmentOf(db, rows.map((r) => r.id));
   return rows
     .map((r) => ({
       id: r.id,
       nickname: r.nickname,
-      rating: displayRating(r.mu, r.sigma),
+      rating: finalRating(displayRating(r.mu, r.sigma), commitment.get(r.id)?.score ?? COMMITMENT.max),
+      commitment: commitment.get(r.id)?.score ?? COMMITMENT.max,
       played: Number(r.played),
       wins: Number(r.wins),
     }))
