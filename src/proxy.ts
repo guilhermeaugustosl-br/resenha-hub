@@ -17,6 +17,17 @@ const PUBLIC = [
  * (requirePlayer), inclusive o papel.
  */
 export async function proxy(request: NextRequest) {
+  // Link do e-mail de troca de senha: se o Supabase mandar para outra página
+  // (ex.: a inicial, quando a URL de retorno não está liberada), leva para a
+  // rota que troca o código pela sessão.
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname !== "/auth/confirm" && (searchParams.has("code") || searchParams.has("token_hash"))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/confirm";
+    if (!url.searchParams.has("next")) url.searchParams.set("next", "/redefinir-senha");
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
