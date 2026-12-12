@@ -15,6 +15,7 @@ import {
   type PlayMap,
   type Team,
 } from "@/lib/veto";
+import { mapBackground } from "@/components/map-art";
 import { Countdown } from "./countdown";
 
 type MapInfo = { id: string; name: string };
@@ -60,7 +61,7 @@ export function Veto(p: Props) {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">
+        <h2 className="section-title text-lg">
           {drawn ? "Mapas sorteados" : "Veto de mapas"}
         </h2>
         <span className="text-sm text-zinc-400">
@@ -73,9 +74,9 @@ export function Veto(p: Props) {
       </div>
 
       {next && (
-        <div className="rounded-xl border border-amber-700/60 bg-amber-500/5 px-4 py-3">
+        <div className="rounded-xl border border-amber-500/60 bg-gradient-to-r from-amber-500/15 to-amber-500/0 px-4 py-3 shadow-[0_0_30px_-12px_rgb(232_159_26/0.6)]">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="font-semibold">
+            <p className="font-display text-lg font-bold">
               Vez do Time {p.teamName[next.team]}: {kindVerb[next.kind]}
               {next.kind === "side" && s.sideFor && <> na {name(s.sideFor)}</>}
             </p>
@@ -115,7 +116,7 @@ export function Veto(p: Props) {
                 <form key={side} action={vetoMove}>
                   {hidden}
                   <input type="hidden" name="side" value={side} />
-                  <SubmitButton className="rounded-md bg-amber-500 px-5 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+                  <SubmitButton className="rounded-md bg-amber-500 px-5 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400">
                     Começar de {sideLabel[side]}
                   </SubmitButton>
                 </form>
@@ -126,7 +127,7 @@ export function Veto(p: Props) {
       )}
 
       {!drawn && (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
           {p.pool.map((m) => {
             const bannedBy = s.banned.get(m.id);
             const pickedBy = s.picked.get(m.id);
@@ -136,10 +137,10 @@ export function Veto(p: Props) {
             const free = !bannedBy && !pickedBy && !decider;
             const clickable = canAct && free && next && next.kind !== "side";
             const tone = bannedBy
-              ? "border-zinc-800 text-zinc-500 line-through"
+              ? "border-zinc-800 grayscale opacity-55"
               : pickedBy || decider
-                ? "border-emerald-600 bg-emerald-500/10"
-                : "border-zinc-700 bg-zinc-900";
+                ? "border-emerald-500 ring-2 ring-emerald-500/40"
+                : "border-zinc-700";
             const auto = autoMaps.has(m.id) ? " (tempo esgotado)" : "";
             const caption = bannedBy
               ? `banido por ${p.teamName[bannedBy]}${auto}`
@@ -150,12 +151,26 @@ export function Veto(p: Props) {
                   : "";
             const body = (
               <>
-                <span className="block font-semibold">{m.name}</span>
-                <span className="block text-xs text-zinc-500 no-underline">
-                  {caption || " "}
+                {bannedBy && (
+                  <span aria-hidden className="absolute top-2 right-2 rounded bg-red-600/90 px-1.5 font-display text-xs font-bold tracking-wider text-white uppercase">
+                    Ban
+                  </span>
+                )}
+                {(pickedBy || decider) && (
+                  <span aria-hidden className="absolute top-2 right-2 rounded bg-emerald-500 px-1.5 font-display text-xs font-bold tracking-wider text-zinc-950 uppercase">
+                    {decider ? "Decider" : "Pick"}
+                  </span>
+                )}
+                <span className={`relative block font-display text-xl leading-none font-bold tracking-wide text-cream uppercase drop-shadow ${bannedBy ? "line-through decoration-red-500 decoration-2" : ""}`}>
+                  {m.name}
+                </span>
+                <span className="relative mt-1 block min-h-4 text-xs text-zinc-300/80">
+                  {caption || " "}
                 </span>
               </>
             );
+            const tile = `relative flex min-h-24 w-full flex-col justify-end overflow-hidden rounded-xl border p-3 text-left shadow-[inset_0_-40px_40px_-10px_rgb(0_0_0/0.6)] transition ${tone}`;
+            const bg = { backgroundImage: mapBackground(m.name) };
             return (
               <li key={m.id}>
                 {clickable ? (
@@ -163,14 +178,15 @@ export function Veto(p: Props) {
                     {hidden}
                     <input type="hidden" name="mapId" value={m.id} />
                     <SubmitButton
-                      className={`w-full rounded-lg border px-3 py-3 text-left hover:border-amber-500 ${next.kind === "ban" ? "hover:bg-red-500/10" : "hover:bg-emerald-500/10"} ${tone}`}
+                      style={bg}
+                      className={`${tile} hover:-translate-y-0.5 ${next.kind === "ban" ? "hover:border-red-500 hover:ring-2 hover:ring-red-500/40" : "hover:border-emerald-400 hover:ring-2 hover:ring-emerald-500/40"}`}
                       aria-label={`${next.kind === "ban" ? "Banir" : "Escolher"} ${m.name}`}
                     >
                       {body}
                     </SubmitButton>
                   </form>
                 ) : (
-                  <div className={`rounded-lg border px-3 py-3 ${tone}`}>
+                  <div style={bg} className={tile}>
                     {body}
                   </div>
                 )}
@@ -191,22 +207,26 @@ export function Veto(p: Props) {
             {p.format === "bo1" ? "1 mapa" : "3 mapas"} do pool e pula o veto.
             Lado na faca.
           </p>
-          <SubmitButton pending="Sorteando…" className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-amber-500">
+          <SubmitButton pending="Sorteando…" className="rounded-md border border-zinc-700 px-4 py-2 btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300">
             Sortear {p.format === "bo1" ? "mapa" : "mapas"}
           </SubmitButton>
         </form>
       )}
 
       {(s.done || drawn) && finalMaps.length > 0 && (
-        <div className="rounded-xl border border-emerald-700 p-4">
-          <h3 className="mb-2 font-semibold">Mapas da partida</h3>
-          <ol className="flex flex-col gap-1 text-sm">
+        <div className="flex flex-col gap-2">
+          <h3 className="section-title">Mapas da partida</h3>
+          <ol className="grid gap-2 sm:grid-cols-3">
             {finalMaps.map((m) => (
-              <li key={m.order}>
-                <strong>
+              <li
+                key={m.order}
+                style={{ backgroundImage: mapBackground(name(m.mapId)) }}
+                className="relative flex min-h-24 flex-col justify-end overflow-hidden rounded-xl border border-emerald-600/70 p-3 text-sm shadow-[inset_0_-50px_40px_-10px_rgb(0_0_0/0.7)]"
+              >
+                <strong className="font-display text-xl leading-none font-bold tracking-wide text-cream uppercase">
                   {m.order}. {name(m.mapId)}
                 </strong>{" "}
-                <span className="text-zinc-400">
+                <span className="mt-1 text-xs text-zinc-300">
                   {m.pickedBy
                     ? `(escolha do Time ${p.teamName[m.pickedBy]}) · `
                     : "(decider) · "}
@@ -248,7 +268,7 @@ export function Veto(p: Props) {
           </select>
           <SubmitButton
             pending="Salvando…"
-            className="rounded-md border border-zinc-700 px-3 py-1 font-semibold hover:border-amber-500"
+            className="rounded-md border border-zinc-700 px-3 py-1 btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300"
           >
             Aplicar
           </SubmitButton>

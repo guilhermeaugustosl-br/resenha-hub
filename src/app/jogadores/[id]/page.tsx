@@ -23,9 +23,9 @@ const signed = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${n1(Math.ab
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2">
-      <div className="text-xs uppercase tracking-wide text-zinc-500">{label}</div>
-      <div className="text-xl font-bold tabular-nums">{value}</div>
+    <div className="surface px-3 py-2.5">
+      <div className="eyebrow text-zinc-500">{label}</div>
+      <div className="font-display text-2xl leading-tight font-bold tabular-nums text-cream">{value}</div>
       {hint && <div className="text-xs text-zinc-500">{hint}</div>}
     </div>
   );
@@ -54,15 +54,15 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="flex items-center gap-4">
+      <section className="relative flex items-center gap-4 overflow-hidden rounded-2xl border border-amber-500/30 bg-[radial-gradient(120%_140%_at_100%_0%,rgb(232_159_26/0.2),transparent_55%),linear-gradient(180deg,#1d1710,#110e0a)] p-4 sm:p-6">
         <div
           aria-hidden
-          className="flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-amber-500 bg-zinc-900 text-2xl font-bold text-amber-500"
+          className="flex size-16 shrink-0 items-center justify-center rounded-full bg-amber-500 font-display text-3xl font-bold text-zinc-950 ring-4 ring-amber-500/25 sm:size-20 sm:text-4xl"
         >
           {p.nickname.slice(0, 1).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-bold">{p.nickname}</h1>
+          <h1 className="truncate text-3xl font-bold sm:text-4xl">{p.nickname}</h1>
           <p className="text-sm text-zinc-400">
             {roleLabel[p.role]}
             {p.isTest && " · jogador de teste"}
@@ -76,13 +76,13 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
           )}
         </div>
         <div className="text-right">
-          <div className="text-xs uppercase tracking-wide text-zinc-500">Nota</div>
-          <div className="text-2xl font-bold tabular-nums text-amber-400">{n1(p.rating)}</div>
+          <div className="eyebrow text-zinc-500">Nota</div>
+          <div className="font-display text-4xl leading-none font-bold tabular-nums text-amber-400">{n1(p.rating)}</div>
         </div>
       </section>
 
       {p.id === me.id && (
-        <p className="-mt-2 text-xs text-zinc-500">
+        <p className="text-xs text-zinc-500">
           É assim que a galera vê o seu perfil.{" "}
           <Link href="/perfil" className="text-amber-400 underline">
             Editar nick e SteamID
@@ -106,20 +106,20 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         </p>
       )}
 
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-        <h2 className="mb-2 font-semibold">Evolução da nota</h2>
+      <section className="surface p-4">
+        <h2 className="section-title mb-2">Evolução da nota</h2>
         <RatingChart points={p.ratingSeries.map((x) => x.rating)} />
       </section>
 
       {!p.isTest && <RivalidadesSection playerId={p.id} />}
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">Conquistas</h2>
+        <h2 className="section-title">Conquistas</h2>
         <Achievements playerId={id} />
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">Últimas partidas</h2>
+        <h2 className="section-title">Últimas partidas</h2>
         {p.matches.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-zinc-500">
             Nenhuma partida encerrada ainda.

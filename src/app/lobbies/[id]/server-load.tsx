@@ -19,7 +19,7 @@ export function ServerLoad({
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-sky-800/70 bg-sky-500/5 p-4">
       <div>
-        <h2 className="font-semibold">Servidor (MatchZy)</h2>
+        <h2 className="section-title">Servidor (MatchZy)</h2>
         <p className="text-sm text-zinc-400">
           <strong className="text-zinc-200">Partida liberada</strong> carrega
           times e mapas no servidor, troca para o mapa certo, dá 30 s de

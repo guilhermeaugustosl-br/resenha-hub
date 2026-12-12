@@ -40,7 +40,7 @@ export function ConnectBox({
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
           }}
-          className="rounded-md bg-amber-500 px-3 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400"
+          className="rounded-md bg-amber-500 px-3 py-2 text-sm btn btn-glow text-zinc-950 hover:bg-amber-400"
         >
           {copied ? "Copiado" : "Copiar"}
         </button>

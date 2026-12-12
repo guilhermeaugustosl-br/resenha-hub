@@ -36,12 +36,54 @@ export default async function RankingPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold">Ranking</h1>
+        <p className="eyebrow text-amber-500">Quem manda na Resenha</p>
+        <h1 className="text-4xl font-bold">Ranking</h1>
         <p className="text-sm text-zinc-400">
           Nota pelo OpenSkill (μ − 3σ): sobe com vitórias e fica mais confiável
           a cada partida. Toque no nick para ver o perfil.
         </p>
       </div>
+      {rows.length >= 3 && (
+        <section aria-label="Pódio" className="grid grid-cols-3 items-end gap-2 sm:gap-3">
+          {[1, 0, 2].map((i) => {
+            const r = rows[i];
+            const first = i === 0;
+            return (
+              <Link
+                key={r.id}
+                href={`/jogadores/${r.id}`}
+                className={`group relative flex flex-col items-center gap-1 overflow-hidden rounded-xl border px-2 text-center transition-colors ${
+                  first
+                    ? "border-amber-500/70 bg-gradient-to-b from-amber-500/25 to-zinc-900 pt-4 pb-5 shadow-[0_0_40px_-15px_rgb(232_159_26/0.8)]"
+                    : "surface pt-3 pb-4 hover:border-amber-500/50"
+                }`}
+              >
+                <span
+                  className={`font-display font-bold ${first ? "text-4xl text-amber-400" : "text-2xl text-zinc-400"}`}
+                >
+                  {i + 1}º
+                </span>
+                <span
+                  aria-hidden
+                  className={`flex items-center justify-center rounded-full font-display font-bold ${
+                    first
+                      ? "size-14 bg-amber-500 text-2xl text-zinc-950 ring-4 ring-amber-500/30"
+                      : "size-11 bg-zinc-800 text-lg text-cream ring-2 ring-zinc-700"
+                  }`}
+                >
+                  {r.nickname.slice(0, 1).toUpperCase()}
+                </span>
+                <span className={`w-full truncate font-semibold ${r.id === me.id ? "text-amber-400" : "text-cream"}`}>
+                  {r.nickname}
+                </span>
+                <span className="font-display text-lg leading-none font-bold tabular-nums text-zinc-200">
+                  {r.rating.toFixed(1)}
+                </span>
+              </Link>
+            );
+          })}
+        </section>
+      )}
       {highlights.length > 0 && (
         <section aria-label="Destaques">
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -49,10 +91,10 @@ export default async function RankingPage() {
               <li key={h.key}>
                 <Link
                   href={`/jogadores/${h.playerId}`}
-                  className="block rounded-lg border border-amber-700/50 bg-amber-500/5 px-3 py-2 hover:border-amber-500"
+                  className="block surface px-3 py-2 hover:border-amber-500"
                 >
-                  <div className="text-xs uppercase tracking-wide text-amber-500">{h.label}</div>
-                  <div className="truncate font-semibold">{h.nickname}</div>
+                  <div className="eyebrow text-amber-500">{h.label}</div>
+                  <div className="truncate font-display text-lg font-bold uppercase text-cream">{h.nickname}</div>
                   <div className="text-sm tabular-nums text-zinc-400">{h.value}</div>
                 </Link>
               </li>
@@ -69,15 +111,15 @@ export default async function RankingPage() {
           encerrada.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-800">
+        <div className="overflow-x-auto surface">
           <table className="w-full text-sm">
-            <thead className="bg-zinc-900 text-left text-zinc-500">
+            <thead className="bg-zinc-900 text-left font-display text-xs uppercase tracking-wider text-zinc-500">
               <tr>
                 <th className="px-3 py-2 font-normal">#</th>
-                <th className="px-3 py-2 font-normal">Jogador</th>
+                <th className="w-full px-3 py-2 font-normal">Jogador</th>
                 <th className="px-3 py-2 text-right font-normal">Nota</th>
                 <th className="px-3 py-2 text-right font-normal">Jogos</th>
-                <th className="px-3 py-2 text-right font-normal">Vitórias</th>
+                <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
                 <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">K/D</th>
                 <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">ADR</th>
               </tr>
@@ -90,7 +132,7 @@ export default async function RankingPage() {
                     key={r.id}
                     className={`border-t border-zinc-800 ${r.id === me.id ? "bg-amber-500/10" : ""}`}
                   >
-                    <td className="px-3 py-2 tabular-nums text-zinc-500">
+                    <td className={`px-3 py-2.5 font-display text-base font-bold tabular-nums ${i < 3 ? "text-amber-400" : "text-zinc-500"}`}>
                       {i + 1}
                     </td>
                     <td className="px-3 py-2">
@@ -101,12 +143,12 @@ export default async function RankingPage() {
                         {r.nickname}
                       </Link>
                       {patById.get(r.id) && (
-                        <div className="mt-0.5">
+                        <div className="mt-0.5 origin-left scale-90">
                           <PatenteBadge p={patById.get(r.id)!} />
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                    <td className="px-3 py-2 text-right font-display text-base font-bold tabular-nums text-cream">
                       {r.rating.toFixed(1)}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
@@ -114,7 +156,7 @@ export default async function RankingPage() {
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {r.wins}{" "}
-                      <span className="text-zinc-500">
+                      <span className="hidden text-zinc-500 sm:inline">
                         ({Math.round((r.wins / r.played) * 100)}%)
                       </span>
                     </td>

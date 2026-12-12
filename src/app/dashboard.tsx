@@ -1,0 +1,138 @@
+import Link from "next/link";
+import { LobbyCard } from "@/components/lobby-card";
+import { LogoMark } from "@/components/logo";
+import { PatenteBadge } from "@/components/patente";
+import { getDb } from "@/db";
+import type { CurrentPlayer } from "@/lib/auth";
+import { formatLabel } from "@/lib/format";
+import type { AnyDb } from "@/lib/lobby-db";
+import { activeLobbies } from "@/lib/lobby-list-db";
+import { hasRole, roleLabel } from "@/lib/permissions";
+import { patenteDe } from "@/lib/patentes-db";
+import { ranking } from "@/lib/ranking-db";
+import { playerProfile } from "@/lib/stats-db";
+
+const n1 = (x: number) => x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function Big({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className="flex flex-col">
+      <span className="eyebrow text-zinc-500">{label}</span>
+      <span className={`font-display text-3xl leading-tight font-bold tabular-nums ${accent ? "text-amber-400" : "text-cream"}`}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+const atalhos = [
+  { href: "/ranking", titulo: "Ranking", texto: "Quem está no topo" },
+  { href: "/partidas", titulo: "Partidas", texto: "Placar e stats" },
+  { href: "/temporadas", titulo: "Temporadas", texto: "Tabela da temporada" },
+  { href: "/conquistas", titulo: "Conquistas", texto: "Medalhas da galera" },
+];
+
+/** Início logado: quem sou eu na Resenha, o que está rolando agora e minhas últimas. */
+export async function Dashboard({ me }: { me: CurrentPlayer }) {
+  const db = getDb() as AnyDb;
+  const [profile, pat, rank, lobbies] = await Promise.all([
+    playerProfile(db, me.id),
+    patenteDe(db, me.id).catch(() => null),
+    ranking(db),
+    activeLobbies(db, me.id, 4),
+  ]);
+  const pos = rank.findIndex((r) => r.id === me.id);
+  const played = profile?.played ?? 0;
+  const wins = profile?.wins ?? 0;
+  const streak = profile?.streak ?? 0;
+  const last = profile?.matches.slice(0, 5) ?? [];
+
+  return (
+    <div className="flex flex-col gap-8">
+      <section className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-[radial-gradient(120%_140%_at_100%_0%,rgb(232_159_26/0.22),transparent_55%),linear-gradient(180deg,#1d1710,#110e0a)] p-5 sm:p-7">
+        <LogoMark
+          cup={false}
+          className="pointer-events-none absolute -top-10 -right-10 size-56 text-amber-500 opacity-[0.09] sm:size-72"
+        />
+        <div className="relative flex flex-col gap-5">
+          <div>
+            <p className="eyebrow text-amber-500">{roleLabel[me.role]}</p>
+            <h1 className="text-4xl leading-none font-bold sm:text-5xl">Fala, {me.nickname}!</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+              {pat && <PatenteBadge p={pat} mostrarPontos />}
+              {streak >= 2 && <span className="text-emerald-400">🔥 {streak} vitórias seguidas</span>}
+              {streak <= -2 && <span className="text-zinc-400">{-streak} derrotas seguidas, bora virar</span>}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Big label="Nota" value={profile ? n1(profile.rating) : "–"} accent />
+            <Big label="Posição" value={pos >= 0 ? `#${pos + 1}` : "–"} />
+            <Big label="Partidas" value={String(played)} />
+            <Big label="Vitórias" value={played ? `${Math.round((wins / played) * 100)}%` : "–"} />
+          </div>
+          {last.length > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="eyebrow text-zinc-500">Últimas</span>
+              <ol className="flex gap-1">
+                {last.map((m) => (
+                  <li key={m.matchId}>
+                    <Link
+                      href={`/partidas/${m.matchId}`}
+                      title={`${m.won ? "Vitória" : "Derrota"} · ${formatLabel[m.format]}`}
+                      className={`flex size-7 items-center justify-center rounded font-display text-sm font-bold ${
+                        m.won ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/15 text-red-300"
+                      }`}
+                    >
+                      {m.won ? "V" : "D"}
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="section-title text-xl">Lobbies agora</h2>
+          <Link href="/lobbies" className="font-display text-sm font-bold uppercase tracking-wider text-amber-400 hover:text-amber-300">
+            Ver todos →
+          </Link>
+        </div>
+        {lobbies.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-800 p-6 text-center">
+            <p className="text-zinc-400">Nenhum mix aberto agora.</p>
+            {hasRole(me.role, "organizer") ? (
+              <Link href="/lobbies/novo" className="btn btn-glow rounded-md bg-amber-500 px-4 py-2 text-zinc-950 hover:bg-amber-400">
+                Criar lobby
+              </Link>
+            ) : (
+              <p className="text-sm text-zinc-500">Os organizadores avisam no sininho quando abrir.</p>
+            )}
+          </div>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {lobbies.map((r) => (
+              <li key={r.id}>
+                <LobbyCard r={r} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {atalhos.map((a) => (
+          <Link key={a.href} href={a.href} className="group surface p-4 transition-colors hover:border-amber-500/60">
+            <span className="block font-display text-lg font-bold uppercase text-cream">{a.titulo}</span>
+            <span className="block text-sm text-zinc-500">{a.texto}</span>
+            <span aria-hidden className="mt-2 block font-display text-amber-400 transition-transform group-hover:translate-x-1">
+              →
+            </span>
+          </Link>
+        ))}
+      </section>
+    </div>
+  );
+}

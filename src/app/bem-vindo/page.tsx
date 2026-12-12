@@ -18,7 +18,7 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <li className="flex gap-4 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 sm:p-5">
+    <li className="flex gap-4 surface p-4 sm:p-5">
       <span
         aria-hidden
         className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
@@ -84,7 +84,7 @@ export default async function WelcomePage() {
           </p>
           <Link
             href="/ajuda#regras"
-            className="self-start rounded-md border border-zinc-700 px-4 py-2 text-sm font-semibold hover:border-amber-500"
+            className="self-start rounded-md border border-zinc-700 px-4 py-2 text-sm btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300"
           >
             Ler as regras
           </Link>
@@ -97,7 +97,7 @@ export default async function WelcomePage() {
           </p>
           <Link
             href="/lobbies"
-            className="self-start rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400"
+            className="self-start rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400"
           >
             Ver lobbies
           </Link>

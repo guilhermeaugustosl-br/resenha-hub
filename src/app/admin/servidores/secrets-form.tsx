@@ -47,7 +47,7 @@ export function SecretsForm({ id }: { id: string }) {
         <div className="flex items-center gap-3">
           <button
             disabled={pending}
-            className="rounded-md border border-zinc-700 px-3 py-1.5 font-semibold hover:border-amber-500 disabled:opacity-50"
+            className="rounded-md border border-zinc-700 px-3 py-1.5 btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300 disabled:opacity-50"
           >
             {pending ? "Salvando…" : "Salvar"}
           </button>

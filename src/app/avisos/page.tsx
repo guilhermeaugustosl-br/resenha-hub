@@ -23,11 +23,11 @@ export default async function AvisosPage() {
         </p>
       </div>
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-6 text-center text-sm text-zinc-400">
+        <p className="surface p-6 text-center text-sm text-zinc-400">
           Nenhum aviso ainda.
         </p>
       ) : (
-        <ul className="divide-y divide-zinc-800/80 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70">
+        <ul className="divide-y divide-zinc-800/80 overflow-hidden surface">
           {rows.map((r) => (
             <NotificationRow
               key={r.id}

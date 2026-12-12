@@ -26,7 +26,7 @@ export function Correction({
   const [vd, voidAction, voiding] = useActionState<FormState, FormData>(voidMatchResult, {});
   const voided = winner === null;
   return (
-    <details className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4" open={!!(fix.error || fix.ok || vd.error || vd.ok)}>
+    <details className="surface p-4" open={!!(fix.error || fix.ok || vd.error || vd.ok)}>
       <summary className="cursor-pointer text-sm font-semibold text-zinc-300">
         {voided ? "Restaurar partida anulada (admin)" : "Corrigir ou anular resultado (admin)"}
       </summary>

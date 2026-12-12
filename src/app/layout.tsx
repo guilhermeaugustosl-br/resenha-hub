@@ -55,8 +55,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <Header />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">{children}</main>
-        <footer className="border-t border-zinc-900 py-5 text-center">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">{children}</main>
+        {/* No celular, espaço para o menu fixo de baixo */}
+        <footer className="border-t border-zinc-900 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center md:pb-5">
           <p className="tagline text-[0.65rem] text-zinc-600">Resenha CS2 · Competitividade e evolução</p>
         </footer>
       </body>

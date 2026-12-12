@@ -39,7 +39,7 @@ export default async function PatentesPage() {
         </p>
       </div>
 
-      <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+      <section className="surface p-4">
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500">
           Sua patente
         </h2>
@@ -87,7 +87,7 @@ export default async function PatentesPage() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">A escada</h2>
+        <h2 className="section-title text-lg">A escada</h2>
         <div className="overflow-x-auto rounded-xl border border-zinc-800">
           <table className="w-full text-sm">
             <thead className="bg-zinc-900 text-left text-zinc-500">

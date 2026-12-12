@@ -33,7 +33,7 @@ export default async function RivalidadesPage({ searchParams }: PageProps<"/riva
               </option>
             ))}
           </select>
-          <button className="rounded-md border border-zinc-700 px-4 py-2 text-sm font-semibold hover:border-zinc-500">
+          <button className="rounded-md border border-zinc-700 px-4 py-2 text-sm btn hover:border-zinc-500">
             Ver
           </button>
         </form>

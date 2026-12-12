@@ -33,7 +33,7 @@ export default async function MapasPage() {
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">
         {mapas.map((m) => (
-          <li key={m.mapId} className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+          <li key={m.mapId} className="flex flex-col gap-3 surface p-4">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-lg font-bold">{m.name}</h2>
               <span className="text-sm text-zinc-400">

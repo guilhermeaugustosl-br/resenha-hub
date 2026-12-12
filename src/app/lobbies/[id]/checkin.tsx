@@ -49,7 +49,7 @@ export function Checkin({
   return (
     <section className="rounded-xl border border-amber-700/60 bg-amber-500/5 p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">
+        <h2 className="section-title text-lg">
           Check-in de presença{" "}
           <span className="text-sm font-normal text-zinc-400">
             {done}/{players.length} confirmaram

@@ -47,11 +47,14 @@ function TeamCard({
   const sorted = [...players].sort(
     (a, b) => displayRating(b.mu, b.sigma) - displayRating(a.mu, a.sigma),
   );
-  const accent = side === "A" ? "border-sky-700" : "border-amber-700";
+  const accent =
+    side === "A"
+      ? "border-sky-700/80 bg-gradient-to-b from-sky-500/10 to-zinc-900/60"
+      : "border-amber-700/80 bg-gradient-to-b from-amber-500/10 to-zinc-900/60";
   return (
-    <div className={`rounded-xl border ${accent} bg-zinc-900/60 p-4`}>
+    <div className={`rounded-xl border ${accent} p-4`}>
       <div className="mb-3 flex items-baseline justify-between">
-        <h3 className="text-lg font-bold">{label}</h3>
+        <h3 className="font-display text-xl font-bold uppercase text-cream">{label}</h3>
         {win !== null && (
           <span className="text-sm text-zinc-400">chance {pct(win)}</span>
         )}
@@ -114,7 +117,7 @@ export function Teams(props: Props) {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">Times</h2>
+        <h2 className="section-title text-lg">Times</h2>
         {props.vetoStarts && (
           <p className="text-sm text-zinc-400">
             Começa o veto:{" "}
@@ -172,20 +175,20 @@ export function Teams(props: Props) {
                 </option>
               ))}
             </select>
-            <SubmitButton className="min-h-10 rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold hover:border-amber-500">
+            <SubmitButton className="min-h-10 rounded-md border border-zinc-700 px-3 py-1.5 text-sm btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300">
               Trocar
             </SubmitButton>
           </form>
           <div className="flex flex-wrap gap-3">
             <form action={confirmTeams}>
               {hidden("id", props.lobbyId)}
-              <SubmitButton pending="Confirmando…" className="rounded-md bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400">
+              <SubmitButton pending="Confirmando…" className="rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400">
                 Confirmar times
               </SubmitButton>
             </form>
             <form action={reshuffleTeams}>
               {hidden("id", props.lobbyId)}
-              <SubmitButton pending="Sorteando…" className="rounded-md border border-zinc-700 px-4 py-2 font-semibold hover:border-amber-500">
+              <SubmitButton pending="Sorteando…" className="rounded-md border border-zinc-700 px-4 py-2 btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300">
                 Sortear de novo
               </SubmitButton>
             </form>

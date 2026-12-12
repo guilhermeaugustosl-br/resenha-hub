@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { mapBackground } from "@/components/map-art";
 import { PracticeBadge } from "@/components/practice-badge";
 import { notFound, redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -60,17 +61,17 @@ export default async function PartidaPage({
         )}
       </div>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+      <section className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-amber-500/30 bg-[radial-gradient(80%_120%_at_50%_0%,rgb(232_159_26/0.18),transparent_60%),linear-gradient(180deg,#1d1710,#110e0a)] p-4 sm:p-6">
         <div className="flex items-center justify-between gap-3">
-          <span className={`min-w-0 flex-1 truncate sm:text-lg ${d.winner === "A" ? "font-bold text-amber-400" : "text-zinc-300"}`}>
+          <span className={`min-w-0 flex-1 truncate font-display text-lg font-bold uppercase sm:text-2xl ${d.winner === "A" ? "text-amber-400" : "text-zinc-300"}`}>
             {team.A}
           </span>
-          <span className="shrink-0 text-3xl font-bold tabular-nums sm:text-4xl">
+          <span className="shrink-0 font-display text-5xl leading-none font-bold tabular-nums text-cream sm:text-6xl">
             {d.format === "bo1" && d.maps[0]?.scoreA != null
               ? `${d.maps[0].scoreA} x ${d.maps[0].scoreB}`
               : `${won.A} x ${won.B}`}
           </span>
-          <span className={`min-w-0 flex-1 truncate text-right sm:text-lg ${d.winner === "B" ? "font-bold text-amber-400" : "text-zinc-300"}`}>
+          <span className={`min-w-0 flex-1 truncate text-right font-display text-lg font-bold uppercase sm:text-2xl ${d.winner === "B" ? "text-amber-400" : "text-zinc-300"}`}>
             {team.B}
           </span>
         </div>
@@ -98,15 +99,19 @@ export default async function PartidaPage({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Mapas</h2>
+        <h2 className="section-title text-lg">Mapas</h2>
         <ul className="flex flex-col gap-2">
           {d.maps.map((m) => {
             const w = m.scoreA != null && m.scoreB != null ? (m.scoreA > m.scoreB ? "A" : m.scoreB > m.scoreA ? "B" : null) : null;
             return (
-              <li key={m.order} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3">
-                <span className="text-xs text-zinc-500">Mapa {m.order}</span>
-                <span className="font-semibold">{m.name}</span>
-                <span className="text-xs text-zinc-500">
+              <li
+                key={m.order}
+                style={{ backgroundImage: mapBackground(m.name) }}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-xl border border-zinc-800 px-4 py-3 shadow-[inset_70px_0_60px_-30px_rgb(0_0_0/0.55)]"
+              >
+                <span className="eyebrow text-zinc-300/80">Mapa {m.order}</span>
+                <span className="font-display text-xl font-bold uppercase text-cream">{m.name}</span>
+                <span className="text-xs text-zinc-300/80">
                   {m.pickedBy
                     ? `escolha do ${team[m.pickedBy]}`
                     : d.veto.length
@@ -118,7 +123,7 @@ export default async function PartidaPage({
                     ? ` · ${team.A} começa ${sideLabel[m.teamAStartSide]}`
                     : " · lado na faca"}
                 </span>
-                <span className="ml-auto text-lg font-bold tabular-nums">
+                <span className="ml-auto font-display text-2xl font-bold tabular-nums text-cream drop-shadow">
                   {m.scoreA != null && m.scoreB != null ? (
                     <>
                       <span className={w === "A" ? "text-amber-400" : ""}>{m.scoreA}</span>
@@ -136,7 +141,7 @@ export default async function PartidaPage({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">
+        <h2 className="section-title text-lg">
           {d.veto.length ? "Veto" : "Escolha dos mapas"}
         </h2>
         {d.veto.length ? (
@@ -165,7 +170,7 @@ export default async function PartidaPage({
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">Placar dos jogadores</h2>
+          <h2 className="section-title text-lg">Placar dos jogadores</h2>
           {d.maps.length > 1 && hasStats && (
             <nav className="flex gap-1 text-sm">
               <Tab href={`/partidas/${d.id}`} active={mapOrder === null}>Série</Tab>
