@@ -8,7 +8,7 @@ import { formatLabel } from "@/lib/format";
 import type { AnyDb } from "@/lib/lobby-db";
 import { activeLobbies } from "@/lib/lobby-list-db";
 import { AGENDA, dayLabel, defaultDay } from "@/lib/agenda";
-import { agendaDay } from "@/lib/agenda-db";
+import { agendaSummary } from "@/lib/agenda-db";
 import { hasRole, roleLabel } from "@/lib/permissions";
 import { patenteDe } from "@/lib/patentes-db";
 import { ranking } from "@/lib/ranking-db";
@@ -38,14 +38,15 @@ const atalhos = [
 export async function Dashboard({ me }: { me: CurrentPlayer }) {
   const db = getDb() as AnyDb;
   const agendaDia = defaultDay();
-  const [profile, pat, rank, lobbies, agenda] = await Promise.all([
+  const [profile, pat, rank, lobbies] = await Promise.all([
     playerProfile(db, me.id),
     patenteDe(db, me.id).catch(() => null),
     ranking(db),
     activeLobbies(db, me.id, 4),
-    agendaDay(db, agendaDia, me.id).catch(() => []),
   ]);
-  const agendaAbertos = agenda.filter((h) => h.open || h.lobby);
+  // Depois das outras (não em paralelo) e numa consulta só: o pool é pequeno.
+  const agenda = await agendaSummary(db, agendaDia, me.id).catch(() => []);
+  const agendaAbertos = agenda.filter((h) => h.open);
   const meus = agenda.filter((h) => h.iVoted).map((h) => `${h.hour}h`);
   const pos = rank.findIndex((r) => r.id === me.id);
   const played = profile?.played ?? 0;

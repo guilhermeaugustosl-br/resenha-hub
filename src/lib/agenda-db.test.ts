@@ -80,3 +80,16 @@ describe("agenda no banco", () => {
     expect(inLobby).toHaveLength(0);
   });
 });
+
+describe("resumo da agenda (início)", () => {
+  it("conta por horário e diz se eu marquei", async () => {
+    const { agendaSummary } = await import("./agenda-db");
+    await toggleVoteTx(db, ids[0], slot, now);
+    await toggleVoteTx(db, ids[1], slot, now);
+    await toggleVoteTx(db, ids[1], { day: slot.day, hour: 21 }, now);
+    const s = await agendaSummary(db, slot.day, ids[0], now);
+    expect(s.find((h) => h.hour === 20)).toMatchObject({ count: 2, iVoted: true, open: true });
+    expect(s.find((h) => h.hour === 21)).toMatchObject({ count: 1, iVoted: false });
+    expect(s.find((h) => h.hour === 15)).toMatchObject({ count: 0, iVoted: false });
+  });
+});
