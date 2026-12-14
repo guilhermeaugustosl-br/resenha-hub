@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterLeave, parseBrasiliaLocal, placeJoin, rosterIsEditable, splitRoster } from "./lobby";
+import { afterLeave, canJoinLobby, parseBrasiliaLocal, placeJoin, rosterIsEditable, splitRoster } from "./lobby";
 
 describe("placeJoin", () => {
   it("entra confirmado enquanto há vaga", () => expect(placeJoin(3, 10)).toEqual({ waitlist: false, status: "open" }));
@@ -45,4 +45,10 @@ describe("parseBrasiliaLocal", () => {
     expect(parseBrasiliaLocal("12/12/2026 21:00")).toBeNull();
     expect(parseBrasiliaLocal("")).toBeNull();
   });
+});
+
+describe("canJoinLobby", () => {
+  it("sem SteamID não entra", () => expect(canJoinLobby({ steamId64: null })).toBe(false));
+  it("SteamID vazio não entra", () => expect(canJoinLobby({ steamId64: "" })).toBe(false));
+  it("com SteamID entra", () => expect(canJoinLobby({ steamId64: "76561198000000001" })).toBe(true));
 });

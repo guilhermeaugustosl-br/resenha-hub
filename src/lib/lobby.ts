@@ -13,6 +13,18 @@ export const statusLabel: Record<LobbyStatus, string> = {
 };
 
 /** Dá para entrar ou sair? Só antes do balanceamento começar. */
+/**
+ * Sem SteamID64 no perfil o servidor (MatchZy) barra o jogador e a partida nem
+ * libera ("Falta SteamID no perfil de: ..."). Por isso só entra no lobby, ou na
+ * fila, quem já tem o SteamID cadastrado.
+ */
+export function canJoinLobby(player: { steamId64: string | null }): boolean {
+  return Boolean(player.steamId64);
+}
+
+export const STEAM_REQUIRED_MSG =
+  "Para entrar no lobby você precisa colocar seu SteamID64 no perfil. Sem ele o servidor te barra e a partida não começa.";
+
 export function rosterIsEditable(status: LobbyStatus): boolean {
   return status === "open" || status === "full";
 }
