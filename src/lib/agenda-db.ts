@@ -55,15 +55,14 @@ async function lobbiesOfDay(db: AnyDb, day: string): Promise<Map<number, AgendaL
 /** A agenda de um dia, horário por horário, com quem marcou. */
 export async function agendaDay(db: AnyDb, day: string, meId: string, now: Date = new Date()): Promise<AgendaHour[]> {
   const p = schema.players;
-  const [votes, lobbies] = await Promise.all([
-    db
-      .select({ hour: v.hour, id: p.id, nickname: p.nickname, avatarUrl: p.avatarUrl })
-      .from(v)
-      .innerJoin(p, eq(p.id, v.playerId))
-      .where(and(eq(v.day, day), eq(p.status, "active")))
-      .orderBy(asc(v.createdAt)),
-    lobbiesOfDay(db, day),
-  ]);
+  // Em sequência, não em paralelo: o pool de conexões é pequeno (ver incidente 14/12).
+  const votes = await db
+    .select({ hour: v.hour, id: p.id, nickname: p.nickname, avatarUrl: p.avatarUrl })
+    .from(v)
+    .innerJoin(p, eq(p.id, v.playerId))
+    .where(and(eq(v.day, day), eq(p.status, "active")))
+    .orderBy(asc(v.createdAt));
+  const lobbies = await lobbiesOfDay(db, day);
   return agendaHours().map((hour) => {
     const voters = votes.filter((r) => r.hour === hour).map(({ id, nickname, avatarUrl }) => ({ id, nickname, avatarUrl }));
     return {
@@ -74,6 +73,25 @@ export async function agendaDay(db: AnyDb, day: string, meId: string, now: Date 
       open: canVote({ day, hour }, now),
       lobby: lobbies.get(hour) ?? null,
     };
+  });
+}
+
+export type AgendaSummaryHour = { hour: number; count: number; iVoted: boolean; open: boolean };
+
+/** Resumo leve para o início: uma consulta só (contagem por horário e se eu marquei). */
+export async function agendaSummary(db: AnyDb, day: string, meId: string, now: Date = new Date()): Promise<AgendaSummaryHour[]> {
+  const rows = await db
+    .select({
+      hour: v.hour,
+      count: sql<number>`count(*)::int`,
+      mine: sql<boolean>`bool_or(${v.playerId} = ${meId})`,
+    })
+    .from(v)
+    .where(eq(v.day, day))
+    .groupBy(v.hour);
+  return agendaHours().map((hour) => {
+    const r = rows.find((x) => x.hour === hour);
+    return { hour, count: Number(r?.count ?? 0), iVoted: !!r?.mine, open: canVote({ day, hour }, now) };
   });
 }
 
