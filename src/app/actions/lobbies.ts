@@ -8,6 +8,7 @@ import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import { parseBrasiliaLocal } from "@/lib/lobby";
 import {
   addToLobby,
+  cancelLobbyTx,
   joinLobbyTx,
   leaveLobbyTx,
   type AnyDb,
@@ -21,10 +22,10 @@ import {
   undoBalancingTx,
 } from "@/lib/match-db";
 import { canManageLobby } from "@/lib/permissions";
-import { agendaLobbyText, kickedText, lobbyCancelledText, lobbyOpenText } from "@/lib/notifications";
+import { agendaLobbyText, kickedText, lobbyOpenText } from "@/lib/notifications";
 import { slotOf } from "@/lib/agenda";
 import { slotVoterIds } from "@/lib/agenda-db";
-import { lobbyPlayerIds, notifyAllMembersTx, notifyManyTx } from "@/lib/notifications-db";
+import { notifyAllMembersTx, notifyManyTx } from "@/lib/notifications-db";
 import { finishMatchTx, saveMapScoreTx } from "@/lib/result-db";
 import {
   drawMapsTx,
@@ -156,25 +157,8 @@ export async function cancelLobby(form: FormData): Promise<void> {
     .limit(1);
   // Organizador cancela os próprios lobbies; admin cancela qualquer um.
   if (!lobby || !canManageLobby(me, lobby)) return;
-  if (lobby.status === "finished" || lobby.status === "cancelled") return;
-  await db.transaction(async (tx) => {
-    await tx
-      .update(schema.lobbies)
-      .set({ status: "cancelled" })
-      .where(eq(schema.lobbies.id, id));
-    const ids = await lobbyPlayerIds(tx as AnyDb, id);
-    await notifyManyTx(
-      tx as AnyDb,
-      ids.filter((p) => p !== me.id),
-      lobbyCancelledText(id),
-    );
-  });
-  await db.insert(schema.auditLog).values({
-    actorId: me.id,
-    action: "lobby.cancelled",
-    entity: "lobbies",
-    entityId: id,
-  });
+  // Status, partida anulada, avisos e audit_log na mesma transação.
+  await cancelLobbyTx(db as AnyDb, id, me.id);
   revalidatePath(`/lobbies/${id}`);
   revalidatePath("/lobbies");
 }

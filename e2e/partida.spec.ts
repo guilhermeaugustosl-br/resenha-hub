@@ -161,10 +161,10 @@ test("MD3 com sorteio de mapas: série 2 x 0 encerra sem o 3º mapa", async () =
     await fillLobby(others(), lobby);
     await org.goto(lobby);
     await org.getByRole("button", { name: "Estou pronto" }).click();
-    for (const p of squad) {
-      await org.getByRole("button", { name: `Confirmar presença de ${p.nick}` }).click();
-      await expect(org.getByRole("button", { name: `Confirmar presença de ${p.nick}` })).toHaveCount(0);
-    }
+    // "Confirmar todos" (RH-BL-3): pede confirmação e confirma os 9 numa vez.
+    await org.getByRole("button", { name: "Confirmar todos que faltam (9)" }).click();
+    await org.getByRole("button", { name: "Sim, confirmar todos" }).click();
+    await expect(org.getByText("10/10 confirmaram")).toBeVisible();
     await org.getByRole("button", { name: "Montar times" }).click();
     await org.getByRole("button", { name: "Confirmar times" }).click();
     await expect(org.getByRole("heading", { name: "Veto de mapas" })).toBeVisible();

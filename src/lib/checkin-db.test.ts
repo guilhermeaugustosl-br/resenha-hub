@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
 import {
+  cancelLobbyTx,
+  checkInAllTx,
   checkInTx,
   checkinNeedsSync,
   extendCheckinTx,
@@ -262,5 +264,78 @@ describe("check-in com várias faltas", () => {
     expect(r.confirmed).toHaveLength(8);
     // Lobby reabriu: o promovido não corre prazo até lotar de novo.
     expect(r.confirmed.find((x) => x.playerId === players[10])?.checkinDueAt).toBeNull();
+  });
+});
+
+describe("confirmar todos (RH-BL-3)", () => {
+  it("confirma só quem falta, numa vez, e grava quem confirmou e a lista no audit_log", async () => {
+    await fill(11);
+    await checkInTx(db, lobbyId, players[1], min(1));
+    const antes = (await roster()).confirmed.find((x) => x.playerId === players[1])!.checkedInAt;
+    const r = await checkInAllTx(db, lobbyId, players[0], min(2));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.confirmed.sort()).toEqual(players.slice(0, 10).filter((p) => p !== players[1]).sort());
+    const depois = await roster();
+    expect(depois.confirmed.every((x) => x.checkedInAt)).toBe(true);
+    // Quem já tinha confirmado mantém a hora dele; a fila não é confirmada.
+    expect(depois.confirmed.find((x) => x.playerId === players[1])!.checkedInAt).toEqual(antes);
+    expect(depois.waitlist).toEqual([players[10]]);
+    const logs = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "lobby.checkin_all_by_organizer"));
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ actorId: players[0], entityId: lobbyId });
+    expect((logs[0].data as { playerIds: string[] }).playerIds).toHaveLength(9);
+    // Com todo mundo confirmado já dá para montar os times.
+    expect((await startBalancingTx(db, lobbyId, Math.random, min(3))).ok).toBe(true);
+  });
+
+  it("sem pendentes ou sem lobby lotado, não faz nada", async () => {
+    await fill(9);
+    expect((await checkInAllTx(db, lobbyId, players[0], min(1))).ok).toBe(false);
+    await fill(10);
+    await checkInAllTx(db, lobbyId, players[0], min(1));
+    const r = await checkInAllTx(db, lobbyId, players[0], min(2));
+    expect(r).toEqual({ ok: false, error: "Todo mundo já confirmou." });
+  });
+
+  it("quem já estourou o prazo sai e leva falta antes; não volta confirmado", async () => {
+    await fill(11);
+    for (const p of players.slice(1, 10)) await checkInTx(db, lobbyId, p, min(1));
+    // players[0] perdeu o prazo (5 min); o 1º da fila sobe e é confirmado junto.
+    const r = await checkInAllTx(db, lobbyId, players[9], min(6));
+    expect(r).toEqual({ ok: true, confirmed: [players[10]] });
+    const depois = await roster();
+    expect(depois.confirmed.map((x) => x.playerId)).not.toContain(players[0]);
+    expect(await penaltiesOf(players[0])).toHaveLength(1);
+  });
+});
+
+describe("cancelar lobby (RH-BL-5)", () => {
+  async function matchOf() {
+    return (await db.select().from(schema.matches).where(eq(schema.matches.lobbyId, lobbyId)))[0];
+  }
+
+  it("com times montados, a partida fica encerrada sem vencedor (não fica órfã)", async () => {
+    await fill(10);
+    await checkInAllTx(db, lobbyId, players[0], min(1));
+    expect((await startBalancingTx(db, lobbyId, Math.random, min(2))).ok).toBe(true);
+    expect(await cancelLobbyTx(db, lobbyId, players[0], min(3))).toBe(true);
+    const [l] = await db.select().from(schema.lobbies).where(eq(schema.lobbies.id, lobbyId));
+    expect(l.status).toBe("cancelled");
+    const m = await matchOf();
+    expect(m.finishedAt?.getTime()).toBe(min(3).getTime());
+    expect(m.winner).toBeNull();
+    const [log] = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "lobby.cancelled"));
+    expect(log).toMatchObject({ actorId: players[0], entityId: lobbyId, data: { status: "balancing", voidedMatchId: m.id } });
+    // Cancelar de novo não faz nada.
+    expect(await cancelLobbyTx(db, lobbyId, players[0], min(4))).toBe(false);
+  });
+
+  it("sem partida, só cancela e registra", async () => {
+    await fill(3);
+    expect(await cancelLobbyTx(db, lobbyId, players[0], min(1))).toBe(true);
+    expect(await matchOf()).toBeUndefined();
+    const logs = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "lobby.cancelled"));
+    expect(logs[0].data).toEqual({ status: "open" });
   });
 });
