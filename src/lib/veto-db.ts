@@ -1,5 +1,5 @@
 /** Veto no banco: uma jogada por vez, com o lobby travado (FOR UPDATE). */
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { lockLobby, tryLockLobby, type AnyDb } from "./lobby-db";
 import { randomInt as cryptoRandomInt } from "node:crypto";
@@ -201,8 +201,27 @@ export async function vetoMoveTx(
         : match.captainB === actor.id
           ? "B"
           : null;
-    if (actor.canOverride && state.next && team !== state.next.team)
+    if (actor.canOverride && state.next && team !== state.next.team) {
+      // Organizador/admin que está jogando a partida não age pelo time
+      // adversário (RH-BL-8): só pelo próprio time, quando o capitão sumiu.
+      const [mine] = await tx
+        .select({ team: schema.matchPlayers.team })
+        .from(schema.matchPlayers)
+        .where(
+          and(
+            eq(schema.matchPlayers.matchId, match.id),
+            eq(schema.matchPlayers.playerId, actor.id),
+          ),
+        )
+        .limit(1);
+      if (mine && mine.team !== state.next.team)
+        return {
+          ok: false,
+          error:
+            "Você joga no outro time: a vez é do capitão adversário (ou de um organizador que não está na partida).",
+        };
       team = state.next.team;
+    }
     if (!team) return { ok: false, error: "Só os capitães fazem o veto." };
 
     const r = applyMove(state, team, move);

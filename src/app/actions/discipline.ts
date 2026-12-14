@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
+import { withAuditTx } from "@/lib/audit";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import { checkInTx, extendCheckinTx, type AnyDb } from "@/lib/lobby-db";
 import { registerFaltaTx, revokePenaltyTx, saveSettingsTx } from "@/lib/penalties-db";
@@ -51,15 +52,17 @@ export async function extendCheckin(form: FormData): Promise<void> {
   if (!id) return;
   const me = await requireLobbyManager(id);
   if (!me) return;
-  const r = await extendCheckinTx(getDb() as AnyDb, id);
-  if (r.ok) {
-    await getDb().insert(schema.auditLog).values({
-      actorId: me.id,
-      action: "lobby.checkin_extended",
-      entity: "lobbies",
-      entityId: id,
-    });
-  }
+  await withAuditTx(
+    getDb() as AnyDb,
+    (tx) => extendCheckinTx(tx, id),
+    (r) =>
+      r.ok && {
+        actorId: me.id,
+        action: "lobby.checkin_extended",
+        entity: "lobbies",
+        entityId: id,
+      },
+  );
   revalidatePath(`/lobbies/${id}`);
 }
 
@@ -135,14 +138,17 @@ export async function saveDisciplineSettings(_prev: FormState, form: FormData): 
   if (!Number.isInteger(lead) || lead < 0 || lead > 240) fields.checkinLeadMinutes = "De 0 a 240 minutos.";
   if (Object.keys(fields).length) return { fields };
   const settings = { checkinWindowMinutes: win, checkinLeadMinutes: lead };
-  await saveSettingsTx(getDb() as AnyDb, me.id, settings);
-  await getDb().insert(schema.auditLog).values({
-    actorId: me.id,
-    action: "settings.checkin_saved",
-    entity: "community_settings",
-    entityId: "1",
-    data: settings,
-  });
+  await withAuditTx(
+    getDb() as AnyDb,
+    (tx) => saveSettingsTx(tx, me.id, settings),
+    () => ({
+      actorId: me.id,
+      action: "settings.checkin_saved",
+      entity: "community_settings",
+      entityId: "1",
+      data: settings,
+    }),
+  );
   revalidatePath("/admin/comprometimento");
   return { ok: "Regras salvas." };
 }

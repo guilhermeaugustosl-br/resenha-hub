@@ -116,14 +116,44 @@ describe("veto no banco (PGlite)", () => {
     expect((await match()).startedAt).not.toBeNull();
   });
 
+  it("organizador que joga a partida não age pelo time adversário (RH-BL-8)", async () => {
+    const pool = await poolIds(db);
+    const m = await match();
+    const [org] = await db
+      .select({ team: schema.matchPlayers.team })
+      .from(schema.matchPlayers)
+      .where(eq(schema.matchPlayers.playerId, organizer));
+    const mine = org.team;
+    // Veto começa pelo time A (setup). Se o organizador é do B, a 1ª vez é do adversário.
+    if (mine === "B") {
+      const r = await vetoMoveTx(db, lobbyId, { id: organizer, canOverride: true }, { mapId: pool[0] });
+      expect(r).toMatchObject({ ok: false });
+      expect((r as { error: string }).error).toMatch(/outro time/);
+      expect(
+        (await vetoMoveTx(db, lobbyId, { id: m.captainA!, canOverride: false }, { mapId: pool[0] })).ok,
+      ).toBe(true);
+    }
+    // Na vez do próprio time ele pode jogar pelo capitão.
+    const r = await vetoMoveTx(db, lobbyId, { id: organizer, canOverride: true }, { mapId: pool[1] });
+    expect(r.ok).toBe(true);
+    // E logo depois a vez é do adversário: barrado.
+    const r2 = await vetoMoveTx(db, lobbyId, { id: organizer, canOverride: true }, { mapId: pool[2] });
+    expect(r2.ok).toBe(false);
+  });
+
   it("organizador joga pelo capitão ausente e pode recomeçar o veto", async () => {
     const pool = await poolIds(db);
+    // Admin de fora da partida pode jogar pelos dois times.
+    const [outsider] = await db
+      .insert(schema.players)
+      .values({ nickname: "admin_fora" })
+      .returning({ id: schema.players.id });
     expect(
       (
         await vetoMoveTx(
           db,
           lobbyId,
-          { id: organizer, canOverride: true },
+          { id: outsider.id, canOverride: true },
           { mapId: pool[0] },
         )
       ).ok,
@@ -133,7 +163,7 @@ describe("veto no banco (PGlite)", () => {
         await vetoMoveTx(
           db,
           lobbyId,
-          { id: organizer, canOverride: true },
+          { id: outsider.id, canOverride: true },
           { mapId: pool[0] },
         )
       ).ok,

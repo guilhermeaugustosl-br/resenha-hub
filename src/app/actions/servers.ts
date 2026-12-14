@@ -3,8 +3,10 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
+import { auditTx } from "@/lib/audit";
 import { requirePlayer } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
+import type { AnyDb } from "@/lib/lobby-db";
 import { fieldErrors, serverSchema } from "@/lib/validation";
 import type { FormState } from "./types";
 
@@ -27,19 +29,20 @@ export async function createServer(
     }
     passwordEnc = encryptSecret(password);
   }
-  const db = getDb();
-  const [srv] = await db
-    .insert(schema.gameServers)
-    .values({ name, host, port, passwordEnc })
-    .returning({ id: schema.gameServers.id });
-  await db
-    .insert(schema.auditLog)
-    .values({
+  await getDb().transaction(async (t) => {
+    const tx = t as AnyDb;
+    const [srv] = await tx
+      .insert(schema.gameServers)
+      .values({ name, host, port, passwordEnc })
+      .returning({ id: schema.gameServers.id });
+    await auditTx(tx, {
       actorId: me.id,
       action: "server.created",
       entity: "game_servers",
       entityId: srv.id,
+      data: { name },
     });
+  });
   revalidatePath("/admin/servidores");
   return { ok: "Servidor cadastrado." };
 }
@@ -55,15 +58,18 @@ export async function toggleServer(form: FormData): Promise<void> {
     .where(eq(schema.gameServers.id, id))
     .limit(1);
   if (!srv) return;
-  await db
-    .update(schema.gameServers)
-    .set({ isActive: !srv.isActive })
-    .where(eq(schema.gameServers.id, id));
-  await db.insert(schema.auditLog).values({
-    actorId: me.id,
-    action: srv.isActive ? "server.disabled" : "server.enabled",
-    entity: "game_servers",
-    entityId: id,
+  await db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    await tx
+      .update(schema.gameServers)
+      .set({ isActive: !srv.isActive })
+      .where(eq(schema.gameServers.id, id));
+    await auditTx(tx, {
+      actorId: me.id,
+      action: srv.isActive ? "server.disabled" : "server.enabled",
+      entity: "game_servers",
+      entityId: id,
+    });
   });
   revalidatePath("/admin/servidores");
 }
@@ -91,20 +97,22 @@ export async function updateServerSecrets(
   if (rcon) patch.rconPasswordEnc = encryptSecret(rcon);
   if (!Object.keys(patch).length) return { error: "Nada para mudar." };
 
-  const db = getDb();
-  await db
-    .update(schema.gameServers)
-    .set(patch)
-    .where(eq(schema.gameServers.id, id));
-  await db.insert(schema.auditLog).values({
-    actorId: me.id,
-    action: "server.secrets_updated",
-    entity: "game_servers",
-    entityId: id,
-    data: {
-      password: clearPassword ? "removida" : password ? "trocada" : "mantida",
-      rcon: rcon ? "trocada" : "mantida",
-    },
+  await getDb().transaction(async (t) => {
+    const tx = t as AnyDb;
+    await tx
+      .update(schema.gameServers)
+      .set(patch)
+      .where(eq(schema.gameServers.id, id));
+    await auditTx(tx, {
+      actorId: me.id,
+      action: "server.secrets_updated",
+      entity: "game_servers",
+      entityId: id,
+      data: {
+        password: clearPassword ? "removida" : password ? "trocada" : "mantida",
+        rcon: rcon ? "trocada" : "mantida",
+      },
+    });
   });
   revalidatePath("/admin/servidores");
   return { ok: "Salvo." };

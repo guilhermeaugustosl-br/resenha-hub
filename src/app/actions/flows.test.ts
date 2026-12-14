@@ -472,7 +472,9 @@ describe("lobbies: só organizador gerencia", () => {
     const [row] = await roster();
     expect(row.checkedInAt).toBeNull();
     expect(await db.select().from(schema.penalties)).toHaveLength(0);
-    expect(await db.select().from(schema.auditLog)).toHaveLength(0);
+    // Só os registros de papel dos jogadores criados no teste (gatilho da 0020).
+    const logs = await db.select().from(schema.auditLog);
+    expect(logs.filter((l) => l.action !== "player.role_set")).toHaveLength(0);
 
     expect(await roster()).toHaveLength(1);
 

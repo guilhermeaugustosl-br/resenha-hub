@@ -34,6 +34,7 @@ export async function Header() {
       { href: "/admin/jogadores", label: "Jogadores" },
       { href: "/admin/convites", label: "Convites" },
       { href: "/admin/servidores", label: "Servidores" },
+      { href: "/admin/auditoria", label: "Auditoria" },
     );
 
   return (

@@ -127,6 +127,13 @@
       "when": 1797336000000,
       "tag": "0019_active_duty_maps",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797350000000,
+      "tag": "0020_admin_audit",
+      "breakpoints": true
     }
   ]
 }

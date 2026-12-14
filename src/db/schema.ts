@@ -442,7 +442,9 @@ export const auditLog = pgTable(
   "audit_log",
   {
     id: bigserial("id", { mode: "number" }).primaryKey(),
-    actorId: uuid("actor_id").references(() => players.id),
+    // SET NULL: excluir um jogador não apaga o histórico; actor_name guarda o apelido.
+    actorId: uuid("actor_id").references(() => players.id, { onDelete: "set null" }),
+    actorName: text("actor_name"),
     action: text("action").notNull(),
     entity: text("entity").notNull(),
     entityId: text("entity_id"),
@@ -452,6 +454,7 @@ export const auditLog = pgTable(
   (t) => [
     index("audit_log_entity_idx").on(t.entity, t.entityId),
     index("audit_log_actor_idx").on(t.actorId),
+    index("audit_log_created_idx").on(t.createdAt),
   ],
   // Sem política: só o servidor (e admins via painel) acessa.
 ).enableRLS();
