@@ -139,11 +139,11 @@ export default async function LobbyPage({
     : [];
   const showVeto =
     !!match?.vetoStarts && ["veto", "live", "finished"].includes(l.status);
-  const vetoPool = showVeto
+  // Todos os mapas (tabela pequena); o pool do veto é filtrado mais abaixo.
+  const allMaps = showVeto
     ? await db
-        .select({ id: schema.maps.id, name: schema.maps.name })
+        .select({ id: schema.maps.id, name: schema.maps.name, inPool: schema.maps.inPool })
         .from(schema.maps)
-        .where(eq(schema.maps.inPool, true))
         .orderBy(asc(schema.maps.name))
     : [];
   const vetoActions: (Action & { actorId: string | null })[] =
@@ -175,6 +175,12 @@ export default async function LobbyPage({
           .where(eq(schema.matchMaps.matchId, match.id))
           .orderBy(asc(schema.matchMaps.order))
       : [];
+  // Veto aberto: só o pool atual. Veto fechado: também os mapas que ele usou,
+  // para um veto antigo continuar com nome e banimentos certos se o pool mudar.
+  const vetoUsed = new Set([...vetoActions, ...played].map((x) => x.mapId));
+  const vetoPool = allMaps
+    .filter((m) => m.inPool || (l.status !== "veto" && vetoUsed.has(m.id)))
+    .map(({ id, name }) => ({ id, name }));
   const showResult =
     !!match &&
     (l.status === "live" || l.status === "finished") &&

@@ -16,15 +16,22 @@ const THEMES: Record<string, [string, string]> = {
   train: ["#5a5246", "#16130f"],
   vertigo: ["#4b6f8c", "#0f1720"],
   cache: ["#5f6b3a", "#16190c"],
+  cobblestone: ["#6b4a2e", "#1a120b"],
   office: ["#5b6a78", "#12171c"],
   italy: ["#9a5b33", "#24140a"],
 };
 
-/** Mapas com foto em /public/maps/<chave>.webp (o Active Duty da Resenha). */
-const WITH_PHOTO = new Set(["ancient", "anubis", "cache", "dust2", "inferno", "mirage", "nuke"]);
+/**
+ * Mapas com foto em /public/maps/<chave>.webp (o pool da Resenha).
+ * Cobblestone (oficial desde a atualização de 17/11/2026, versão com neve) ainda não
+ * está no repositório acima: a captura vem de MurkyYT/cs2-map-icons (images/thumbs).
+ */
+const WITH_PHOTO = new Set([
+  "ancient", "anubis", "cache", "cobblestone", "dust2", "inferno", "mirage", "nuke", "overpass", "vertigo",
+]);
 
-/** Nomes diferentes para o mesmo mapa ("Dust II", "dust_2", "de_dust2"). */
-const ALIASES: Record<string, string> = { dustii: "dust2" };
+/** Nomes diferentes para o mesmo mapa ("Dust II", "dust_2", "de_dust2", "de_cbble"). */
+const ALIASES: Record<string, string> = { dustii: "dust2", cbble: "cobblestone", cobble: "cobblestone" };
 
 /** Chave do mapa a partir do nome ou do slug: "Dust II" e "de_dust2" viram "dust2". */
 export function mapKey(nameOrSlug: string): string {

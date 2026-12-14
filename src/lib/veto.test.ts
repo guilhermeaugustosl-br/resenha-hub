@@ -6,6 +6,7 @@ import {
   randomMove,
   turnDeadline,
   validTurnSeconds,
+  banCount,
   vetoPlan,
   vetoState,
   type Action,
@@ -34,6 +35,37 @@ function play(format: Format, starts: Team, moves: Move[]) {
   }
   return vetoState(format, starts, pool, actions);
 }
+
+describe("veto com pool de 10 mapas", () => {
+  const big = [...pool, "cache", "vertigo", "cobblestone"];
+
+  it("MD1: 9 bans alternados e sobra 1", () => {
+    expect(vetoPlan("bo1", "A", 10).map((s) => s.team).join("")).toBe("ABABABABA");
+    expect(banCount("bo1", 10)).toBe(9);
+    const actions: Action[] = [];
+    for (const mapId of big.slice(0, 9)) {
+      const st = vetoState("bo1", "A", big, actions);
+      const r = applyMove(st, st.next!.team, { mapId });
+      if (!r.ok) throw new Error(r.error);
+      actions.push(r.action);
+    }
+    const end = vetoState("bo1", "A", big, actions);
+    expect(end.done).toBe(true);
+    expect(end.maps.map((m) => m.mapId)).toEqual(["cobblestone"]);
+  });
+
+  it("MD3: 2 bans, 2 picks com lado e mais 5 bans até o decider", () => {
+    expect(vetoPlan("bo3", "B", 10).map((s) => `${s.kind}${s.team}`)).toEqual([
+      "banB", "banA", "pickB", "sideA", "pickA", "sideB", "banB", "banA", "banB", "banA", "banB",
+    ]);
+    expect(banCount("bo3", 10)).toBe(7);
+  });
+
+  it("pool de 7 continua com o plano antigo", () => {
+    expect(vetoPlan("bo3", "A", 7)).toEqual(vetoPlan("bo3", "A"));
+    expect(banCount("bo1", 7)).toBe(6);
+  });
+});
 
 describe("veto", () => {
   it("MD1: 6 bans alternados começando pelo sorteado; sobra 1 mapa, lado na faca", () => {

@@ -1,9 +1,11 @@
 /**
- * Regras do veto de mapas (puras, sem banco). Pool de 7 mapas.
+ * Regras do veto de mapas (puras, sem banco). O plano cresce com o pool
+ * (7 mapas no começo, 10 com Cobblestone, Vertigo e Overpass em 14/12/2026).
  *
- * MD1: os capitães alternam 6 banimentos; o mapa que sobra é jogado e o lado sai na faca.
+ * MD1: os capitães alternam banimentos até sobrar 1 mapa (pool - 1 bans);
+ *      o que sobra é jogado e o lado sai na faca.
  * MD3: ban, ban, pick (o outro escolhe o lado), pick (o outro escolhe o lado),
- *      ban, ban; o que sobra é o mapa 3, lado na faca.
+ *      e bans alternados até sobrar 1; o que sobra é o mapa 3, lado na faca.
  * "S" é o time sorteado para começar; "O" é o outro.
  */
 export type Team = "A" | "B";
@@ -25,36 +27,45 @@ export type PlayMap = {
   teamAStartSide: Side | null;
 };
 
+/** Tamanho do pool usado quando ninguém informa outro (o plano clássico). */
 export const POOL_SIZE = 7;
 
 const other = (t: Team): Team => (t === "A" ? "B" : "A");
 
-const PLANS: Record<Format, Array<{ kind: Kind; who: "S" | "O" }>> = {
-  bo1: [
-    { kind: "ban", who: "S" },
-    { kind: "ban", who: "O" },
-    { kind: "ban", who: "S" },
-    { kind: "ban", who: "O" },
-    { kind: "ban", who: "S" },
-    { kind: "ban", who: "O" },
-  ],
-  bo3: [
+type PlanStep = { kind: Kind; who: "S" | "O" };
+
+/** Bans alternados, começando por quem tem a vez. */
+function bans(n: number, first: "S" | "O"): PlanStep[] {
+  return Array.from({ length: Math.max(0, n) }, (_, i) => ({
+    kind: "ban" as const,
+    who: (i % 2 === 0) === (first === "S") ? "S" : "O",
+  }));
+}
+
+function plan(format: Format, poolSize: number): PlanStep[] {
+  if (format === "bo1") return bans(poolSize - 1, "S");
+  return [
     { kind: "ban", who: "S" },
     { kind: "ban", who: "O" },
     { kind: "pick", who: "S" },
     { kind: "side", who: "O" },
     { kind: "pick", who: "O" },
     { kind: "side", who: "S" },
-    { kind: "ban", who: "S" },
-    { kind: "ban", who: "O" },
-  ],
-};
+    // Sobram poolSize - 4 mapas; bans até ficar 1 (o mapa 3).
+    ...bans(poolSize - 5, "S"),
+  ];
+}
 
-export function vetoPlan(format: Format, starts: Team): Step[] {
-  return PLANS[format].map((s) => ({
+export function vetoPlan(format: Format, starts: Team, poolSize = POOL_SIZE): Step[] {
+  return plan(format, poolSize).map((s) => ({
     kind: s.kind,
     team: s.who === "S" ? starts : other(starts),
   }));
+}
+
+/** Quantos bans cada formato tem com esse pool (para os textos da tela). */
+export function banCount(format: Format, poolSize: number): number {
+  return plan(format, poolSize).filter((s) => s.kind === "ban").length;
 }
 
 export type VetoState = {
@@ -77,7 +88,7 @@ export function vetoState(
   pool: string[],
   actions: Action[],
 ): VetoState {
-  const plan = vetoPlan(format, starts);
+  const plan = vetoPlan(format, starts, pool.length);
   const sorted = [...actions].sort((a, b) => a.step - b.step);
   const banned = new Map<string, Team>();
   const picked = new Map<string, Team>();
