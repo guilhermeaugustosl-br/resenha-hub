@@ -3,7 +3,9 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
+import { withAuditTx } from "@/lib/audit";
 import { requirePlayer } from "@/lib/auth";
+import type { AnyDb } from "@/lib/lobby-db";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { newInviteCode } from "@/lib/crypto";
 import { siteOrigin } from "@/lib/site";
@@ -56,28 +58,28 @@ export async function revokeInvite(form: FormData): Promise<void> {
   const me = await requirePlayer("admin");
   const id = String(form.get("id") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return;
-  const db = getDb();
-  const updated = await db
-    .update(schema.invites)
-    .set({ revokedAt: new Date() })
-    .where(
-      and(
-        eq(schema.invites.id, id),
-        isNull(schema.invites.usedAt),
-        isNull(schema.invites.revokedAt),
-      ),
-    )
-    .returning({ id: schema.invites.id });
-  if (updated.length) {
-    await db
-      .insert(schema.auditLog)
-      .values({
+  await withAuditTx(
+    getDb() as AnyDb,
+    (tx) =>
+      tx
+        .update(schema.invites)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(
+            eq(schema.invites.id, id),
+            isNull(schema.invites.usedAt),
+            isNull(schema.invites.revokedAt),
+          ),
+        )
+        .returning({ id: schema.invites.id }),
+    (updated) =>
+      updated.length > 0 && {
         actorId: me.id,
         action: "invite.revoked",
         entity: "invites",
         entityId: id,
-      });
-  }
+      },
+  );
   revalidatePath("/admin/convites");
 }
 

@@ -1,6 +1,7 @@
 /** Operações de admin: nível inicial, papel e jogadores de teste. */
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
+import { setAuditActorTx } from "./audit";
 import { lockRatings, replayRatingsTx } from "./correction-db";
 import { levelToRating } from "./levels";
 import { addToLobby, lockLobby, syncCheckinTx, type AnyDb } from "./lobby-db";
@@ -129,19 +130,25 @@ export async function setRoleTx(
 ): Promise<Result> {
   if (actorId === playerId)
     return { ok: false, error: "Você não muda o próprio papel." };
-  const updated = await db
-    .update(schema.players)
-    .set({ role })
-    .where(
-      and(
-        eq(schema.players.id, playerId),
-        sql`${schema.players.role} <> 'admin'`,
-      ),
-    )
-    .returning({ id: schema.players.id });
-  return updated.length
-    ? { ok: true }
-    : { ok: false, error: "Jogador não encontrado ou é admin." };
+  // O registro no audit_log sai do gatilho do banco (migração 0020), na mesma
+  // transação; aqui só dizemos a ele quem está agindo.
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    await setAuditActorTx(tx, actorId);
+    const updated = await tx
+      .update(schema.players)
+      .set({ role })
+      .where(
+        and(
+          eq(schema.players.id, playerId),
+          sql`${schema.players.role} <> 'admin'`,
+        ),
+      )
+      .returning({ id: schema.players.id });
+    return updated.length
+      ? { ok: true }
+      : { ok: false, error: "Jogador não encontrado ou é admin." };
+  });
 }
 
 /** Completa as vagas do lobby com jogadores de teste (reaproveita os que já existem). */

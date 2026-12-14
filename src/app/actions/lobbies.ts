@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
+import { withAuditTx } from "@/lib/audit";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import { canJoinLobby, parseBrasiliaLocal } from "@/lib/lobby";
 import {
@@ -142,17 +143,23 @@ export async function kickFromLobby(form: FormData): Promise<void> {
   if (!id || !playerId) return;
   const me = await requireLobbyManager(id);
   if (!me) return;
-  if (await leaveLobbyTx(getDb() as AnyDb, id, playerId)) {
-    if (playerId !== me.id)
-      await notifyManyTx(getDb() as AnyDb, [playerId], kickedText(id));
-    await getDb().insert(schema.auditLog).values({
-      actorId: me.id,
-      action: "lobby.kicked",
-      entity: "lobbies",
-      entityId: id,
-      data: { playerId },
-    });
-  }
+  await withAuditTx(
+    getDb() as AnyDb,
+    async (tx) => {
+      const left = await leaveLobbyTx(tx, id, playerId);
+      if (left && playerId !== me.id)
+        await notifyManyTx(tx, [playerId], kickedText(id));
+      return left;
+    },
+    (left) =>
+      left && {
+        actorId: me.id,
+        action: "lobby.kicked",
+        entity: "lobbies",
+        entityId: id,
+        data: { playerId },
+      },
+  );
   revalidatePath(`/lobbies/${id}`);
 }
 
@@ -298,15 +305,18 @@ export async function vetoMove(form: FormData): Promise<void> {
   const sideRaw = String(form.get("side") ?? "");
   const side = sideRaw === "CT" || sideRaw === "T" ? sideRaw : undefined;
   // Só os dois capitães jogam (ninguém joga por eles; o timer cobre quem some).
-  const r = await vetoMoveTx(getDb() as AnyDb, id, { id: me.id }, { mapId, side });
-  if (r.ok && r.done) {
-    await getDb().insert(schema.auditLog).values({
-      actorId: me.id,
-      action: "match.veto_done",
-      entity: "lobbies",
-      entityId: id,
-    });
-  }
+  await withAuditTx(
+    getDb() as AnyDb,
+    (tx) => vetoMoveTx(tx, id, { id: me.id }, { mapId, side }),
+    (r) =>
+      r.ok &&
+      !!r.done && {
+        actorId: me.id,
+        action: "match.veto_done",
+        entity: "lobbies",
+        entityId: id,
+      },
+  );
   revalidatePath(`/lobbies/${id}`);
 }
 

@@ -1,6 +1,6 @@
 {
   "id": "d28f45b8-8011-4b67-bd22-20274404e1a1",
-  "prevId": "8852205a-2cd6-49e2-b657-d4fcc21aa348",
+  "prevId": "6984bab3-1c32-48ce-8406-da8167af7e38",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -17,6 +17,12 @@
         "actor_id": {
           "name": "actor_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_name": {
+          "name": "actor_name",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -88,6 +94,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "audit_log_created_idx": {
+          "name": "audit_log_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -101,7 +122,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
