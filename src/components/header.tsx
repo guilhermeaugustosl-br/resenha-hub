@@ -21,6 +21,7 @@ const MAIN: NavItem[] = [
   { href: "/conquistas", label: "Conquistas" },
   { href: "/mapas", label: "Mapas" },
   { href: "/montar-times", label: "Montar times" },
+  { href: "/comunidade", label: "Comunidade" },
   { href: "/ajuda", label: "Ajuda" },
 ];
 
@@ -34,6 +35,7 @@ export async function Header() {
       { href: "/admin/jogadores", label: "Jogadores" },
       { href: "/admin/convites", label: "Convites" },
       { href: "/admin/servidores", label: "Servidores" },
+      { href: "/admin/comunidade", label: "Links da comunidade" },
       { href: "/admin/auditoria", label: "Auditoria" },
     );
 

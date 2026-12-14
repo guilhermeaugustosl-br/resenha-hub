@@ -39,6 +39,9 @@ export const ACTION_LABELS: Record<string, string> = {
   "season.closed": "Encerrou temporada",
   "settings.checkin_saved": "Mudou regras do check-in",
   "test.purged": "Apagou dados de teste",
+  "community_link.created": "Adicionou link da comunidade",
+  "community_link.updated": "Editou link da comunidade",
+  "community_link.deleted": "Apagou link da comunidade",
 };
 
 export const actionLabel = (a: string) => ACTION_LABELS[a] ?? a;
