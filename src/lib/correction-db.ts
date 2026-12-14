@@ -165,93 +165,11 @@ export async function correctMatchTx(
       { id: matchId, winner: after },
       ...later.map((x) => ({ id: x.id, winner: x.winner })),
     ];
-    const mp = schema.matchPlayers;
-    const rows: Row[] = await tx
-      .select({
-        matchId: mp.matchId,
-        playerId: mp.playerId,
-        team: mp.team,
-        muBefore: mp.muBefore,
-        sigmaBefore: mp.sigmaBefore,
-      })
-      .from(mp)
-      .where(inArray(mp.matchId, chain.map((c) => c.id)));
-    const byMatch = new Map<string, Row[]>();
-    for (const r of rows) byMatch.set(r.matchId, [...(byMatch.get(r.matchId) ?? []), r]);
-
-    // Nota de partida: o "antes" da primeira partida da corrente em que cada um jogou.
-    const rating = new Map<string, { mu: number; sigma: number }>();
-    for (const c of chain)
-      for (const r of byMatch.get(c.id) ?? [])
-        if (!rating.has(r.playerId))
-          rating.set(r.playerId, { mu: r.muBefore, sigma: r.sigmaBefore });
-    const ids = [...rating.keys()];
-    if (ids.length)
-      await tx
-        .select({ id: schema.players.id })
-        .from(schema.players)
-        .where(inArray(schema.players.id, ids))
-        .for("update");
-
-    const rh = schema.ratingHistory;
-    for (const c of chain) {
-      const roster = byMatch.get(c.id) ?? [];
-      if (!c.winner) {
-        // Só a própria partida pode estar aqui sem vencedor: anulada.
-        await tx
-          .update(mp)
-          .set({ muAfter: null, sigmaAfter: null })
-          .where(eq(mp.matchId, c.id));
-        await tx.delete(rh).where(eq(rh.matchId, c.id));
-        continue;
-      }
-      const skill = (team: Team) =>
-        roster
-          .filter((r) => r.team === team)
-          .map((r) => ({ id: r.playerId, ...rating.get(r.playerId)! }));
-      const next = rateMatch(skill("A"), skill("B"), c.winner);
-      const existing = new Set(
-        (
-          await tx
-            .select({ playerId: rh.playerId })
-            .from(rh)
-            .where(eq(rh.matchId, c.id))
-        ).map((x) => x.playerId),
-      );
-      for (const r of roster) {
-        const old = rating.get(r.playerId)!;
-        const n = next.get(r.playerId)!;
-        await tx
-          .update(mp)
-          .set({
-            muBefore: old.mu,
-            sigmaBefore: old.sigma,
-            muAfter: n.mu,
-            sigmaAfter: n.sigma,
-          })
-          .where(and(eq(mp.matchId, c.id), eq(mp.playerId, r.playerId)));
-        if (existing.has(r.playerId))
-          await tx
-            .update(rh)
-            .set({ mu: n.mu, sigma: n.sigma })
-            .where(and(eq(rh.matchId, c.id), eq(rh.playerId, r.playerId)));
-        else
-          await tx.insert(rh).values({
-            playerId: r.playerId,
-            matchId: c.id,
-            seasonId: c.id === matchId ? target.seasonId : null,
-            mu: n.mu,
-            sigma: n.sigma,
-            createdAt: target.finishedAt,
-          });
-        rating.set(r.playerId, n);
-      }
-    }
-    for (const [id, v] of rating)
-      await tx
-        .update(schema.players)
-        .set({ ratingMu: v.mu, ratingSigma: v.sigma })
-        .where(eq(schema.players.id, id));
+    const rating = await replayRatingsTx(tx, chain, {
+      matchId,
+      seasonId: target.seasonId,
+      finishedAt: target.finishedAt,
+    });
 
     await tx.update(m).set({ winner: after }).where(eq(m.id, matchId));
 
@@ -274,4 +192,109 @@ export async function correctMatchTx(
       players: rating.size,
     };
   });
+}
+
+/**
+ * Refaz as notas de uma corrente de partidas encerradas, na ordem dada. Cada
+ * jogador parte do "antes" gravado na primeira partida da corrente em que
+ * jogou; partida sem vencedor (anulada) perde a variação e o histórico. No fim
+ * grava a nota atual de cada jogador envolvido. Quem chama já tem lockRatings.
+ *
+ * `missing` diz a temporada e a data do histórico a criar se faltar linha de
+ * rating_history (partida anulada que voltou a valer).
+ */
+export async function replayRatingsTx(
+  tx: AnyDb,
+  chain: { id: string; winner: Team | null }[],
+  missing: { matchId: string; seasonId: string | null; finishedAt: Date },
+): Promise<Map<string, { mu: number; sigma: number }>> {
+  const mp = schema.matchPlayers;
+  const rows: Row[] = await tx
+    .select({
+      matchId: mp.matchId,
+      playerId: mp.playerId,
+      team: mp.team,
+      muBefore: mp.muBefore,
+      sigmaBefore: mp.sigmaBefore,
+    })
+    .from(mp)
+    .where(inArray(mp.matchId, chain.map((c) => c.id)));
+  const byMatch = new Map<string, Row[]>();
+  for (const r of rows) byMatch.set(r.matchId, [...(byMatch.get(r.matchId) ?? []), r]);
+
+  // Nota de partida: o "antes" da primeira partida da corrente em que cada um jogou.
+  const rating = new Map<string, { mu: number; sigma: number }>();
+  for (const c of chain)
+    for (const r of byMatch.get(c.id) ?? [])
+      if (!rating.has(r.playerId))
+        rating.set(r.playerId, { mu: r.muBefore, sigma: r.sigmaBefore });
+  const ids = [...rating.keys()];
+  if (ids.length)
+    await tx
+      .select({ id: schema.players.id })
+      .from(schema.players)
+      .where(inArray(schema.players.id, ids))
+      .for("update");
+
+  const rh = schema.ratingHistory;
+  for (const c of chain) {
+    const roster = byMatch.get(c.id) ?? [];
+    if (!c.winner) {
+      // Só a própria partida pode estar aqui sem vencedor: anulada.
+      await tx
+        .update(mp)
+        .set({ muAfter: null, sigmaAfter: null })
+        .where(eq(mp.matchId, c.id));
+      await tx.delete(rh).where(eq(rh.matchId, c.id));
+      continue;
+    }
+    const skill = (team: Team) =>
+      roster
+        .filter((r) => r.team === team)
+        .map((r) => ({ id: r.playerId, ...rating.get(r.playerId)! }));
+    const next = rateMatch(skill("A"), skill("B"), c.winner);
+    const existing = new Set(
+      (
+        await tx
+          .select({ playerId: rh.playerId })
+          .from(rh)
+          .where(eq(rh.matchId, c.id))
+      ).map((x) => x.playerId),
+    );
+    for (const r of roster) {
+      const old = rating.get(r.playerId)!;
+      const n = next.get(r.playerId)!;
+      await tx
+        .update(mp)
+        .set({
+          muBefore: old.mu,
+          sigmaBefore: old.sigma,
+          muAfter: n.mu,
+          sigmaAfter: n.sigma,
+        })
+        .where(and(eq(mp.matchId, c.id), eq(mp.playerId, r.playerId)));
+      if (existing.has(r.playerId))
+        await tx
+          .update(rh)
+          .set({ mu: n.mu, sigma: n.sigma })
+          .where(and(eq(rh.matchId, c.id), eq(rh.playerId, r.playerId)));
+      else
+        await tx.insert(rh).values({
+          playerId: r.playerId,
+          matchId: c.id,
+          seasonId: c.id === missing.matchId ? missing.seasonId : null,
+          mu: n.mu,
+          sigma: n.sigma,
+          createdAt: c.id === missing.matchId ? missing.finishedAt : undefined,
+        });
+      rating.set(r.playerId, n);
+    }
+  }
+  for (const [id, v] of rating)
+    await tx
+      .update(schema.players)
+      .set({ ratingMu: v.mu, ratingSigma: v.sigma })
+      .where(eq(schema.players.id, id));
+
+  return rating;
 }

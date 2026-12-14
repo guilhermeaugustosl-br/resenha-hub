@@ -35,7 +35,11 @@ export async function setPlayerLevel(form: FormData): Promise<void> {
   const level = Number(form.get("level"));
   if (!id) return;
   const r = await setLevelTx(getDb() as AnyDb, id, level);
-  if (r.ok) await audit(me.id, "player.level_set", "players", id, { level });
+  if (r.ok)
+    await audit(me.id, "player.level_set", "players", id, {
+      level,
+      ...(r.count ? { replayed: r.count } : {}),
+    });
   revalidatePath("/admin/jogadores");
 }
 

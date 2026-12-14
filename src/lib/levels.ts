@@ -15,3 +15,13 @@ export function levelToRating(level: number): { mu: number; sigma: number } {
 export function ratingToLevel(mu: number): number {
   return Math.min(10, Math.max(1, Math.round(((mu - 15) * 9) / 20 + 1)));
 }
+
+/**
+ * Nível de quem entra sem o admin escolher. Decisão de 14/12 (RH-BL-4): igual
+ * ao nível 1 que a galera recebeu, para estreante não nascer acima de quem já
+ * joga (antes nascia com o padrão do OpenSkill, μ 25 / σ 8,33).
+ */
+export const DEFAULT_LEVEL = 1;
+
+/** Rating de todo jogador novo (cadastro pelo convite). */
+export const DEFAULT_RATING = levelToRating(DEFAULT_LEVEL);

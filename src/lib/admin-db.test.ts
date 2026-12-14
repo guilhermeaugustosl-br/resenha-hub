@@ -81,7 +81,8 @@ describe("admin de jogadores e dados de teste (PGlite)", () => {
     await drawMapsTx(db, l.id);
     await saveMapScoreTx(db, l.id, 1, 13, 4);
     expect((await finishMatchTx(db, l.id)).ok).toBe(true);
-    expect((await setLevelTx(db, real, 3)).ok).toBe(false); // já jogou
+    // Partida em andamento: espera acabar. Encerrada: refaz a partida.
+    expect((await setLevelTx(db, real, 3)).ok).toBe(true);
 
     const rank = await ranking(db);
     expect(rank.map((x) => x.nickname).sort()).toEqual(["Real", "Sadzera"]);
@@ -109,8 +110,10 @@ describe("admin de jogadores e dados de teste (PGlite)", () => {
     expect(await db.select().from(schema.matches)).toHaveLength(0);
     expect(await db.select().from(schema.lobbies)).toHaveLength(0);
     const after = await player(real);
-    expect(after.ratingMu).toBeCloseTo(before.ratingMu, 10);
-    expect(after.ratingSigma).toBeCloseTo(before.ratingSigma, 10);
+    // Volta ao rating de partida, que agora é o nível 3 escolhido depois.
+    expect(before.ratingMu).toBe(15);
+    expect(after.ratingMu).toBeCloseTo(levelToRating(3).mu, 10);
+    expect(after.ratingSigma).toBeCloseTo(levelToRating(3).sigma, 10);
     expect(await ranking(db)).toHaveLength(0);
   });
 });

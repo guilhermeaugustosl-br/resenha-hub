@@ -1,27 +1,21 @@
 /** Operações de admin: nível inicial, papel e jogadores de teste. */
-import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
+import { lockRatings, replayRatingsTx } from "./correction-db";
 import { levelToRating } from "./levels";
 import { addToLobby, lockLobby, syncCheckinTx, type AnyDb } from "./lobby-db";
 import { rosterIsEditable } from "./lobby";
+import { refreezeStandingsTx } from "./seasons-db";
 
 type Result = { ok: true; count?: number } | { ok: false; error: string };
 
-/** Partidas encerradas de um jogador. */
-async function finishedMatches(tx: AnyDb, playerId: string): Promise<number> {
-  const [r] = await tx
-    .select({ n: sql<number>`count(*)::int` })
-    .from(schema.matchPlayers)
-    .where(
-      and(
-        eq(schema.matchPlayers.playerId, playerId),
-        isNotNull(schema.matchPlayers.muAfter),
-      ),
-    );
-  return Number(r?.n ?? 0);
-}
-
-/** Define o nível inicial. Só antes da primeira partida: depois quem manda é o resultado. */
+/**
+ * Define o nível inicial. Antes da primeira partida só troca o rating. Se o
+ * jogador já jogou, o nível vira o rating de antes da primeira partida dele e
+ * as notas dessa partida e de todas as encerradas depois são refeitas (mesma
+ * corrente da correção de resultado). Serve para consertar quem entrou com o
+ * padrão errado (RH-BL-4). `count` = partidas refeitas.
+ */
 export async function setLevelTx(
   db: AnyDb,
   playerId: string,
@@ -35,19 +29,94 @@ export async function setLevelTx(
   }
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
+    await lockRatings(tx);
     const [p] = await tx
       .select({ id: schema.players.id })
       .from(schema.players)
       .where(eq(schema.players.id, playerId))
       .for("update");
     if (!p) return { ok: false, error: "Jogador não encontrado." };
-    if ((await finishedMatches(tx, playerId)) > 0)
-      return { ok: false, error: "Jogador já tem partida registrada." };
+
+    const m = schema.matches;
+    const mp = schema.matchPlayers;
+    // Partida em andamento guardou o rating de antes: mudar agora se perderia.
+    const [playing] = await tx
+      .select({ id: m.id })
+      .from(mp)
+      .innerJoin(m, eq(m.id, mp.matchId))
+      .innerJoin(schema.lobbies, eq(schema.lobbies.id, m.lobbyId))
+      .where(
+        and(
+          eq(mp.playerId, playerId),
+          isNull(m.finishedAt),
+          sql`${schema.lobbies.status} <> 'cancelled'`,
+        ),
+      )
+      .limit(1);
+    if (playing)
+      return { ok: false, error: "Jogador está numa partida em andamento." };
+
+    const [first] = await tx
+      .select({ id: m.id, finishedAt: m.finishedAt, seasonId: m.seasonId })
+      .from(mp)
+      .innerJoin(m, eq(m.id, mp.matchId))
+      .where(
+        and(
+          eq(mp.playerId, playerId),
+          isNotNull(m.winner),
+          isNotNull(m.finishedAt),
+          eq(m.practice, false),
+        ),
+      )
+      .orderBy(asc(m.finishedAt), asc(m.id))
+      .limit(1);
+    if (!first) {
+      await tx
+        .update(schema.players)
+        .set({ ratingMu: rating.mu, ratingSigma: rating.sigma })
+        .where(eq(schema.players.id, playerId));
+      return { ok: true, count: 0 };
+    }
+
     await tx
-      .update(schema.players)
-      .set({ ratingMu: rating.mu, ratingSigma: rating.sigma })
-      .where(eq(schema.players.id, playerId));
-    return { ok: true };
+      .update(mp)
+      .set({ muBefore: rating.mu, sigmaBefore: rating.sigma })
+      .where(and(eq(mp.matchId, first.id), eq(mp.playerId, playerId)));
+    const chain = await tx
+      .select({ id: m.id, winner: m.winner, seasonId: m.seasonId })
+      .from(m)
+      .where(
+        and(
+          isNotNull(m.winner),
+          isNotNull(m.finishedAt),
+          eq(m.practice, false),
+          sql`(${m.finishedAt}, ${m.id}) >= (${first.finishedAt!.toISOString()}::timestamptz, ${first.id}::uuid)`,
+        ),
+      )
+      .orderBy(asc(m.finishedAt), asc(m.id));
+    await replayRatingsTx(tx, chain, {
+      matchId: first.id,
+      seasonId: first.seasonId,
+      finishedAt: first.finishedAt!,
+    });
+    // Temporada já encerrada tem a classificação congelada: refaz.
+    const seasons = [
+      ...new Set(chain.map((c) => c.seasonId).filter((x): x is string => !!x)),
+    ];
+    if (seasons.length) {
+      const closed = await tx
+        .select({ id: schema.seasons.id })
+        .from(schema.seasons)
+        .where(
+          and(
+            inArray(schema.seasons.id, seasons),
+            eq(schema.seasons.isActive, false),
+          ),
+        )
+        .for("update");
+      for (const c of closed) await refreezeStandingsTx(tx, c.id);
+    }
+    return { ok: true, count: chain.length };
   });
 }
 

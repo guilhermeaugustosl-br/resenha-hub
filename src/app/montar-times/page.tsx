@@ -2,6 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
+import { DEFAULT_RATING } from "@/lib/levels";
 import { nomePatente, patente } from "@/lib/patentes";
 import { patentes } from "@/lib/patentes-db";
 import { hasRole } from "@/lib/permissions";
@@ -26,7 +27,7 @@ export default async function MontarTimesPage() {
     .where(admin ? eq(p.status, "active") : and(eq(p.status, "active"), eq(p.isTest, false)))
     .orderBy(asc(p.nickname));
   const pats = new Map((await patentes(db)).map((r) => [r.id, nomePatente(r.patente)]));
-  const calibrando = nomePatente(patente({ mu: 25, sigma: 25 / 3, jogadas: 0 }));
+  const calibrando = nomePatente(patente({ ...DEFAULT_RATING, jogadas: 0 }));
 
   return (
     <div className="flex flex-col gap-4">

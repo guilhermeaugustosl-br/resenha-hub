@@ -15,6 +15,7 @@ import {
   takeResendSlot,
 } from "@/lib/email-confirmation";
 import type { AnyDb } from "@/lib/lobby-db";
+import { DEFAULT_RATING } from "@/lib/levels";
 import {
   clearLoginFailures,
   clientIp,
@@ -155,7 +156,13 @@ export async function redeemInvite(
       if (!locked) throw new Error("INVITE_GONE");
       const [player] = await tx
         .insert(schema.players)
-        .values({ userId, nickname, role: locked.role })
+        .values({
+          userId,
+          nickname,
+          role: locked.role,
+          ratingMu: DEFAULT_RATING.mu,
+          ratingSigma: DEFAULT_RATING.sigma,
+        })
         .returning({ id: schema.players.id });
       await tx
         .update(schema.invites)

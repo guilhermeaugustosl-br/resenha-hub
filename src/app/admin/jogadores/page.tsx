@@ -49,8 +49,11 @@ export default async function PlayersAdminPage() {
       <div>
         <h1 className="text-2xl font-bold">Jogadores</h1>
         <p className="text-sm text-zinc-400">
-          O nível inicial (1 a 10) só vale antes da primeira partida. Depois, o
-          rating anda sozinho com os resultados.
+          Todo jogador novo entra no nível 1. Ajuste o nível inicial (1 a 10)
+          antes da primeira partida; depois o rating anda sozinho com os
+          resultados. Em quem já jogou, &quot;Refazer&quot; troca o rating de
+          antes da primeira partida e refaz as contas de todas as partidas
+          desde então (fica registrado na auditoria).
         </p>
       </div>
 
@@ -70,33 +73,40 @@ export default async function PlayersAdminPage() {
                 rating {displayRating(r.mu, r.sigma).toFixed(1)} · {games}{" "}
                 {games === 1 ? "jogo" : "jogos"}
               </span>
-              {games === 0 ? (
-                <form
-                  action={setPlayerLevel}
-                  className="flex items-center gap-2"
+              <form
+                action={setPlayerLevel}
+                className="flex items-center gap-2"
+              >
+                <input type="hidden" name="playerId" value={r.id} />
+                <select
+                  name="level"
+                  defaultValue={games === 0 ? ratingToLevel(r.mu) : ""}
+                  className={select}
+                  aria-label={`Nível inicial de ${r.nickname}`}
+                  required
                 >
-                  <input type="hidden" name="playerId" value={r.id} />
-                  <select
-                    name="level"
-                    defaultValue={ratingToLevel(r.mu)}
-                    className={select}
-                    aria-label={`Nível de ${r.nickname}`}
-                  >
-                    {Array.from({ length: 10 }, (_, i) => i + 1).map((l) => (
-                      <option key={l} value={l}>
-                        Nível {l}
-                      </option>
-                    ))}
-                  </select>
-                  <button className="min-h-10 rounded px-2 text-sm font-semibold text-amber-400 hover:text-amber-300">
-                    Salvar
-                  </button>
-                </form>
-              ) : (
-                <span className="w-32 text-xs text-zinc-500">
-                  nível pelo histórico
-                </span>
-              )}
+                  {games > 0 && (
+                    <option value="" disabled>
+                      Nível inicial
+                    </option>
+                  )}
+                  {Array.from({ length: 10 }, (_, i) => i + 1).map((l) => (
+                    <option key={l} value={l}>
+                      Nível {l}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="min-h-10 rounded px-2 text-sm font-semibold text-amber-400 hover:text-amber-300"
+                  title={
+                    games > 0
+                      ? "Troca o rating de antes da 1ª partida e refaz as partidas desde então"
+                      : undefined
+                  }
+                >
+                  {games === 0 ? "Salvar" : "Refazer"}
+                </button>
+              </form>
               {r.role !== "admin" && r.id !== me.id && (
                 <form action={setPlayerRole}>
                   <input type="hidden" name="playerId" value={r.id} />
