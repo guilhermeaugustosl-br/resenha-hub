@@ -24,3 +24,16 @@ export function canManageLobby(
   if (hasRole(player.role, "admin")) return true;
   return hasRole(player.role, "organizer") && lobby.createdBy === player.id;
 }
+
+/**
+ * Quem escolhe os dois capitães (ao montar os times e ao trocar capitão):
+ * só quem abriu o lobby, mesmo que um admin possa gerenciar o resto.
+ * Pedido do Gui (14/12). Lobby sem dono (criador apagado): admin.
+ */
+export function canPickCaptains(
+  player: { id: string; role: Role },
+  lobby: { createdBy: string | null },
+): boolean {
+  if (lobby.createdBy === null) return hasRole(player.role, "admin");
+  return lobby.createdBy === player.id && hasRole(player.role, "organizer");
+}

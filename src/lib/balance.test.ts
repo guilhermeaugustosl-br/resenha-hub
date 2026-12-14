@@ -79,3 +79,14 @@ describe("balanceamento", () => {
     expect(displayRating(25, 25 / 3)).toBe(0);
   });
 });
+
+describe("capitães separados", () => {
+  it("apart nunca põe os dois no mesmo time", () => {
+    const ps = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, mu: 20 + i, sigma: 3 }));
+    for (let k = 0; k < 20; k++) {
+      const s = balanceTeams(ps, { apart: ["p9", "p8"], random: () => (k * 0.37) % 1 });
+      expect(s.teamA.includes("p9")).not.toBe(s.teamA.includes("p8"));
+      expect(s.teamA).toHaveLength(5);
+    }
+  });
+});

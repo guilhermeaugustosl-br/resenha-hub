@@ -25,6 +25,8 @@ type Props = {
   predictedWinA: number | null;
   vetoStarts: "A" | "B" | null;
   editing: boolean; // montagem aberta e quem vê pode mexer
+  /** Só quem abriu o lobby troca o capitão. */
+  canPickCaptains: boolean;
 };
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -81,7 +83,7 @@ function TeamCard({
             >
               {displayRating(p.mu, p.sigma).toFixed(1)}
             </span>
-            {props.editing && p.playerId !== captain && (
+            {props.editing && props.canPickCaptains && p.playerId !== captain && (
               <form action={setTeamCaptain}>
                 <input type="hidden" name="id" value={props.lobbyId} />
                 <input type="hidden" name="playerId" value={p.playerId} />
@@ -157,7 +159,7 @@ export function Teams(props: Props) {
               className={select}
               aria-label={`Jogador do time ${capA}`}
             >
-              {a.map((p) => (
+              {a.filter((p) => p.playerId !== props.captainA).map((p) => (
                 <option key={p.playerId} value={p.playerId}>
                   {p.nickname}
                 </option>
@@ -169,7 +171,7 @@ export function Teams(props: Props) {
               className={select}
               aria-label={`Jogador do time ${capB}`}
             >
-              {b.map((p) => (
+              {b.filter((p) => p.playerId !== props.captainB).map((p) => (
                 <option key={p.playerId} value={p.playerId}>
                   {p.nickname}
                 </option>
@@ -200,7 +202,8 @@ export function Teams(props: Props) {
             </form>
           </div>
           <p className="text-xs text-zinc-500">
-            Os times saem da divisão mais equilibrada pelo rating de cada um.
+            Os capitães ficam em times opostos e não trocam de time; só eles
+            fazem o veto. Os times saem da divisão mais equilibrada pelo rating de cada um.
             Enquanto todo mundo tem rating inicial, o resultado é quase um
             sorteio; ele melhora a cada partida registrada.
           </p>

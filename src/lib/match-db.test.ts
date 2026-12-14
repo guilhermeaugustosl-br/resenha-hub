@@ -93,27 +93,61 @@ describe("montar times (PGlite com as migrações reais)", () => {
     expect((await startBalancingTx(db, lobbyId)).ok).toBe(false);
   });
 
-  it("trocar jogadores mantém 5x5, passa a faixa de capitão e recalcula a chance", async () => {
+  it("trocar jogadores mantém 5x5 e recalcula a chance; capitão não troca de time", async () => {
     await fill();
     await startBalancingTx(db, lobbyId, () => 0);
     const m = await match();
     const t = await teams(m.id);
-    const r = await swapPlayersTx(
-      db,
-      lobbyId,
-      m.captainA!,
-      t.b.find((id) => id !== m.captainB)!,
-    );
-    expect(r.ok).toBe(true);
+    const fromA = t.a.find((id) => id !== m.captainA)!;
+    const fromB = t.b.find((id) => id !== m.captainB)!;
+    // Capitão não muda de time (os dois nunca caem juntos).
+    const cap = await swapPlayersTx(db, lobbyId, m.captainA!, fromB);
+    expect(cap).toMatchObject({ ok: false });
+    expect((await swapPlayersTx(db, lobbyId, fromA, m.captainB!)).ok).toBe(false);
+    expect((await swapPlayersTx(db, lobbyId, fromA, fromB)).ok).toBe(true);
     const m2 = await match();
     const t2 = await teams(m.id);
     expect(t2.a).toHaveLength(5);
-    expect(t2.b).toContain(m.captainA);
-    expect(t2.a).toContain(m2.captainA);
-    expect(m2.captainA).not.toBe(m.captainA);
+    expect(t2.b).toContain(fromA);
+    expect([m2.captainA, m2.captainB]).toEqual([m.captainA, m.captainB]);
     expect(m2.predictedWinA).not.toBe(m.predictedWinA);
     // Dois do mesmo time não trocam.
     expect((await swapPlayersTx(db, lobbyId, t2.a[0], t2.a[1])).ok).toBe(false);
+  });
+
+  it("capitães escolhidos pelo dono ficam em times opostos, também ao sortear de novo", async () => {
+    await fill();
+    // Os dois mais fortes: ficam separados sempre, qualquer que seja o sorteio.
+    const caps = [players[9], players[8]] as const;
+    for (let seed = 0; seed < 5; seed++) {
+      let i = seed;
+      const random = () => ((i = (i * 9301 + 49297) % 233280) / 233280);
+      if (seed > 0) expect((await undoBalancingTx(db, lobbyId)).ok).toBe(true);
+      expect((await startBalancingTx(db, lobbyId, random, new Date(), caps)).ok).toBe(true);
+      const m = await match();
+      const t = await teams(m.id);
+      expect(t.a.includes(caps[0])).not.toBe(t.a.includes(caps[1]));
+      expect(new Set([m.captainA, m.captainB])).toEqual(new Set(caps));
+      expect(t.a).toContain(m.captainA);
+      expect(t.b).toContain(m.captainB);
+      expect((await reshuffleTx(db, lobbyId, random)).ok).toBe(true);
+      const m2 = await match();
+      const t2 = await teams(m.id);
+      expect(new Set([m2.captainA, m2.captainB])).toEqual(new Set(caps));
+      expect(t2.a).toContain(m2.captainA);
+      expect(t2.b).toContain(m2.captainB);
+    }
+  });
+
+  it("capitães: dois diferentes e do lobby", async () => {
+    await fill();
+    expect(await startBalancingTx(db, lobbyId, Math.random, new Date(), [players[1], players[1]])).toEqual({
+      ok: false,
+      error: "Escolha dois capitães diferentes.",
+    });
+    // players[10] está na fila, não entre os 10 confirmados.
+    expect((await startBalancingTx(db, lobbyId, Math.random, new Date(), [players[1], players[10]])).ok).toBe(false);
+    expect(await match()).toBeUndefined();
   });
 
   it("capitão, sortear de novo, confirmar e desfazer", async () => {

@@ -4,6 +4,7 @@ import {
   createLobby,
   fillLobby,
   login,
+  montarTimes,
   players,
   playVeto,
 } from "./support/flow";
@@ -73,9 +74,14 @@ test("MD1: lobby → check-in → times → veto → placar → ranking", async 
   });
 
   await test.step("organizador monta e confirma os times", async () => {
-    await org.getByRole("button", { name: "Montar times" }).click();
-    await expect(org.getByRole("heading", { name: "Times" })).toBeVisible();
-    await expect(org.locator("li span span", { hasText: /^capitão$/ })).toHaveCount(2);
+    // Quem abriu o lobby escolhe os capitães: ele mesmo e o 1º do esquadrão.
+    await montarTimes(org, `${players[0].nick} (você)`, squad[0].nick);
+    const caps = org.locator("li", { has: org.locator("span span", { hasText: /^capitão$/ }) });
+    await expect(caps).toHaveCount(2);
+    await expect(caps.filter({ hasText: players[0].nick })).toHaveCount(1);
+    await expect(caps.filter({ hasText: squad[0].nick })).toHaveCount(1);
+    // Capitães não aparecem para trocar de time.
+    await expect(org.getByLabel(/^Jogador do time /).first().locator("option")).toHaveCount(4);
     // Jogador comum vê os times mas não mexe.
     const p = others()[0];
     await p.goto(lobby);
@@ -165,7 +171,7 @@ test("MD3 com sorteio de mapas: série 2 x 0 encerra sem o 3º mapa", async () =
     await org.getByRole("button", { name: "Confirmar todos que faltam (9)" }).click();
     await org.getByRole("button", { name: "Sim, confirmar todos" }).click();
     await expect(org.getByText("10/10 confirmaram")).toBeVisible();
-    await org.getByRole("button", { name: "Montar times" }).click();
+    await montarTimes(org);
     await org.getByRole("button", { name: "Confirmar times" }).click();
     await expect(org.getByRole("heading", { name: "Veto de mapas" })).toBeVisible();
   });
@@ -233,7 +239,7 @@ test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
       await org.getByRole("button", { name: `Confirmar presença de ${p.nick}` }).click();
       await expect(org.getByRole("button", { name: `Confirmar presença de ${p.nick}` })).toHaveCount(0);
     }
-    await org.getByRole("button", { name: "Montar times" }).click();
+    await montarTimes(org);
     await org.getByRole("button", { name: "Confirmar times" }).click();
     await org.getByRole("button", { name: "Sortear mapa" }).click();
     await expect(org.locator("ol strong")).toHaveCount(1);
@@ -392,7 +398,7 @@ test("timer do veto: capitão some e o sistema bane sozinho", async () => {
       await org.getByRole("button", { name: `Confirmar presença de ${p.nick}` }).click();
       await expect(org.getByRole("button", { name: `Confirmar presença de ${p.nick}` })).toHaveCount(0);
     }
-    await org.getByRole("button", { name: "Montar times" }).click();
+    await montarTimes(org);
     await org.getByRole("button", { name: "Confirmar times" }).click();
     await expect(org.getByRole("heading", { name: "Veto de mapas" })).toBeVisible();
   });

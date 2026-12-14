@@ -21,7 +21,7 @@ import {
   swapPlayersTx,
   undoBalancingTx,
 } from "@/lib/match-db";
-import { canManageLobby } from "@/lib/permissions";
+import { canManageLobby, canPickCaptains } from "@/lib/permissions";
 import { agendaLobbyText, kickedText, lobbyOpenText } from "@/lib/notifications";
 import { slotOf } from "@/lib/agenda";
 import { slotVoterIds } from "@/lib/agenda-db";
@@ -171,6 +171,8 @@ async function teamAction(
   form: FormData,
   run: (id: string) => Promise<TeamResult>,
   audit?: string,
+  data?: Record<string, unknown>,
+  onlyOwner = false,
 ) {
   await requirePlayer("organizer");
   const id = idFrom(form);
@@ -178,6 +180,15 @@ async function teamAction(
   // Só o organizador que criou o lobby (ou um admin) mexe nele.
   const me = await requireLobbyManager(id);
   if (!me) return;
+  // Capitães: só quem abriu o lobby escolhe (nem admin), pedido do Gui 14/12.
+  if (onlyOwner) {
+    const [lobby] = await getDb()
+      .select({ createdBy: schema.lobbies.createdBy })
+      .from(schema.lobbies)
+      .where(eq(schema.lobbies.id, id))
+      .limit(1);
+    if (!lobby || !canPickCaptains(me, lobby)) return;
+  }
   const r = await run(id);
   if (r.ok && audit) {
     await getDb().insert(schema.auditLog).values({
@@ -185,17 +196,44 @@ async function teamAction(
       action: audit,
       entity: "lobbies",
       entityId: id,
+      data,
     });
   }
   revalidatePath(`/lobbies/${id}`);
 }
 
-export async function makeTeams(form: FormData): Promise<void> {
-  await teamAction(
-    form,
-    (id) => startBalancingTx(getDb() as AnyDb, id),
-    "match.balanced",
-  );
+/**
+ * "Montar times" com os dois capitães escolhidos por quem abriu o lobby
+ * (pedido do Gui, 14/12). Devolve o erro para aparecer no formulário.
+ */
+export async function makeTeams(_prev: FormState, form: FormData): Promise<FormState> {
+  await requirePlayer("organizer");
+  const id = idFrom(form);
+  if (!id) return { error: "Lobby inválido. Recarregue a página." };
+  const c1 = idFrom(form, "captain1");
+  const c2 = idFrom(form, "captain2");
+  if (!c1 || !c2) return { error: "Escolha os 2 capitães." };
+  if (c1 === c2) return { error: "Escolha dois capitães diferentes." };
+  const me = await requireLobbyManager(id);
+  const [lobby] = await getDb()
+    .select({ createdBy: schema.lobbies.createdBy })
+    .from(schema.lobbies)
+    .where(eq(schema.lobbies.id, id))
+    .limit(1);
+  if (!me || !lobby || !canPickCaptains(me, lobby))
+    return { error: "Só quem abriu o lobby escolhe os capitães e monta os times." };
+  const r = await startBalancingTx(getDb() as AnyDb, id, Math.random, new Date(), [c1, c2]);
+  if (r.ok) {
+    await getDb().insert(schema.auditLog).values({
+      actorId: me.id,
+      action: "match.balanced",
+      entity: "lobbies",
+      entityId: id,
+      data: { captains: [c1, c2] },
+    });
+  }
+  revalidatePath(`/lobbies/${id}`);
+  return r.ok ? { ok: "Times montados." } : { error: r.error };
 }
 
 export async function reshuffleTeams(form: FormData): Promise<void> {
@@ -214,7 +252,13 @@ export async function swapTeamPlayers(form: FormData): Promise<void> {
 export async function setTeamCaptain(form: FormData): Promise<void> {
   const playerId = idFrom(form, "playerId");
   if (!playerId) return;
-  await teamAction(form, (id) => setCaptainTx(getDb() as AnyDb, id, playerId));
+  await teamAction(
+    form,
+    (id) => setCaptainTx(getDb() as AnyDb, id, playerId),
+    "match.captain_set",
+    { playerId },
+    true,
+  );
 }
 
 export async function confirmTeams(form: FormData): Promise<void> {
@@ -242,18 +286,8 @@ export async function vetoMove(form: FormData): Promise<void> {
   const mapId = idFrom(form, "mapId") ?? undefined;
   const sideRaw = String(form.get("side") ?? "");
   const side = sideRaw === "CT" || sideRaw === "T" ? sideRaw : undefined;
-  // Jogar pelo capitão ausente: só quem gerencia este lobby.
-  const [lobby] = await getDb()
-    .select({ createdBy: schema.lobbies.createdBy })
-    .from(schema.lobbies)
-    .where(eq(schema.lobbies.id, id))
-    .limit(1);
-  const r = await vetoMoveTx(
-    getDb() as AnyDb,
-    id,
-    { id: me.id, canOverride: !!lobby && canManageLobby(me, lobby) },
-    { mapId, side },
-  );
+  // Só os dois capitães jogam (ninguém joga por eles; o timer cobre quem some).
+  const r = await vetoMoveTx(getDb() as AnyDb, id, { id: me.id }, { mapId, side });
   if (r.ok && r.done) {
     await getDb().insert(schema.auditLog).values({
       actorId: me.id,

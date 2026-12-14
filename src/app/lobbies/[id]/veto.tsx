@@ -45,8 +45,8 @@ export function Veto(p: Props) {
   );
   const name = (id: string) => p.pool.find((m) => m.id === id)?.name ?? "?";
   const next = p.open ? s.next : null;
-  const canAct = !!next && (p.myTeam === next.team || p.canOverride);
-  const actingFor = next && p.myTeam !== next.team && p.canOverride;
+  // Só o capitão da vez joga (organizador não joga por ninguém).
+  const canAct = !!next && p.myTeam === next.team;
   const hidden = <input type="hidden" name="id" value={p.lobbyId} />;
   // Mapas sorteados: não houve veto, mas a partida já tem mapas.
   const drawn = p.actions.length === 0 && p.played.length > 0;
@@ -97,12 +97,6 @@ export function Veto(p: Props) {
               Se o tempo acabar, o sistema{" "}
               {next.kind === "side" ? "sorteia o lado" : `${next.kind === "ban" ? "bane" : "escolhe"} um mapa aleatório`}{" "}
               pelo Time {p.teamName[next.team]}.
-            </p>
-          )}
-          {canAct && actingFor && (
-            <p className="text-xs text-zinc-400">
-              Você é organizador: pode jogar pelo capitão se ele não estiver
-              aqui.
             </p>
           )}
           {!canAct && (

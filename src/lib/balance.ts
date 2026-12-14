@@ -55,10 +55,18 @@ export function allSplits(players: Skill[]): Split[] {
  */
 export function balanceTeams(
   players: Skill[],
-  opts: { tolerance?: number; random?: () => number } = {},
+  opts: {
+    tolerance?: number;
+    random?: () => number;
+    /** Dois jogadores que não podem cair no mesmo time (os capitães). */
+    apart?: readonly [string, string];
+  } = {},
 ): Split {
-  const { tolerance = 0.01, random = Math.random } = opts;
-  const splits = allSplits(players);
+  const { tolerance = 0.01, random = Math.random, apart } = opts;
+  const splits = allSplits(players).filter(
+    (s) => !apart || s.teamA.includes(apart[0]) !== s.teamA.includes(apart[1]),
+  );
+  if (!splits.length) throw new Error("Nenhuma divisão separa os capitães.");
   const gap = (s: Split) => Math.abs(s.winA - 0.5);
   const best = Math.min(...splits.map(gap));
   const near = splits.filter((s) => gap(s) <= best + tolerance + 1e-12);
