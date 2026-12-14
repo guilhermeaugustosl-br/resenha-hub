@@ -20,7 +20,7 @@ import { dateTimeBR, formatLabel, timeBR } from "@/lib/format";
 import { rosterIsEditable, splitRoster, statusLabel } from "@/lib/lobby";
 import { checkInFor } from "@/app/actions/discipline";
 import { checkinIsOpen } from "@/lib/discipline";
-import { refreshCheckinTx, type AnyDb } from "@/lib/lobby-db";
+import { refreshCheckinIfDue, type AnyDb } from "@/lib/lobby-db";
 import { refreshVetoTx } from "@/lib/veto-db";
 import { getSettings } from "@/lib/penalties-db";
 import { canManageLobby, hasRole } from "@/lib/permissions";
@@ -47,8 +47,9 @@ export default async function LobbyPage({
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const db = getDb();
-  // Aplica prazos de check-in vencidos antes de mostrar a lista.
-  await refreshCheckinTx(db as AnyDb, id);
+  // Aplica prazos de check-in vencidos antes de mostrar a lista. Só escreve
+  // quando há prazo vencido e nunca espera a trava do lobby (RH-BL-1).
+  await refreshCheckinIfDue(db as AnyDb, id);
   // Timer do veto: joga pelo capitão cuja vez já venceu.
   await refreshVetoTx(db as AnyDb, id);
   const serverNow = new Date().getTime();

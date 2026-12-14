@@ -1,7 +1,7 @@
 /** Veto no banco: uma jogada por vez, com o lobby travado (FOR UPDATE). */
 import { asc, eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { lockLobby, type AnyDb } from "./lobby-db";
+import { lockLobby, tryLockLobby, type AnyDb } from "./lobby-db";
 import { randomInt as cryptoRandomInt } from "node:crypto";
 import {
   applyMove,
@@ -130,17 +130,27 @@ async function matchOfLobby(tx: AnyDb, lobbyId: string) {
   return match ?? null;
 }
 
-/** Aplica o timer numa transação própria (ao abrir a página do lobby). */
+/**
+ * Aplica o timer numa transação própria (ao abrir a página do lobby).
+ * Fora do veto não abre transação; com outra ação segurando o lobby, não
+ * espera (a jogada que está com a trava já aplica o timer).
+ */
 export async function refreshVetoTx(
   db: AnyDb,
   lobbyId: string,
   now = new Date(),
   randomInt: RandomInt = cryptoRandomInt,
 ): Promise<{ auto: number; done: boolean }> {
+  const [current] = await db
+    .select({ status: schema.lobbies.status })
+    .from(schema.lobbies)
+    .where(eq(schema.lobbies.id, lobbyId))
+    .limit(1);
+  if (current?.status !== "veto") return { auto: 0, done: false };
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
-    const lobby = await lockLobby(tx, lobbyId);
-    if (lobby?.status !== "veto") return { auto: 0, done: false };
+    const lobby = await tryLockLobby(tx, lobbyId);
+    if (!lobby || lobby === "busy" || lobby.status !== "veto") return { auto: 0, done: false };
     const match = await matchOfLobby(tx, lobbyId);
     if (!match) return { auto: 0, done: false };
     return syncVetoTimerTx(tx, lobbyId, match, now, randomInt);

@@ -2,7 +2,7 @@
  * Operações de lobby no banco. Recebem a transação, então rodam iguais no
  * app (postgres-js) e nos testes (PGlite).
  */
-import { and, asc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
 import { checkinDueAt, checkinIsOpen } from "./discipline";
@@ -19,6 +19,28 @@ type Lobby = typeof schema.lobbies.$inferSelect;
 export async function lockLobby(tx: AnyDb, lobbyId: string): Promise<Lobby | null> {
   const [lobby] = await tx.select().from(schema.lobbies).where(eq(schema.lobbies.id, lobbyId)).for("update").limit(1);
   return lobby ?? null;
+}
+
+/**
+ * Igual a lockLobby, mas não espera: se outra transação já está com o lobby,
+ * devolve "busy". Usado ao abrir a página, que não pode fazer fila atrás das
+ * ações (a ação que está com a trava já aplica os prazos por conta própria).
+ */
+export async function tryLockLobby(tx: AnyDb, lobbyId: string): Promise<Lobby | "busy" | null> {
+  const [lobby] = await tx
+    .select()
+    .from(schema.lobbies)
+    .where(eq(schema.lobbies.id, lobbyId))
+    .for("update", { skipLocked: true })
+    .limit(1);
+  if (lobby) return lobby;
+  const [exists] = await tx.select({ id: schema.lobbies.id }).from(schema.lobbies).where(eq(schema.lobbies.id, lobbyId)).limit(1);
+  return exists ? "busy" : null;
+}
+
+/** Ação que pega a trava do lobby desiste em vez de ficar presa até o timeout do banco. */
+async function lockTimeout(tx: AnyDb) {
+  await tx.execute(sql`set local lock_timeout = '5s'`);
 }
 
 async function confirmedCount(tx: AnyDb, lobbyId: string) {
@@ -169,35 +191,109 @@ export async function syncCheckinTx(tx: AnyDb, lobbyId: string, now = new Date()
   return removed;
 }
 
-/** Atualiza o check-in numa transação própria (ao abrir a página do lobby). */
+/**
+ * Leitura rápida, sem trava: tem algo para o check-in aplicar agora?
+ * (prazo vencido, ou alguém sem prazo com o check-in já aberto)
+ */
+export async function checkinNeedsSync(db: AnyDb, lobbyId: string, now = new Date()): Promise<boolean> {
+  const [lobby] = await db
+    .select({ status: schema.lobbies.status, scheduledAt: schema.lobbies.scheduledAt })
+    .from(schema.lobbies)
+    .where(eq(schema.lobbies.id, lobbyId))
+    .limit(1);
+  if (lobby?.status !== "full") return false;
+  const lp = schema.lobbyPlayers;
+  const pending = await db
+    .select({ dueAt: lp.checkinDueAt })
+    .from(lp)
+    .where(
+      and(
+        eq(lp.lobbyId, lobbyId),
+        eq(lp.waitlist, false),
+        isNull(lp.checkedInAt),
+        or(isNull(lp.checkinDueAt), lt(lp.checkinDueAt, now)),
+      ),
+    );
+  if (pending.some((p) => p.dueAt)) return true;
+  if (!pending.length) return false;
+  return checkinIsOpen(now, lobby.scheduledAt, await getSettings(db));
+}
+
+/**
+ * Atualiza o check-in numa transação própria. Não espera a trava: se outra
+ * ação está mexendo no lobby, ela mesma aplica os prazos.
+ */
 export async function refreshCheckinTx(db: AnyDb, lobbyId: string, now = new Date()): Promise<string[]> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
-    const lobby = await lockLobby(tx, lobbyId);
-    if (!lobby || lobby.status !== "full") return [];
+    const lobby = await tryLockLobby(tx, lobbyId);
+    if (!lobby || lobby === "busy" || lobby.status !== "full") return [];
     return syncCheckinTx(tx, lobbyId, now);
   });
 }
 
+/**
+ * Ao abrir a página do lobby: só abre transação de escrita quando há prazo
+ * para aplicar. Antes, toda renderização (10 jogadores x cada check-in)
+ * fazia fila na trava do lobby e estourava o timeout do banco (RH-BL-1).
+ */
+export async function refreshCheckinIfDue(db: AnyDb, lobbyId: string, now = new Date()): Promise<string[]> {
+  if (!(await checkinNeedsSync(db, lobbyId, now))) return [];
+  return refreshCheckinTx(db, lobbyId, now);
+}
+
 type CheckinResult = { ok: true } | { ok: false; error: string };
 
-/** "Estou pronto": confirma presença. Organizador pode confirmar por alguém. */
-export async function checkInTx(db: AnyDb, lobbyId: string, playerId: string, now = new Date()): Promise<CheckinResult> {
+/**
+ * "Estou pronto": confirma presença. `actorId` é quem clicou: o próprio
+ * jogador ou o organizador confirmando por ele. Fica no audit_log na mesma
+ * transação. Clicar de novo depois de confirmado não dá erro.
+ */
+export async function checkInTx(
+  db: AnyDb,
+  lobbyId: string,
+  playerId: string,
+  now = new Date(),
+  actorId: string = playerId,
+): Promise<CheckinResult> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
+    await lockTimeout(tx);
     const lobby = await lockLobby(tx, lobbyId);
-    if (lobby?.status !== "full") return { ok: false, error: "O check-in só vale com o lobby lotado." };
+    if (!lobby) return { ok: false, error: "Lobby não encontrado." };
+    if (lobby.status !== "full") return { ok: false, error: "O check-in só vale com o lobby lotado." };
     // Antes de confirmar, aplica prazos vencidos (quem perdeu o prazo não volta confirmando).
     await syncCheckinTx(tx, lobbyId, now);
     const lp = schema.lobbyPlayers;
-    const updated = await tx
+    const [row] = await tx
+      .select({ waitlist: lp.waitlist, checkedInAt: lp.checkedInAt })
+      .from(lp)
+      .where(and(eq(lp.lobbyId, lobbyId), eq(lp.playerId, playerId)))
+      .limit(1);
+    const self = actorId === playerId;
+    if (!row)
+      return {
+        ok: false,
+        error: self
+          ? "Você não está mais no lobby. Se o prazo do check-in acabou, sua vaga foi para o próximo da fila."
+          : "Esse jogador não está mais no lobby.",
+      };
+    if (row.waitlist) return { ok: false, error: self ? "Você está na fila de espera, não precisa confirmar ainda." : "Esse jogador está na fila de espera." };
+    if (row.checkedInAt) return { ok: true };
+    const [after] = await tx.select({ status: schema.lobbies.status }).from(schema.lobbies).where(eq(schema.lobbies.id, lobbyId));
+    if (after?.status !== "full") return { ok: false, error: "O check-in só vale com o lobby lotado." };
+    await tx
       .update(lp)
       .set({ checkedInAt: now })
-      .where(
-        and(eq(lp.lobbyId, lobbyId), eq(lp.playerId, playerId), eq(lp.waitlist, false), isNull(lp.checkedInAt)),
-      )
-      .returning({ playerId: lp.playerId });
-    return updated.length ? { ok: true } : { ok: false, error: "Nada para confirmar." };
+      .where(and(eq(lp.lobbyId, lobbyId), eq(lp.playerId, playerId), eq(lp.waitlist, false), isNull(lp.checkedInAt)));
+    await tx.insert(schema.auditLog).values({
+      actorId,
+      action: self ? "lobby.checkin" : "lobby.checkin_by_organizer",
+      entity: "lobbies",
+      entityId: lobbyId,
+      data: { playerId },
+    });
+    return { ok: true };
   });
 }
 

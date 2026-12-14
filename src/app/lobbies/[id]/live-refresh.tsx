@@ -9,7 +9,15 @@ import { useEffect } from "react";
  * No celular a conexão cai quando a pessoa troca de app (CS, WhatsApp), então
  * também recarrega ao voltar para a aba e quando a internet volta.
  * O cliente do Supabase (~50 KB) é carregado depois da página aparecer.
+ *
+ * Com 10 pessoas no lobby, cada mudança chega para os 10 ao mesmo tempo.
+ * Para não bater no servidor todo mundo junto (RH-BL-1): várias mudanças
+ * seguidas viram uma recarga só, cada cliente espera um tempo aleatório e
+ * há um intervalo mínimo entre recargas.
  */
+const MIN_DELAY_MS = 400;
+const JITTER_MS = 800;
+const MIN_GAP_MS = 1500;
 export function LiveRefresh({
   lobbyId,
   matchId,
@@ -20,11 +28,20 @@ export function LiveRefresh({
   const router = useRouter();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let last = 0;
     let stop = () => {};
     let cancelled = false;
     const refresh = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => router.refresh(), 250);
+      if (timer) return; // já tem recarga marcada: ela pega esta mudança também
+      const wait = Math.max(
+        MIN_DELAY_MS + Math.random() * JITTER_MS,
+        last + MIN_GAP_MS - Date.now(),
+      );
+      timer = setTimeout(() => {
+        timer = undefined;
+        last = Date.now();
+        router.refresh();
+      }, wait);
     };
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
