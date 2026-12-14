@@ -1,7 +1,8 @@
 /**
- * Arte de cada mapa. As ilustrações em /public/maps são desenhos próprios do
- * RESENHA HUB (SVG feito à mão, sem imagens oficiais do jogo), no clima de cada
- * mapa. Mapa sem ilustração (ex.: um que saiu do pool) cai no fundo só de CSS:
+ * Imagem de cada mapa. As fotos em /public/maps são capturas do jogo (repositório
+ * público ghostcap-gaming/cs2-map-images), reduzidas para 800x450 em WebP (~40 KB).
+ * Uso autorizado pelo Gui em 14/12/2026, que assumiu a questão dos direitos.
+ * Mapa sem foto (ex.: um que saiu do pool) cai no fundo só de CSS:
  * duas cores que lembram o mapa e um padrão diagonal por cima.
  */
 const THEMES: Record<string, [string, string]> = {
@@ -19,8 +20,8 @@ const THEMES: Record<string, [string, string]> = {
   italy: ["#9a5b33", "#24140a"],
 };
 
-/** Mapas com ilustração em /public/maps/<chave>.svg (o Active Duty da Resenha). */
-const ILLUSTRATED = new Set(["ancient", "anubis", "cache", "dust2", "inferno", "mirage", "nuke"]);
+/** Mapas com foto em /public/maps/<chave>.webp (o Active Duty da Resenha). */
+const WITH_PHOTO = new Set(["ancient", "anubis", "cache", "dust2", "inferno", "mirage", "nuke"]);
 
 /** Nomes diferentes para o mesmo mapa ("Dust II", "dust_2", "de_dust2"). */
 const ALIASES: Record<string, string> = { dustii: "dust2" };
@@ -31,10 +32,10 @@ export function mapKey(nameOrSlug: string): string {
   return ALIASES[key] ?? key;
 }
 
-/** Caminho da ilustração do mapa, ou null se ele não tem uma. */
+/** Caminho da foto do mapa, ou null se ele não tem uma. */
 export function mapImage(nameOrSlug: string): string | null {
   const key = mapKey(nameOrSlug);
-  return ILLUSTRATED.has(key) ? `/maps/${key}.svg` : null;
+  return WITH_PHOTO.has(key) ? `/maps/${key}.webp` : null;
 }
 
 export function mapBackground(name: string): string {
@@ -42,9 +43,9 @@ export function mapBackground(name: string): string {
   const [a, b] = THEMES[key] ?? ["#4a3a24", "#15100a"];
   const img = mapImage(name);
   if (img) {
-    // Ilustração por baixo e um véu escuro por cima para o texto continuar legível.
+    // Foto por baixo e um véu escuro por cima para o texto continuar legível.
     return [
-      `linear-gradient(180deg, rgb(0 0 0 / 0.05) 30%, ${b}d9)`,
+      `linear-gradient(180deg, rgb(0 0 0 / 0.1) 15%, ${b}f0)`,
       `url(${img})`,
       `linear-gradient(160deg, ${a}, ${b})`,
     ].join(", ");

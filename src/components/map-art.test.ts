@@ -12,12 +12,13 @@ describe("arte dos mapas", () => {
     expect(mapKey("de_ancient")).toBe("ancient");
   });
 
-  it("todo mapa do Active Duty tem ilustração em /public/maps", () => {
+  it("todo mapa do Active Duty tem foto leve em /public/maps", () => {
     for (const name of ACTIVE_DUTY) {
       const img = mapImage(name);
-      expect(img, name).toMatch(/^\/maps\/[a-z0-9]+\.svg$/);
-      const svg = readFileSync(`public${img}`, "utf8");
-      expect(svg).toContain('preserveAspectRatio="xMidYMid slice"');
+      expect(img, name).toMatch(/^\/maps\/[a-z0-9]+\.webp$/);
+      const file = readFileSync(`public${img}`);
+      expect(file.subarray(8, 12).toString(), name).toBe("WEBP");
+      expect(file.length, name).toBeLessThan(120_000);
       expect(mapBackground(name)).toContain(`url(${img})`);
     }
   });
