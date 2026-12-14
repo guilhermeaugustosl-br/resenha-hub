@@ -23,8 +23,8 @@ const THEMES: Record<string, [string, string]> = {
 
 /**
  * Mapas com foto em /public/maps/<chave>.webp (o pool da Resenha).
- * Cobblestone não é mapa oficial do CS2 (é da Oficina) e não tem captura no
- * repositório acima: a imagem é o selo do mapa (MurkyYT/cs2-map-icons) num fundo próprio.
+ * Cobblestone (oficial desde a atualização de 17/11/2026, versão com neve) ainda não
+ * está no repositório acima: a captura vem de MurkyYT/cs2-map-icons (images/thumbs).
  */
 const WITH_PHOTO = new Set([
   "ancient", "anubis", "cache", "cobblestone", "dust2", "inferno", "mirage", "nuke", "overpass", "vertigo",
