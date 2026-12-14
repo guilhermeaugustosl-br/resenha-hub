@@ -1,4 +1,5 @@
-import { checkIn, extendCheckin } from "@/app/actions/discipline";
+import { extendCheckin } from "@/app/actions/discipline";
+import { CheckinButton } from "./checkin-button";
 import { dateTimeBR } from "@/lib/format";
 import { Countdown } from "./countdown";
 
@@ -63,16 +64,13 @@ export function Checkin({
       </div>
 
       {me && !me.checkedInAt && (
-        <form action={checkIn} className="mb-3">
-          <input type="hidden" name="id" value={lobbyId} />
-          <button className="w-full rounded-md bg-emerald-500 px-4 py-3 text-lg font-bold text-zinc-950 hover:bg-emerald-400 sm:w-auto">
-            Estou pronto
-          </button>
+        <div className="mb-3">
+          <CheckinButton lobbyId={lobbyId} />
           <p className="mt-2 text-xs text-zinc-400">
-            Quem não confirmar em {windowMinutes} min sai do lobby, o primeiro da fila entra no lugar e a falta conta
-            para punição.
+            Quem não confirmar em {windowMinutes} min sai do lobby, o primeiro da fila entra no lugar e a falta tira
+            pontos do Nível de Comprometimento.
           </p>
-        </form>
+        </div>
       )}
       {me?.checkedInAt && <p className="mb-3 text-sm text-emerald-300">Presença confirmada. Aguarde os outros.</p>}
       {pending.length > 0 && (

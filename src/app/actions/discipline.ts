@@ -17,13 +17,19 @@ const textOf = (form: FormData, key: string, max = 300) => String(form.get(key) 
 
 // ---------- Check-in ----------
 
-/** "Estou pronto". */
-export async function checkIn(form: FormData): Promise<void> {
+/** "Estou pronto". Devolve a mensagem de erro para o jogador ver (RH-BL-2). */
+export async function checkIn(_prev: FormState, form: FormData): Promise<FormState> {
   const me = await requirePlayer();
   const id = idOf(form, "id");
-  if (!id) return;
-  await checkInTx(getDb() as AnyDb, id, me.id);
-  revalidatePath(`/lobbies/${id}`);
+  if (!id) return { error: "Lobby inválido. Recarregue a página." };
+  try {
+    const r = await checkInTx(getDb() as AnyDb, id, me.id);
+    revalidatePath(`/lobbies/${id}`);
+    return r.ok ? { ok: "Presença confirmada." } : { error: r.error };
+  } catch (e) {
+    console.error("checkIn falhou", e);
+    return { error: "Não deu para confirmar agora (servidor ocupado). Toque de novo em alguns segundos." };
+  }
 }
 
 /** Organizador confirma por alguém (ex.: avisou no WhatsApp que está entrando). */
@@ -34,16 +40,8 @@ export async function checkInFor(form: FormData): Promise<void> {
   if (!id || !playerId) return;
   const me = await requireLobbyManager(id);
   if (!me) return;
-  const r = await checkInTx(getDb() as AnyDb, id, playerId);
-  if (r.ok) {
-    await getDb().insert(schema.auditLog).values({
-      actorId: me.id,
-      action: "lobby.checkin_by_organizer",
-      entity: "lobbies",
-      entityId: id,
-      data: { playerId },
-    });
-  }
+  // O audit_log (lobby.checkin_by_organizer) é gravado dentro da transação.
+  await checkInTx(getDb() as AnyDb, id, playerId, new Date(), me.id);
   revalidatePath(`/lobbies/${id}`);
 }
 

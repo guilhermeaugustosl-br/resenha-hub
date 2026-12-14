@@ -2,7 +2,15 @@ import { and, asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
-import { checkInTx, extendCheckinTx, joinLobbyTx, refreshCheckinTx, type AnyDb } from "./lobby-db";
+import {
+  checkInTx,
+  checkinNeedsSync,
+  extendCheckinTx,
+  joinLobbyTx,
+  refreshCheckinIfDue,
+  refreshCheckinTx,
+  type AnyDb,
+} from "./lobby-db";
 import { startBalancingTx } from "./match-db";
 import { commitmentOfOne } from "./commitment-db";
 import { registerFaltaTx, revokePenaltyTx } from "./penalties-db";
@@ -100,6 +108,77 @@ describe("check-in (PGlite com as migrações reais)", () => {
     expect((await roster()).confirmed.every((x) => x.checkinDueAt === null)).toBe(true);
     await refreshCheckinTx(db, lobbyId, min(46));
     expect((await roster()).confirmed.every((x) => x.checkinDueAt?.getTime() === min(65).getTime())).toBe(true);
+  });
+});
+
+describe("check-in sem travar o lobby (RH-BL-1) e com erro claro (RH-BL-2)", () => {
+  async function audit(action: string) {
+    return db.select().from(schema.auditLog).where(eq(schema.auditLog.action, action));
+  }
+
+  it("abrir a página só escreve quando há prazo para aplicar", async () => {
+    await fill(10);
+    // Prazos já distribuídos e ninguém atrasado: nada a fazer.
+    expect(await checkinNeedsSync(db, lobbyId, min(1))).toBe(false);
+    expect(await refreshCheckinIfDue(db, lobbyId, min(1))).toEqual([]);
+    // Prazo vencido: aplica.
+    expect(await checkinNeedsSync(db, lobbyId, min(6))).toBe(true);
+    expect(await refreshCheckinIfDue(db, lobbyId, min(6))).toHaveLength(10);
+  });
+
+  it("lobby aberto ou com todos confirmados não precisa de sincronização", async () => {
+    await fill(5);
+    expect(await checkinNeedsSync(db, lobbyId, min(1))).toBe(false);
+    await fill(10);
+    for (const p of players.slice(0, 10)) await checkInTx(db, lobbyId, p, min(1));
+    expect(await checkinNeedsSync(db, lobbyId, min(30))).toBe(false);
+  });
+
+  it("10 check-ins ao mesmo tempo, com as páginas recarregando junto, confirmam todos", async () => {
+    await fill(11);
+    const results = await Promise.all(
+      players.slice(0, 10).flatMap((p) => [
+        checkInTx(db, lobbyId, p, min(1)),
+        refreshCheckinIfDue(db, lobbyId, min(1)),
+      ]),
+    );
+    expect(results.filter((r) => !Array.isArray(r)).every((r) => (r as { ok: boolean }).ok)).toBe(true);
+    const r = await roster();
+    expect(r.confirmed.every((x) => x.checkedInAt)).toBe(true);
+    expect(r.waitlist).toEqual([players[10]]);
+    expect(await audit("lobby.checkin")).toHaveLength(10);
+  });
+
+  it("clique duplo não dá erro nem registra duas vezes", async () => {
+    await fill(10);
+    expect((await checkInTx(db, lobbyId, players[1], min(1))).ok).toBe(true);
+    expect((await checkInTx(db, lobbyId, players[1], min(1))).ok).toBe(true);
+    expect(await audit("lobby.checkin")).toHaveLength(1);
+  });
+
+  it("erros explicam o motivo", async () => {
+    await fill(9);
+    expect(await checkInTx(db, lobbyId, players[1], min(1))).toEqual({
+      ok: false,
+      error: "O check-in só vale com o lobby lotado.",
+    });
+    await fill(11);
+    const fila = await checkInTx(db, lobbyId, players[10], min(1));
+    expect(fila.ok).toBe(false);
+    expect(!fila.ok && fila.error).toMatch(/fila de espera/);
+    // Perdeu o prazo: a vaga foi para o próximo da fila.
+    for (const p of players.slice(1, 10)) await checkInTx(db, lobbyId, p, min(2));
+    const late = await checkInTx(db, lobbyId, players[0], min(6));
+    expect(late.ok).toBe(false);
+    expect(!late.ok && late.error).toMatch(/não está mais no lobby/);
+  });
+
+  it("confirmação pelo organizador fica no audit_log com o autor", async () => {
+    await fill(10);
+    expect((await checkInTx(db, lobbyId, players[3], min(1), players[0])).ok).toBe(true);
+    const [row] = await audit("lobby.checkin_by_organizer");
+    expect(row).toMatchObject({ actorId: players[0], entityId: lobbyId, data: { playerId: players[3] } });
+    expect(await audit("lobby.checkin")).toHaveLength(0);
   });
 });
 
