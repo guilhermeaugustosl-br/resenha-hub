@@ -86,3 +86,16 @@ export function dayLabel(day: string, now: Date = new Date()): string {
   if (day === addDays(today, 1)) return "amanhã";
   return weekdayBR.format(new Date(`${day}T12:00:00Z`));
 }
+
+/** Texto para colar no grupo do WhatsApp com a parcial do dia e o link da agenda. */
+export function shareText(day: string, counts: { hour: number; count: number }[], url: string, now: Date = new Date()): string {
+  const linhas = counts
+    .filter((c) => c.count > 0)
+    .map((c) => `${hourLabel(c.hour)}: ${c.count}/${AGENDA.minPlayers}${c.count >= AGENDA.minPlayers ? " ✅" : ""}`);
+  return [
+    `🎮 Mix ${dayLabel(day, now)} na Resenha`,
+    ...(linhas.length ? linhas : ["Ninguém marcou ainda, seja o primeiro!"]),
+    "",
+    `Marca seus horários aqui: ${url}`,
+  ].join("\n");
+}

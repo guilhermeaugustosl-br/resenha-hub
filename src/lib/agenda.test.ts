@@ -43,3 +43,11 @@ describe("agenda", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
   });
 });
+
+describe("texto para o WhatsApp", () => {
+  it("lista só horários com gente e marca quem bateu 10", async () => {
+    const { shareText } = await import("./agenda");
+    const t = shareText("2026-12-14", [{ hour: 15, count: 0 }, { hour: 20, count: 11 }, { hour: 21, count: 8 }], "https://x/agenda", manha);
+    expect(t).toBe("🎮 Mix hoje na Resenha\n20h: 11/10 ✅\n21h: 8/10\n\nMarca seus horários aqui: https://x/agenda");
+  });
+});

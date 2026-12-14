@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { addDays, AGENDA, brNow, dayLabel, defaultDay, isDay } from "@/lib/agenda";
+import { addDays, AGENDA, brNow, dayLabel, defaultDay, isDay, shareText } from "@/lib/agenda";
+import { siteOrigin } from "@/lib/site";
 import { agendaDay } from "@/lib/agenda-db";
 import type { AnyDb } from "@/lib/lobby-db";
 import { hasRole } from "@/lib/permissions";
@@ -20,6 +21,9 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
   // Só hoje e amanhã; link antigo (de um aviso) cai no dia padrão.
   const day = asked === today || asked === tomorrow ? asked : defaultDay(now);
   const hours = await agendaDay(getDb() as AnyDb, day, me.id, now);
+  const base = await siteOrigin();
+  const link = `${base}/agenda${day === today ? "" : `?dia=${day}`}`;
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(shareText(day, hours, link, now))}`;
   const best = hours.reduce((a, b) => (b.count > a.count ? b : a), hours[0]);
 
   const tab = (d: string) =>
@@ -65,6 +69,15 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
         canOpenLobby={hasRole(me.role, "organizer")}
         min={AGENDA.minPlayers}
       />
+
+      <a
+        href={whatsapp}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn flex min-h-12 items-center justify-center gap-2 rounded-md border border-emerald-500/50 bg-emerald-500/10 px-4 py-2 text-emerald-200 hover:bg-emerald-500/20"
+      >
+        Mandar a parcial no grupo do WhatsApp
+      </a>
 
       {best && best.count > 0 && (
         <p className="text-center text-sm text-zinc-500">
