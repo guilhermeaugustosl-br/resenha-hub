@@ -19,16 +19,18 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     await p.goto(`/agenda?dia=${day}`);
     await expect(p.getByRole("heading", { name: "Mix amanhã" })).toBeVisible();
     await p.getByRole("button", { name: "Marcar 21h" }).click();
-    await expect(p.getByRole("button", { name: "Desmarcar 21h" })).toBeVisible();
+    // A marcação aparece na hora (otimista); o botão volta a ficar ativo quando o servidor gravou.
+    await expect(p.getByRole("button", { name: "Desmarcar 21h" })).toBeEnabled();
     await p.reload();
     await expect(p.getByRole("button", { name: "Desmarcar 21h" })).toBeVisible();
     await p.getByRole("button", { name: "Desmarcar 21h" }).click();
-    await expect(p.getByRole("button", { name: "Marcar 21h" })).toBeVisible();
+    await expect(p.getByRole("button", { name: "Marcar 21h" })).toBeEnabled();
 
     // 9 marcam 20h direto no banco; Bala é o 10º pela tela.
     for (const r of resto.slice(0, 9)) await sql`insert into availability_votes (day, hour, player_id) values (${day}, 20, ${id(r.nick)})`;
     await p.reload();
     await p.getByRole("button", { name: "Marcar 20h" }).click();
+    await expect(p.getByRole("button", { name: "Desmarcar 20h" })).toBeEnabled();
     await expect(p.getByText("Bateu 10!")).toBeVisible();
     // Jogador comum não abre lobby.
     await expect(p.getByRole("link", { name: /Abrir lobby/ })).toHaveCount(0);
