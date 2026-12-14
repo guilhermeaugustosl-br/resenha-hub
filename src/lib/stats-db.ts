@@ -28,6 +28,8 @@ export type PlayerProfile = {
   isTest: boolean;
   /** SteamID64 público informado pelo jogador (opcional). */
   steamId64: string | null;
+  gcId: string | null;
+  gcLevel: number | null;
   memberSince: Date;
   /** Rating mostrado: skill menos o desconto do Nível de Comprometimento. */
   rating: number;
@@ -134,6 +136,8 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
     role: player.role,
     isTest: player.isTest,
     steamId64: player.steamId64,
+    gcId: player.gcId,
+    gcLevel: player.gcLevel,
     memberSince: player.createdAt,
     rating: finalRating(displayRating(player.ratingMu, player.ratingSigma), commitment.score),
     skillRating: displayRating(player.ratingMu, player.ratingSigma),

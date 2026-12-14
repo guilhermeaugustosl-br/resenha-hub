@@ -19,7 +19,12 @@ export async function updateProfile(
   try {
     await getDb()
       .update(schema.players)
-      .set({ nickname: parsed.data.nickname, steamId64: parsed.data.steamId })
+      .set({
+        nickname: parsed.data.nickname,
+        steamId64: parsed.data.steamId,
+        gcId: parsed.data.gcId,
+        gcLevel: parsed.data.gcLevel,
+      })
       .where(eq(schema.players.id, me.id));
   } catch (err) {
     if (isUniqueViolation(err, "players_nickname_lower_idx"))

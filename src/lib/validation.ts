@@ -70,9 +70,38 @@ export const signupSchema = z
     error: "As senhas não conferem.",
   });
 
+/** Link do perfil da Gamers Club (gamersclub.com.br/player/123456) ou só o número. */
+export const gcIdSchema = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    const id = v.match(/gamersclub\.com\.br\/(?:player|jogador)\/(\d+)/i)?.[1] ?? v;
+    if (!/^\d{1,12}$/.test(id)) {
+      ctx.addIssue({ code: "custom", message: "Cole o link gamersclub.com.br/player/… ou só o número do perfil." });
+      return z.NEVER;
+    }
+    return id;
+  });
+
+export const gcLevelSchema = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > 21) {
+      ctx.addIssue({ code: "custom", message: "Level da GC vai de 1 a 21." });
+      return z.NEVER;
+    }
+    return n;
+  });
+
 export const profileSchema = z.object({
   nickname: nicknameSchema,
   steamId: steamIdSchema,
+  gcId: gcIdSchema.prefault(""),
+  gcLevel: gcLevelSchema.prefault(""),
 });
 
 export const inviteSchema = z.object({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldErrors, inviteSchema, nicknameSchema, profileSchema, signupSchema, steamIdSchema } from "./validation";
+import { fieldErrors, gcIdSchema, gcLevelSchema, inviteSchema, nicknameSchema, profileSchema, signupSchema, steamIdSchema } from "./validation";
 import { hasRole } from "./permissions";
 
 describe("nickname", () => {
@@ -44,7 +44,7 @@ describe("cadastro", () => {
 
 describe("perfil e convite", () => {
   it("perfil sem Steam", () =>
-    expect(profileSchema.parse({ nickname: "Gui", steamId: "" })).toEqual({ nickname: "Gui", steamId: null }));
+    expect(profileSchema.parse({ nickname: "Gui", steamId: "" })).toEqual({ nickname: "Gui", steamId: null, gcId: null, gcLevel: null }));
   it("convite: papel e validade", () => {
     expect(inviteSchema.parse({ role: "organizer", days: "7" })).toEqual({ role: "organizer", days: 7, count: 1 });
     expect(inviteSchema.parse({ role: "member", days: "7", count: "40" }).count).toBe(40);
@@ -85,5 +85,20 @@ describe("lobby e servidor", () => {
     expect(serverSchema.safeParse({ name: "Resenha #1", host: "123.45.67.89", port: "27015", password: "" }).success).toBe(true);
     expect(serverSchema.safeParse({ name: "Resenha #1", host: "http://x.com", port: "27015", password: "" }).success).toBe(false);
     expect(serverSchema.safeParse({ name: "Resenha #1", host: "1.2.3.4:27015", port: "27015", password: "" }).success).toBe(false);
+  });
+});
+
+describe("Gamers Club no perfil", () => {
+  it("aceita link ou número", () => {
+    expect(gcIdSchema.parse("https://gamersclub.com.br/player/123456")).toBe("123456");
+    expect(gcIdSchema.parse(" 987 ")).toBe("987");
+    expect(gcIdSchema.parse("")).toBeNull();
+    expect(gcIdSchema.safeParse("https://evil.com/player/1x").success).toBe(false);
+  });
+  it("level de 1 a 21", () => {
+    expect(gcLevelSchema.parse("15")).toBe(15);
+    expect(gcLevelSchema.parse("")).toBeNull();
+    expect(gcLevelSchema.safeParse("22").success).toBe(false);
+    expect(gcLevelSchema.safeParse("2.5").success).toBe(false);
   });
 });

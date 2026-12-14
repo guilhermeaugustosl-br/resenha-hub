@@ -73,7 +73,7 @@ export default async function WelcomePage() {
                   <SteamIdGuide />
                 </div>
               </details>
-              <ProfileForm nickname={me.nickname} steamId="" />
+              <ProfileForm nickname={me.nickname} steamId="" gcId={me.gcId ?? ""} gcLevel={me.gcLevel ? String(me.gcLevel) : ""} />
             </>
           )}
         </Step>

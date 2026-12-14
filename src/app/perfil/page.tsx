@@ -39,7 +39,12 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
         <p className="mb-4 text-sm text-zinc-400">
           Papel: <strong className="text-zinc-200">{roleLabel[me.role]}</strong>
         </p>
-        <ProfileForm nickname={me.nickname} steamId={me.steamId64 ?? ""} />
+        <ProfileForm
+          nickname={me.nickname}
+          steamId={me.steamId64 ?? ""}
+          gcId={me.gcId ?? ""}
+          gcLevel={me.gcLevel ? String(me.gcLevel) : ""}
+        />
         <p className="mt-4 text-sm">
           <Link href={`/jogadores/${me.id}`} className="text-amber-400 underline">
             Ver minhas estatísticas e histórico
