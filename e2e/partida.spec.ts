@@ -94,8 +94,8 @@ test("MD1: lobby → check-in → times → veto → placar → ranking", async 
   await test.step("capitães fazem o veto do MD1", async () => {
     await playVeto(org, pageOf, lobby);
     await expect(org.getByRole("heading", { name: "Mapas da partida" })).toBeVisible();
-    // MD1: 6 bans alternados, sobra 1 mapa (o decider).
-    await expect(org.getByText(/^banido por /)).toHaveCount(6);
+    // MD1 com pool de 10 mapas: 9 bans alternados, sobra 1 mapa (o decider).
+    await expect(org.getByText(/^banido por /)).toHaveCount(9);
     await expect(org.locator("ol strong")).toHaveCount(1);
   });
 
@@ -429,7 +429,8 @@ test("timer do veto: capitão some e o sistema bane sozinho", async () => {
     await shiftTurn(600);
     await org.goto(lobby);
     await expect(org.getByRole("heading", { name: "Mapas da partida" })).toBeVisible();
-    await expect(org.getByText("(tempo esgotado)", { exact: false })).toHaveCount(6);
+    // Pool de 10 mapas: 9 bans automáticos até sobrar 1.
+    await expect(org.getByText("(tempo esgotado)", { exact: false })).toHaveCount(9);
     await expect(org.getByTestId("veto-timer")).toHaveCount(0);
   });
 

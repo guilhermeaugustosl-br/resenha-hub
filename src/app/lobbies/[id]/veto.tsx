@@ -6,6 +6,7 @@ import {
 } from "@/app/actions/lobbies";
 import { SubmitButton } from "@/components/submit-button";
 import {
+  banCount,
   kindVerb,
   sideLabel,
   TURN_SECONDS_OPTIONS,
@@ -51,6 +52,9 @@ export function Veto(p: Props) {
   // Mapas sorteados: não houve veto, mas a partida já tem mapas.
   const drawn = p.actions.length === 0 && p.played.length > 0;
   const finalMaps = p.played.length ? p.played : s.maps;
+  // Veto já fechado (mapas gravados): vale o que foi gravado, mesmo que o
+  // pool tenha mudado depois (ex.: veto de 7 mapas visto com o pool de 10).
+  const done = s.done || (!p.open && p.played.length > 0);
   const canDraw = p.open && p.canOverride && p.actions.length === 0;
   // Mapas em que o sistema jogou porque o tempo do capitão acabou.
   const autoMaps = new Set(
@@ -68,8 +72,8 @@ export function Veto(p: Props) {
           {drawn
             ? `${p.format === "bo1" ? "MD1" : "MD3"} por sorteio`
             : p.format === "bo1"
-              ? "MD1: 6 bans, sobra 1"
-              : "MD3: ban, ban, pick, pick, ban, ban, decider"}
+              ? `MD1: ${banCount("bo1", p.pool.length)} bans, sobra 1`
+              : `MD3: ban, ban, pick, pick, mais ${banCount("bo3", p.pool.length) - 2} bans, decider`}
         </span>
       </div>
 
@@ -126,7 +130,7 @@ export function Veto(p: Props) {
             const bannedBy = s.banned.get(m.id);
             const pickedBy = s.picked.get(m.id);
             const decider =
-              s.done &&
+              done &&
               finalMaps.some((x) => x.mapId === m.id && x.pickedBy === null);
             const free = !bannedBy && !pickedBy && !decider;
             const clickable = canAct && free && next && next.kind !== "side";
@@ -207,7 +211,7 @@ export function Veto(p: Props) {
         </form>
       )}
 
-      {(s.done || drawn) && finalMaps.length > 0 && (
+      {(done || drawn) && finalMaps.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="section-title">Mapas da partida</h3>
           <ol className="grid gap-2 sm:grid-cols-3">

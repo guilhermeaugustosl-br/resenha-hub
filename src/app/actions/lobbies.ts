@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
 import { withAuditTx } from "@/lib/audit";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
-import { parseBrasiliaLocal } from "@/lib/lobby";
+import { canJoinLobby, parseBrasiliaLocal } from "@/lib/lobby";
 import {
   addToLobby,
   cancelLobbyTx,
@@ -51,6 +51,12 @@ export async function createLobby(
   const me = await requirePlayer("organizer");
   const parsed = lobbySchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+  if (parsed.data.iPlay && !canJoinLobby(me))
+    return {
+      fields: {
+        iPlay: "Você ainda não tem SteamID64 no perfil, então não entra no lobby. Desmarque ou preencha o SteamID antes.",
+      },
+    };
   let scheduledAt: Date | null = null;
   if (parsed.data.scheduledAt) {
     scheduledAt = parseBrasiliaLocal(parsed.data.scheduledAt);
@@ -113,6 +119,11 @@ export async function joinLobby(form: FormData): Promise<void> {
   const me = await requirePlayer();
   const id = idFrom(form);
   if (!id) return;
+  // Trava no servidor também: a tela já esconde o botão, mas uma aba antiga não passa.
+  if (!canJoinLobby(me)) {
+    revalidatePath(`/lobbies/${id}`);
+    return;
+  }
   await joinLobbyTx(getDb() as AnyDb, id, me.id);
   revalidatePath(`/lobbies/${id}`);
 }

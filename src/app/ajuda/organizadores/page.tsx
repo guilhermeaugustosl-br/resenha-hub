@@ -77,8 +77,8 @@ export default async function OrganizerGuidePage() {
 
       <HelpSection id="mapas" title="4. Veto ou sorteio de mapas">
         <p className="text-sm text-zinc-300">
-          <strong>Veto:</strong> os capitães tocam nos mapas, na vez de cada um. MD1: 6 bans e sobra 1. MD3: ban, ban,
-          pick, pick, ban, ban e o que sobra é o desempate.
+          <strong>Veto:</strong> os capitães tocam nos mapas, na vez de cada um. MD1: bans alternados até sobrar 1
+          mapa. MD3: ban, ban, pick, pick e bans alternados até sobrar o desempate.
         </p>
         <p className="text-sm text-zinc-300">
           Capitão sumiu? Você pode jogar a vez dele. Errou? <strong>Recomeçar o veto</strong>.

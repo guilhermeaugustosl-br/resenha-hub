@@ -63,7 +63,8 @@ describe("veto no banco (PGlite)", () => {
     const m = await match();
     expect(m.vetoStarts).toBe("A");
     const pool = await poolIds(db);
-    expect(pool).toHaveLength(7);
+    // Pool desde 14/12/2026: Active Duty + Cobblestone, Overpass e Vertigo.
+    expect(pool).toHaveLength(10);
     // Capitão B tentando jogar na vez do A
     expect(
       (
@@ -97,7 +98,7 @@ describe("veto no banco (PGlite)", () => {
     ).toBe(false);
 
     const caps = [m.captainA!, m.captainB!];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < pool.length - 1; i++) {
       const r = await vetoMoveTx(
         db,
         lobbyId,
@@ -112,7 +113,7 @@ describe("veto no banco (PGlite)", () => {
       .from(schema.matchMaps)
       .where(eq(schema.matchMaps.matchId, m.id))
       .orderBy(asc(schema.matchMaps.order));
-    expect(maps.map((x) => x.mapId)).toEqual([pool[6]]);
+    expect(maps.map((x) => x.mapId)).toEqual([pool[pool.length - 1]]);
     expect((await match()).startedAt).not.toBeNull();
   });
 
@@ -161,6 +162,9 @@ describe("veto MD3 no banco", () => {
       [A, { side: "CT" }],
       [A, { mapId: pool[4] }],
       [B, { mapId: pool[5] }],
+      [A, { mapId: pool[6] }],
+      [B, { mapId: pool[7] }],
+      [A, { mapId: pool[8] }],
     ];
     for (const [who, mv] of moves)
       expect((await vetoMoveTx(db, lobbyId, who, mv)).ok).toBe(true);
@@ -172,7 +176,7 @@ describe("veto MD3 no banco", () => {
     expect(maps.map((x) => [x.mapId, x.pickedBy, x.teamAStartSide])).toEqual([
       [pool[2], "A", "CT"],
       [pool[3], "B", "CT"],
-      [pool[6], null, null],
+      [pool[9], null, null],
     ]);
     expect(await status()).toBe("live");
   });
@@ -253,9 +257,9 @@ describe("timer do veto no banco", () => {
   });
 
   it("ninguém joga: o veto inteiro se resolve sozinho e o lobby entra em jogo", async () => {
-    const r = await refreshVetoTx(db, lobbyId, at(first + 6 * 30));
+    const r = await refreshVetoTx(db, lobbyId, at(first + 9 * 30));
     expect(r.done).toBe(true);
-    expect(r.auto).toBe(6);
+    expect(r.auto).toBe(9);
     expect(await status()).toBe("live");
     const maps = await db
       .select()
@@ -333,8 +337,8 @@ describe("timer do veto no banco", () => {
       .update(schema.matches)
       .set({ vetoTurnStartedAt: t0 })
       .where(eq(schema.matches.lobbyId, lobbyId));
-    const r = await refreshVetoTx(db, lobbyId, at(first + 7 * 30), () => 1);
-    expect(r).toEqual({ auto: 8, done: true });
+    const r = await refreshVetoTx(db, lobbyId, at(first + 11 * 30), () => 1);
+    expect(r).toEqual({ auto: 11, done: true });
     const sides = (await actions()).filter((a) => a.kind === "side");
     expect(sides.map((s) => s.side)).toEqual(["T", "T"]);
   }, 30_000);

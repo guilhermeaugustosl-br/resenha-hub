@@ -16,7 +16,7 @@ import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { decryptSecret } from "@/lib/crypto";
 import { dateTimeBR, formatLabel, timeBR } from "@/lib/format";
-import { rosterIsEditable, splitRoster, statusLabel } from "@/lib/lobby";
+import { canJoinLobby, rosterIsEditable, splitRoster, STEAM_REQUIRED_MSG, statusLabel } from "@/lib/lobby";
 import { checkInFor } from "@/app/actions/discipline";
 import { checkinIsOpen } from "@/lib/discipline";
 import { refreshCheckinIfDue, type AnyDb } from "@/lib/lobby-db";
@@ -139,11 +139,11 @@ export default async function LobbyPage({
     : [];
   const showVeto =
     !!match?.vetoStarts && ["veto", "live", "finished"].includes(l.status);
-  const vetoPool = showVeto
+  // Todos os mapas (tabela pequena); o pool do veto é filtrado mais abaixo.
+  const allMaps = showVeto
     ? await db
-        .select({ id: schema.maps.id, name: schema.maps.name })
+        .select({ id: schema.maps.id, name: schema.maps.name, inPool: schema.maps.inPool })
         .from(schema.maps)
-        .where(eq(schema.maps.inPool, true))
         .orderBy(asc(schema.maps.name))
     : [];
   const vetoActions: (Action & { actorId: string | null })[] =
@@ -175,6 +175,12 @@ export default async function LobbyPage({
           .where(eq(schema.matchMaps.matchId, match.id))
           .orderBy(asc(schema.matchMaps.order))
       : [];
+  // Veto aberto: só o pool atual. Veto fechado: também os mapas que ele usou,
+  // para um veto antigo continuar com nome e banimentos certos se o pool mudar.
+  const vetoUsed = new Set([...vetoActions, ...played].map((x) => x.mapId));
+  const vetoPool = allMaps
+    .filter((m) => m.inPool || (l.status !== "veto" && vetoUsed.has(m.id)))
+    .map(({ id, name }) => ({ id, name }));
   const showResult =
     !!match &&
     (l.status === "live" || l.status === "finished") &&
@@ -299,6 +305,22 @@ export default async function LobbyPage({
                 {mine.waitlist ? "Sair da fila" : "Sair do lobby"}
               </SubmitButton>
             </form>
+          ) : !canJoinLobby(me) ? (
+            <div
+              role="alert"
+              className="flex w-full flex-col gap-3 rounded-md border border-red-800 bg-red-950/50 px-4 py-3 sm:flex-row sm:items-center"
+            >
+              <p className="flex-1 text-sm text-red-300">
+                <strong className="block text-red-200">Falta o SteamID64 no seu perfil</strong>
+                {STEAM_REQUIRED_MSG}
+              </p>
+              <Link
+                href="/bem-vindo"
+                className="self-start rounded-md bg-amber-500 px-4 py-2 text-center font-semibold text-zinc-950 btn hover:bg-amber-400 sm:self-auto"
+              >
+                Colocar meu SteamID
+              </Link>
+            </div>
           ) : (
             <form action={joinLobby}>
               <input type="hidden" name="id" value={id} />

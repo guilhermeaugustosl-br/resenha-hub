@@ -88,7 +88,8 @@ export default async function HelpPage() {
           </li>
           <li>
             Abra o lobby e toque em <strong>Entrar no lobby</strong>. Se as 10 vagas já foram, o botão vira{" "}
-            <strong>Entrar na fila de espera</strong>.
+            <strong>Entrar na fila de espera</strong>. Sem o <strong>SteamID64</strong> no perfil o botão não aparece:
+            cadastre ele antes, senão o servidor te barra.
           </li>
           <li>Se alguém sair, o primeiro da fila sobe sozinho para a vaga. A tela atualiza sozinha.</li>
           <li>

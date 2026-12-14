@@ -45,6 +45,7 @@ export function LobbyForm({
         <input type="checkbox" name="iPlay" defaultChecked className="size-4 accent-amber-500" />
         Eu vou jogar (já entro no lobby)
       </label>
+      {f.iPlay && <span className="-mt-3 text-xs text-red-400">{f.iPlay}</span>}
       <label className="flex items-start gap-2 text-sm text-zinc-300">
         <input type="checkbox" name="practice" className="mt-0.5 size-4 accent-amber-500" />
         <span>
