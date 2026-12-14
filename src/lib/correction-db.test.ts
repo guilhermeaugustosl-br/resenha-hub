@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { checkInAll } from "@/test/checkin";
 import { createTestDb } from "@/test/pglite";
+import { setLevelTx } from "./admin-db";
 import { correctMatchTx } from "./correction-db";
+import { levelToRating } from "./levels";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
 import { rateMatch } from "./result";
@@ -42,6 +44,11 @@ async function play(players: string[], win: Team, format: "bo1" | "bo3" = "bo1")
 }
 
 /** Refaz todas as notas do zero, em memória, só com as partidas que valem. */
+/** Padrão da coluna (jogadores daqui são inseridos direto, sem o cadastro). */
+const INSERT_DEFAULT = { mu: 25, sigma: 25 / 3 };
+/** Rating de partida de cada um (o padrão do cadastro, ou o nível escolhido). */
+let start = new Map<string, { mu: number; sigma: number }>();
+
 async function expectedRatings() {
   const m = schema.matches;
   const mp = schema.matchPlayers;
@@ -51,7 +58,7 @@ async function expectedRatings() {
     .innerJoin(mp, eq(mp.matchId, m.id))
     .where(isNotNull(m.winner))
     .orderBy(asc(m.finishedAt), asc(m.id));
-  const r = new Map(ids.map((id) => [id, { mu: 25, sigma: 25 / 3 }]));
+  const r = new Map(ids.map((id) => [id, start.get(id) ?? INSERT_DEFAULT]));
   const perMatch = new Map<string, Map<string, { mu: number; sigma: number }>>();
   const order = [...new Set(rows.map((x) => x.id))];
   for (const id of order) {
@@ -98,6 +105,7 @@ describe("corrigir e anular resultado (PGlite)", () => {
   beforeEach(async () => {
     ({ db } = (await createTestDb()) as unknown as { db: AnyDb });
     ids = [];
+    start = new Map();
     for (let i = 0; i < 12; i++) {
       const [p] = await db
         .insert(schema.players)
@@ -140,6 +148,36 @@ describe("corrigir e anular resultado (PGlite)", () => {
     expect(log.data).toMatchObject({ reason: "placar lançado invertido", winnerBefore: "A", winnerAfter: "B" });
   });
 
+  it("trocar o nível inicial de quem já jogou refaz a corrente desde a 1ª partida dele", async () => {
+    await play(ids.slice(0, 10), "A"); // j11 fica de fora
+    const m2 = await play(ids.slice(2, 12), "B");
+    await play(ids.slice(1, 11), "A");
+    const mu = async (id: string) =>
+      (await db.select().from(schema.players).where(eq(schema.players.id, id)))[0].ratingMu;
+    const j0Before = await mu(ids[0]);
+    const j2Before = await mu(ids[2]);
+
+    const r = await setLevelTx(db, ids[11], 8);
+    expect(r).toEqual({ ok: true, count: 2 });
+    start.set(ids[11], levelToRating(8));
+    await expectConsistent();
+    const [first] = await db
+      .select()
+      .from(schema.matchPlayers)
+      .where(and(eq(schema.matchPlayers.matchId, m2), eq(schema.matchPlayers.playerId, ids[11])));
+    expect(first.muBefore).toBeCloseTo(levelToRating(8).mu, 9);
+    expect(await mu(ids[2])).not.toBeCloseTo(j2Before, 6);
+    // j0 só jogou a 1ª partida, antes da estreia do j11: não muda.
+    expect(await mu(ids[0])).toBe(j0Before);
+
+    // Quem nunca jogou só troca o rating.
+    const [novo] = await db
+      .insert(schema.players)
+      .values({ nickname: "novo" })
+      .returning({ id: schema.players.id });
+    expect(await setLevelTx(db, novo.id, 5)).toEqual({ ok: true, count: 0 });
+  });
+
   it("anular tira a partida das notas, do histórico e da contagem; dá para restaurar", async () => {
     await play(ids.slice(0, 10), "A");
     const m2 = await play(ids.slice(2, 12), "B");
@@ -159,7 +197,7 @@ describe("corrigir e anular resultado (PGlite)", () => {
     await expectConsistent();
     // j11 só jogou a partida anulada: volta à nota inicial.
     const [j11] = await db.select().from(schema.players).where(eq(schema.players.id, ids[11]));
-    expect(j11.ratingMu).toBe(25);
+    expect(j11.ratingMu).toBe(INSERT_DEFAULT.mu);
 
     expect((await correctMatchTx(db, m2, { kind: "void" }, ids[0], "de novo")).ok).toBe(false);
 

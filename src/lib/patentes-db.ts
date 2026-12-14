@@ -5,6 +5,7 @@ import { displayRating } from "./balance";
 import { COMMITMENT, ratingPenalty } from "./commitment";
 import { commitmentOf } from "./commitment-db";
 import type { AnyDb } from "./lobby-db";
+import { DEFAULT_RATING } from "./levels";
 import { patente, type Patente } from "./patentes";
 
 export type PatenteRow = {
@@ -56,5 +57,5 @@ export async function patentes(db: AnyDb): Promise<PatenteRow[]> {
 /** Patente de um jogador (calibrando com 0 partidas se nunca jogou). */
 export async function patenteDe(db: AnyDb, playerId: string): Promise<Patente> {
   const row = (await patentes(db)).find((r) => r.id === playerId);
-  return row?.patente ?? patente({ mu: 25, sigma: 25 / 3, jogadas: 0 });
+  return row?.patente ?? patente({ ...DEFAULT_RATING, jogadas: 0 });
 }
