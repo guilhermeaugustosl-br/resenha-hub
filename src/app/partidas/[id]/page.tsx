@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { mapBackground } from "@/components/map-art";
+import { mapArtStyle } from "@/components/map-art";
 import { PracticeBadge } from "@/components/practice-badge";
 import { notFound, redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -106,7 +106,7 @@ export default async function PartidaPage({
             return (
               <li
                 key={m.order}
-                style={{ backgroundImage: mapBackground(m.name) }}
+                style={mapArtStyle(m.name)}
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-xl border border-zinc-800 px-4 py-3 shadow-[inset_70px_0_60px_-30px_rgb(0_0_0/0.55)]"
               >
                 <span className="eyebrow text-zinc-300/80">Mapa {m.order}</span>

@@ -1,3 +1,4 @@
+import { mapArtStyle } from "@/components/map-art";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -33,10 +34,13 @@ export default async function MapasPage() {
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">
         {mapas.map((m) => (
-          <li key={m.mapId} className="flex flex-col gap-3 surface p-4">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-lg font-bold">{m.name}</h2>
-              <span className="text-sm text-zinc-400">
+          <li key={m.mapId} className="flex flex-col gap-3 overflow-hidden surface p-4">
+            <div
+              style={mapArtStyle(m.name)}
+              className="-mx-4 -mt-4 flex min-h-24 items-end justify-between gap-2 px-4 pb-3 shadow-[inset_0_-40px_40px_-10px_rgb(0_0_0/0.6)]"
+            >
+              <h2 className="font-display text-2xl leading-none font-bold tracking-wide text-cream uppercase">{m.name}</h2>
+              <span className="text-sm text-zinc-200">
                 {m.jogados} {m.jogados === 1 ? "vez" : "vezes"}
                 {!m.inPool && " · fora do pool"}
               </span>

@@ -15,7 +15,7 @@ import {
   type PlayMap,
   type Team,
 } from "@/lib/veto";
-import { mapBackground } from "@/components/map-art";
+import { mapArtStyle } from "@/components/map-art";
 import { Countdown } from "./countdown";
 
 type MapInfo = { id: string; name: string };
@@ -170,7 +170,7 @@ export function Veto(p: Props) {
               </>
             );
             const tile = `relative flex min-h-24 w-full flex-col justify-end overflow-hidden rounded-xl border p-3 text-left shadow-[inset_0_-40px_40px_-10px_rgb(0_0_0/0.6)] transition ${tone}`;
-            const bg = { backgroundImage: mapBackground(m.name) };
+            const bg = mapArtStyle(m.name);
             return (
               <li key={m.id}>
                 {clickable ? (
@@ -220,7 +220,7 @@ export function Veto(p: Props) {
             {finalMaps.map((m) => (
               <li
                 key={m.order}
-                style={{ backgroundImage: mapBackground(name(m.mapId)) }}
+                style={mapArtStyle(name(m.mapId))}
                 className="relative flex min-h-24 flex-col justify-end overflow-hidden rounded-xl border border-emerald-600/70 p-3 text-sm shadow-[inset_0_-50px_40px_-10px_rgb(0_0_0/0.7)]"
               >
                 <strong className="font-display text-xl leading-none font-bold tracking-wide text-cream uppercase">
