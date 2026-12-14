@@ -22,6 +22,10 @@ O navegador só lê (com RLS) e escuta eventos ao vivo; toda escrita passa pelo 
 - O cadastro público do Supabase fica desligado; a conta é criada pelo servidor com a chave `service_role`, e o convite é consumido numa transação.
 - `/perfil`: nick e SteamID64 opcional. `src/proxy.ts` renova a sessão e manda quem não está logado para `/login`.
 
+## Quer contribuir?
+
+Leia o [CONTRIBUTING.md](CONTRIBUTING.md): fluxo de tarefas, branches, PRs, banco de teste e regras.
+
 ## Rodando localmente
 
 ```bash
