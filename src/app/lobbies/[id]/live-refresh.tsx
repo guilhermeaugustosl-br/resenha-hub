@@ -49,69 +49,71 @@ export function LiveRefresh({
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", refresh);
 
-    import("@/lib/supabase/client").then(({ createSupabaseBrowserClient }) => {
-      if (cancelled) return;
-      const supabase = createSupabaseBrowserClient();
-      const channel = supabase
-        .channel(`lobby-${lobbyId}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "lobby_players",
-            filter: `lobby_id=eq.${lobbyId}`,
-          },
-          refresh,
-        )
-        .on(
-          "postgres_changes",
-          {
-            event: "UPDATE",
-            schema: "public",
-            table: "lobbies",
-            filter: `id=eq.${lobbyId}`,
-          },
-          refresh,
-        )
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "matches",
-            filter: `lobby_id=eq.${lobbyId}`,
-          },
-          refresh,
-        );
-      if (matchId) {
-        channel.on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "veto_actions",
-            filter: `match_id=eq.${matchId}`,
-          },
-          refresh,
-        );
-        // Placar de cada mapa: quem salvou não é o único a ver na hora.
-        channel.on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "match_maps",
-            filter: `match_id=eq.${matchId}`,
-          },
-          refresh,
-        );
-      }
-      channel.subscribe();
-      stop = () => {
-        supabase.removeChannel(channel);
-      };
-    });
+    import("@/lib/supabase/realtime")
+      .then(({ realtimeClient }) => realtimeClient())
+      .then((supabase) => {
+        if (cancelled || !supabase) return;
+        const channel = supabase
+          .channel(`lobby-${lobbyId}`)
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "lobby_players",
+              filter: `lobby_id=eq.${lobbyId}`,
+            },
+            refresh,
+          )
+          .on(
+            "postgres_changes",
+            {
+              event: "UPDATE",
+              schema: "public",
+              table: "lobbies",
+              filter: `id=eq.${lobbyId}`,
+            },
+            refresh,
+          )
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "matches",
+              filter: `lobby_id=eq.${lobbyId}`,
+            },
+            refresh,
+          );
+        if (matchId) {
+          channel.on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "veto_actions",
+              filter: `match_id=eq.${matchId}`,
+            },
+            refresh,
+          );
+          // Placar de cada mapa: quem salvou não é o único a ver na hora.
+          channel.on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "match_maps",
+              filter: `match_id=eq.${matchId}`,
+            },
+            refresh,
+          );
+        }
+        channel.subscribe();
+        stop = () => {
+          supabase.removeChannel(channel);
+        };
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;

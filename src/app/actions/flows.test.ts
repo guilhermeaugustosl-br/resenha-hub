@@ -49,7 +49,7 @@ const { redeemInvite, login, resendConfirmation } = await import("./auth");
 const { createInvite, revokeInvite, confirmEmailManually } = await import("./invites");
 const { setPlayerRole, purgeTestData } = await import("./admin");
 const { cancelLobby, kickFromLobby, createLobby, makeTeams, saveMapScore } = await import("./lobbies");
-const { checkInFor, extendCheckin, reportAbandon } = await import("./discipline");
+const { checkInAll, checkInFor, extendCheckin, reportAbandon } = await import("./discipline");
 const { loadOnServer } = await import("./matchzy");
 const { correctMatchResult, voidMatchResult } = await import("./corrections");
 const { createServer } = await import("./servers");
@@ -463,6 +463,7 @@ describe("lobbies: só organizador gerencia", () => {
     await loggedAs("organizer", "outro");
     await kickFromLobby(form({ id: l.id, playerId: jog.id }));
     await checkInFor(form({ id: l.id, playerId: jog.id }));
+    expect((await checkInAll({}, form({ id: l.id }))).error).toMatch(/Só o organizador do lobby/);
     await extendCheckin(form({ id: l.id }));
     await reportAbandon(form({ id: l.id, playerId: jog.id }));
     await makeTeams(form({ id: l.id }));

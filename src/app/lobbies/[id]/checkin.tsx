@@ -1,4 +1,5 @@
 import { extendCheckin } from "@/app/actions/discipline";
+import { CheckinAll } from "./checkin-all";
 import { CheckinButton } from "./checkin-button";
 import { dateTimeBR } from "@/lib/format";
 import { Countdown } from "./countdown";
@@ -80,7 +81,9 @@ export function Checkin({
         <p className="mb-3 text-sm text-emerald-300">Todo mundo confirmou. O organizador já pode montar os times.</p>
       )}
 
-
+      {canManage && pending.length > 0 && (
+        <CheckinAll lobbyId={lobbyId} pending={pending.map((p) => p.nickname)} />
+      )}
       {canManage && pending.length > 0 && (
         <form action={extendCheckin} className="mt-3 border-t border-zinc-800 pt-3">
           <input type="hidden" name="id" value={lobbyId} />
