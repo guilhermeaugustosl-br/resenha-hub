@@ -11,7 +11,6 @@ import {
   joinLobby,
   kickFromLobby,
   leaveLobby,
-  makeTeams,
 } from "@/app/actions/lobbies";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
@@ -23,9 +22,10 @@ import { checkinIsOpen } from "@/lib/discipline";
 import { refreshCheckinIfDue, type AnyDb } from "@/lib/lobby-db";
 import { refreshVetoTx } from "@/lib/veto-db";
 import { getSettings } from "@/lib/penalties-db";
-import { canManageLobby, hasRole } from "@/lib/permissions";
+import { canManageLobby, canPickCaptains, hasRole } from "@/lib/permissions";
 import { turnDeadline, type Action, type PlayMap } from "@/lib/veto";
 import { Checkin } from "./checkin";
+import { MakeTeams } from "./make-teams";
 import { ReportAbandon } from "./report-abandon";
 import { ConnectBox } from "./connect-box";
 import { LiveRefresh } from "./live-refresh";
@@ -221,7 +221,9 @@ export default async function LobbyPage({
   const checkinOpen =
     !!settings && checkinIsOpen(new Date(), l.scheduledAt, settings);
   const allCheckedIn = confirmed.every((c) => c.checkedInAt);
-  const canMakeTeams = canManage && inCheckin && allCheckedIn;
+  // Capitães e "Montar times": só quem abriu o lobby (pedido do Gui, 14/12).
+  const pickCaptains = canPickCaptains(me, l);
+  const canMakeTeams = pickCaptains && inCheckin && allCheckedIn;
   const showAbandon =
     canManage && !l.practice && !!match && (l.status === "live" || l.status === "finished");
   const abandonReported = showAbandon
@@ -379,19 +381,17 @@ export default async function LobbyPage({
       )}
 
       {canMakeTeams && (
-        <form
-          action={makeTeams}
-          className="rounded-xl border border-amber-700/60 bg-amber-500/5 p-4"
-        >
-          <input type="hidden" name="id" value={id} />
-          <p className="mb-3 text-sm text-zinc-300">
-            Check-in completo. Monte os times: a lista de jogadores trava até
-            você desfazer.
-          </p>
-          <SubmitButton pending="Montando…" className="rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400">
-            Montar times
-          </SubmitButton>
-        </form>
+        <MakeTeams
+          lobbyId={id}
+          meId={me.id}
+          players={confirmed.map((p) => ({ playerId: p.playerId, nickname: p.nickname }))}
+        />
+      )}
+      {canManage && !pickCaptains && inCheckin && allCheckedIn && (
+        <p className="rounded-xl border border-zinc-800 p-4 text-sm text-zinc-400">
+          Check-in completo. Só quem abriu o lobby escolhe os capitães e monta
+          os times.
+        </p>
       )}
 
       {l.status === "live" && match?.liveMap != null && (
@@ -493,6 +493,7 @@ export default async function LobbyPage({
           predictedWinA={match.predictedWinA}
           vetoStarts={match.vetoStarts}
           editing={canManage && l.status === "balancing"}
+          canPickCaptains={pickCaptains}
         />
       )}
 

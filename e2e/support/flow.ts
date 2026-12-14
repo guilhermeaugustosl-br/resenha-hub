@@ -62,3 +62,18 @@ export async function playVeto(
   }
   throw new Error("o veto não terminou");
 }
+
+/**
+ * Quem abriu o lobby escolhe os 2 capitães e monta os times. Sem nomes,
+ * pega os dois primeiros da lista.
+ */
+export async function montarTimes(org: Page, cap1?: string, cap2?: string) {
+  const pick = (label: string, nick?: string) =>
+    nick
+      ? org.getByLabel(label).selectOption({ label: nick })
+      : org.getByLabel(label).selectOption({ index: label.endsWith("1") ? 1 : 2 });
+  await pick("Capitão 1", cap1);
+  await pick("Capitão 2", cap2);
+  await org.getByRole("button", { name: "Montar times" }).click();
+  await expect(org.getByRole("heading", { name: "Times" })).toBeVisible();
+}
