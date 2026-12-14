@@ -429,7 +429,8 @@ test("timer do veto: capitão some e o sistema bane sozinho", async () => {
     await shiftTurn(600);
     await org.goto(lobby);
     await expect(org.getByRole("heading", { name: "Mapas da partida" })).toBeVisible();
-    await expect(org.getByText("(tempo esgotado)", { exact: false })).toHaveCount(6);
+    // Pool de 10 mapas: 9 bans automáticos até sobrar 1.
+    await expect(org.getByText("(tempo esgotado)", { exact: false })).toHaveCount(9);
     await expect(org.getByTestId("veto-timer")).toHaveCount(0);
   });
 
