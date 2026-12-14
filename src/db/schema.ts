@@ -81,9 +81,6 @@ export const players = pgTable(
     status: playerStatus("status").notNull().default("active"),
     /** Dado público e opcional. Nunca guardamos login, senha ou token da Steam. */
     steamId64: text("steam_id64").unique(),
-    /** Gamers Club não tem API pública: ID do perfil e level são informados pelo próprio jogador. */
-    gcId: text("gc_id"),
-    gcLevel: smallint("gc_level"),
     /** OpenSkill (Weng-Lin): habilidade estimada e incerteza. */
     ratingMu: doublePrecision("rating_mu").notNull().default(25),
     ratingSigma: doublePrecision("rating_sigma").notNull().default(25 / 3),
@@ -95,8 +92,6 @@ export const players = pgTable(
     uniqueIndex("players_nickname_lower_idx").on(sql`lower(${t.nickname})`),
     check("players_nickname_len", sql`char_length(${t.nickname}) between 2 and 24`),
     check("players_steam_id64_fmt", sql`${t.steamId64} ~ '^7656119[0-9]{10}$'`),
-    check("players_gc_id_fmt", sql`${t.gcId} ~ '^[0-9]{1,12}$'`),
-    check("players_gc_level_range", sql`${t.gcLevel} between 1 and 21`),
     readForMembers("players_read"),
   ],
 ).enableRLS();

@@ -118,9 +118,9 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
 
       {!p.isTest && (
         <section className="flex flex-col gap-2">
-          <h2 className="section-title">Faceit, GC e Premier</h2>
+          <h2 className="section-title">Faceit e Premier</h2>
           <Suspense fallback={<ExternalRanksSkeleton />}>
-            <ExternalRanksSection steamId={p.steamId64} gcId={p.gcId} gcLevel={p.gcLevel} own={p.id === me.id} />
+            <ExternalRanksSection steamId={p.steamId64} own={p.id === me.id} />
           </Suspense>
         </section>
       )}

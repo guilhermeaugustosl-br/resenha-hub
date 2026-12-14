@@ -22,10 +22,10 @@ function Ext({ href, children }: { href: string; children: React.ReactNode }) {
 
 const dash = <span className="text-sm text-zinc-500">–</span>;
 
-type Props = { steamId: string | null; gcId: string | null; gcLevel: number | null; own: boolean };
+type Props = { steamId: string | null; own: boolean };
 
-/** Faceit, Gamers Club e Premier do jogador. */
-export async function ExternalRanksSection({ steamId, gcId, gcLevel, own }: Props) {
+/** Faceit e Premier do jogador, pelo SteamID público. */
+export async function ExternalRanksSection({ steamId, own }: Props) {
   const r: ExternalRanks | null = steamId ? await externalRanks(steamId) : null;
   const f = r?.faceit ?? null;
   const editar = (
@@ -36,7 +36,7 @@ export async function ExternalRanksSection({ steamId, gcId, gcLevel, own }: Prop
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2">
         <Box
           label="Faceit"
           hint={
@@ -66,30 +66,6 @@ export async function ExternalRanksSection({ steamId, gcId, gcLevel, own }: Prop
                 </span>
               )}
             </>
-          ) : (
-            dash
-          )}
-        </Box>
-
-        <Box
-          label="Gamers Club"
-          hint={
-            gcId ? (
-              <Ext href={`https://gamersclub.com.br/player/${gcId}`}>ver perfil</Ext>
-            ) : own ? (
-              editar
-            ) : (
-              "não informado"
-            )
-          }
-        >
-          {gcLevel ? (
-            <span
-              className="flex size-9 items-center justify-center rounded-md border-2 border-sky-500 font-display text-lg font-bold tabular-nums text-sky-300"
-              title={`Level ${gcLevel} na GC (informado pelo jogador)`}
-            >
-              {gcLevel}
-            </span>
           ) : (
             dash
           )}
@@ -135,7 +111,7 @@ export async function ExternalRanksSection({ steamId, gcId, gcLevel, own }: Prop
         >
           <span>
             <span className="font-semibold text-cream">Ver no CSRep</span>
-            <span className="text-zinc-500"> · Trust Score e histórico completo</span>
+            <span className="text-zinc-500"> · Trust Score, Gamers Club e histórico completo</span>
           </span>
           <span aria-hidden className="text-amber-400">
             ↗
@@ -148,8 +124,7 @@ export async function ExternalRanksSection({ steamId, gcId, gcLevel, own }: Prop
 
 export function ExternalRanksSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      <Skeleton className="h-[86px]" />
+    <div className="grid grid-cols-2 gap-2">
       <Skeleton className="h-[86px]" />
       <Skeleton className="h-[86px]" />
     </div>
