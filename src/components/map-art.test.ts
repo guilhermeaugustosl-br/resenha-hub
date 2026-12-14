@@ -23,12 +23,8 @@ describe("arte dos mapas", () => {
     }
   });
 
-  it("mapas que saíram do pool também têm foto (histórico)", () => {
-    for (const name of ["Overpass", "Train", "Vertigo"]) expect(mapImage(name), name).not.toBeNull();
-  });
-
-  it("mapa sem foto continua com fundo (só CSS)", () => {
-    for (const name of ["Mapa Novo", "Office"]) {
+  it("mapa que saiu do pool continua com fundo (só CSS)", () => {
+    for (const name of ["Overpass", "Train", "Vertigo", "Mapa Novo"]) {
       expect(mapImage(name)).toBeNull();
       expect(mapBackground(name)).toContain("linear-gradient");
       expect(mapBackground(name)).not.toContain("url(");

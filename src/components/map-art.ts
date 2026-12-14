@@ -20,14 +20,8 @@ const THEMES: Record<string, [string, string]> = {
   italy: ["#9a5b33", "#24140a"],
 };
 
-/**
- * Mapas com foto em /public/maps/<chave>.webp: o Active Duty da Resenha e os que
- * saíram do pool (aparecem no histórico de partidas antigas).
- */
-const WITH_PHOTO = new Set([
-  "ancient", "anubis", "cache", "dust2", "inferno", "mirage", "nuke",
-  "overpass", "train", "vertigo",
-]);
+/** Mapas com foto em /public/maps/<chave>.webp (o Active Duty da Resenha). */
+const WITH_PHOTO = new Set(["ancient", "anubis", "cache", "dust2", "inferno", "mirage", "nuke"]);
 
 /** Nomes diferentes para o mesmo mapa ("Dust II", "dust_2", "de_dust2"). */
 const ALIASES: Record<string, string> = { dustii: "dust2" };
