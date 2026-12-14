@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { withAuditTx } from "@/lib/audit";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
-import { checkInTx, extendCheckinTx, type AnyDb } from "@/lib/lobby-db";
+import { checkInAllTx, checkInTx, extendCheckinTx, type AnyDb } from "@/lib/lobby-db";
 import { registerFaltaTx, revokePenaltyTx, saveSettingsTx } from "@/lib/penalties-db";
 import type { FormState } from "./types";
 
@@ -44,6 +44,27 @@ export async function checkInFor(form: FormData): Promise<void> {
   // O audit_log (lobby.checkin_by_organizer) é gravado dentro da transação.
   await checkInTx(getDb() as AnyDb, id, playerId, new Date(), me.id);
   revalidatePath(`/lobbies/${id}`);
+}
+
+/**
+ * "Confirmar todos" (RH-BL-3): o organizador confirma de uma vez quem falta.
+ * O audit_log (lobby.checkin_all_by_organizer, com a lista) fica na transação.
+ */
+export async function checkInAll(_prev: FormState, form: FormData): Promise<FormState> {
+  await requirePlayer("organizer");
+  const id = idOf(form, "id");
+  if (!id) return { error: "Lobby inválido. Recarregue a página." };
+  const me = await requireLobbyManager(id);
+  if (!me) return { error: "Só o organizador do lobby (ou um admin) pode confirmar por todos." };
+  try {
+    const r = await checkInAllTx(getDb() as AnyDb, id, me.id);
+    revalidatePath(`/lobbies/${id}`);
+    if (!r.ok) return { error: r.error };
+    return { ok: r.confirmed.length === 1 ? "1 jogador confirmado." : `${r.confirmed.length} jogadores confirmados.` };
+  } catch (e) {
+    console.error("checkInAll falhou", e);
+    return { error: "Não deu para confirmar agora (servidor ocupado). Tente de novo em alguns segundos." };
+  }
 }
 
 export async function extendCheckin(form: FormData): Promise<void> {

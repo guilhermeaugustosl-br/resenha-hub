@@ -7,8 +7,8 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
 import { checkinDueAt, checkinIsOpen } from "./discipline";
 import { afterLeave, placeJoin, rosterIsEditable } from "./lobby";
-import { checkinText, promotedText } from "./notifications";
-import { notifyManyTx, notifyTx } from "./notifications-db";
+import { checkinText, lobbyCancelledText, promotedText } from "./notifications";
+import { lobbyPlayerIds, notifyManyTx, notifyTx } from "./notifications-db";
 import { getSettings, recordFaltaTx } from "./penalties-db";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -294,6 +294,84 @@ export async function checkInTx(
       data: { playerId },
     });
     return { ok: true };
+  });
+}
+
+export type CheckinAllResult = { ok: true; confirmed: string[] } | { ok: false; error: string };
+
+/**
+ * "Confirmar todos" (RH-BL-3): o organizador confirma de uma vez quem ainda
+ * não fez check-in. Uma transação só (em vez de 5 a 7 cliques seguidos, que
+ * faziam fila na trava do lobby). Quem já confirmou não muda. Grava no
+ * audit_log quem confirmou e quais jogadores, na mesma transação.
+ */
+export async function checkInAllTx(
+  db: AnyDb,
+  lobbyId: string,
+  actorId: string,
+  now = new Date(),
+): Promise<CheckinAllResult> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    await lockTimeout(tx);
+    const lobby = await lockLobby(tx, lobbyId);
+    if (!lobby) return { ok: false, error: "Lobby não encontrado." };
+    if (lobby.status !== "full") return { ok: false, error: "O check-in só vale com o lobby lotado." };
+    // Prazos vencidos primeiro: quem já perdeu o prazo saiu e não volta confirmado.
+    await syncCheckinTx(tx, lobbyId, now);
+    const [after] = await tx.select({ status: schema.lobbies.status }).from(schema.lobbies).where(eq(schema.lobbies.id, lobbyId));
+    if (after?.status !== "full") return { ok: false, error: "Alguém perdeu o prazo e o lobby não está mais lotado." };
+    const lp = schema.lobbyPlayers;
+    const rows = await tx
+      .update(lp)
+      .set({ checkedInAt: now })
+      .where(and(eq(lp.lobbyId, lobbyId), eq(lp.waitlist, false), isNull(lp.checkedInAt)))
+      .returning({ playerId: lp.playerId });
+    const confirmed = rows.map((r) => r.playerId);
+    if (!confirmed.length) return { ok: false, error: "Todo mundo já confirmou." };
+    await tx.insert(schema.auditLog).values({
+      actorId,
+      action: "lobby.checkin_all_by_organizer",
+      entity: "lobbies",
+      entityId: lobbyId,
+      data: { playerIds: confirmed },
+    });
+    return { ok: true, confirmed };
+  });
+}
+
+/**
+ * Cancela o lobby numa transação só: status, partida e avisos (RH-BL-5).
+ * Se os times já tinham sido montados, a partida fica encerrada sem vencedor
+ * (anulada): não conta em ranking, stats, comprometimento nem histórico, e
+ * não fica "em andamento" para sempre. Devolve false se não havia o que cancelar.
+ */
+export async function cancelLobbyTx(db: AnyDb, lobbyId: string, actorId: string, now = new Date()): Promise<boolean> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    await lockTimeout(tx);
+    const lobby = await lockLobby(tx, lobbyId);
+    if (!lobby || lobby.status === "finished" || lobby.status === "cancelled") return false;
+    await tx.update(schema.lobbies).set({ status: "cancelled" }).where(eq(schema.lobbies.id, lobbyId));
+    const voided = await tx
+      .update(schema.matches)
+      .set({ finishedAt: now, winner: null, liveMap: null, liveRound: null, liveScoreA: null, liveScoreB: null })
+      .where(and(eq(schema.matches.lobbyId, lobbyId), isNull(schema.matches.finishedAt)))
+      .returning({ id: schema.matches.id });
+    const ids = await lobbyPlayerIds(tx, lobbyId);
+    await notifyManyTx(
+      tx,
+      ids.filter((p) => p !== actorId),
+      lobbyCancelledText(lobbyId),
+    );
+    await tx.insert(schema.auditLog).values({
+      actorId,
+      action: "lobby.cancelled",
+      entity: "lobbies",
+      entityId: lobbyId,
+      data: voided.length ? { status: lobby.status, voidedMatchId: voided[0].id } : { status: lobby.status },
+    });
+    return true;
   });
 }
 

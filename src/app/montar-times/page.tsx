@@ -1,11 +1,10 @@
-import { and, asc, eq } from "drizzle-orm";
-import { getDb, schema } from "@/db";
+import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
 import { DEFAULT_RATING } from "@/lib/levels";
 import { nomePatente, patente } from "@/lib/patentes";
 import { patentes } from "@/lib/patentes-db";
-import { hasRole } from "@/lib/permissions";
+import { pessoasParaSortear } from "@/lib/montar-times-db";
 import { MontarTimes } from "./montar-times";
 
 export const metadata = { title: "Montar times · RESENHA HUB" };
@@ -13,19 +12,7 @@ export const metadata = { title: "Montar times · RESENHA HUB" };
 export default async function MontarTimesPage() {
   const me = await requirePlayer();
   const db = getDb() as AnyDb;
-  const p = schema.players;
-  const admin = hasRole(me.role, "admin");
-  const rows = await db
-    .select({
-      id: p.id,
-      nickname: p.nickname,
-      mu: p.ratingMu,
-      sigma: p.ratingSigma,
-      isTest: p.isTest,
-    })
-    .from(p)
-    .where(admin ? eq(p.status, "active") : and(eq(p.status, "active"), eq(p.isTest, false)))
-    .orderBy(asc(p.nickname));
+  const rows = await pessoasParaSortear(db);
   const pats = new Map((await patentes(db)).map((r) => [r.id, nomePatente(r.patente)]));
   const calibrando = nomePatente(patente({ ...DEFAULT_RATING, jogadas: 0 }));
 
@@ -42,7 +29,7 @@ export default async function MontarTimesPage() {
         meId={me.id}
         pessoas={rows.map((r) => ({
           id: r.id,
-          nickname: r.isTest ? `${r.nickname} (teste)` : r.nickname,
+          nickname: r.nickname,
           mu: r.mu,
           sigma: r.sigma,
           patente: pats.get(r.id) ?? calibrando,

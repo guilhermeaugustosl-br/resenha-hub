@@ -15,7 +15,7 @@ Papéis: **Jogador** (`member`) < **Organizador** (`organizer`) < **Admin** (`ad
 | Veto como capitão do próprio time | capitão | capitão | capitão | `match.veto_done` no fim |
 | Criar lobby | não | sim | sim | `lobby.created` |
 | Gerenciar lobby: times, capitão, veto/sorteio, timer, placar, encerrar, servidor, check-in por alguém, estender check-in, tirar jogador, cancelar | não | só no lobby que criou | em qualquer lobby | `match.*`, `lobby.*` |
-| Jogar o veto pelo capitão ausente | não | no lobby que criou, **só pelo próprio time se estiver jogando** | idem, em qualquer lobby | `veto_actions.actor_id` |
+| Jogar o veto pelo capitão ausente | não | não (só os 2 capitães; o timer joga por quem sumir) | não | `veto_actions.actor_id` nulo = timer |
 | Registrar/anular falta (Comprometimento) | não | sim, qualquer jogador (decisão do Gui, 11/12) | sim | `falta.*` |
 | Regras do check-in | não | não | sim | `settings.checkin_saved` |
 | Convites, confirmar e-mail à mão | não | não | sim | `invite.*`, `player.email_confirmed_by_admin` |

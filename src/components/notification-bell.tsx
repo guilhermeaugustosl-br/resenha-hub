@@ -87,31 +87,33 @@ export function NotificationBell({ meId, initialUnread }: { meId: string; initia
     document.addEventListener("visibilitychange", resync);
     window.addEventListener("online", resync);
 
-    import("@/lib/supabase/client").then(({ createSupabaseBrowserClient }) => {
-      if (cancelled) return;
-      const supabase = createSupabaseBrowserClient();
-      const channel = supabase
-        .channel(`avisos-${meId}`)
-        .on(
-          "postgres_changes",
-          { event: "INSERT", schema: "public", table: "notifications", filter: `player_id=eq.${meId}` },
-          (payload) => {
-            const n = payload.new as Inserted;
-            setUnread((u) => u + 1);
-            if (openRef.current) void load();
-            else {
-              setToast(n);
-              clearTimeout(toastTimer);
-              toastTimer = setTimeout(() => setToast(null), 6000);
-            }
-            void showBrowserNotice(n);
-          },
-        )
-        .subscribe();
-      stop = () => {
-        void supabase.removeChannel(channel);
-      };
-    });
+    import("@/lib/supabase/realtime")
+      .then(({ realtimeClient }) => realtimeClient())
+      .then((supabase) => {
+        if (cancelled || !supabase) return;
+        const channel = supabase
+          .channel(`avisos-${meId}`)
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "notifications", filter: `player_id=eq.${meId}` },
+            (payload) => {
+              const n = payload.new as Inserted;
+              setUnread((u) => u + 1);
+              if (openRef.current) void load();
+              else {
+                setToast(n);
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => setToast(null), 6000);
+              }
+              void showBrowserNotice(n);
+            },
+          )
+          .subscribe();
+        stop = () => {
+          void supabase.removeChannel(channel);
+        };
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
       clearTimeout(toastTimer);

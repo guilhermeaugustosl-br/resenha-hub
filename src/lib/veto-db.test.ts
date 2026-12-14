@@ -70,7 +70,7 @@ describe("veto no banco (PGlite)", () => {
         await vetoMoveTx(
           db,
           lobbyId,
-          { id: m.captainB!, canOverride: false },
+          { id: m.captainB! },
           { mapId: pool[0] },
         )
       ).ok,
@@ -90,7 +90,7 @@ describe("veto no banco (PGlite)", () => {
         await vetoMoveTx(
           db,
           lobbyId,
-          { id: commoner, canOverride: false },
+          { id: commoner },
           { mapId: pool[0] },
         )
       ).ok,
@@ -101,7 +101,7 @@ describe("veto no banco (PGlite)", () => {
       const r = await vetoMoveTx(
         db,
         lobbyId,
-        { id: caps[i % 2], canOverride: false },
+        { id: caps[i % 2] },
         { mapId: pool[i] },
       );
       expect(r.ok).toBe(true);
@@ -116,60 +116,25 @@ describe("veto no banco (PGlite)", () => {
     expect((await match()).startedAt).not.toBeNull();
   });
 
-  it("organizador que joga a partida não age pelo time adversário (RH-BL-8)", async () => {
+  it("só os capitães jogam: organizador/admin não joga pelo capitão ausente; pode recomeçar o veto", async () => {
     const pool = await poolIds(db);
     const m = await match();
-    const [org] = await db
-      .select({ team: schema.matchPlayers.team })
-      .from(schema.matchPlayers)
-      .where(eq(schema.matchPlayers.playerId, organizer));
-    const mine = org.team;
-    // Veto começa pelo time A (setup). Se o organizador é do B, a 1ª vez é do adversário.
-    if (mine === "B") {
-      const r = await vetoMoveTx(db, lobbyId, { id: organizer, canOverride: true }, { mapId: pool[0] });
-      expect(r).toMatchObject({ ok: false });
-      expect((r as { error: string }).error).toMatch(/outro time/);
-      expect(
-        (await vetoMoveTx(db, lobbyId, { id: m.captainA!, canOverride: false }, { mapId: pool[0] })).ok,
-      ).toBe(true);
-    }
-    // Na vez do próprio time ele pode jogar pelo capitão.
-    const r = await vetoMoveTx(db, lobbyId, { id: organizer, canOverride: true }, { mapId: pool[1] });
-    expect(r.ok).toBe(true);
-    // E logo depois a vez é do adversário: barrado.
-    const r2 = await vetoMoveTx(db, lobbyId, { id: organizer, canOverride: true }, { mapId: pool[2] });
-    expect(r2.ok).toBe(false);
-  });
-
-  it("organizador joga pelo capitão ausente e pode recomeçar o veto", async () => {
-    const pool = await poolIds(db);
-    // Admin de fora da partida pode jogar pelos dois times.
-    const [outsider] = await db
+    const [admin] = await db
       .insert(schema.players)
-      .values({ nickname: "admin_fora" })
+      .values({ nickname: "admin", role: "admin" })
       .returning({ id: schema.players.id });
-    expect(
-      (
-        await vetoMoveTx(
-          db,
-          lobbyId,
-          { id: outsider.id, canOverride: true },
-          { mapId: pool[0] },
-        )
-      ).ok,
-    ).toBe(true);
-    expect(
-      (
-        await vetoMoveTx(
-          db,
-          lobbyId,
-          { id: outsider.id, canOverride: true },
-          { mapId: pool[0] },
-        )
-      ).ok,
-    ).toBe(false);
+    // Organizador que não é capitão e admin de fora: ninguém joga pelo time da vez.
+    const notCaptain = [organizer, admin.id].filter(
+      (id) => id !== m.captainA && id !== m.captainB,
+    );
+    for (const id of notCaptain) {
+      const r = await vetoMoveTx(db, lobbyId, { id }, { mapId: pool[0] });
+      expect(r).toEqual({ ok: false, error: "Só os capitães fazem o veto." });
+    }
+    // Capitão do outro time também não joga fora da vez.
+    expect((await vetoMoveTx(db, lobbyId, { id: m.captainB! }, { mapId: pool[0] })).ok).toBe(false);
+    expect((await vetoMoveTx(db, lobbyId, { id: m.captainA! }, { mapId: pool[0] })).ok).toBe(true);
     expect((await resetVetoTx(db, lobbyId)).ok).toBe(true);
-    const m = await match();
     expect(
       await db
         .select()
@@ -185,8 +150,8 @@ describe("veto MD3 no banco", () => {
   it("gera 3 mapas com quem escolheu e o lado do time A", async () => {
     const m = await match();
     const pool = await poolIds(db);
-    const A = { id: m.captainA!, canOverride: false };
-    const B = { id: m.captainB!, canOverride: false };
+    const A = { id: m.captainA! };
+    const B = { id: m.captainB! };
     const moves: [typeof A, object][] = [
       [A, { mapId: pool[0] }],
       [B, { mapId: pool[1] }],
@@ -234,7 +199,7 @@ describe("sorteio de mapas no banco", () => {
     await vetoMoveTx(
       db,
       lobbyId,
-      { id: m.captainA!, canOverride: false },
+      { id: m.captainA! },
       { mapId: pool[0] },
     );
     expect((await drawMapsTx(db, lobbyId)).ok).toBe(false);
@@ -306,7 +271,7 @@ describe("timer do veto no banco", () => {
     const late = await vetoMoveTx(
       db,
       lobbyId,
-      { id: m.captainA!, canOverride: false },
+      { id: m.captainA! },
       { mapId: pool[0] },
       at(first + 5),
     );
@@ -322,7 +287,7 @@ describe("timer do veto no banco", () => {
     const ok = await vetoMoveTx(
       db,
       lobbyId,
-      { id: m.captainA!, canOverride: false },
+      { id: m.captainA! },
       { mapId: pool[0] },
       at(10),
     );

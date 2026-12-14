@@ -1,5 +1,5 @@
 /** Veto no banco: uma jogada por vez, com o lobby travado (FOR UPDATE). */
-import { and, asc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { lockLobby, tryLockLobby, type AnyDb } from "./lobby-db";
 import { randomInt as cryptoRandomInt } from "node:crypto";
@@ -158,14 +158,15 @@ export async function refreshVetoTx(
 }
 
 /**
- * Jogada do veto. O capitão joga pelo próprio time; organizador/admin
- * (`canOverride`) pode jogar pelo time da vez, para quando o capitão sumiu.
+ * Jogada do veto. Só os dois capitães jogam, cada um pelo próprio time
+ * (pedido do Gui, 14/12): organizador e admin não jogam por ninguém. Capitão
+ * que some é coberto pelo timer da vez, que joga sozinho.
  * Antes, aplica o timer: se a vez já tinha vencido, a jogada não vale.
  */
 export async function vetoMoveTx(
   db: AnyDb,
   lobbyId: string,
-  actor: { id: string; canOverride: boolean },
+  actor: { id: string },
   move: Move,
   now = new Date(),
   randomInt: RandomInt = cryptoRandomInt,
@@ -195,33 +196,12 @@ export async function vetoMoveTx(
       pool,
       await loadVeto(tx, match.id),
     );
-    let team: Team | null =
+    const team: Team | null =
       match.captainA === actor.id
         ? "A"
         : match.captainB === actor.id
           ? "B"
           : null;
-    if (actor.canOverride && state.next && team !== state.next.team) {
-      // Organizador/admin que está jogando a partida não age pelo time
-      // adversário (RH-BL-8): só pelo próprio time, quando o capitão sumiu.
-      const [mine] = await tx
-        .select({ team: schema.matchPlayers.team })
-        .from(schema.matchPlayers)
-        .where(
-          and(
-            eq(schema.matchPlayers.matchId, match.id),
-            eq(schema.matchPlayers.playerId, actor.id),
-          ),
-        )
-        .limit(1);
-      if (mine && mine.team !== state.next.team)
-        return {
-          ok: false,
-          error:
-            "Você joga no outro time: a vez é do capitão adversário (ou de um organizador que não está na partida).",
-        };
-      team = state.next.team;
-    }
     if (!team) return { ok: false, error: "Só os capitães fazem o veto." };
 
     const r = applyMove(state, team, move);

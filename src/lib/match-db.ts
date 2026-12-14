@@ -58,10 +58,14 @@ async function writeTeams(
   teamA: string[],
   winA: number,
   random: Random,
+  captains?: readonly [string, string],
 ) {
   const map = new Map(skills.map((s) => [s.id, s]));
   const inA = new Set(teamA);
   const teamB = skills.map((s) => s.id).filter((id) => !inA.has(id));
+  // Capitães escolhidos pelo dono do lobby ficam um em cada time.
+  const capA = captains?.find((c) => inA.has(c));
+  const capB = captains?.find((c) => !inA.has(c));
   await tx
     .delete(schema.matchPlayers)
     .where(eq(schema.matchPlayers.matchId, matchId));
@@ -80,19 +84,25 @@ async function writeTeams(
     .update(schema.matches)
     .set({
       predictedWinA: winA,
-      captainA: strongest(teamA, map),
-      captainB: strongest(teamB, map),
+      captainA: capA ?? strongest(teamA, map),
+      captainB: capB ?? strongest(teamB, map),
       vetoStarts: random() < 0.5 ? "A" : "B",
     })
     .where(eq(schema.matches.id, matchId));
 }
 
-/** "Montar times": lobby lotado vira partida com dois times equilibrados. */
+/**
+ * "Montar times": lobby lotado vira partida com dois times equilibrados.
+ * `captains`: os dois capitães escolhidos pelo dono do lobby (pedido do Gui,
+ * 14/12). Eles caem em times opostos e só eles fazem o veto. Sem eles (só
+ * nos testes antigos), o capitão sugerido é o de maior rating de cada time.
+ */
 export async function startBalancingTx(
   db: AnyDb,
   lobbyId: string,
   random: Random = Math.random,
   now = new Date(),
+  captains?: readonly [string, string],
 ): Promise<Result & { matchId?: string }> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
@@ -107,8 +117,14 @@ export async function startBalancingTx(
     if (skills.length !== lobby.maxPlayers || skills.length % 2 !== 0)
       return fail("Número de jogadores confirmados não fecha os times.");
     if (await matchOf(tx, lobbyId)) return fail("Este lobby já tem partida.");
+    if (captains) {
+      if (captains[0] === captains[1])
+        return fail("Escolha dois capitães diferentes.");
+      if (!captains.every((c) => skills.some((s) => s.id === c)))
+        return fail("Os capitães precisam estar entre os confirmados do lobby.");
+    }
 
-    const split = balanceTeams(skills, { random });
+    const split = balanceTeams(skills, { random, apart: captains });
     const [match] = await tx
       .insert(schema.matches)
       .values({
@@ -118,7 +134,7 @@ export async function startBalancingTx(
         practice: lobby.practice,
       })
       .returning({ id: schema.matches.id });
-    await writeTeams(tx, match.id, skills, split.teamA, split.winA, random);
+    await writeTeams(tx, match.id, skills, split.teamA, split.winA, random, captains);
     await tx
       .update(schema.lobbies)
       .set({ status: "balancing" })
@@ -143,13 +159,18 @@ export async function reshuffleTx(
     // Usa a nota guardada na partida, a mesma que vale para o resultado.
     const { a, b } = await teamSkills(tx, match.id);
     const skills = [...a, ...b].map(({ id, mu, sigma }) => ({ id, mu, sigma }));
-    const split = balanceTeams(skills, { random });
-    await writeTeams(tx, match.id, skills, split.teamA, split.winA, random);
+    // Os capitães continuam os mesmos e em times opostos.
+    const captains =
+      match.captainA && match.captainB
+        ? ([match.captainA, match.captainB] as const)
+        : undefined;
+    const split = balanceTeams(skills, { random, apart: captains });
+    await writeTeams(tx, match.id, skills, split.teamA, split.winA, random, captains);
     return OK;
   });
 }
 
-/** Troca um jogador do time A com um do time B. Capitão trocado passa a faixa. */
+/** Troca um jogador do time A com um do time B (capitães não trocam de time). */
 export async function swapPlayersTx(
   db: AnyDb,
   lobbyId: string,
@@ -167,6 +188,9 @@ export async function swapPlayersTx(
     const pa = a.find((x) => x.id === fromA);
     const pb = b.find((x) => x.id === fromB);
     if (!pa || !pb) return fail("Escolha um jogador de cada time.");
+    // Capitão não muda de time: os dois nunca caem juntos.
+    if (fromA === match.captainA || fromB === match.captainB)
+      return fail("Capitão não troca de time. Para mudar o capitão, use o botão \"capitão\" no time dele.");
 
     const mp = schema.matchPlayers;
     await tx
@@ -183,8 +207,6 @@ export async function swapPlayersTx(
       .update(schema.matches)
       .set({
         predictedWinA: winChance(newA, newB),
-        captainA: match.captainA === fromA ? fromB : match.captainA,
-        captainB: match.captainB === fromB ? fromA : match.captainB,
       })
       .where(eq(schema.matches.id, match.id));
     return OK;
