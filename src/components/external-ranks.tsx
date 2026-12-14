@@ -1,20 +1,8 @@
 import Link from "next/link";
 import { Skeleton } from "@/components/skeleton";
-import {
-  externalRanks,
-  faceitLevelColor,
-  premierColor,
-} from "@/lib/external-ranks";
+import { externalRanks, faceitLevelColor, premierColor, type ExternalRanks } from "@/lib/external-ranks";
 
-function Box({
-  label,
-  children,
-  hint,
-}: {
-  label: string;
-  children: React.ReactNode;
-  hint?: React.ReactNode;
-}) {
+function Box({ label, children, hint }: { label: string; children: React.ReactNode; hint?: React.ReactNode }) {
   return (
     <div className="surface flex flex-col gap-1 px-3 py-2.5">
       <div className="eyebrow text-zinc-500">{label}</div>
@@ -24,38 +12,27 @@ function Box({
   );
 }
 
-const missing = (text: string) => (
-  <span className="text-sm text-zinc-500">{text}</span>
-);
+function Ext({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="underline hover:text-zinc-300">
+      {children}
+    </a>
+  );
+}
 
-/** Level da Faceit e pontos do Premier, pelo SteamID público do jogador. */
-export async function ExternalRanksSection({
-  steamId,
-  own,
-}: {
-  steamId: string | null;
-  own: boolean;
-}) {
-  if (!steamId) {
-    return (
-      <p className="surface px-3 py-2.5 text-sm text-zinc-500">
-        {own ? (
-          <>
-            Preencha seu SteamID no{" "}
-            <Link href="/perfil" className="text-amber-400 underline">
-              perfil
-            </Link>{" "}
-            para mostrar aqui seu level da Faceit e seus pontos do Premier.
-          </>
-        ) : (
-          "Sem SteamID no perfil, então não dá para mostrar Faceit e Premier."
-        )}
-      </p>
-    );
-  }
+const dash = <span className="text-sm text-zinc-500">–</span>;
 
-  const r = await externalRanks(steamId);
-  const f = r.faceit;
+type Props = { steamId: string | null; own: boolean };
+
+/** Faceit e Premier do jogador, pelo SteamID público. */
+export async function ExternalRanksSection({ steamId, own }: Props) {
+  const r: ExternalRanks | null = steamId ? await externalRanks(steamId) : null;
+  const f = r?.faceit ?? null;
+  const editar = (
+    <Link href="/perfil" className="text-amber-400 underline">
+      preencha no perfil
+    </Link>
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -63,20 +40,11 @@ export async function ExternalRanksSection({
         <Box
           label="Faceit"
           hint={
-            f ? (
-              f.url ? (
-                <a
-                  href={f.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline hover:text-zinc-300"
-                >
-                  {f.nickname ?? "ver perfil"}
-                </a>
-              ) : (
-                "via Leetify"
-              )
-            ) : r.faceitConfigured ? (
+            !steamId ? (
+              own ? editar : "sem SteamID no perfil"
+            ) : f ? (
+              f.url ? <Ext href={f.url}>{f.nickname ?? "ver perfil"}</Ext> : "via Leetify"
+            ) : r?.faceitConfigured ? (
               "conta não encontrada"
             ) : (
               "integração sendo ligada"
@@ -94,66 +62,62 @@ export async function ExternalRanksSection({
               {f.elo !== null && (
                 <span className="font-display text-xl font-bold tabular-nums text-cream">
                   {f.elo.toLocaleString("pt-BR")}
-                  <span className="ml-1 text-xs font-normal text-zinc-500">
-                    elo
-                  </span>
+                  <span className="ml-1 text-xs font-normal text-zinc-500">elo</span>
                 </span>
               )}
             </>
           ) : (
-            missing("–")
+            dash
           )}
         </Box>
+
         <Box
           label="Premier"
           hint={
-            r.premier !== null ? (
+            !steamId ? (
+              own ? editar : "sem SteamID no perfil"
+            ) : r?.premier != null ? (
               "via Leetify"
-            ) : r.leetify ? (
-              "sem Premier nesta temporada"
             ) : (
               <>
-                precisa de conta no{" "}
-                <a
-                  href="https://leetify.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline hover:text-zinc-300"
-                >
-                  Leetify
-                </a>
+                <Ext href={`https://csstats.gg/player/${steamId}`}>ver no csstats.gg</Ext>
+                {own && (
+                  <span className="block">
+                    Para aparecer aqui, entre uma vez no <Ext href="https://leetify.com">leetify.com</Ext> com a Steam.
+                  </span>
+                )}
               </>
             )
           }
         >
-          {r.premier !== null ? (
+          {r?.premier != null ? (
             <span
               className={`rounded-md border-2 px-2 py-0.5 font-display text-xl font-bold tabular-nums ${premierColor(r.premier)}`}
             >
               {r.premier.toLocaleString("pt-BR")}
             </span>
           ) : (
-            missing("–")
+            dash
           )}
         </Box>
       </div>
-      <a
-        href={`https://csrep.gg/player/${steamId}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="surface flex items-center justify-between gap-2 px-3 py-2.5 text-sm hover:bg-zinc-900"
-      >
-        <span>
-          <span className="font-semibold text-cream">Ver no CSRep</span>
-          <span className="text-zinc-500">
-            {" "}
-            · Trust Score, Gamers Club e histórico do Premier
+
+      {steamId && (
+        <a
+          href={`https://csrep.gg/player/${steamId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="surface flex items-center justify-between gap-2 px-3 py-2.5 text-sm hover:bg-zinc-900"
+        >
+          <span>
+            <span className="font-semibold text-cream">Ver no CSRep</span>
+            <span className="text-zinc-500"> · Trust Score, Gamers Club e histórico completo</span>
           </span>
-        </span>
-        <span aria-hidden className="text-amber-400">
-          ↗
-        </span>
-      </a>
+          <span aria-hidden className="text-amber-400">
+            ↗
+          </span>
+        </a>
+      )}
     </div>
   );
 }
