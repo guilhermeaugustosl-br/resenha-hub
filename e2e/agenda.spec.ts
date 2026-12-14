@@ -1,0 +1,63 @@
+import { expect, test } from "@playwright/test";
+import postgres from "postgres";
+import { login, players } from "./support/flow";
+
+// Agenda de disponibilidade (substitui a enquete "Mix hj" do WhatsApp):
+// marcar/desmarcar, bater 10, organizador abre o lobby do horário e quem
+// marcou recebe o aviso para entrar (marcar não garante vaga).
+test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const [org, bala, ...resto] = players;
+  try {
+    // Amanhã, para o teste não depender da hora em que roda.
+    const [{ day }] = await sql`select ((now() at time zone 'America/Sao_Paulo')::date + 1)::text as day`;
+    const ids = await sql`select id, nickname from players`;
+    const id = (nick: string) => ids.find((r) => r.nickname === nick)!.id;
+    await sql`delete from availability_votes`;
+
+    const p = await login(browser, bala);
+    await p.goto(`/agenda?dia=${day}`);
+    await expect(p.getByRole("heading", { name: "Mix amanhã" })).toBeVisible();
+    await p.getByRole("button", { name: "Marcar 21h" }).click();
+    // A marcação aparece na hora (otimista); o botão volta a ficar ativo quando o servidor gravou.
+    await expect(p.getByRole("button", { name: "Desmarcar 21h" })).toBeEnabled();
+    await p.reload();
+    await expect(p.getByRole("button", { name: "Desmarcar 21h" })).toBeVisible();
+    await p.getByRole("button", { name: "Desmarcar 21h" }).click();
+    await expect(p.getByRole("button", { name: "Marcar 21h" })).toBeEnabled();
+
+    // 9 marcam 20h direto no banco; Bala é o 10º pela tela.
+    for (const r of resto.slice(0, 9)) await sql`insert into availability_votes (day, hour, player_id) values (${day}, 20, ${id(r.nick)})`;
+    await p.reload();
+    await p.getByRole("button", { name: "Marcar 20h" }).click();
+    await expect(p.getByRole("button", { name: "Desmarcar 20h" })).toBeEnabled();
+    await expect(p.getByText("Bateu 10!")).toBeVisible();
+    // Jogador comum não abre lobby.
+    await expect(p.getByRole("link", { name: /Abrir lobby/ })).toHaveCount(0);
+
+    // Organizador recebe o aviso e abre o lobby com o horário preenchido.
+    const o = await login(browser, org);
+    const [aviso] = await sql`select title from notifications where player_id = ${id(org.nick)} and kind = 'agenda_full'`;
+    expect(aviso.title).toContain("às 20h");
+    await o.goto(`/agenda?dia=${day}`);
+    await o.getByRole("link", { name: "Abrir lobby das 20h" }).click();
+    await expect(o.getByLabel(/Dia e hora/)).toHaveValue(`${day}T20:00`);
+    await o.getByLabel(/Eu vou jogar/).uncheck();
+    await o.getByRole("button", { name: "Criar lobby" }).click();
+    await o.waitForURL(/\/lobbies\/[0-9a-f-]{36}$/);
+
+    // Quem marcou recebe o aviso próprio; marcar não colocou ninguém no lobby.
+    const [n] = await sql`select title, body, href from notifications where player_id = ${id(bala.nick)} and kind = 'lobby_open' order by id desc limit 1`;
+    expect(n.title).toContain("das 20h");
+    expect(n.body).toContain("não garante vaga");
+    await p.goto(`/agenda?dia=${day}`);
+    await expect(p.getByRole("link", { name: /Lobby aberto · 0\/10/ })).toBeVisible();
+    await p.getByRole("link", { name: /Lobby aberto/ }).click();
+    await expect(p.getByRole("button", { name: "Entrar no lobby" })).toBeVisible();
+  } finally {
+    // Não deixa lobby aberto para os outros fluxos.
+    await sql`update lobbies set status = 'cancelled' where scheduled_at is not null and status = 'open'`;
+    await sql`delete from availability_votes`;
+    await sql.end();
+  }
+});

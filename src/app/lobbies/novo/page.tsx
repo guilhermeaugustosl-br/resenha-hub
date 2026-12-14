@@ -6,8 +6,11 @@ import { LobbyForm } from "./lobby-form";
 
 export const metadata = { title: "Criar lobby · RESENHA HUB" };
 
-export default async function NewLobbyPage() {
+export default async function NewLobbyPage({ searchParams }: PageProps<"/lobbies/novo">) {
   await requirePlayer("organizer");
+  // Vindo da agenda: já chega com o horário preenchido.
+  const h = (await searchParams).horario;
+  const horario = typeof h === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:00$/.test(h) ? h : undefined;
   const servers = await getDb()
     .select({ id: schema.gameServers.id, name: schema.gameServers.name })
     .from(schema.gameServers)
@@ -16,7 +19,7 @@ export default async function NewLobbyPage() {
   return (
     <div className="mx-auto max-w-md">
       <Card title="Criar lobby">
-        <LobbyForm servers={servers} />
+        <LobbyForm servers={servers} scheduledAt={horario} />
       </Card>
     </div>
   );

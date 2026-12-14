@@ -5,7 +5,7 @@
  * Avisos de jogadores sem conta (jogadores de teste) ou fora da comunidade
  * não são gravados.
  */
-import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, notInArray, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { playerAchievements } from "./achievements-db";
 import type { AnyDb } from "./lobby-db";
@@ -50,12 +50,20 @@ export function notifyManyTx(tx: AnyDb, playerIds: string[], text: NotificationT
 }
 
 /** Todos os membros ativos com conta, menos quem disparou o aviso. */
-export async function notifyAllMembersTx(tx: AnyDb, exceptId: string, text: NotificationText) {
+export async function notifyAllMembersTx(tx: AnyDb, except: string | string[], text: NotificationText) {
   const p = schema.players;
+  const ex = Array.isArray(except) ? except : [except];
   const rows = await tx
     .select({ id: p.id })
     .from(p)
-    .where(and(ne(p.id, exceptId), isNotNull(p.userId), eq(p.status, "active"), eq(p.isTest, false)));
+    .where(
+      and(
+        ex.length === 1 ? ne(p.id, ex[0]) : notInArray(p.id, ex),
+        isNotNull(p.userId),
+        eq(p.status, "active"),
+        eq(p.isTest, false),
+      ),
+    );
   return notifyManyTx(
     tx,
     rows.map((r) => r.id),

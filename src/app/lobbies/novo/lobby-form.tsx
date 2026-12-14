@@ -8,7 +8,13 @@ import { Alert, Button, Field } from "@/components/ui";
 
 const select = "rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-100";
 
-export function LobbyForm({ servers }: { servers: { id: string; name: string }[] }) {
+export function LobbyForm({
+  servers,
+  scheduledAt,
+}: {
+  servers: { id: string; name: string }[];
+  scheduledAt?: string;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(createLobby, {});
   const f = state.fields ?? {};
   return (
@@ -22,7 +28,7 @@ export function LobbyForm({ servers }: { servers: { id: string; name: string }[]
         </select>
         {f.format && <span className="text-xs text-red-400">{f.format}</span>}
       </label>
-      <Field label="Dia e hora (horário de Brasília)" name="scheduledAt" type="datetime-local" error={f.scheduledAt} hint="Opcional. Deixe vazio para um lobby 'agora'." />
+      <Field label="Dia e hora (horário de Brasília)" name="scheduledAt" type="datetime-local" error={f.scheduledAt} defaultValue={scheduledAt} hint={scheduledAt ? "Horário da agenda: quem marcou recebe aviso para entrar." : "Opcional. Deixe vazio para um lobby 'agora'."} />
       <label className="flex flex-col gap-1 text-sm">
         <span className="font-medium text-zinc-300">Servidor</span>
         <select name="serverId" defaultValue={servers[0]?.id ?? ""} className={select}>

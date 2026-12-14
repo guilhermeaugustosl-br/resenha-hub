@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { addDays, agendaHours, brNow, canVote, dayLabel, defaultDay, slotLocalValue, slotOf, slotStart } from "./agenda";
+
+// 14/12/2026 10:00 em Brasília = 13:00 UTC.
+const manha = new Date("2026-12-14T13:00:00Z");
+
+describe("agenda", () => {
+  it("horários de 15h a 23h", () => {
+    expect(agendaHours()).toEqual([15, 16, 17, 18, 19, 20, 21, 22, 23]);
+  });
+
+  it("dia e hora em Brasília, inclusive perto da meia-noite UTC", () => {
+    expect(brNow(manha)).toMatchObject({ day: "2026-12-14", hour: 10 });
+    // 02:30 UTC do dia 15 ainda é 23:30 do dia 14 em Brasília.
+    expect(brNow(new Date("2026-12-15T02:30:00Z"))).toMatchObject({ day: "2026-12-14", hour: 23 });
+  });
+
+  it("início do horário e volta", () => {
+    const d = slotStart({ day: "2026-12-14", hour: 20 });
+    expect(d.toISOString()).toBe("2026-12-14T23:00:00.000Z");
+    expect(slotOf(d)).toEqual({ day: "2026-12-14", hour: 20 });
+    expect(slotOf(new Date("2026-12-14T23:30:00Z"))).toBeNull(); // 20:30
+    expect(slotOf(slotStart({ day: "2026-12-14", hour: 10 }))).toBeNull(); // fora da agenda
+    expect(slotLocalValue({ day: "2026-12-14", hour: 20 })).toBe("2026-12-14T20:00");
+  });
+
+  it("vota até o horário começar, só hoje e amanhã", () => {
+    expect(canVote({ day: "2026-12-14", hour: 15 }, manha)).toBe(true);
+    expect(canVote({ day: "2026-12-14", hour: 15 }, new Date("2026-12-14T18:00:00Z"))).toBe(false); // 15:00 em ponto
+    expect(canVote({ day: "2026-12-15", hour: 20 }, manha)).toBe(true);
+    expect(canVote({ day: "2026-12-16", hour: 20 }, manha)).toBe(false);
+    expect(canVote({ day: "2026-12-14", hour: 14 }, manha)).toBe(false);
+  });
+
+  it("depois que 23h começa, a agenda mostra amanhã", () => {
+    expect(defaultDay(manha)).toBe("2026-12-14");
+    expect(defaultDay(new Date("2026-12-15T02:10:00Z"))).toBe("2026-12-15");
+  });
+
+  it("rótulos de dia", () => {
+    expect(dayLabel("2026-12-14", manha)).toBe("hoje");
+    expect(dayLabel(addDays("2026-12-14", 1), manha)).toBe("amanhã");
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+});
+
+describe("texto para o WhatsApp", () => {
+  it("lista só horários com gente e marca quem bateu 10", async () => {
+    const { shareText } = await import("./agenda");
+    const t = shareText("2026-12-14", [{ hour: 15, count: 0 }, { hour: 20, count: 11 }, { hour: 21, count: 8 }], "https://x/agenda", manha);
+    expect(t).toBe("🎮 Mix hoje na Resenha\n20h: 11/10 ✅\n21h: 8/10\n\nMarca seus horários aqui: https://x/agenda");
+  });
+});

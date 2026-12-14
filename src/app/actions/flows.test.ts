@@ -394,6 +394,26 @@ describe("cadastro com confirmação de e-mail ligada", () => {
   });
 });
 
+describe("agenda: lobby no horário marcado", () => {
+  it("quem marcou o horário recebe o aviso da agenda; o resto, o aviso normal", async () => {
+    const votou = await loggedAs("member", "votou");
+    const naoVotou = await loggedAs("member", "naovotou");
+    const { addDays, brNow } = await import("@/lib/agenda");
+    const day = addDays(brNow().day, 1);
+    await db.insert(schema.availabilityVotes).values({ day, hour: 20, playerId: votou.id });
+    await loggedAs("organizer", "org");
+    await redirectOf(createLobby({}, form({ format: "bo1", scheduledAt: `${day}T20:00`, serverId: "" })));
+    const of = async (id: string) =>
+      db.select().from(schema.notifications).where(eq(schema.notifications.playerId, id));
+    const [a] = await of(votou.id);
+    const [b] = await of(naoVotou.id);
+    expect(await of(votou.id)).toHaveLength(1);
+    expect(a.title).toContain("das 20h");
+    expect(a.body).toContain("não garante vaga");
+    expect(b.title).not.toContain("das 20h");
+  });
+});
+
 describe("lobbies: só organizador gerencia", () => {
   it("jogador comum não cria lobby, não expulsa e não manda partida ao servidor", async () => {
     const org = await loggedAs("organizer", "org");

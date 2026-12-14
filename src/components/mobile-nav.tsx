@@ -18,6 +18,12 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M16.5 14c2.4 0 4 1.4 4.5 4" />
     </>
   ),
+  "/agenda": (
+    <>
+      <rect x="3.5" y="5" width="17" height="15" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4M8 14l2 2 4-4" />
+    </>
+  ),
   "/ranking": (
     <>
       <path d="M8 4h8v5a4 4 0 0 1-8 0z" />

@@ -14,6 +14,7 @@ import { unreadCount } from "@/lib/notifications-db";
 /** Menu principal: no computador fica no topo; no celular, os 4 primeiros vão para a barra de baixo. */
 const MAIN: NavItem[] = [
   { href: "/lobbies", label: "Lobbies" },
+  { href: "/agenda", label: "Agenda" },
   { href: "/ranking", label: "Ranking" },
   { href: "/partidas", label: "Partidas" },
   { href: "/temporadas", label: "Temporadas" },

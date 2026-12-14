@@ -7,6 +7,8 @@ import type { CurrentPlayer } from "@/lib/auth";
 import { formatLabel } from "@/lib/format";
 import type { AnyDb } from "@/lib/lobby-db";
 import { activeLobbies } from "@/lib/lobby-list-db";
+import { AGENDA, dayLabel, defaultDay } from "@/lib/agenda";
+import { agendaDay } from "@/lib/agenda-db";
 import { hasRole, roleLabel } from "@/lib/permissions";
 import { patenteDe } from "@/lib/patentes-db";
 import { ranking } from "@/lib/ranking-db";
@@ -35,12 +37,16 @@ const atalhos = [
 /** Início logado: quem sou eu na Resenha, o que está rolando agora e minhas últimas. */
 export async function Dashboard({ me }: { me: CurrentPlayer }) {
   const db = getDb() as AnyDb;
-  const [profile, pat, rank, lobbies] = await Promise.all([
+  const agendaDia = defaultDay();
+  const [profile, pat, rank, lobbies, agenda] = await Promise.all([
     playerProfile(db, me.id),
     patenteDe(db, me.id).catch(() => null),
     ranking(db),
     activeLobbies(db, me.id, 4),
+    agendaDay(db, agendaDia, me.id).catch(() => []),
   ]);
+  const agendaAbertos = agenda.filter((h) => h.open || h.lobby);
+  const meus = agenda.filter((h) => h.iVoted).map((h) => `${h.hour}h`);
   const pos = rank.findIndex((r) => r.id === me.id);
   const played = profile?.played ?? 0;
   const wins = profile?.wins ?? 0;
@@ -107,6 +113,43 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
             className="btn btn-glow self-start rounded-md bg-amber-500 px-4 py-2 text-zinc-950 hover:bg-amber-400 sm:self-auto"
           >
             Colar meu SteamID
+          </Link>
+        </section>
+      )}
+
+      {agendaAbertos.length > 0 && (
+        <section aria-label="Agenda" className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="section-title text-xl">Mix {dayLabel(agendaDia)}</h2>
+            <Link href="/agenda" className="font-display text-sm font-bold uppercase tracking-wider text-amber-400 hover:text-amber-300">
+              Agenda →
+            </Link>
+          </div>
+          <Link href="/agenda" className="surface flex flex-col gap-3 p-4 transition-colors hover:border-amber-500/60">
+            <span className="flex items-end gap-1.5" aria-hidden>
+              {agendaAbertos.map((h) => {
+                const pct = Math.max(6, Math.min(100, (h.count / AGENDA.minPlayers) * 100));
+                const ok = h.count >= AGENDA.minPlayers;
+                return (
+                  <span key={h.hour} className="flex flex-1 flex-col items-center gap-1">
+                    <span className="flex h-12 w-full items-end overflow-hidden rounded bg-zinc-800">
+                      <span
+                        className={`w-full rounded ${ok ? "bg-emerald-500" : h.iVoted ? "bg-amber-400" : "bg-amber-500/60"}`}
+                        style={{ height: `${pct}%` }}
+                      />
+                    </span>
+                    <span className={`font-display text-xs tabular-nums ${h.iVoted ? "font-bold text-amber-300" : "text-zinc-500"}`}>
+                      {h.hour}
+                    </span>
+                  </span>
+                );
+              })}
+            </span>
+            <span className="text-sm text-zinc-300">
+              {meus.length
+                ? `Você marcou ${meus.join(", ")}. Marcar não garante vaga: entre no lobby quando abrir.`
+                : "Que horas você pode jogar? Toque para marcar na agenda."}
+            </span>
           </Link>
         </section>
       )}

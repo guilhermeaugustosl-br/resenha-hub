@@ -29,6 +29,7 @@ import {
   uuid,
   bigserial,
   bigint,
+  date,
 } from "drizzle-orm/pg-core";
 import { authenticatedRole, authUsers } from "drizzle-orm/supabase";
 
@@ -582,6 +583,7 @@ export const notificationKind = pgEnum("notification_kind", [
   "achievement",
   "penalty",
   "penalty_revoked",
+  "agenda_full",
 ]);
 
 /**
@@ -614,5 +616,34 @@ export const notifications = pgTable(
       to: authenticatedRole,
       using: sql`${t.playerId} = (select private.current_player_id())`,
     }),
+  ],
+).enableRLS();
+
+// ---------- Agenda de disponibilidade (substitui a enquete "Mix hj") ----------
+
+/**
+ * Voto de disponibilidade: "posso jogar no dia X às Yh". A agenda existe
+ * sozinha todo dia (ninguém cria), cada voto é uma linha. Votar NÃO garante
+ * vaga: a vaga é de quem entra no lobby que o organizador abre para o horário.
+ * Só o servidor escreve; membros leem (a enquete do WhatsApp já era pública
+ * no grupo) e o Realtime avisa a página quando alguém marca/desmarca.
+ */
+export const availabilityVotes = pgTable(
+  "availability_votes",
+  {
+    /** Dia no fuso de Brasília. */
+    day: date("day").notNull(),
+    /** Hora cheia de início, no fuso de Brasília (15 = 15h). */
+    hour: smallint("hour").notNull(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.day, t.hour, t.playerId] }),
+    index("availability_votes_player_idx").on(t.playerId),
+    check("availability_votes_hour", sql`${t.hour} between 0 and 23`),
+    readForMembers("availability_votes_read"),
   ],
 ).enableRLS();
