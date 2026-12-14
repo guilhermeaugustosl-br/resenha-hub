@@ -111,7 +111,7 @@ describe("admin de jogadores e dados de teste (PGlite)", () => {
     expect(await db.select().from(schema.lobbies)).toHaveLength(0);
     const after = await player(real);
     // Volta ao rating de partida, que agora é o nível 3 escolhido depois.
-    expect(before.ratingMu).toBe(15);
+    expect(before.ratingMu).toBe(25);
     expect(after.ratingMu).toBeCloseTo(levelToRating(3).mu, 10);
     expect(after.ratingSigma).toBeCloseTo(levelToRating(3).sigma, 10);
     expect(await ranking(db)).toHaveLength(0);

@@ -5,7 +5,7 @@ import { checkInAll } from "@/test/checkin";
 import { createTestDb } from "@/test/pglite";
 import { setLevelTx } from "./admin-db";
 import { correctMatchTx } from "./correction-db";
-import { DEFAULT_RATING, levelToRating } from "./levels";
+import { levelToRating } from "./levels";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
 import { rateMatch } from "./result";
@@ -44,6 +44,8 @@ async function play(players: string[], win: Team, format: "bo1" | "bo3" = "bo1")
 }
 
 /** Refaz todas as notas do zero, em memória, só com as partidas que valem. */
+/** Padrão da coluna (jogadores daqui são inseridos direto, sem o cadastro). */
+const INSERT_DEFAULT = { mu: 25, sigma: 25 / 3 };
 /** Rating de partida de cada um (o padrão do cadastro, ou o nível escolhido). */
 let start = new Map<string, { mu: number; sigma: number }>();
 
@@ -56,7 +58,7 @@ async function expectedRatings() {
     .innerJoin(mp, eq(mp.matchId, m.id))
     .where(isNotNull(m.winner))
     .orderBy(asc(m.finishedAt), asc(m.id));
-  const r = new Map(ids.map((id) => [id, start.get(id) ?? DEFAULT_RATING]));
+  const r = new Map(ids.map((id) => [id, start.get(id) ?? INSERT_DEFAULT]));
   const perMatch = new Map<string, Map<string, { mu: number; sigma: number }>>();
   const order = [...new Set(rows.map((x) => x.id))];
   for (const id of order) {
@@ -146,14 +148,6 @@ describe("corrigir e anular resultado (PGlite)", () => {
     expect(log.data).toMatchObject({ reason: "placar lançado invertido", winnerBefore: "A", winnerAfter: "B" });
   });
 
-  it("jogador novo nasce no nível 1 (RH-BL-4)", async () => {
-    for (const p of await db.select().from(schema.players)) {
-      expect(p.ratingMu).toBe(DEFAULT_RATING.mu);
-      expect(p.ratingSigma).toBe(DEFAULT_RATING.sigma);
-    }
-    expect(DEFAULT_RATING).toEqual(levelToRating(1));
-  });
-
   it("trocar o nível inicial de quem já jogou refaz a corrente desde a 1ª partida dele", async () => {
     await play(ids.slice(0, 10), "A"); // j11 fica de fora
     const m2 = await play(ids.slice(2, 12), "B");
@@ -203,7 +197,7 @@ describe("corrigir e anular resultado (PGlite)", () => {
     await expectConsistent();
     // j11 só jogou a partida anulada: volta à nota inicial.
     const [j11] = await db.select().from(schema.players).where(eq(schema.players.id, ids[11]));
-    expect(j11.ratingMu).toBe(DEFAULT_RATING.mu);
+    expect(j11.ratingMu).toBe(INSERT_DEFAULT.mu);
 
     expect((await correctMatchTx(db, m2, { kind: "void" }, ids[0], "de novo")).ok).toBe(false);
 

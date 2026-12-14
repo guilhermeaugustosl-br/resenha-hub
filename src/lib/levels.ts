@@ -23,5 +23,9 @@ export function ratingToLevel(mu: number): number {
  */
 export const DEFAULT_LEVEL = 1;
 
-/** Rating de todo jogador novo (cadastro pelo convite). */
+/**
+ * Rating de todo jogador novo (cadastro pelo convite grava explícito). O padrão
+ * da coluna players.rating_* ainda é 25 / 8,33: trocar numa migração depois do
+ * PR 48, que já usa a 0016.
+ */
 export const DEFAULT_RATING = levelToRating(DEFAULT_LEVEL);

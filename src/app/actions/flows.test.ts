@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
 import type { AnyDb } from "@/lib/lobby-db";
+import { DEFAULT_RATING, levelToRating } from "@/lib/levels";
 import { createTestDb } from "@/test/pglite";
 import { fakeAuth, redirectOf } from "@/test/server-mocks";
 
@@ -120,6 +121,9 @@ describe("cadastro por convite", () => {
     expect(to).toBe("/bem-vindo");
     const [p] = await db.select().from(schema.players);
     expect(p).toMatchObject({ nickname: "Sadzera", role: "organizer", status: "active" });
+    // Nasce no nível 1, como a galera (RH-BL-4), e não no padrão do OpenSkill.
+    expect([p.ratingMu, p.ratingSigma]).toEqual([DEFAULT_RATING.mu, DEFAULT_RATING.sigma]);
+    expect(DEFAULT_RATING).toEqual(levelToRating(1));
     const [i] = await db.select().from(schema.invites);
     expect(i.usedBy).toBe(p.id);
     expect(i.usedAt).not.toBeNull();

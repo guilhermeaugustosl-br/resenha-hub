@@ -82,9 +82,8 @@ export const players = pgTable(
     /** Dado público e opcional. Nunca guardamos login, senha ou token da Steam. */
     steamId64: text("steam_id64").unique(),
     /** OpenSkill (Weng-Lin): habilidade estimada e incerteza. */
-    // Mesmo valor de DEFAULT_RATING (nível 1) em src/lib/levels.ts.
-    ratingMu: doublePrecision("rating_mu").notNull().default(15),
-    ratingSigma: doublePrecision("rating_sigma").notNull().default(6),
+    ratingMu: doublePrecision("rating_mu").notNull().default(25),
+    ratingSigma: doublePrecision("rating_sigma").notNull().default(25 / 3),
     /** Jogador fictício criado pelo admin para testar o fluxo. Fica fora do ranking e pode ser apagado. */
     isTest: boolean("is_test").notNull().default(false),
     createdAt: createdAt(),
