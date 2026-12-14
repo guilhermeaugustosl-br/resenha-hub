@@ -4,6 +4,7 @@
  */
 import { COMMITMENT, lossOf, ratingPenalty } from "./commitment";
 import { reasonLabel } from "./discipline";
+import { AGENDA, dayLabel, hourLabel, type Slot } from "./agenda";
 import { formatLabel } from "./format";
 
 export type NotificationKind =
@@ -17,7 +18,8 @@ export type NotificationKind =
   | "match_finished"
   | "achievement"
   | "penalty"
-  | "penalty_revoked";
+  | "penalty_revoked"
+  | "agenda_full";
 
 export type NewNotification = {
   playerId: string;
@@ -45,6 +47,7 @@ export const kindIcon: Record<NotificationKind, string> = {
   achievement: "🏆",
   penalty: "⚠️",
   penalty_revoked: "🤝",
+  agenda_full: "📅",
 };
 
 const timeBR = new Intl.DateTimeFormat("pt-BR", {
@@ -190,4 +193,26 @@ export function timeAgo(date: Date, now = new Date()): string {
   if (h < 24) return `há ${h} h`;
   const d = Math.floor(h / 24);
   return d === 1 ? "ontem" : `há ${d} dias`;
+}
+
+/** Para organizadores: um horário da agenda bateu o mínimo. */
+export function agendaFullText(slot: Slot, count: number, now: Date = new Date()): NotificationText {
+  const h = hourLabel(slot.hour);
+  return {
+    kind: "agenda_full",
+    title: cut(`Bateu ${count} às ${h} (${dayLabel(slot.day, now)})`, 120),
+    body: cut(`A agenda chegou a ${AGENDA.minPlayers} para as ${h}. Bora abrir o lobby?`, 300),
+    href: `/agenda?dia=${slot.day}`,
+  };
+}
+
+/** Para quem marcou o horário na agenda: o lobby saiu, entre para garantir a vaga. */
+export function agendaLobbyText(v: { lobbyId: string; slot: Slot; format: "bo1" | "bo3" }): NotificationText {
+  const h = hourLabel(v.slot.hour);
+  return {
+    kind: "lobby_open",
+    title: cut(`Lobby ${formatLabel[v.format]} das ${h} aberto!`, 120),
+    body: cut(`Você marcou ${h} na agenda. Marcar não garante vaga: entre no lobby para garantir a sua.`, 300),
+    href: lobbyHref(v.lobbyId),
+  };
 }

@@ -21,7 +21,9 @@ import {
   undoBalancingTx,
 } from "@/lib/match-db";
 import { canManageLobby } from "@/lib/permissions";
-import { kickedText, lobbyCancelledText, lobbyOpenText } from "@/lib/notifications";
+import { agendaLobbyText, kickedText, lobbyCancelledText, lobbyOpenText } from "@/lib/notifications";
+import { slotOf } from "@/lib/agenda";
+import { slotVoterIds } from "@/lib/agenda-db";
 import { lobbyPlayerIds, notifyAllMembersTx, notifyManyTx } from "@/lib/notifications-db";
 import { finishMatchTx, saveMapScoreTx } from "@/lib/result-db";
 import {
@@ -74,10 +76,16 @@ export async function createLobby(
       })
       .returning();
     if (parsed.data.iPlay) await addToLobby(tx as AnyDb, lobby, me.id);
-    // Sininho de todo mundo (menos de quem abriu).
+    // Lobby num horário da agenda: quem marcou recebe um aviso próprio
+    // (marcar não garante vaga, tem que entrar no lobby).
+    const slot = lobby.scheduledAt ? slotOf(lobby.scheduledAt) : null;
+    const voters = slot ? (await slotVoterIds(tx as AnyDb, slot)).filter((id) => id !== me.id) : [];
+    if (slot && voters.length)
+      await notifyManyTx(tx as AnyDb, voters, agendaLobbyText({ lobbyId: lobby.id, slot, format: lobby.format }));
+    // Sininho de todo mundo (menos de quem abriu e de quem já foi avisado pela agenda).
     await notifyAllMembersTx(
       tx as AnyDb,
-      me.id,
+      [me.id, ...voters],
       lobbyOpenText({
         lobbyId: lobby.id,
         creator: me.nickname,
@@ -95,6 +103,7 @@ export async function createLobby(
     return lobby.id;
   });
   revalidatePath("/lobbies");
+  revalidatePath("/agenda");
   redirect(`/lobbies/${lobbyId}`);
 }
 
