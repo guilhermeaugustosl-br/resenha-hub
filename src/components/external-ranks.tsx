@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Skeleton } from "@/components/skeleton";
-import { externalRanks, faceitLevelColor, premierColor, type ExternalRanks } from "@/lib/external-ranks";
+import { FaceitLevel } from "@/components/faceit-level";
+import { externalRanks, premierColor, type ExternalRanks } from "@/lib/external-ranks";
 
 function Box({ label, children, hint }: { label: string; children: React.ReactNode; hint?: React.ReactNode }) {
   return (
@@ -53,12 +54,7 @@ export async function ExternalRanksSection({ steamId, own }: Props) {
         >
           {f ? (
             <>
-              <span
-                className={`flex size-9 items-center justify-center rounded-full border-2 font-display text-lg font-bold tabular-nums ${faceitLevelColor(f.level)}`}
-                title={`Level ${f.level} na Faceit`}
-              >
-                {f.level}
-              </span>
+              <FaceitLevel level={f.level} size={40} />
               {f.elo !== null && (
                 <span className="font-display text-xl font-bold tabular-nums text-cream">
                   {f.elo.toLocaleString("pt-BR")}

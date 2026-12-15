@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   externalRanks,
-  faceitLevelColor,
+  faceitLevelHex,
   parseFaceitPlayer,
   parseLeetifyProfile,
   premierColor,
@@ -46,8 +46,11 @@ describe("parseLeetifyProfile", () => {
 
 describe("cores", () => {
   it("faixas", () => {
-    expect(faceitLevelColor(10)).toContain("red");
-    expect(faceitLevelColor(2)).toContain("emerald");
+    expect(faceitLevelHex(1)).toBe("#EEEEEE");
+    expect(faceitLevelHex(2)).toBe("#1CE400");
+    expect(faceitLevelHex(7)).toBe("#FFC800");
+    expect(faceitLevelHex(8)).toBe("#FF6309");
+    expect(faceitLevelHex(10)).toBe("#FE1F00");
     expect(premierColor(4999)).toContain("zinc");
     expect(premierColor(30000)).toContain("amber");
   });
