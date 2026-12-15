@@ -144,7 +144,7 @@ export async function loadOnServer(
     };
   } catch (e) {
     return {
-      error: `${(e as Error).message}. Cole o comando abaixo no console do painel${release ? " e, depois do aquecimento, mande css_start" : ""}.`,
+      error: `${(e as Error).message}. Cole o comando abaixo no console do painel${release ? ". Para começar, cada jogador digita .ready no chat (um admin pode usar .forceready em cada time)" : ""}.`,
       command,
     };
   }
