@@ -46,4 +46,4 @@ Ranking, Partidas e "Mais" (resto do menu + Sair). No computador, menu no topo c
 organização agrupadas em "Admin". Link novo vai no array `MAIN` de `header.tsx`.
 
 Peças reutilizáveis: `LobbyCard`, `StatusPill` e `SlotsBar` (`src/components/lobby-card.tsx`),
-`mapBackground()` (`src/components/map-art.ts`, arte dos mapas só com CSS, sem imagem oficial do jogo).
+`mapBackground()` (`src/components/map-art.ts`: foto do mapa em `public/maps`, ou fundo só de CSS para mapa sem foto).

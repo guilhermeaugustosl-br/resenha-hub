@@ -16,7 +16,7 @@ Papéis: **Jogador** (`member`) < **Organizador** (`organizer`) < **Admin** (`ad
 | Criar lobby | não | sim | sim | `lobby.created` |
 | Gerenciar lobby: times, capitão, veto/sorteio, timer, placar, encerrar, servidor, check-in por alguém, estender check-in, tirar jogador, cancelar | não | só no lobby que criou | em qualquer lobby | `match.*`, `lobby.*` |
 | Jogar o veto pelo capitão ausente | não | não (só os 2 capitães; o timer joga por quem sumir) | não | `veto_actions.actor_id` nulo = timer |
-| Registrar/anular falta (Comprometimento) | não | sim, qualquer jogador (decisão do Gui, 11/12) | sim | `falta.*` |
+| Registrar/anular falta (Comprometimento) | não | sim, qualquer jogador | sim | `falta.*` |
 | Regras do check-in | não | não | sim | `settings.checkin_saved` |
 | Convites, confirmar e-mail à mão | não | não | sim | `invite.*`, `player.email_confirmed_by_admin` |
 | Nível inicial do jogador | não | não | sim | `player.level_set` |
@@ -48,5 +48,5 @@ Papéis: **Jogador** (`member`) < **Organizador** (`organizer`) < **Admin** (`ad
   lobby.
 - Carregar a partida no servidor e confirmar e-mail à mão dependem de chamada
   externa (RCON, Supabase Auth): o registro é gravado depois que ela dá certo.
-- Promover alguém a admin pelo site não existe. Decisão do Gui: manter só no
+- Promover alguém a admin pelo site não existe. Em aberto: manter só no
   banco (agora auditado) ou criar o botão.
