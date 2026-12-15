@@ -5,7 +5,7 @@ import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { unconfirmedUsers } from "@/lib/email-confirmation";
 import type { AnyDb } from "@/lib/lobby-db";
-import { roleLabel } from "@/lib/permissions";
+import { assignableRoles, roleLabel } from "@/lib/permissions";
 import { Card } from "@/components/ui";
 import { InviteForm } from "./invite-form";
 
@@ -21,7 +21,7 @@ function statusOf(inv: { usedAt: Date | null; revokedAt: Date | null; expiresAt:
 }
 
 export default async function InvitesPage() {
-  await requirePlayer("admin");
+  const me = await requirePlayer("admin");
   const i = schema.invites;
   const creator = alias(schema.players, "creator");
   const user = alias(schema.players, "user");
@@ -56,7 +56,7 @@ export default async function InvitesPage() {
   return (
     <div className="flex flex-col gap-6">
       <Card title="Novo convite">
-        <InviteForm />
+        <InviteForm roles={assignableRoles(me.role)} />
       </Card>
       <section>
         <h2 className="mb-3 text-xl font-bold">Últimos convites</h2>

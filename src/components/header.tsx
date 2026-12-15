@@ -5,7 +5,7 @@ import { getCurrentPlayer } from "@/lib/auth";
 import { hasRole } from "@/lib/permissions";
 import { Logo } from "@/components/logo";
 import { MobileNav, type NavItem } from "@/components/mobile-nav";
-import { NavGroup, NavLink } from "@/components/nav-link";
+import { NavLink } from "@/components/nav-link";
 import { OnlineBadge } from "@/components/online";
 import { NotificationBell } from "@/components/notification-bell";
 import { getDb } from "@/db";
@@ -29,16 +29,9 @@ const MAIN: NavItem[] = [
 export async function Header() {
   const me = await getCurrentPlayer().catch(() => null);
   const unread = me ? await unreadCount(getDb() as AnyDb, me.id).catch(() => 0) : 0;
-  const admin: NavItem[] = [];
-  if (me && hasRole(me.role, "organizer")) admin.push({ href: "/admin/comprometimento", label: "Comprometimento" });
-  if (me && hasRole(me.role, "admin"))
-    admin.push(
-      { href: "/admin/jogadores", label: "Jogadores" },
-      { href: "/admin/convites", label: "Convites" },
-      { href: "/admin/servidores", label: "Servidores" },
-      { href: "/admin/comunidade", label: "Links da comunidade" },
-      { href: "/admin/auditoria", label: "Auditoria" },
-    );
+  // Tudo de organizador/admin fica no Gerenciamento interno (/admin), com abas.
+  const admin: NavItem[] =
+    me && hasRole(me.role, "organizer") ? [{ href: "/admin", label: "Gerenciamento interno" }] : [];
 
   return (
     <>
@@ -52,6 +45,21 @@ export async function Header() {
               <span className="hidden text-sm sm:inline">
                 <OnlineBadge meId={me.id} />
               </span>
+              {admin.length > 0 && (
+                <Link
+                  href="/admin"
+                  title="Gerenciamento interno"
+                  className="hidden items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-sm font-medium text-zinc-300 hover:border-amber-500/60 hover:text-amber-300 md:flex"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" strokeLinecap="round" />
+                    <circle cx="16" cy="6" r="2" />
+                    <circle cx="10" cy="12" r="2" />
+                    <circle cx="18" cy="18" r="2" />
+                  </svg>
+                  Gerenciamento interno
+                </Link>
+              )}
               <NotificationBell meId={me.id} initialUnread={unread} />
               <Link
                 href="/perfil"
@@ -86,11 +94,6 @@ export async function Header() {
                 {m.label}
               </NavLink>
             ))}
-            {admin.length > 0 && (
-              <span className="ml-auto">
-                <NavGroup label="Admin" items={admin} />
-              </span>
-            )}
           </nav>
         )}
       </header>

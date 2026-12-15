@@ -52,7 +52,7 @@ describe("admin de jogadores e dados de teste (PGlite)", () => {
     expect((await setRoleTx(db, admin, real, "organizer")).ok).toBe(true);
     expect((await player(real)).role).toBe("organizer");
     expect((await setRoleTx(db, admin, admin, "member")).ok).toBe(false);
-    expect((await setRoleTx(db, real, admin, "member")).ok).toBe(false); // admin não é rebaixado aqui
+    expect((await setRoleTx(db, real, admin, "member")).ok).toBe(false); // organizador não rebaixa admin
   });
 
   it("completa lobby com teste, joga, entra no ranking só quem é real, e a limpeza desfaz tudo", async () => {

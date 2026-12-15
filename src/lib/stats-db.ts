@@ -2,6 +2,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { displayRating } from "./balance";
+import type { Role } from "./permissions";
 import { finalRating } from "./commitment";
 import { commitmentOfOne, type Commitment } from "./commitment-db";
 import type { AnyDb } from "./lobby-db";
@@ -25,7 +26,7 @@ export type PlayerProfile = {
   id: string;
   nickname: string;
   avatarUrl: string | null;
-  role: "admin" | "organizer" | "member";
+  role: Role;
   isTest: boolean;
   /** SteamID64 público informado pelo jogador (opcional). */
   steamId64: string | null;

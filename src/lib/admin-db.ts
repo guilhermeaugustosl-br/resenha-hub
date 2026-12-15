@@ -1,9 +1,10 @@
-/** Operações de admin: nível inicial, papel e jogadores de teste. */
+/** Operações de admin: nível inicial, papel, editar/excluir jogador e jogadores de teste. */
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { setAuditActorTx } from "./audit";
+import { auditTx, setAuditActorTx } from "./audit";
 import { lockRatings, replayRatingsTx } from "./correction-db";
 import { levelToRating } from "./levels";
+import { canChangeRole, canManageUser, type Role } from "./permissions";
 import { addToLobby, lockLobby, syncCheckinTx, type AnyDb } from "./lobby-db";
 import { rosterIsEditable } from "./lobby";
 import { refreezeStandingsTx } from "./seasons-db";
@@ -121,12 +122,35 @@ export async function setLevelTx(
   });
 }
 
-/** Promove a organizador ou volta a jogador. Admin não é alterado por aqui. */
+/** Lê e trava quem age e quem é alterado, para checar a hierarquia na transação. */
+async function lockPair(tx: AnyDb, actorId: string, playerId: string) {
+  const rows = await tx
+    .select({
+      id: schema.players.id,
+      role: schema.players.role,
+      status: schema.players.status,
+      nickname: schema.players.nickname,
+      userId: schema.players.userId,
+      steamId64: schema.players.steamId64,
+    })
+    .from(schema.players)
+    .where(inArray(schema.players.id, [actorId, playerId]))
+    .for("update");
+  const actor = rows.find((r) => r.id === actorId && r.status === "active");
+  const target = rows.find((r) => r.id === playerId && r.status !== "deleted");
+  return { actor, target };
+}
+
+/**
+ * Muda o papel de alguém respeitando a hierarquia (permissions.ts): admin
+ * alterna jogador ⇄ organizador; superadmin também promove e rebaixa admin.
+ * Ninguém muda o próprio papel nem mexe em superadmin pelo site.
+ */
 export async function setRoleTx(
   db: AnyDb,
   actorId: string,
   playerId: string,
-  role: "member" | "organizer",
+  role: Role,
 ): Promise<Result> {
   if (actorId === playerId)
     return { ok: false, error: "Você não muda o próprio papel." };
@@ -134,20 +158,112 @@ export async function setRoleTx(
   // transação; aqui só dizemos a ele quem está agindo.
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
+    const { actor, target } = await lockPair(tx, actorId, playerId);
+    if (!actor || !target) return { ok: false, error: "Jogador não encontrado." };
+    if (!canChangeRole(actor, target, role))
+      return { ok: false, error: "Você não tem permissão para dar esse papel." };
+    if (target.role === role) return { ok: true };
     await setAuditActorTx(tx, actorId);
-    const updated = await tx
-      .update(schema.players)
-      .set({ role })
+    await tx.update(schema.players).set({ role }).where(eq(schema.players.id, playerId));
+    return { ok: true };
+  });
+}
+
+/** Admin corrige apelido e SteamID64 de quem está abaixo dele. */
+export async function updatePlayerTx(
+  db: AnyDb,
+  actorId: string,
+  playerId: string,
+  data: { nickname: string; steamId64: string | null },
+): Promise<Result> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const { actor, target } = await lockPair(tx, actorId, playerId);
+    if (!actor || !target) return { ok: false, error: "Jogador não encontrado." };
+    if (!canManageUser(actor, target))
+      return { ok: false, error: "Você não pode editar este jogador." };
+    const changed: Record<string, { from: string | null; to: string | null }> = {};
+    if (target.nickname !== data.nickname)
+      changed.nickname = { from: target.nickname, to: data.nickname };
+    if (target.steamId64 !== data.steamId64)
+      changed.steamId64 = { from: target.steamId64, to: data.steamId64 };
+    if (!Object.keys(changed).length) return { ok: true };
+    const [dup] = await tx
+      .select({ id: schema.players.id })
+      .from(schema.players)
       .where(
         and(
-          eq(schema.players.id, playerId),
-          sql`${schema.players.role} <> 'admin'`,
+          sql`${schema.players.id} <> ${playerId}`,
+          sql`(lower(${schema.players.nickname}) = lower(${data.nickname})${
+            data.steamId64 ? sql` or ${schema.players.steamId64} = ${data.steamId64}` : sql``
+          })`,
         ),
       )
-      .returning({ id: schema.players.id });
-    return updated.length
-      ? { ok: true }
-      : { ok: false, error: "Jogador não encontrado ou é admin." };
+      .limit(1);
+    if (dup) return { ok: false, error: "Esse nick ou SteamID64 já é de outro jogador." };
+    await tx
+      .update(schema.players)
+      .set({ nickname: data.nickname, steamId64: data.steamId64 })
+      .where(eq(schema.players.id, playerId));
+    await auditTx(tx, {
+      actorId,
+      action: "player.edited",
+      entity: "players",
+      entityId: playerId,
+      data: changed,
+    });
+    return { ok: true };
+  });
+}
+
+/** Lobbies em que o jogador ainda está com o jogo por acontecer. */
+const ACTIVE_LOBBY = ["open", "full", "balancing", "veto", "live"] as const;
+
+/**
+ * Exclui um jogador: a conta deixa de entrar (status "deleted") e o histórico
+ * de partidas, ranking antigo e auditoria continuam, com o apelido. Quem está
+ * num lobby em andamento precisa sair antes. Devolve o userId para a ação
+ * apagar também o login no Supabase Auth (fora da transação).
+ */
+export async function deletePlayerTx(
+  db: AnyDb,
+  actorId: string,
+  playerId: string,
+): Promise<{ ok: true; userId: string | null } | { ok: false; error: string }> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const { actor, target } = await lockPair(tx, actorId, playerId);
+    if (!actor || !target) return { ok: false as const, error: "Jogador não encontrado." };
+    if (!canManageUser(actor, target))
+      return { ok: false as const, error: "Você não pode excluir este jogador." };
+    const [busy] = await tx
+      .select({ id: schema.lobbies.id })
+      .from(schema.lobbyPlayers)
+      .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.lobbyPlayers.lobbyId))
+      .where(
+        and(
+          eq(schema.lobbyPlayers.playerId, playerId),
+          inArray(schema.lobbies.status, [...ACTIVE_LOBBY]),
+        ),
+      )
+      .limit(1);
+    if (busy)
+      return {
+        ok: false as const,
+        error: "Está num lobby em andamento. Tire do lobby antes de excluir.",
+      };
+    await tx
+      .update(schema.players)
+      .set({ status: "deleted" })
+      .where(eq(schema.players.id, playerId));
+    await auditTx(tx, {
+      actorId,
+      action: "player.deleted",
+      entity: "players",
+      entityId: playerId,
+      data: { nickname: target.nickname, role: target.role },
+    });
+    return { ok: true as const, userId: target.userId };
   });
 }
 
