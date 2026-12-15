@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { withAuditTx } from "@/lib/audit";
 import { requirePlayer } from "@/lib/auth";
+import { assignableRoles } from "@/lib/permissions";
 import type { AnyDb } from "@/lib/lobby-db";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { newInviteCode } from "@/lib/crypto";
@@ -21,6 +22,9 @@ export async function createInvite(
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
 
   const { days, role, count } = parsed.data;
+  // Admin convida jogador ou organizador; convite de admin só o superadmin.
+  if (!assignableRoles(me.role).includes(role))
+    return { fields: { role: "Você não pode convidar para esse papel." } };
   const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   const codes = Array.from({ length: count }, () => newInviteCode());
   const db = getDb();

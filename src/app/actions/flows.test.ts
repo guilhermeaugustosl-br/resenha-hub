@@ -47,7 +47,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 const { redeemInvite, login, resendConfirmation } = await import("./auth");
 const { createInvite, revokeInvite, confirmEmailManually } = await import("./invites");
-const { setPlayerRole, purgeTestData } = await import("./admin");
+const { setPlayerRole, purgeTestData, updatePlayer, deletePlayer } = await import("./admin");
 const { cancelLobby, kickFromLobby, createLobby, makeTeams, saveMapScore } = await import("./lobbies");
 const { checkInAll, checkInFor, extendCheckin, reportAbandon } = await import("./discipline");
 const { loadOnServer } = await import("./matchzy");
@@ -96,7 +96,7 @@ const signup = (nickname: string, email: string, password = "senha-forte-123") =
 
 /** Cria uma conta de login + jogador e deixa logado. */
 async function loggedAs(
-  role: "member" | "organizer" | "admin",
+  role: "member" | "organizer" | "admin" | "superadmin",
   nickname: string = role,
   status: "active" | "suspended" = "active",
 ) {
@@ -245,7 +245,7 @@ describe("ações de admin barram quem não é admin", () => {
       "/?erro=permissao",
     );
     expect(
-      await redirectOf(setPlayerRole(form({ playerId: alvo.id, role: "organizer" }))),
+      await redirectOf(setPlayerRole({}, form({ playerId: alvo.id, role: "organizer" }))),
     ).toBe("/?erro=permissao");
     expect(
       await redirectOf(
@@ -286,10 +286,80 @@ describe("ações de admin barram quem não é admin", () => {
   it("admin não muda o próprio papel nem o de outro admin", async () => {
     const outro = await loggedAs("admin", "outroadmin");
     const eu = await loggedAs("admin", "eu");
-    await setPlayerRole(form({ playerId: eu.id, role: "member" }));
-    await setPlayerRole(form({ playerId: outro.id, role: "member" }));
+    await setPlayerRole({}, form({ playerId: eu.id, role: "member" }));
+    await setPlayerRole({}, form({ playerId: outro.id, role: "member" }));
     const roles = await db.select({ n: schema.players.nickname, r: schema.players.role }).from(schema.players);
     expect(roles.every((x) => x.r === "admin")).toBe(true);
+  });
+});
+
+describe("gerenciamento interno: hierarquia admin x superadmin", () => {
+  const roleOf = async (id: string) =>
+    (await db.select().from(schema.players).where(eq(schema.players.id, id)))[0];
+
+  it("admin alterna jogador ⇄ organizador, mas não promove a admin nem convida admin", async () => {
+    const alvo = await loggedAs("member", "alvo");
+    await loggedAs("admin", "adm");
+    expect((await setPlayerRole({}, form({ playerId: alvo.id, role: "organizer" }))).ok).toBeTruthy();
+    expect((await roleOf(alvo.id)).role).toBe("organizer");
+    const r = await setPlayerRole({}, form({ playerId: alvo.id, role: "admin" }));
+    expect(r.error).toMatch(/permissão/);
+    expect((await roleOf(alvo.id)).role).toBe("organizer");
+    expect((await setPlayerRole({}, form({ playerId: alvo.id, role: "superadmin" }))).error).toBeTruthy();
+    const inv = await createInvite({}, form({ role: "admin", days: "7" }));
+    expect(inv.fields?.role).toBeTruthy();
+    expect(await db.select().from(schema.invites)).toHaveLength(0);
+  });
+
+  it("superadmin promove organizador a admin e rebaixa admin, mas não cria outro superadmin", async () => {
+    const org = await loggedAs("organizer", "org");
+    const adm = await loggedAs("admin", "adm");
+    await loggedAs("superadmin", "Sadzera");
+    expect((await setPlayerRole({}, form({ playerId: org.id, role: "admin" }))).ok).toBeTruthy();
+    expect((await roleOf(org.id)).role).toBe("admin");
+    expect((await setPlayerRole({}, form({ playerId: adm.id, role: "member" }))).ok).toBeTruthy();
+    expect((await roleOf(adm.id)).role).toBe("member");
+    expect((await setPlayerRole({}, form({ playerId: org.id, role: "superadmin" }))).error).toBeTruthy();
+    expect((await createInvite({}, form({ role: "admin", days: "7" }))).link).toBeTruthy();
+    const log = await db.select().from(schema.auditLog);
+    expect(log.some((l) => l.action === "player.role_set" && (l.data as { to?: string }).to === "admin")).toBe(true);
+  });
+
+  it("admin edita apelido e SteamID64 de jogador; não edita admin nem superadmin", async () => {
+    const alvo = await loggedAs("member", "alvo");
+    const sup = await loggedAs("superadmin", "chefe");
+    const adm2 = await loggedAs("admin", "adm2");
+    await loggedAs("admin", "adm");
+    const ok = await updatePlayer({}, form({ playerId: alvo.id, nickname: "Alvo_Novo", steamId: "76561198000000001" }));
+    expect(ok.ok).toBeTruthy();
+    expect(await roleOf(alvo.id)).toMatchObject({ nickname: "Alvo_Novo", steamId64: "76561198000000001" });
+    expect((await updatePlayer({}, form({ playerId: adm2.id, nickname: "x2", steamId: "" }))).error).toBeTruthy();
+    expect((await updatePlayer({}, form({ playerId: sup.id, nickname: "x3", steamId: "" }))).error).toBeTruthy();
+    expect((await updatePlayer({}, form({ playerId: alvo.id, nickname: "adm2", steamId: "" }))).error).toMatch(/outro jogador/);
+    const log = await db.select().from(schema.auditLog);
+    expect(log.some((l) => l.action === "player.edited")).toBe(true);
+  });
+
+  it("excluir: admin exclui jogador (não entra mais), não exclui admin; superadmin exclui admin", async () => {
+    const alvo = await loggedAs("member", "alvo");
+    const adm2 = await loggedAs("admin", "adm2");
+    await loggedAs("admin", "adm");
+    expect((await deletePlayer({}, form({ playerId: alvo.id }))).ok).toBeTruthy();
+    const gone = await roleOf(alvo.id);
+    expect(gone.status).toBe("deleted");
+    expect((await deletePlayer({}, form({ playerId: adm2.id }))).error).toBeTruthy();
+    await loggedAs("superadmin", "chefe");
+    expect((await deletePlayer({}, form({ playerId: adm2.id }))).ok).toBeTruthy();
+    expect((await roleOf(adm2.id)).status).toBe("deleted");
+    const log = await db.select().from(schema.auditLog);
+    expect(log.filter((l) => l.action === "player.deleted")).toHaveLength(2);
+  });
+
+  it("organizador não edita nem exclui ninguém", async () => {
+    const alvo = await loggedAs("member", "alvo");
+    await loggedAs("organizer", "org");
+    expect(await redirectOf(updatePlayer({}, form({ playerId: alvo.id, nickname: "x", steamId: "" })))).toBe("/?erro=permissao");
+    expect(await redirectOf(deletePlayer({}, form({ playerId: alvo.id })))).toBe("/?erro=permissao");
   });
 });
 

@@ -133,7 +133,7 @@ export async function toggleVoteTx(db: AnyDb, playerId: string, slot: Slot, now:
         const orgs = await tx
           .select({ id: p.id })
           .from(p)
-          .where(and(inArray(p.role, ["organizer", "admin"]), eq(p.status, "active")));
+          .where(and(inArray(p.role, ["organizer", "admin", "superadmin"]), eq(p.status, "active")));
         await notifyManyTx(
           tx as AnyDb,
           orgs.map((o) => o.id),

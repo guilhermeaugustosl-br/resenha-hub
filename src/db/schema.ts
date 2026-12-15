@@ -35,8 +35,8 @@ import { authenticatedRole, authUsers } from "drizzle-orm/supabase";
 
 // ---------- Tipos enumerados ----------
 
-/** Hierarquia: admin > organizer > member. Capitão é por partida, não papel fixo. */
-export const playerRole = pgEnum("player_role", ["admin", "organizer", "member"]);
+/** Hierarquia: superadmin > admin > organizer > member. Capitão é por partida, não papel fixo. */
+export const playerRole = pgEnum("player_role", ["superadmin", "admin", "organizer", "member"]);
 export const playerStatus = pgEnum("player_status", ["active", "suspended", "deleted"]);
 export const lobbyStatus = pgEnum("lobby_status", [
   "open",

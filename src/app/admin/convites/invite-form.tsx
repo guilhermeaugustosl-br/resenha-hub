@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createInvite } from "@/app/actions/invites";
+import { roleLabel, type Role } from "@/lib/permissions";
 import type { FormState } from "@/app/actions/types";
 import { Alert, Button } from "@/components/ui";
 
@@ -55,7 +56,7 @@ function LinkRow({ link, n }: { link: string; n?: number }) {
   );
 }
 
-export function InviteForm() {
+export function InviteForm({ roles }: { roles: Role[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createInvite, {});
   const links = state.links ?? (state.link ? [state.link] : []);
   const select = "rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-100";
@@ -65,10 +66,13 @@ export function InviteForm() {
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-zinc-300">Papel</span>
           <select name="role" defaultValue="member" className={select}>
-            <option value="member">Jogador</option>
-            <option value="organizer">Organizador</option>
-            <option value="admin">Admin</option>
+            {roles.map((r) => (
+              <option key={r} value={r}>
+                {roleLabel[r]}
+              </option>
+            ))}
           </select>
+          {state.fields?.role && <span className="text-xs text-red-400">{state.fields.role}</span>}
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-zinc-300">Vale por</span>

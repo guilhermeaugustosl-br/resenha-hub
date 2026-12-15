@@ -3,6 +3,8 @@
 export const ACTION_LABELS: Record<string, string> = {
   "player.role_set": "Mudou papel",
   "player.level_set": "Mudou nível inicial",
+  "player.edited": "Editou jogador",
+  "player.deleted": "Excluiu jogador",
   "player.email_confirmed_by_admin": "Confirmou e-mail à mão",
   "invite.created": "Criou convite",
   "invite.revoked": "Revogou convite",
@@ -106,6 +108,7 @@ export function entityHref(entity: string, id: string | null): string | null {
 }
 
 const ROLE_PT: Record<string, string> = {
+  superadmin: "Superadmin",
   admin: "Admin",
   organizer: "Organizador",
   member: "Jogador",
@@ -124,6 +127,16 @@ export function describeData(
     const from = d.from ? ROLE_PT[String(d.from)] ?? String(d.from) : null;
     const who = d.nickname ? `${d.nickname}: ` : "";
     return { text: `${who}${from ? `de ${from} para ${to}` : `entrou como ${to}`}`, direct };
+  }
+  if (action === "player.deleted")
+    return { text: `${d.nickname ?? "?"} (${ROLE_PT[String(d.role)] ?? d.role})`, direct };
+  if (action === "player.edited") {
+    const parts = Object.entries(d).map(([k, v]) => {
+      const c = v as { from?: string | null; to?: string | null };
+      const label = k === "nickname" ? "apelido" : k === "steamId64" ? "SteamID64" : k;
+      return `${label}: ${c?.from ?? "vazio"} → ${c?.to ?? "vazio"}`;
+    });
+    return { text: parts.join(" · ") || null, direct };
   }
   const parts = Object.entries(d)
     .filter(([k]) => k !== "direct" && k !== "dbUser")
