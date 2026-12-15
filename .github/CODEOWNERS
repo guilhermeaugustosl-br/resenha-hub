@@ -1,10 +1,10 @@
-# Dono do código: toda mudança no projeto precisa da aprovação do Gui.
+# Toda mudança precisa da aprovação do dono do projeto.
 # Com a proteção da main ligada, o GitHub pede a revisão dele em todo PR
 # e não deixa juntar sem ela.
 * @guilhermeaugustosl-br
 
-# Áreas sensíveis (já cobertas pela linha de cima; ficam aqui para deixar claro
-# e para quando entrarem outros revisores: estas continuam só com o Gui).
+# Áreas sensíveis (já cobertas pela linha de cima; continuam só com o dono
+# mesmo se entrarem outros revisores).
 /drizzle/                  @guilhermeaugustosl-br
 /src/db/                   @guilhermeaugustosl-br
 /src/lib/supabase/         @guilhermeaugustosl-br
