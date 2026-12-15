@@ -7,6 +7,7 @@ const PUBLIC = [
   /^\/login$/,
   /^\/convite\/[^/]+$/,
   /^\/ajuda$/,
+  /^\/privacidade$/,
   /^\/esqueci-senha$/,
   /^\/auth\/confirm$/,
   /^\/confirmar-email$/,
