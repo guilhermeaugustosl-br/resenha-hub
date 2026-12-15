@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { logout } from "@/app/actions/auth";
 import { getCurrentPlayer } from "@/lib/auth";
 import { hasRole } from "@/lib/permissions";
@@ -57,12 +58,7 @@ export async function Header() {
                 aria-label={`Meu perfil (${me.nickname})`}
                 className="flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900 py-1 pr-1 pl-1 text-sm font-medium text-zinc-200 hover:border-amber-500/60 sm:pr-3"
               >
-                <span
-                  aria-hidden
-                  className="flex size-7 items-center justify-center rounded-full bg-amber-500 font-display text-sm font-bold text-zinc-950"
-                >
-                  {me.nickname.slice(0, 1).toUpperCase()}
-                </span>
+                <PlayerAvatar nickname={me.nickname} url={me.avatarUrl} className="size-7 bg-amber-500 text-sm text-zinc-950" />
                 <span className="hidden max-w-[9rem] truncate sm:inline">{me.nickname}</span>
               </Link>
               <form action={logout} className="hidden md:block">
