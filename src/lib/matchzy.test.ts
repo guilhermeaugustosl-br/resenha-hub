@@ -50,6 +50,7 @@ describe("matchzy", () => {
         matchzy_remote_log_header_value: "tok",
         // voz liberada entre todos no intervalo
         sv_auto_full_alltalk_during_warmup_half_end: "1",
+        tv_relayvoice: "0",
       },
     });
     expect(loadMatchCommand("https://s/c", "tok")).toBe(
