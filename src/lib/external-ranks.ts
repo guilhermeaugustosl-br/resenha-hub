@@ -75,13 +75,16 @@ export function parseLeetifyProfile(json: unknown): { premier: number | null; fa
   };
 }
 
-/** Cor do level da Faceit (mesmas faixas do site deles). */
-export function faceitLevelColor(level: number): string {
-  if (level <= 1) return "border-zinc-400 text-zinc-200";
-  if (level <= 3) return "border-emerald-500 text-emerald-300";
-  if (level <= 7) return "border-yellow-400 text-yellow-300";
-  if (level <= 9) return "border-orange-500 text-orange-300";
-  return "border-red-500 text-red-400";
+/**
+ * Cor do level da Faceit, igual ao ícone do site deles:
+ * 1 branco, 2-3 verde, 4-7 amarelo, 8-9 laranja, 10 vermelho.
+ */
+export function faceitLevelHex(level: number): string {
+  if (level <= 1) return "#EEEEEE";
+  if (level <= 3) return "#1CE400";
+  if (level <= 7) return "#FFC800";
+  if (level <= 9) return "#FF6309";
+  return "#FE1F00";
 }
 
 /** Cor dos pontos do Premier (faixas de 5.000 do CS2). */
