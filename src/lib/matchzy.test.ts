@@ -48,6 +48,8 @@ describe("matchzy", () => {
       cvars: {
         matchzy_remote_log_header_key: "X-Resenha-Token",
         matchzy_remote_log_header_value: "tok",
+        // voz liberada entre todos no intervalo
+        sv_auto_full_alltalk_during_warmup_half_end: "1",
       },
     });
     expect(loadMatchCommand("https://s/c", "tok")).toBe(

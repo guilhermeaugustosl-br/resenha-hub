@@ -47,6 +47,10 @@ export function buildMatchConfig(c: ConfigInput) {
       matchzy_remote_log_url: c.eventsUrl,
       matchzy_remote_log_header_key: TOKEN_HEADER,
       matchzy_remote_log_header_value: c.token,
+      // Voz liberada entre todos no aquecimento, no intervalo (inclusive o da
+      // prorrogação) e no fim do mapa, como na Faceit. Cvar nativo do CS2; o
+      // live.cfg do MatchZy põe 0 e estes cvars rodam logo depois dele.
+      sv_auto_full_alltalk_during_warmup_half_end: "1",
     },
   };
 }
