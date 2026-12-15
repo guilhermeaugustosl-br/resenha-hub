@@ -4,6 +4,7 @@ import bonecoCafe from "@/assets/boneco-cafe.webp";
 import { getCurrentPlayer } from "@/lib/auth";
 import { Alert } from "@/components/ui";
 import { Dashboard } from "./dashboard";
+import { InstallAppBanner } from "@/components/install-app";
 
 const pilares = [
   { titulo: "Mix competitivo", texto: "Lobby 5x5 com times balanceados pelo nível de cada um." },
@@ -48,6 +49,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </div>
         </section>
 
+        <InstallAppBanner />
+
         <ul className="stagger grid w-full gap-3 text-left sm:grid-cols-2">
           {pilares.map((p) => (
             <li key={p.titulo} className="flex gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
@@ -66,6 +69,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <div className="flex flex-col gap-6">
       {erro === "permissao" && <Alert kind="error">Você não tem permissão para acessar aquela página.</Alert>}
+      <InstallAppBanner />
       <Dashboard me={me} />
     </div>
   );

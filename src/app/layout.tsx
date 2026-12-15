@@ -5,6 +5,7 @@ import "./globals.css";
 import { Header } from "@/components/header";
 import { RouteProgress } from "@/components/route-progress";
 import { Splash } from "@/components/splash";
+import { INSTALL_CAPTURE_SCRIPT } from "@/components/install-app";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -57,6 +58,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${saira.variable} ${marker.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        {/* Guarda o aviso "pode instalar" do navegador antes do React carregar. */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
         <Splash />
         <RouteProgress />
         <Header />

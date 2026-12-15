@@ -8,6 +8,7 @@ import { MobileNav, type NavItem } from "@/components/mobile-nav";
 import { NavLink } from "@/components/nav-link";
 import { OnlineBadge } from "@/components/online";
 import { NotificationBell } from "@/components/notification-bell";
+import { InstallAppButton } from "@/components/install-app";
 import { getDb } from "@/db";
 import type { AnyDb } from "@/lib/lobby-db";
 import { unreadCount } from "@/lib/notifications-db";
@@ -60,6 +61,10 @@ export async function Header() {
                   Gerenciamento interno
                 </Link>
               )}
+              <InstallAppButton
+                desktopOnlyWhenReady
+                className="hidden items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1.5 text-sm font-medium text-amber-300 hover:bg-amber-500/20 md:flex"
+              />
               <NotificationBell meId={me.id} initialUnread={unread} />
               <Link
                 href="/perfil"

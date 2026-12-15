@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { logout } from "@/app/actions/auth";
+import { InstallAppButton } from "@/components/install-app";
 
 export type NavItem = { href: string; label: string };
 
@@ -117,6 +118,7 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
                 </li>
               ))}
             </ul>
+            <InstallAppButton className="btn mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-amber-500/60 bg-amber-500/10 font-display font-semibold uppercase tracking-wider text-amber-300" />
             <form action={logout} className="mt-3">
               <button className="btn min-h-11 w-full rounded-lg border border-zinc-800 text-sm text-zinc-400 hover:text-red-300">
                 Sair da conta
