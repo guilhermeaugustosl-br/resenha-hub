@@ -650,3 +650,44 @@ export const availabilityVotes = pgTable(
     readForMembers("availability_votes_read"),
   ],
 ).enableRLS();
+
+// ---------- Links da comunidade (/comunidade) ----------
+
+/**
+ * O que ficava na descrição do grupo do WhatsApp: TeamSpeak, servidor de
+ * mix/treino, vídeos de como entrar, grupo da Steam, etc. O admin edita em
+ * /admin/comunidade. Tem senha de sala e IP, então não fica no código (o
+ * repositório é público) e não tem política: só o servidor lê, e a página
+ * só mostra para quem está logado.
+ */
+export const communityLinks = pgTable(
+  "community_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Bloco da página: teamspeak, servidor ou comunidade (ver src/lib/community-links.ts). */
+    section: text("section").notNull(),
+    /** copy (texto para copiar), password (senha escondida), link (botão) ou video (YouTube). */
+    kind: text("kind").notNull(),
+    label: text("label").notNull(),
+    /** Texto mostrado/copiado (endereço, comando, senha). */
+    value: text("value"),
+    /** Para onde o botão leva (https://, steam:// ou ts3server://). */
+    url: text("url"),
+    note: text("note"),
+    position: smallint("position").notNull().default(0),
+    updatedBy: uuid("updated_by").references(() => players.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("community_links_section_idx").on(t.section, t.position),
+    index("community_links_updated_by_idx").on(t.updatedBy),
+    check("community_links_section", sql`${t.section} in ('teamspeak', 'servidor', 'comunidade')`),
+    check("community_links_kind", sql`${t.kind} in ('copy', 'password', 'link', 'video')`),
+    check("community_links_label_len", sql`char_length(${t.label}) between 1 and 80`),
+    check("community_links_value_len", sql`char_length(coalesce(${t.value}, '')) <= 200`),
+    check("community_links_url_len", sql`char_length(coalesce(${t.url}, '')) <= 500`),
+    check("community_links_note_len", sql`char_length(coalesce(${t.note}, '')) <= 200`),
+    check("community_links_has_content", sql`${t.value} is not null or ${t.url} is not null`),
+  ],
+  // Sem política: só o servidor (via DATABASE_URL) lê e grava.
+).enableRLS();

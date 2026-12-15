@@ -141,6 +141,13 @@
       "when": 1797454800000,
       "tag": "0021_more_maps",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797540000000,
+      "tag": "0022_community_links",
+      "breakpoints": true
     }
   ]
 }

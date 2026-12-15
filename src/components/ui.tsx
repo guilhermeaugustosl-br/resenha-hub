@@ -7,7 +7,7 @@ export function Field({
   hint,
   ...input
 }: ComponentProps<"input"> & { label: string; name: string; error?: string; hint?: ReactNode }) {
-  const id = `f-${name}`;
+  const id = input.id ?? `f-${name}`;
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-zinc-300">
