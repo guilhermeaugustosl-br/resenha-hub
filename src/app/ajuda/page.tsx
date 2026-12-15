@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstallAppButton } from "@/components/install-app";
 import { Faq, HelpSection, Steps, SteamIdGuide, Tip } from "@/components/help";
 import { getCurrentPlayer } from "@/lib/auth";
 import { COMMITMENT } from "@/lib/commitment";
@@ -10,6 +11,7 @@ const oneDecimal = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDig
 
 const sections = [
   ["comecar", "Primeiros passos"],
+  ["app", "Instalar o app"],
   ["steamid", "SteamID64"],
   ["lobby", "Entrar num lobby"],
   ["presenca", "Horário e presença"],
@@ -75,6 +77,19 @@ export default async function HelpPage() {
           Seu e-mail fica só com a gente: ninguém da comunidade vê. Para entrar de novo, use{" "}
           <strong>Entrar</strong> com e-mail e senha.
         </p>
+      </HelpSection>
+
+      <HelpSection id="app" title="Instalar o app">
+        <p className="text-zinc-300">
+          A Resenha vira app no celular (ícone na tela inicial, abre em tela cheia) e programa no computador (janela
+          própria, atalho na área de trabalho). Não ocupa espaço e se atualiza sozinho.
+        </p>
+        <InstallAppButton className="btn flex min-h-11 w-fit items-center gap-2 rounded-lg bg-amber-500 px-4 font-display font-bold uppercase tracking-wider text-zinc-950 hover:bg-amber-400" />
+        <Faq q="O botão não aparece">
+          Ou o app já está instalado (você está nele agora), ou o navegador não deixa instalar. No iPhone use o Safari:
+          Compartilhar &gt; Adicionar à Tela de Início. No Android use o Chrome: três pontinhos &gt; Instalar app. No PC
+          use Chrome ou Edge.
+        </Faq>
       </HelpSection>
 
       <HelpSection id="steamid" title="Como achar o SteamID64">
