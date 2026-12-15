@@ -102,7 +102,7 @@ export default async function PartidasPage({
             : "Nenhuma partida encerrada ainda. Elas aparecem aqui assim que o resultado sai."}
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="stagger flex flex-col gap-3">
           {items.map((it) => {
             const won = mapsWon(it.maps);
             const pov = it.playerTeam;
@@ -110,7 +110,7 @@ export default async function PartidasPage({
               <li key={it.id}>
                 <Link
                   href={`/partidas/${it.id}`}
-                  className="flex flex-col gap-3 surface p-4 hover:border-amber-500/60"
+                  className="flex flex-col gap-3 surface lift p-4 hover:border-amber-500/60"
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-400">
                     <span>{dateTimeBR.format(it.finishedAt)}</span>

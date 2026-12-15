@@ -55,7 +55,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
   const last = profile?.matches.slice(0, 5) ?? [];
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="stagger flex flex-col gap-8">
       <section className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-[radial-gradient(120%_140%_at_100%_0%,rgb(232_159_26/0.22),transparent_55%),linear-gradient(180deg,#1d1710,#110e0a)] p-5 sm:p-7">
         <LogoMark
           cup={false}
@@ -126,7 +126,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
               Agenda →
             </Link>
           </div>
-          <Link href="/agenda" className="surface flex flex-col gap-3 p-4 transition-colors hover:border-amber-500/60">
+          <Link href="/agenda" className="surface lift flex flex-col gap-3 p-4 hover:border-amber-500/60">
             <span className="flex items-end gap-1.5" aria-hidden>
               {agendaAbertos.map((h) => {
                 const pct = Math.max(6, Math.min(100, (h.count / AGENDA.minPlayers) * 100));
@@ -174,7 +174,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
             )}
           </div>
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="stagger grid gap-3 md:grid-cols-2">
             {lobbies.map((r) => (
               <li key={r.id}>
                 <LobbyCard r={r} />
@@ -186,7 +186,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {atalhos.map((a) => (
-          <Link key={a.href} href={a.href} className="group surface p-4 transition-colors hover:border-amber-500/60">
+          <Link key={a.href} href={a.href} className="group surface lift p-4 hover:border-amber-500/60">
             <span className="block font-display text-lg font-bold uppercase text-cream">{a.titulo}</span>
             <span className="block text-sm text-zinc-500">{a.texto}</span>
             <span aria-hidden className="mt-2 block font-display text-amber-400 transition-transform group-hover:translate-x-1">

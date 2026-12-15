@@ -24,6 +24,7 @@ export function SubmitButton({
       className={`aria-busy:cursor-wait aria-busy:opacity-60 ${className}`}
       {...props}
     >
+      {pending && <span aria-hidden className="spinner mr-1.5 size-[0.9em] align-[-0.1em]" />}
       {pending && pendingLabel ? pendingLabel : children}
     </button>
   );
