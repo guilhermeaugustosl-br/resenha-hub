@@ -15,6 +15,17 @@ import { ranking } from "@/lib/ranking-db";
 import { playerProfile } from "@/lib/stats-db";
 
 const n1 = (x: number) => x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fmt = (x: number | null | undefined, casas: number, sufixo = "") =>
+  x == null ? "–" : `${x.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}${sufixo}`;
+
+function Mini({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <div className="flex items-baseline gap-1.5" title={hint}>
+      <span className="eyebrow text-zinc-500">{label}</span>
+      <span className="font-display text-lg leading-none font-bold tabular-nums text-cream">{value}</span>
+    </div>
+  );
+}
 
 function Big({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
@@ -53,6 +64,8 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
   const wins = profile?.wins ?? 0;
   const streak = profile?.streak ?? 0;
   const last = profile?.matches.slice(0, 5) ?? [];
+  // Já vem no playerProfile (mesma consulta): nada novo no pool.
+  const t = profile && profile.statMatches > 0 ? profile.totals : null;
 
   return (
     <div className="stagger flex flex-col gap-8">
@@ -76,6 +89,15 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
             <Big label="Posição" value={pos >= 0 ? `#${pos + 1}` : "–"} />
             <Big label="Partidas" value={String(played)} />
             <Big label="Vitórias" value={played ? `${Math.round((wins / played) * 100)}%` : "–"} />
+          </div>
+          <div
+            aria-label="Suas estatísticas nas partidas"
+            className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-amber-500/20 pt-3"
+          >
+            <Mini label="K/D" value={fmt(t?.kd, 2)} hint="Abates por morte" />
+            <Mini label="ADR" value={fmt(t?.adr, 1)} hint="Dano médio por round" />
+            <Mini label="HS" value={fmt(t?.hsPct, 1, "%")} hint="Abates com tiro na cabeça" />
+            {!t && <span className="text-xs text-zinc-500">Aparecem depois da primeira partida no servidor.</span>}
           </div>
           {last.length > 0 && (
             <div className="flex items-center gap-2">
