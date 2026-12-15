@@ -140,13 +140,15 @@ export default async function RankingPage() {
                       {i + 1}
                     </td>
                     <td className="px-3 py-2">
-                      <Link
-                        href={`/jogadores/${r.id}`}
-                        className={`inline-flex items-center gap-2 hover:underline ${r.id === me.id ? "font-semibold text-amber-400" : ""}`}
-                      >
+                      <span className="inline-flex items-center gap-2">
                         <PlayerAvatar nickname={r.nickname} url={r.avatarUrl} className="size-6 bg-zinc-800 text-xs text-cream" />
-                        {r.nickname}
-                      </Link>
+                        <Link
+                          href={`/jogadores/${r.id}`}
+                          className={`hover:underline ${r.id === me.id ? "font-semibold text-amber-400" : ""}`}
+                        >
+                          {r.nickname}
+                        </Link>
+                      </span>
                       {patById.get(r.id) && (
                         <div className="mt-0.5 origin-left scale-90">
                           <PatenteBadge p={patById.get(r.id)!} />
