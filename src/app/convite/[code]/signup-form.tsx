@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { redeemInvite } from "@/app/actions/auth";
 import { keepValues } from "@/components/keep-form";
@@ -16,6 +17,13 @@ export function SignupForm({ code }: { code: string }) {
       <Field label="E-mail" name="email" type="email" required autoComplete="email" error={f.email} hint="Ninguém da comunidade vê seu e-mail." />
       <Field label="Senha" name="password" type="password" required minLength={10} autoComplete="new-password" error={f.password} hint="Pelo menos 10 caracteres." />
       <Field label="Confirmar senha" name="confirm" type="password" required autoComplete="new-password" error={f.confirm} />
+      <p className="text-xs leading-relaxed text-zinc-500">
+        Ao criar a conta, você concorda com a{" "}
+        <Link href="/privacidade" target="_blank" className="text-amber-400 underline">
+          Política de privacidade
+        </Link>
+        . Menor de 18 anos? Seu responsável precisa saber e concordar.
+      </p>
       <Button disabled={pending}>{pending ? "Criando conta…" : "Criar conta"}</Button>
     </form>
   );

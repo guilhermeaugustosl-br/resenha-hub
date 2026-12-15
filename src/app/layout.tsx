@@ -1,5 +1,6 @@
 import { fixedSiteUrl } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { Geist, Geist_Mono, Permanent_Marker, Saira_Condensed } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/header";
@@ -67,6 +68,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* No celular, espaço para o menu fixo de baixo */}
         <footer className="border-t border-zinc-900 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center md:pb-5">
           <p className="tagline text-[0.65rem] text-zinc-600">Resenha CS2 · Competitividade e evolução</p>
+          <p className="mt-2 text-xs text-zinc-600">
+            <Link href="/privacidade" className="hover:text-zinc-400 hover:underline">
+              Política de privacidade
+            </Link>
+          </p>
         </footer>
       </body>
     </html>
