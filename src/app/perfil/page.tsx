@@ -10,6 +10,7 @@ import { CommitmentCard } from "@/components/commitment";
 import { dateTimeBR } from "@/lib/format";
 import { roleLabel } from "@/lib/permissions";
 import { Alert, Card } from "@/components/ui";
+import { AvatarForm } from "./avatar-form";
 import { ProfileForm } from "./profile-form";
 
 export const metadata = { title: "Meu perfil · RESENHA HUB" };
@@ -39,6 +40,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
         <p className="mb-4 text-sm text-zinc-400">
           Papel: <strong className="text-zinc-200">{roleLabel[me.role]}</strong>
         </p>
+        <AvatarForm nickname={me.nickname} avatarUrl={me.avatarUrl} hasSteamId={!!me.steamId64} />
         <ProfileForm nickname={me.nickname} steamId={me.steamId64 ?? ""} />
         <p className="mt-4 text-sm">
           <Link href={`/jogadores/${me.id}`} className="text-amber-400 underline">

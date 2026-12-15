@@ -48,7 +48,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </div>
         </section>
 
-        <ul className="grid w-full gap-3 text-left sm:grid-cols-2">
+        <ul className="stagger grid w-full gap-3 text-left sm:grid-cols-2">
           {pilares.map((p) => (
             <li key={p.titulo} className="flex gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
               <span aria-hidden className="mt-1 size-2.5 shrink-0 rotate-45 bg-amber-500" />

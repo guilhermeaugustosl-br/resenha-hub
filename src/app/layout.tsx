@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Permanent_Marker, Saira_Condensed } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/header";
+import { RouteProgress } from "@/components/route-progress";
+import { Splash } from "@/components/splash";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,6 +57,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${saira.variable} ${marker.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <Splash />
+        <RouteProgress />
         <Header />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">{children}</main>
         {/* No celular, espaço para o menu fixo de baixo */}

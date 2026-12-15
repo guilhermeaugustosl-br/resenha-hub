@@ -12,6 +12,7 @@ import type { AnyDb } from "./lobby-db";
 export type RankRow = {
   id: string;
   nickname: string;
+  avatarUrl: string | null;
   /** Rating final (skill − desconto do comprometimento). */
   rating: number;
   /** Nível de Comprometimento (0 a 100). */
@@ -28,6 +29,7 @@ export async function ranking(db: AnyDb): Promise<RankRow[]> {
     .select({
       id: p.id,
       nickname: p.nickname,
+      avatarUrl: p.avatarUrl,
       mu: p.ratingMu,
       sigma: p.ratingSigma,
       played: sql<number>`count(*)::int`,
@@ -45,6 +47,7 @@ export async function ranking(db: AnyDb): Promise<RankRow[]> {
     .map((r) => ({
       id: r.id,
       nickname: r.nickname,
+      avatarUrl: r.avatarUrl,
       rating: finalRating(displayRating(r.mu, r.sigma), commitment.get(r.id)?.score ?? COMMITMENT.max),
       commitment: commitment.get(r.id)?.score ?? COMMITMENT.max,
       played: Number(r.played),

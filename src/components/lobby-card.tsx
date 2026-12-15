@@ -42,7 +42,7 @@ export function LobbyCard({ r }: { r: ActiveLobby }) {
   return (
     <Link
       href={`/lobbies/${r.id}`}
-      className={`group surface flex flex-col gap-3 p-4 transition-colors hover:border-amber-500/60 ${r.iAmIn ? "border-amber-500/40" : ""}`}
+      className={`group surface lift flex flex-col gap-3 p-4 hover:border-amber-500/60 ${r.iAmIn ? "border-amber-500/40" : ""}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">

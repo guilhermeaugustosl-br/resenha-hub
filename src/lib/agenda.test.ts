@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { addDays, agendaHours, brNow, canVote, dayLabel, defaultDay, slotLocalValue, slotOf, slotStart } from "./agenda";
+import {
+  addDays,
+  agendaHours,
+  brNow,
+  canVote,
+  dayLabel,
+  defaultDay,
+  isViewableDay,
+  slotLocalValue,
+  slotOf,
+  slotStart,
+  voteTimeLabel,
+} from "./agenda";
 
 // 14/12/2026 10:00 em Brasília = 13:00 UTC.
 const manha = new Date("2026-12-14T13:00:00Z");
@@ -40,7 +52,24 @@ describe("agenda", () => {
   it("rótulos de dia", () => {
     expect(dayLabel("2026-12-14", manha)).toBe("hoje");
     expect(dayLabel(addDays("2026-12-14", 1), manha)).toBe("amanhã");
+    expect(dayLabel("2026-12-13", manha)).toBe("ontem");
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+
+  it("consulta dias passados até 30 dias, nunca depois de amanhã", () => {
+    expect(isViewableDay("2026-12-13", manha)).toBe(true);
+    expect(isViewableDay("2026-11-14", manha)).toBe(true);
+    expect(isViewableDay("2026-11-13", manha)).toBe(false);
+    expect(isViewableDay("2026-12-15", manha)).toBe(true);
+    expect(isViewableDay("2026-12-16", manha)).toBe(false);
+    expect(isViewableDay("lixo", manha)).toBe(false);
+  });
+
+  it("horário do voto em Brasília, com segundos", () => {
+    // 22:58:07 UTC = 19:58:07 em Brasília.
+    expect(voteTimeLabel(new Date("2026-12-14T22:58:07Z"))).toBe("14/12 às 19:58:07");
+    // Virada do dia: 01:05 UTC do dia 15 ainda é 22:05 do dia 14.
+    expect(voteTimeLabel(new Date("2026-12-15T01:05:00Z"))).toBe("14/12 às 22:05:00");
   });
 });
 

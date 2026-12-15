@@ -25,6 +25,7 @@ export type ProfileMatch = {
 export type PlayerProfile = {
   id: string;
   nickname: string;
+  avatarUrl: string | null;
   role: Role;
   isTest: boolean;
   /** SteamID64 público informado pelo jogador (opcional). */
@@ -132,6 +133,7 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
   return {
     id: player.id,
     nickname: player.nickname,
+    avatarUrl: player.avatarUrl,
     role: player.role,
     isTest: player.isTest,
     steamId64: player.steamId64,

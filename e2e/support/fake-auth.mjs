@@ -80,6 +80,47 @@ async function readJson(req) {
   return raw ? JSON.parse(raw) : {};
 }
 
+const buckets = new Set();
+const objects = new Map();
+
+async function storage(req, res, url) {
+  const p = url.pathname.slice("/storage/v1".length);
+  const pub = /^\/object\/public\/([^/]+)\/(.+)$/.exec(p);
+  if (req.method === "GET" && pub) {
+    const o = objects.get(`${pub[1]}/${pub[2]}`);
+    if (!o) return fail(res, 404, "not_found", "Object not found");
+    res.writeHead(200, { "content-type": o.type, "access-control-allow-origin": "*" });
+    return res.end(o.data);
+  }
+  if ((req.headers.authorization ?? "") !== `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`)
+    return fail(res, 401, "no_authorization", "service role required");
+  const bucket = /^\/bucket\/([^/]+)$/.exec(p);
+  if (req.method === "GET" && bucket)
+    return buckets.has(bucket[1])
+      ? send(res, 200, { id: bucket[1], name: bucket[1], public: true })
+      : send(res, 404, { statusCode: "404", error: "Bucket not found", message: "Bucket not found" });
+  if (req.method === "POST" && p === "/bucket") {
+    const body = await readJson(req);
+    buckets.add(body.name ?? body.id);
+    return send(res, 200, { name: body.name });
+  }
+  const obj = /^\/object\/([^/]+)\/(.+)$/.exec(p);
+  if (req.method === "POST" && obj) {
+    if (!buckets.has(obj[1])) return fail(res, 404, "not_found", "Bucket not found");
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    objects.set(`${obj[1]}/${obj[2]}`, { type: req.headers["content-type"] ?? "application/octet-stream", data: Buffer.concat(chunks) });
+    return send(res, 200, { Key: `${obj[1]}/${obj[2]}` });
+  }
+  const del = /^\/object\/([^/]+)$/.exec(p);
+  if (req.method === "DELETE" && del) {
+    const body = await readJson(req);
+    for (const k of body.prefixes ?? []) objects.delete(`${del[1]}/${k}`);
+    return send(res, 200, []);
+  }
+  return fail(res, 404, "not_found", `fake-storage: ${req.method} ${p}`);
+}
+
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://localhost:${PORT}`);
@@ -140,6 +181,9 @@ createServer(async (req, res) => {
         return send(res, 200, {});
       }
     }
+
+    // Storage (só o bucket de fotos de perfil), em memória.
+    if (url.pathname.startsWith("/storage/v1/")) return storage(req, res, url);
 
     // Realtime e o resto: não existe aqui (a página cai no recarregar manual).
     return fail(res, 404, "not_found", `fake-auth: ${req.method} ${url.pathname}`);

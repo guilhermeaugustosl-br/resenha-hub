@@ -3,14 +3,23 @@
  */
 import { and, asc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { addDays, AGENDA, agendaHours, canVote, slotOf, slotStart, type Slot } from "./agenda";
+import { addDays, AGENDA, agendaHours, canVote, slotOf, slotStart, voteTimeLabel, type Slot } from "./agenda";
 import type { AnyDb } from "./lobby-db";
 import { agendaFullText } from "./notifications";
 import { notifyManyTx } from "./notifications-db";
 
 const v = schema.availabilityVotes;
 
-export type AgendaVoter = { id: string; nickname: string; avatarUrl: string | null };
+export type AgendaVoter = {
+  id: string;
+  nickname: string;
+  avatarUrl: string | null;
+  /**
+   * Quando marcou ("14/12 às 19:58:07"). Só vem depois que o horário fecha:
+   * é o registro para conferência. Desmarcar e marcar de novo vale o último.
+   */
+  votedAt?: string;
+};
 export type AgendaLobby = { id: string; status: string; players: number; maxPlayers: number };
 export type AgendaHour = {
   hour: number;
@@ -57,20 +66,25 @@ export async function agendaDay(db: AnyDb, day: string, meId: string, now: Date 
   const p = schema.players;
   // Em sequência, não em paralelo: o pool de conexões é pequeno (ver incidente 14/12).
   const votes = await db
-    .select({ hour: v.hour, id: p.id, nickname: p.nickname, avatarUrl: p.avatarUrl })
+    .select({ hour: v.hour, id: p.id, nickname: p.nickname, avatarUrl: p.avatarUrl, createdAt: v.createdAt })
     .from(v)
     .innerJoin(p, eq(p.id, v.playerId))
     .where(and(eq(v.day, day), eq(p.status, "active")))
     .orderBy(asc(v.createdAt));
   const lobbies = await lobbiesOfDay(db, day);
   return agendaHours().map((hour) => {
-    const voters = votes.filter((r) => r.hour === hour).map(({ id, nickname, avatarUrl }) => ({ id, nickname, avatarUrl }));
+    const open = canVote({ day, hour }, now);
+    const voters = votes
+      .filter((r) => r.hour === hour)
+      .map(({ id, nickname, avatarUrl, createdAt }) =>
+        open ? { id, nickname, avatarUrl } : { id, nickname, avatarUrl, votedAt: voteTimeLabel(createdAt) },
+      );
     return {
       hour,
       count: voters.length,
       voters,
       iVoted: voters.some((x) => x.id === meId),
-      open: canVote({ day, hour }, now),
+      open,
       lobby: lobbies.get(hour) ?? null,
     };
   });

@@ -31,7 +31,7 @@ export default async function LobbiesPage() {
           {hasRole(me.role, "organizer") ? "Crie o primeiro!" : "Os organizadores avisam quando abrir."}
         </p>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="stagger grid gap-3 md:grid-cols-2">
           {rows.map((r) => (
             <li key={r.id}>
               <LobbyCard r={r} />

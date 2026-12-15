@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { COMMITMENT, commitmentColor } from "@/lib/commitment";
 import { PatenteBadge } from "@/components/patente";
 import { getDb } from "@/db";
@@ -64,16 +65,15 @@ export default async function RankingPage() {
                 >
                   {i + 1}º
                 </span>
-                <span
-                  aria-hidden
-                  className={`flex items-center justify-center rounded-full font-display font-bold ${
+                <PlayerAvatar
+                  nickname={r.nickname}
+                  url={r.avatarUrl}
+                  className={
                     first
                       ? "size-14 bg-amber-500 text-2xl text-zinc-950 ring-4 ring-amber-500/30"
                       : "size-11 bg-zinc-800 text-lg text-cream ring-2 ring-zinc-700"
-                  }`}
-                >
-                  {r.nickname.slice(0, 1).toUpperCase()}
-                </span>
+                  }
+                />
                 <span className={`w-full truncate font-semibold ${r.id === me.id ? "text-amber-400" : "text-cream"}`}>
                   {r.nickname}
                 </span>
@@ -87,12 +87,12 @@ export default async function RankingPage() {
       )}
       {highlights.length > 0 && (
         <section aria-label="Destaques">
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <ul className="stagger grid grid-cols-2 gap-2 sm:grid-cols-3">
             {highlights.map((h) => (
               <li key={h.key}>
                 <Link
                   href={`/jogadores/${h.playerId}`}
-                  className="block surface px-3 py-2 hover:border-amber-500"
+                  className="block surface lift px-3 py-2 hover:border-amber-500"
                 >
                   <div className="eyebrow text-amber-500">{h.label}</div>
                   <div className="truncate font-display text-lg font-bold uppercase text-cream">{h.nickname}</div>
@@ -140,12 +140,15 @@ export default async function RankingPage() {
                       {i + 1}
                     </td>
                     <td className="px-3 py-2">
-                      <Link
-                        href={`/jogadores/${r.id}`}
-                        className={`hover:underline ${r.id === me.id ? "font-semibold text-amber-400" : ""}`}
-                      >
-                        {r.nickname}
-                      </Link>
+                      <span className="inline-flex items-center gap-2">
+                        <PlayerAvatar nickname={r.nickname} url={r.avatarUrl} className="size-6 bg-zinc-800 text-xs text-cream" />
+                        <Link
+                          href={`/jogadores/${r.id}`}
+                          className={`hover:underline ${r.id === me.id ? "font-semibold text-amber-400" : ""}`}
+                        >
+                          {r.nickname}
+                        </Link>
+                      </span>
                       {patById.get(r.id) && (
                         <div className="mt-0.5 origin-left scale-90">
                           <PatenteBadge p={patById.get(r.id)!} />
