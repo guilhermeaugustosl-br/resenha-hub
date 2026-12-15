@@ -87,12 +87,12 @@ export default async function RankingPage() {
       )}
       {highlights.length > 0 && (
         <section aria-label="Destaques">
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <ul className="stagger grid grid-cols-2 gap-2 sm:grid-cols-3">
             {highlights.map((h) => (
               <li key={h.key}>
                 <Link
                   href={`/jogadores/${h.playerId}`}
-                  className="block surface px-3 py-2 hover:border-amber-500"
+                  className="block surface lift px-3 py-2 hover:border-amber-500"
                 >
                   <div className="eyebrow text-amber-500">{h.label}</div>
                   <div className="truncate font-display text-lg font-bold uppercase text-cream">{h.nickname}</div>

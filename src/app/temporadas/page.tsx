@@ -114,7 +114,7 @@ export default async function SeasonsPage({
               <li key={s.id}>
                 <Link
                   href={`/temporadas/${s.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 surface px-4 py-3 hover:border-amber-500/60"
+                  className="flex flex-wrap items-center justify-between gap-2 surface lift px-4 py-3 hover:border-amber-500/60"
                 >
                   <span className="flex flex-col">
                     <span className="font-semibold">{s.name}</span>
