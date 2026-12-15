@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Achievements } from "@/components/achievements";
@@ -58,12 +59,11 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
   return (
     <div className="flex flex-col gap-5">
       <section className="relative flex items-center gap-4 overflow-hidden rounded-2xl border border-amber-500/30 bg-[radial-gradient(120%_140%_at_100%_0%,rgb(232_159_26/0.2),transparent_55%),linear-gradient(180deg,#1d1710,#110e0a)] p-4 sm:p-6">
-        <div
-          aria-hidden
-          className="flex size-16 shrink-0 items-center justify-center rounded-full bg-amber-500 font-display text-3xl font-bold text-zinc-950 ring-4 ring-amber-500/25 sm:size-20 sm:text-4xl"
-        >
-          {p.nickname.slice(0, 1).toUpperCase()}
-        </div>
+        <PlayerAvatar
+          nickname={p.nickname}
+          url={p.avatarUrl}
+          className="size-16 bg-amber-500 text-3xl text-zinc-950 ring-4 ring-amber-500/25 sm:size-20 sm:text-4xl"
+        />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-3xl font-bold sm:text-4xl">{p.nickname}</h1>
           <p className="text-sm text-zinc-400">
@@ -93,7 +93,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         <p className="text-xs text-zinc-500">
           É assim que a galera vê o seu perfil.{" "}
           <Link href="/perfil" className="text-amber-400 underline">
-            Editar nick e SteamID
+            Editar foto, nick e SteamID
           </Link>
         </p>
       )}

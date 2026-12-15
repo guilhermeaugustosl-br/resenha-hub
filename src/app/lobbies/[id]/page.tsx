@@ -1,4 +1,5 @@
 import { fillLobbyWithTestPlayers } from "@/app/actions/admin";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { SubmitButton } from "@/components/submit-button";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import Link from "next/link";
@@ -71,6 +72,7 @@ export default async function LobbyPage({
       checkinDueAt: schema.lobbyPlayers.checkinDueAt,
       checkedInAt: schema.lobbyPlayers.checkedInAt,
       nickname: schema.players.nickname,
+      avatarUrl: schema.players.avatarUrl,
     })
     .from(schema.lobbyPlayers)
     .innerJoin(
@@ -534,14 +536,16 @@ export default async function LobbyPage({
                     : "border-dashed border-zinc-800 text-zinc-600"
                 }`}
               >
-                <span
-                  aria-hidden
-                  className={`flex size-8 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold ${
-                    p ? "bg-zinc-800 text-cream ring-1 ring-amber-500/40" : "border border-dashed border-zinc-700 text-zinc-600"
-                  }`}
-                >
-                  {p ? p.nickname.slice(0, 1).toUpperCase() : i + 1}
-                </span>
+                {p ? (
+                  <PlayerAvatar nickname={p.nickname} url={p.avatarUrl} className="size-8 bg-zinc-800 text-sm text-cream ring-1 ring-amber-500/40" />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-zinc-700 font-display text-sm font-bold text-zinc-600"
+                  >
+                    {i + 1}
+                  </span>
+                )}
                 <span
                   className={`flex-1 ${p?.playerId === me.id ? "font-semibold text-amber-400" : ""}`}
                 >
