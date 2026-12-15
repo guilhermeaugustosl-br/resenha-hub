@@ -1,4 +1,4 @@
-# Dono do código: toda mudança no projeto precisa da aprovação do Gui.
+# Dono do código: toda mudança no projeto precisa de aprovação.
 # Com a proteção da main ligada, o GitHub pede a revisão dele em todo PR
 # e não deixa juntar sem ela.
 * @guilhermeaugustosl-br
