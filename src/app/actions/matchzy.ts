@@ -7,6 +7,7 @@ import { getDb, schema } from "@/db";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import { decryptSecret, matchToken } from "@/lib/crypto";
 import { autoStartMatch } from "@/lib/autostart";
+import { checkGotv } from "@/lib/gotv";
 import type { AnyDb } from "@/lib/lobby-db";
 import { loadMatchCommand } from "@/lib/matchzy";
 import { releasedText } from "@/lib/notifications";
@@ -87,6 +88,12 @@ export async function loadOnServer(
     };
 
   const password = decryptSecret(srv.rconPasswordEnc);
+  // Confere o atraso do GOTV antes de carregar (depois o servidor troca de
+  // mapa e o RCON pode nem responder). Só avisa, não bloqueia a partida.
+  const gotv = await checkGotv((cmd) =>
+    rconExec(srv.host, srv.port, password, cmd),
+  );
+  const extra = gotv ? ` ${gotv}` : "";
   try {
     const out = await rconExec(srv.host, srv.port, password, command);
     await db
@@ -134,13 +141,13 @@ export async function loadOnServer(
         console.info(`[matchzy] lobby ${lobbyId}: ${result}`);
       });
       return {
-        ok: "Partida liberada! Assim que o mapa carregar, o servidor dá 30 s de aquecimento e começa o round faca.",
+        ok: `Partida liberada! Assim que o mapa carregar, o servidor dá 30 s de aquecimento e começa o round faca.${extra}`,
       };
     }
     // A resposta do console ajuda a ver erro do plugin (ex.: partida já carregada).
     const reply = out.trim().split("\n").slice(-3).join(" ").slice(0, 300);
     return {
-      ok: `Comando enviado ao servidor.${reply ? ` Resposta: ${reply}` : ""}`,
+      ok: `Comando enviado ao servidor.${reply ? ` Resposta: ${reply}` : ""}${extra}`,
     };
   } catch (e) {
     return {

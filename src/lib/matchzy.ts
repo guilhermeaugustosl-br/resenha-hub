@@ -51,6 +51,10 @@ export function buildMatchConfig(c: ConfigInput) {
       // prorrogação) e no fim do mapa, como na Faceit. Cvar nativo do CS2; o
       // live.cfg do MatchZy põe 0 e estes cvars rodam logo depois dele.
       sv_auto_full_alltalk_during_warmup_half_end: "1",
+      // Quem assiste pelo GOTV não ouve a call dos times (evita repassarem
+      // informação). O tv_delay fica no server.cfg: mudar durante a partida
+      // estraga a demo, segundo a documentação do MatchZy (ver gotv.ts).
+      tv_relayvoice: "0",
     },
   };
 }
