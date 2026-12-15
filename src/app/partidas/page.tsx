@@ -1,13 +1,11 @@
 import Form from "next/form";
 import Link from "next/link";
-import { PracticeBadge } from "@/components/practice-badge";
+import { MatchResultCard } from "@/components/match-result-card";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { dateTimeBR, formatLabel } from "@/lib/format";
 import { filtersQuery, parseFilters } from "@/lib/history";
 import { historyFilterOptions, listFinishedMatches } from "@/lib/history-db";
 import type { AnyDb } from "@/lib/lobby-db";
-import { mapsWon } from "@/lib/result";
 
 export const metadata = { title: "Partidas · RESENHA HUB" };
 
@@ -18,7 +16,8 @@ export default async function PartidasPage({
   const f = parseFilters(await searchParams);
   const db = getDb() as AnyDb;
   const [{ items, hasMore }, options] = await Promise.all([
-    listFinishedMatches(db, f),
+    // Cada cartão mostra vitória/derrota de quem está vendo (ou do jogador filtrado).
+    listFinishedMatches(db, f, f.player ?? me.id),
     historyFilterOptions(db),
   ]);
   const filtered = !!(f.map || f.player || f.from || f.to || f.kind);
@@ -103,60 +102,14 @@ export default async function PartidasPage({
         </p>
       ) : (
         <ul className="stagger flex flex-col gap-3">
-          {items.map((it) => {
-            const won = mapsWon(it.maps);
-            const pov = it.playerTeam;
-            return (
-              <li key={it.id}>
-                <Link
-                  href={`/partidas/${it.id}`}
-                  className="flex flex-col gap-3 surface lift p-4 hover:border-amber-500/60"
-                >
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-400">
-                    <span>{dateTimeBR.format(it.finishedAt)}</span>
-                    <span>· {formatLabel[it.format]}</span>
-                    {it.practice && <PracticeBadge />}
-                    {pov && (
-                      <span
-                        className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${
-                          pov === it.winner
-                            ? "bg-emerald-500/15 text-emerald-400"
-                            : "bg-red-500/15 text-red-400"
-                        }`}
-                      >
-                        {pov === it.winner ? "Vitória" : "Derrota"}
-                        {playerName && f.player !== me.id ? ` de ${playerName}` : ""}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-3 sm:text-lg">
-                    <TeamName name={it.teamName.A} win={it.winner === "A"} />
-                    <span className="shrink-0 text-2xl font-bold tabular-nums">
-                      {it.format === "bo1" && it.maps[0]?.scoreA != null
-                        ? `${it.maps[0].scoreA} x ${it.maps[0].scoreB}`
-                        : `${won.A} x ${won.B}`}
-                    </span>
-                    <TeamName name={it.teamName.B} win={it.winner === "B"} right />
-                  </div>
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    {it.maps.map((m) => (
-                      <span
-                        key={m.order}
-                        className="rounded-md bg-zinc-800 px-2 py-1 text-zinc-300"
-                      >
-                        {m.name}
-                        {m.scoreA != null && m.scoreB != null && (
-                          <span className="ml-1 tabular-nums text-zinc-500">
-                            {m.scoreA}-{m.scoreB}
-                          </span>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
+          {items.map((it) => (
+            <li key={it.id}>
+              <MatchResultCard
+                item={it}
+                povLabel={playerName && f.player !== me.id ? playerName : undefined}
+              />
+            </li>
+          ))}
         </ul>
       )}
 
@@ -183,26 +136,5 @@ export default async function PartidasPage({
         </nav>
       )}
     </div>
-  );
-}
-
-function TeamName({
-  name,
-  win,
-  right,
-}: {
-  name: string;
-  win: boolean;
-  right?: boolean;
-}) {
-  return (
-    <span
-      className={`min-w-0 flex-1 truncate ${right ? "text-right" : ""} ${
-        win ? "font-semibold text-amber-400" : "text-zinc-300"
-      }`}
-    >
-      {win && !right && "🏆 "}Time {name}
-      {win && right && " 🏆"}
-    </span>
   );
 }

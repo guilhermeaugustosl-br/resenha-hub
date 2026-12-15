@@ -141,7 +141,8 @@ test("MD1: lobby → check-in → times → veto → placar → ranking", async 
 
     await p.goto("/partidas");
     const item = p.locator('a[href^="/partidas/"]').first();
-    await expect(item).toContainText("13 x 9");
+    // O placar do cartão vem com o lado de quem está vendo primeiro.
+    await expect(item).toContainText(/13\s*:\s*9|9\s*:\s*13/);
     await item.click();
     await p.waitForURL(/\/partidas\/[0-9a-f-]{36}$/);
     for (const nick of [...winners, ...losers])
@@ -271,7 +272,7 @@ test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
     await expect(p.locator('a[href^="/partidas/"]')).toHaveCount(3);
     const first = p.locator('a[href^="/partidas/"]').first();
     await expect(first).toContainText("Treino");
-    await expect(first).toContainText("13 x 3");
+    await expect(first).toContainText(/13\s*:\s*3|3\s*:\s*13/);
     await p.goto("/partidas?tipo=treino");
     await expect(p.locator('a[href^="/partidas/"]')).toHaveCount(1);
     await p.goto("/partidas?tipo=valendo");
