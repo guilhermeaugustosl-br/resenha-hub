@@ -49,6 +49,34 @@ describe("agenda no banco", () => {
     expect(r2).toMatchObject({ ok: true, voted: false, count: 0 });
   });
 
+  it("registro do horário de cada voto só aparece depois que o horário fecha", async () => {
+    await toggleVoteTx(db, ids[0], slot, now);
+    await toggleVoteTx(db, ids[1], slot, now);
+    // Grava horários conhecidos: 18:30:15 e 19:58:07 em Brasília.
+    const at = (p: string, iso: string) =>
+      db
+        .update(schema.availabilityVotes)
+        .set({ createdAt: new Date(iso) })
+        .where(eq(schema.availabilityVotes.playerId, p));
+    await at(ids[0], "2026-12-14T21:30:15Z");
+    await at(ids[1], "2026-12-14T22:58:07Z");
+
+    const aberto = (await agendaDay(db, slot.day, ids[0], new Date("2026-12-14T22:59:00Z"))).find((h) => h.hour === 20)!;
+    expect(aberto.open).toBe(true);
+    expect(aberto.voters.every((x) => x.votedAt === undefined)).toBe(true);
+
+    // 20:00 em ponto: fecha, ninguém mexe mais e o registro aparece.
+    const oito = new Date("2026-12-14T23:00:00Z");
+    expect((await toggleVoteTx(db, ids[2], slot, oito)).ok).toBe(false);
+    expect((await toggleVoteTx(db, ids[0], slot, oito)).ok).toBe(false);
+    const fechado = (await agendaDay(db, slot.day, ids[0], oito)).find((h) => h.hour === 20)!;
+    expect(fechado.open).toBe(false);
+    expect(fechado.voters.map((x) => [x.nickname, x.votedAt])).toEqual([
+      ["j0", "14/12 às 18:30:15"],
+      ["j1", "14/12 às 19:58:07"],
+    ]);
+  });
+
   it("não deixa marcar horário que já começou", async () => {
     const r = await toggleVoteTx(db, ids[0], slot, new Date("2026-12-14T23:05:00Z"));
     expect(r.ok).toBe(false);

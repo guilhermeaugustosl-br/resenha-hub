@@ -7,6 +7,8 @@
  * - Horários de 15h a 23h, voto múltiplo.
  * - Ao bater 10 num horário, organizador abre o lobby.
  * - Votar NÃO garante vaga: a vaga é de quem entra no lobby criado.
+ * - Na hora cheia o horário fecha (ninguém marca nem desmarca mais) e o
+ *   registro de quando cada um votou fica visível, para conferência (15/12).
  */
 
 export const AGENDA = {
@@ -14,6 +16,8 @@ export const AGENDA = {
   lastHour: 23,
   /** Quantos precisam marcar o horário para valer abrir lobby. */
   minPlayers: 10,
+  /** Quantos dias para trás dá para consultar o registro dos votos. */
+  historyDays: 30,
 } as const;
 
 /** Brasília é UTC-3 o ano todo desde 2019. */
@@ -75,15 +79,39 @@ export function defaultDay(now: Date = new Date()): string {
   return hour >= AGENDA.lastHour ? addDays(day, 1) : day;
 }
 
+/** Hoje, amanhã ou um dos últimos AGENDA.historyDays dias (só consulta). */
+export function isViewableDay(day: string, now: Date = new Date()): boolean {
+  if (!isDay(day)) return false;
+  const today = brNow(now).day;
+  return day <= addDays(today, 1) && day >= addDays(today, -AGENDA.historyDays);
+}
+
+const voteTimeBR = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+  timeZone: "UTC",
+});
+
+/** "14/12 às 19:58:07", no horário de Brasília. */
+export function voteTimeLabel(at: Date): string {
+  const parts = Object.fromEntries(voteTimeBR.formatToParts(new Date(at.getTime() - OFFSET_MS)).map((p) => [p.type, p.value]));
+  return `${parts.day}/${parts.month} às ${parts.hour}:${parts.minute}:${parts.second}`;
+}
+
 export const hourLabel = (h: number) => `${h}h`;
 
 const weekdayBR = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "UTC" });
 
-/** "hoje", "amanhã" ou "terça-feira, 16/12". */
+/** "hoje", "amanhã", "ontem" ou "terça-feira, 16/12". */
 export function dayLabel(day: string, now: Date = new Date()): string {
   const today = brNow(now).day;
   if (day === today) return "hoje";
   if (day === addDays(today, 1)) return "amanhã";
+  if (day === addDays(today, -1)) return "ontem";
   return weekdayBR.format(new Date(`${day}T12:00:00Z`));
 }
 

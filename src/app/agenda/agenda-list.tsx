@@ -51,8 +51,8 @@ function HourRow({
   const label = `${h.hour}h`;
 
   return (
-    <li className={`surface p-3 transition-colors ${h.iVoted ? "border-amber-500/50" : ""} ${closed ? "opacity-60" : ""}`}>
-      <div className="flex items-center gap-3">
+    <li className={`surface p-3 transition-colors ${h.iVoted ? "border-amber-500/50" : ""}`}>
+      <div className={`flex items-center gap-3 ${closed ? "opacity-60" : ""}`}>
         <button
           type="button"
           onClick={onToggle}
@@ -85,6 +85,7 @@ function HourRow({
               </span>
             )}
             {closed && !h.lobby && <span className="text-xs text-zinc-500">fechado</span>}
+            {closed && h.count > 0 && !showNames && <span className="text-xs text-zinc-500 underline">ver registro</span>}
             <span className="ml-auto flex items-center gap-2">
               {h.voters.length > 0 && (
                 <span className="flex -space-x-2">
@@ -110,7 +111,24 @@ function HourRow({
         </button>
       </div>
 
-      {showNames && h.count > 0 && (
+      {showNames && h.count > 0 && closed && (
+        <div className="mt-2 pl-14">
+          <p className="eyebrow text-zinc-500">Registro dos votos · fechou às {label}</p>
+          <ol className="mt-1 flex flex-col text-sm">
+            {h.voters.map((v, i) => (
+              <li key={v.id} className="flex items-baseline gap-2 border-b border-zinc-800/70 py-1 last:border-0">
+                <span className="w-5 shrink-0 text-right text-xs text-zinc-600 tabular-nums">{i + 1}.</span>
+                <span className={`min-w-0 flex-1 truncate ${v.id === me ? "font-bold text-amber-300" : "text-zinc-300"}`}>
+                  {v.nickname}
+                </span>
+                <span className="shrink-0 text-xs text-zinc-400 tabular-nums">{v.votedAt}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {showNames && h.count > 0 && !closed && (
         <p className="mt-2 pl-14 text-sm text-zinc-400">
           {h.voters.map((v, i) => (
             <span key={v.id} className={v.id === me ? "font-bold text-amber-300" : undefined}>

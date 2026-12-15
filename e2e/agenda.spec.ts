@@ -54,6 +54,24 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     await expect(p.getByRole("link", { name: /Lobby aberto · 0\/10/ })).toBeVisible();
     await p.getByRole("link", { name: /Lobby aberto/ }).click();
     await expect(p.getByRole("button", { name: "Entrar no lobby" })).toBeVisible();
+
+    // Registro dos votos: num dia que já passou, os horários estão fechados e
+    // cada voto mostra dia e hora (Brasília) para conferência.
+    const [{ ontem }] = await sql`select ((now() at time zone 'America/Sao_Paulo')::date - 1)::text as ontem`;
+    await sql`insert into availability_votes (day, hour, player_id, created_at)
+      values (${ontem}, 20, ${id(bala.nick)}, (${ontem}::date + time '18:30:15') at time zone 'America/Sao_Paulo'),
+             (${ontem}, 20, ${id(resto[0].nick)}, (${ontem}::date + time '19:58:07') at time zone 'America/Sao_Paulo')`;
+    await p.goto("/agenda");
+    await p.getByRole("link", { name: "Anteriores" }).click();
+    await expect(p.getByRole("heading", { name: "Mix ontem" })).toBeVisible();
+    await expect(p.getByRole("button", { name: "Desmarcar 20h" })).toBeDisabled();
+    await p.getByRole("button", { name: /^20h/ }).click();
+    const dm = `${ontem.slice(8, 10)}/${ontem.slice(5, 7)}`;
+    await expect(p.getByText("Registro dos votos · fechou às 20h")).toBeVisible();
+    await expect(p.getByText(`${dm} às 18:30:15`)).toBeVisible();
+    await expect(p.getByText(`${dm} às 19:58:07`)).toBeVisible();
+    if (process.env.E2E_SHOTS) await p.setViewportSize({ width: 390, height: 844 });
+    if (process.env.E2E_SHOTS) await p.screenshot({ path: `${process.env.E2E_SHOTS}/registro-votos.png` });
   } finally {
     // Não deixa lobby aberto para os outros fluxos.
     await sql`update lobbies set status = 'cancelled' where scheduled_at is not null and status = 'open'`;
