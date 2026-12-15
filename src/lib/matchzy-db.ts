@@ -4,6 +4,7 @@ import * as schema from "@/db/schema";
 import type { AnyDb } from "./lobby-db";
 import {
   aggregateStats,
+  detailStats,
   buildMatchConfig,
   teamFromMatchzy,
   type MatchzyEvent,
@@ -131,6 +132,7 @@ async function upsertMapStats(
       roundsPlayed: p.stats.rounds_played,
       mvps: p.stats.mvp ?? 0,
       aces: p.stats["5k"] ?? 0,
+      ...detailStats(p.stats),
     }));
   if (!values.length) return 0;
   const s = schema.matchPlayerMapStats;
@@ -148,6 +150,17 @@ async function upsertMapStats(
         roundsPlayed: sql`excluded.rounds_played`,
         mvps: sql`excluded.mvps`,
         aces: sql`excluded.aces`,
+        k1: sql`excluded.k1`,
+        k2: sql`excluded.k2`,
+        k3: sql`excluded.k3`,
+        k4: sql`excluded.k4`,
+        firstKills: sql`excluded.first_kills`,
+        firstDeaths: sql`excluded.first_deaths`,
+        kastRounds: sql`excluded.kast_rounds`,
+        clutchesWon: sql`excluded.clutches_won`,
+        utilityDamage: sql`excluded.utility_damage`,
+        flashAssists: sql`excluded.flash_assists`,
+        tradeKills: sql`excluded.trade_kills`,
         updatedAt: sql`now()`,
       },
       setWhere: sql`excluded.rounds_played >= ${s.roundsPlayed}`,

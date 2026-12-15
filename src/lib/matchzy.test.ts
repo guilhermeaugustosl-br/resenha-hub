@@ -5,6 +5,7 @@ import {
   buildMatchConfig,
   loadMatchCommand,
   parseEvent,
+  detailStats,
   teamFromMatchzy,
 } from "./matchzy";
 
@@ -132,5 +133,19 @@ describe("matchzy", () => {
       ]),
     ).toEqual({ kills: 30, deaths: 25, assists: 7, adr: 75, hsPct: 40 });
     expect(aggregateStats([]).adr).toBeNull();
+  });
+});
+
+describe("stats detalhadas do MatchZy", () => {
+  it("soma T+CT e clutches, o que falta vira 0", () => {
+    const st = {
+      kills: 20, deaths: 10, assists: 3, damage: 2000, headshot_kills: 8, rounds_played: 24,
+      "1k": 6, "2k": 4, "3k": 2, "4k": 0, "1v1": 1, "1v2": 1,
+      first_kills_t: 2, first_kills_ct: 3, first_deaths_t: 1, kast: 18, utility_damage: 150,
+    };
+    expect(detailStats(st)).toEqual({
+      k1: 6, k2: 4, k3: 2, k4: 0, firstKills: 5, firstDeaths: 1, kastRounds: 18,
+      clutchesWon: 2, utilityDamage: 150, flashAssists: 0, tradeKills: 0,
+    });
   });
 });

@@ -81,6 +81,24 @@ const statsPlayer = z.object({
       mvp: num.optional(),
       /** Rounds com os 5 abates (ace). */
       "5k": num.optional(),
+      "1k": num.optional(),
+      "2k": num.optional(),
+      "3k": num.optional(),
+      "4k": num.optional(),
+      "1v1": num.optional(),
+      "1v2": num.optional(),
+      "1v3": num.optional(),
+      "1v4": num.optional(),
+      "1v5": num.optional(),
+      first_kills_t: num.optional(),
+      first_kills_ct: num.optional(),
+      first_deaths_t: num.optional(),
+      first_deaths_ct: num.optional(),
+      /** Rounds com kill, assist, sobrevivência ou trade. */
+      kast: num.optional(),
+      utility_damage: z.coerce.number().int().min(0).max(1_000_000).catch(0).optional(),
+      flash_assists: num.optional(),
+      trade_kills: num.optional(),
     })
     .passthrough(),
 });
@@ -140,6 +158,24 @@ export function parseEvent(
 
 export function teamFromMatchzy(t: string): Team | null {
   return t === "team1" ? "A" : t === "team2" ? "B" : null;
+}
+
+/** Stats detalhadas de um jogador num mapa, prontas para o banco (o que faltar vira 0). */
+export function detailStats(st: z.infer<typeof statsPlayer>["stats"]) {
+  const v = (x: number | undefined) => x ?? 0;
+  return {
+    k1: v(st["1k"]),
+    k2: v(st["2k"]),
+    k3: v(st["3k"]),
+    k4: v(st["4k"]),
+    firstKills: Math.min(32767, v(st.first_kills_t) + v(st.first_kills_ct)),
+    firstDeaths: Math.min(32767, v(st.first_deaths_t) + v(st.first_deaths_ct)),
+    kastRounds: v(st.kast),
+    clutchesWon: Math.min(32767, v(st["1v1"]) + v(st["1v2"]) + v(st["1v3"]) + v(st["1v4"]) + v(st["1v5"])),
+    utilityDamage: v(st.utility_damage),
+    flashAssists: v(st.flash_assists),
+    tradeKills: v(st.trade_kills),
+  };
 }
 
 /** Junta as stats dos mapas em totais da partida. */

@@ -351,6 +351,21 @@ export const matchPlayerMapStats = pgTable(
     mvps: smallint("mvps").notNull().default(0),
     /** Rounds em que o jogador matou os 5 adversários (campo "5k" do MatchZy). */
     aces: smallint("aces").notNull().default(0),
+    /** Rounds com exatamente 1, 2, 3 e 4 abates ("1k".."4k" do MatchZy). */
+    k1: smallint("k1").notNull().default(0),
+    k2: smallint("k2").notNull().default(0),
+    k3: smallint("k3").notNull().default(0),
+    k4: smallint("k4").notNull().default(0),
+    /** Primeiro abate / primeira morte do round (soma de T e CT). */
+    firstKills: smallint("first_kills").notNull().default(0),
+    firstDeaths: smallint("first_deaths").notNull().default(0),
+    /** Rounds com kill, assist, sobrevivência ou trade (KAST). */
+    kastRounds: smallint("kast_rounds").notNull().default(0),
+    /** Clutches vencidos (1v1 a 1v5 somados). */
+    clutchesWon: smallint("clutches_won").notNull().default(0),
+    utilityDamage: integer("utility_damage").notNull().default(0),
+    flashAssists: smallint("flash_assists").notNull().default(0),
+    tradeKills: smallint("trade_kills").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

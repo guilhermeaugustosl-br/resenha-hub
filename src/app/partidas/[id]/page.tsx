@@ -1,11 +1,20 @@
 import Link from "next/link";
-import { mapArtStyle } from "@/components/map-art";
+import { mapArtStyle, mapImage } from "@/components/map-art";
+import { PlayerAvatar } from "@/components/player-avatar";
 import { PracticeBadge } from "@/components/practice-badge";
 import { notFound, redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { dateTimeBR, formatLabel } from "@/lib/format";
-import { scoreboard, signed, type ScoreLine } from "@/lib/history";
+import {
+  average,
+  matchHighlights,
+  matchMvp,
+  scoreboard,
+  signed,
+  type Highlight,
+  type ScoreLine,
+} from "@/lib/history";
 import { hasRole } from "@/lib/permissions";
 import { matchDetail } from "@/lib/history-db";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -41,6 +50,16 @@ export default async function PartidaPage({
   };
   const myTeam = d.players.find((p) => p.playerId === me.id)?.team ?? null;
   const decider = (o: number) => d.format === "bo3" && o === 3;
+  const mvp = hasStats ? matchMvp(lines) : null;
+  const highlights = hasStats ? matchHighlights(lines) : [];
+  const myWin = myTeam && d.winner ? myTeam === d.winner : null;
+  const heroImg = d.maps[0] ? mapImage(d.maps[0].slug) ?? mapImage(d.maps[0].name) : null;
+  const scoreOf = (t: Team) =>
+    d.format === "bo1" && d.maps[0]?.scoreA != null
+      ? t === "A"
+        ? d.maps[0].scoreA
+        : d.maps[0].scoreB
+      : won[t];
 
   return (
     <div className="flex flex-col gap-6">
@@ -61,42 +80,94 @@ export default async function PartidaPage({
         )}
       </div>
 
-      <section className="relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-amber-500/30 bg-[radial-gradient(80%_120%_at_50%_0%,rgb(232_159_26/0.18),transparent_60%),linear-gradient(180deg,#1d1710,#110e0a)] p-4 sm:p-6">
-        <div className="flex items-center justify-between gap-3">
-          <span className={`min-w-0 flex-1 truncate font-display text-lg font-bold uppercase sm:text-2xl ${d.winner === "A" ? "text-amber-400" : "text-zinc-300"}`}>
-            {team.A}
-          </span>
-          <span className="shrink-0 font-display text-5xl leading-none font-bold tabular-nums text-cream sm:text-6xl">
-            {d.format === "bo1" && d.maps[0]?.scoreA != null
-              ? `${d.maps[0].scoreA} x ${d.maps[0].scoreB}`
-              : `${won.A} x ${won.B}`}
-          </span>
-          <span className={`min-w-0 flex-1 truncate text-right font-display text-lg font-bold uppercase sm:text-2xl ${d.winner === "B" ? "text-amber-400" : "text-zinc-300"}`}>
-            {team.B}
-          </span>
-        </div>
-        {d.voided && (
-          <p className="text-center text-sm text-red-400">
-            Partida anulada: não vale para rating, ranking, stats nem temporada.
-          </p>
+      <section
+        className={`relative flex overflow-hidden rounded-2xl border bg-zinc-950 ${
+          myWin === null ? "border-amber-500/30" : myWin ? "border-emerald-500/40" : "border-red-500/40"
+        }`}
+      >
+        {heroImg && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={heroImg} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-60" />
         )}
-        {d.winner && (
-          <p className="text-center text-sm">
-            🏆 Vitória do <span className="font-semibold">{team[d.winner]}</span>
-            {myTeam && (
-              <span className={myTeam === d.winner ? "text-emerald-400" : "text-red-400"}>
-                {" "}· você {myTeam === d.winner ? "ganhou" : "perdeu"}
+        <span
+          aria-hidden
+          className={`absolute inset-0 ${
+            myWin === null
+              ? "bg-[radial-gradient(80%_120%_at_50%_0%,rgb(232_159_26/0.22),transparent_60%),linear-gradient(180deg,rgb(11_9_7/0.55),#0b0907)]"
+              : myWin
+                ? "bg-[radial-gradient(80%_120%_at_50%_0%,rgb(52_211_153/0.22),transparent_60%),linear-gradient(180deg,rgb(11_9_7/0.55),#0b0907)]"
+                : "bg-[radial-gradient(80%_120%_at_50%_0%,rgb(239_68_68/0.22),transparent_60%),linear-gradient(180deg,rgb(11_9_7/0.55),#0b0907)]"
+          }`}
+        />
+        <span
+          aria-hidden
+          className={`relative w-1.5 shrink-0 ${myWin === null ? "bg-amber-500" : myWin ? "bg-emerald-400" : "bg-red-500"}`}
+        />
+        <div className="relative flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-6">
+          <p className="eyebrow text-center text-zinc-300/90">
+            {d.maps.map((m) => m.name).join(" · ")} · {formatLabel[d.format]}
+          </p>
+          <div className="flex items-center justify-between gap-3">
+            <span className={`min-w-0 flex-1 truncate font-display text-lg font-bold uppercase sm:text-2xl ${d.winner === "A" ? "text-amber-400" : "text-zinc-300"}`}>
+              {team.A}
+            </span>
+            <span className="shrink-0 font-display text-5xl leading-none font-bold tabular-nums drop-shadow sm:text-6xl">
+              <span className={d.winner === "A" ? "text-cream" : "text-zinc-400"}>{scoreOf("A")}</span>
+              <span className="mx-2 text-zinc-500">:</span>
+              <span className={d.winner === "B" ? "text-cream" : "text-zinc-400"}>{scoreOf("B")}</span>
+            </span>
+            <span className={`min-w-0 flex-1 truncate text-right font-display text-lg font-bold uppercase sm:text-2xl ${d.winner === "B" ? "text-amber-400" : "text-zinc-300"}`}>
+              {team.B}
+            </span>
+          </div>
+          {d.voided && (
+            <p className="text-center text-sm text-red-400">
+              Partida anulada: não vale para rating, ranking, stats nem temporada.
+            </p>
+          )}
+          {d.winner && (
+            <p className="flex flex-wrap items-center justify-center gap-2 text-center text-sm">
+              {myWin !== null && (
+                <span
+                  className={`flex size-6 items-center justify-center rounded font-display font-bold text-zinc-950 ${myWin ? "bg-emerald-400" : "bg-red-500"}`}
+                >
+                  {myWin ? "V" : "D"}
+                </span>
+              )}
+              <span>
+                🏆 Vitória do <span className="font-semibold">{team[d.winner]}</span>
+                {myTeam && (
+                  <span className={myWin ? "text-emerald-400" : "text-red-400"}>
+                    {" "}· você {myWin ? "ganhou" : "perdeu"}
+                  </span>
+                )}
               </span>
-            )}
-          </p>
-        )}
-        {d.predictedWinA !== null && (
-          <p className="text-center text-xs text-zinc-500">
-            Previsão do balanceamento: {team.A} {Math.round(d.predictedWinA * 100)}% ·{" "}
-            {team.B} {100 - Math.round(d.predictedWinA * 100)}%
-          </p>
-        )}
+            </p>
+          )}
+          {d.predictedWinA !== null && (
+            <p className="text-center text-xs text-zinc-400">
+              Previsão do balanceamento: {team.A} {Math.round(d.predictedWinA * 100)}% ·{" "}
+              {team.B} {100 - Math.round(d.predictedWinA * 100)}%
+            </p>
+          )}
+        </div>
       </section>
+
+      {mvp && (
+        <section className="flex flex-col gap-3">
+          <h2 className="section-title text-lg">
+            Destaques{mapOrder !== null && ` · ${d.maps.find((m) => m.order === mapOrder)?.name}`}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+            <MvpCard line={mvp} teamName={team[mvp.team]} won={d.winner === mvp.team} showDelta={mapOrder === null && !d.practice} />
+            <ul className="stagger flex flex-col gap-2">
+              {highlights.map((h) => (
+                <HighlightRow key={h.key} h={h} />
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <section className="flex flex-col gap-2">
         <h2 className="section-title text-lg">Mapas</h2>
@@ -187,20 +258,32 @@ export default async function PartidaPage({
             Sem stats do servidor nesta partida (só aparecem quando ela roda pelo MatchZy).
           </p>
         )}
-        {(["A", "B"] as const).map((t) => (
-          <ScoreTable
-            key={t}
-            title={team[t]}
-            win={d.winner === t}
-            lines={lines.filter((l) => l.team === t)}
-            meId={me.id}
-            showStats={hasStats}
-            showDelta={mapOrder === null && !d.practice}
-          />
-        ))}
-        <p className="text-xs text-zinc-500">
-          ADR = dano médio por round · HS% = kills com headshot · Rating = OpenSkill
-          (μ − 3σ), muda só com a série inteira.
+        {(["A", "B"] as const).map((t) => {
+          const sel = mapOrder === null ? null : d.maps.find((m) => m.order === mapOrder);
+          const sc = sel
+            ? t === "A"
+              ? sel.scoreA
+              : sel.scoreB
+            : scoreOf(t);
+          return (
+            <ScoreTable
+              key={t}
+              title={team[t]}
+              win={d.winner === t}
+              score={sc}
+              lines={lines.filter((l) => l.team === t)}
+              meId={me.id}
+              mvpId={mvp?.playerId ?? null}
+              showStats={hasStats}
+              showDelta={mapOrder === null && !d.practice}
+            />
+          );
+        })}
+        <p className="text-xs text-zinc-400">
+          <span className="sm:hidden">Arraste a tabela para o lado para ver tudo. </span>ADR = dano médio por round · HS% = kills com
+          headshot · KAST = rounds com kill, assist, sobrevivência ou trade · FK = first kills ·
+          3k+ = rounds com 3 kills ou mais · Impacto = desempenho na partida (1,00 = média; fórmula
+          do HLTV 1.0) · Rating = OpenSkill (μ − 3σ), muda só com a série inteira.
         </p>
       </section>
 
@@ -236,87 +319,224 @@ function Tab({ href, active, children }: { href: string; active: boolean; childr
 const dash = <span className="text-zinc-600">–</span>;
 const n = (v: number | null) => (v === null ? dash : v);
 const dec = (v: number | null) => (v === null ? dash : v.toFixed(1).replace(".", ","));
+const dec2 = (v: number) => v.toFixed(2).replace(".", ",");
+
+/** Cor do Impacto: verde jogo bom, vermelho jogo ruim. */
+function impactTone(v: number | null) {
+  if (v === null) return "text-zinc-400";
+  if (v >= 1.15) return "text-emerald-400";
+  if (v < 0.85) return "text-red-400";
+  return "text-cream";
+}
+
+function MvpCard({
+  line,
+  teamName,
+  won,
+  showDelta,
+}: {
+  line: ScoreLine;
+  teamName: string;
+  won: boolean;
+  showDelta: boolean;
+}) {
+  const stat = (label: string, value: React.ReactNode) => (
+    <div className="flex flex-col items-center">
+      <span className="font-display text-2xl font-bold tabular-nums text-cream">{value}</span>
+      <span className="text-xs text-zinc-400">{label}</span>
+    </div>
+  );
+  return (
+    <div className="relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-amber-500/40 bg-zinc-900 bg-[radial-gradient(120%_60%_at_50%_0%,rgb(232_159_26/0.2),transparent)] p-5">
+      <span className="flex items-center gap-1.5 font-display text-lg font-bold uppercase tracking-wide text-amber-400">
+        <span aria-hidden>★</span> MVP da partida
+      </span>
+      <Link href={`/jogadores/${line.playerId}`} className="flex flex-col items-center gap-2">
+        <PlayerAvatar
+          nickname={line.nickname}
+          url={line.avatarUrl}
+          className="size-24 bg-zinc-800 text-4xl text-cream ring-2 ring-amber-500/70"
+        />
+        <span className="max-w-full truncate font-display text-2xl font-bold text-cream hover:underline">
+          {line.nickname}
+        </span>
+      </Link>
+      <span className={`text-xs ${won ? "text-emerald-400" : "text-red-400"}`}>
+        {teamName} · {won ? "vitória" : "derrota"}
+      </span>
+      <div className="flex flex-col items-center">
+        <span className={`rounded-lg bg-zinc-900 px-3 py-1 font-display text-4xl font-bold tabular-nums ${impactTone(line.impact)}`}>
+          {line.impact === null ? "–" : dec2(line.impact)}
+        </span>
+        <span className="mt-1 text-xs text-zinc-400">Impacto</span>
+      </div>
+      <div className="grid w-full grid-cols-2 gap-y-3 sm:grid-cols-3">
+        {stat("K/D/A", `${line.kills}/${line.deaths}/${line.assists}`)}
+        {stat("ADR", dec(line.adr))}
+        {stat("% de HS", line.hsPct === null ? "–" : `${dec(line.hsPct)}%`)}
+        {line.kastPct !== null && stat("KAST", `${dec(line.kastPct)}%`)}
+        {stat("K/D", line.kd === null ? "–" : dec2(line.kd))}
+        {showDelta && line.ratingDelta !== null &&
+          stat(
+            "Rating",
+            <span className={line.ratingDelta > 0 ? "text-emerald-400" : line.ratingDelta < 0 ? "text-red-400" : ""}>
+              {signed(line.ratingDelta, 1)}
+            </span>,
+          )}
+      </div>
+    </div>
+  );
+}
+
+function HighlightRow({ h }: { h: Highlight }) {
+  return (
+    <li>
+      <Link
+        href={`/jogadores/${h.line.playerId}`}
+        className="flex items-center gap-3 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70 py-2 pr-4 hover:border-zinc-600"
+      >
+        <span aria-hidden className={`w-1 self-stretch ${h.line.team === "A" ? "bg-sky-400" : "bg-amber-500"}`} />
+        <PlayerAvatar nickname={h.line.nickname} url={h.line.avatarUrl} className="size-10 bg-zinc-800 text-base text-cream" />
+        <span className="min-w-0 flex-1 truncate font-semibold">{h.line.nickname}</span>
+        <span className="flex flex-col items-end leading-tight">
+          <span className="font-display text-2xl font-bold tabular-nums text-cream">{h.value}</span>
+          <span className="text-xs text-zinc-400">{h.label}</span>
+        </span>
+      </Link>
+    </li>
+  );
+}
 
 function ScoreTable({
   title,
   win,
+  score,
   lines,
   meId,
+  mvpId,
   showStats,
   showDelta,
 }: {
   title: string;
   win: boolean;
+  score: number | null;
   lines: ScoreLine[];
   meId: string;
+  mvpId: string | null;
   showStats: boolean;
   showDelta: boolean;
 }) {
-  const th = "whitespace-nowrap px-1.5 py-2 text-right font-normal sm:px-2";
-  const td = "whitespace-nowrap px-1.5 py-2 text-right tabular-nums sm:px-2";
-  const mvp = "hidden sm:table-cell";
+  const th = "whitespace-nowrap px-2 py-2 text-right font-normal";
+  const td = "whitespace-nowrap px-2 py-2.5 text-right tabular-nums";
+  const hasKast = lines.some((l) => l.kastPct !== null);
+  const hasDetail = lines.some((l) => (l.firstKills ?? 0) + (l.k3 ?? 0) + (l.clutchesWon ?? 0) > 0) || hasKast;
+  const avgImpact = average(lines.map((l) => l.impact));
+  const avgRating = average(lines.map((l) => l.ratingAfter ?? l.ratingBefore));
+  const sticky = "sticky left-0 z-10 bg-zinc-950";
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-800">
-      <p className={`border-b border-zinc-800 bg-zinc-900 px-3 py-2 text-sm font-semibold ${win ? "text-amber-400" : "text-zinc-300"}`}>
-        {title} {win && "🏆"}
-      </p>
-      <table className="w-full text-xs sm:text-sm">
-        <thead className="text-zinc-500">
-          <tr>
-            <th className="px-3 py-1.5 text-left font-normal">Jogador</th>
-            {showStats && (
-              <>
-                <th className={th}>K</th>
-                <th className={th}>D</th>
-                <th className={th}>A</th>
-                <th className={th}>+/−</th>
-                <th className={th}>ADR</th>
-                <th className={th}>HS%</th>
-                <th className={`${th} ${mvp}`}>MVP</th>
-              </>
-            )}
-            {showDelta && <th className={`${th} pr-3`}>Rating</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((l) => (
-            <tr key={l.playerId} className={`border-t border-zinc-800 ${l.playerId === meId ? "bg-amber-500/10" : ""}`}>
-              <td className="max-w-28 truncate px-3 py-2 sm:max-w-40">
-                <Link href={`/jogadores/${l.playerId}`} className={`hover:underline ${l.playerId === meId ? "font-semibold text-amber-400" : ""}`}>
-                  {l.nickname}
-                </Link>
-              </td>
+    <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
+      <div className={`flex items-center gap-3 border-b border-zinc-800 px-3 py-2.5 ${win ? "bg-emerald-500/10" : "bg-red-500/5"}`}>
+        {score !== null && (
+          <span className={`font-display text-3xl font-bold tabular-nums ${win ? "text-emerald-400" : "text-red-400"}`}>{score}</span>
+        )}
+        <span className={`min-w-0 flex-1 truncate font-semibold ${win ? "text-amber-400" : "text-zinc-300"}`}>
+          {title} {win && "🏆"}
+        </span>
+        <span className="flex shrink-0 flex-col items-end text-xs leading-tight text-zinc-400">
+          {avgRating !== null && <span>Rating médio <b className="text-cream tabular-nums">{dec(avgRating)}</b></span>}
+          {avgImpact !== null && <span>Impacto médio <b className={`tabular-nums ${impactTone(avgImpact)}`}>{dec2(avgImpact)}</b></span>}
+        </span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs sm:text-sm">
+          <thead className="text-zinc-400">
+            <tr>
+              <th className={`${sticky} px-3 py-2 text-left font-normal`}>Jogador</th>
               {showStats && (
                 <>
-                  <td className={td}>{n(l.kills)}</td>
-                  <td className={td}>{n(l.deaths)}</td>
-                  <td className={td}>{n(l.assists)}</td>
-                  <td className={`${td} ${l.diff === null ? "" : l.diff > 0 ? "text-emerald-400" : l.diff < 0 ? "text-red-400" : ""}`}>
-                    {l.diff === null ? dash : l.diff > 0 ? `+${l.diff}` : l.diff < 0 ? `−${-l.diff}` : 0}
-                  </td>
-                  <td className={td}>{dec(l.adr)}</td>
-                  <td className={td}>{l.hsPct === null ? dash : `${Math.round(l.hsPct)}%`}</td>
-                  <td className={`${td} ${mvp}`}>{n(l.mvps)}</td>
-                </>
-              )}
-              {showDelta && (
-                <td className={`${td} whitespace-nowrap pr-3`}>
-                  {l.ratingAfter === null ? (
-                    dash
-                  ) : (
+                  <th className={th}>K</th>
+                  <th className={th}>D</th>
+                  <th className={th}>A</th>
+                  <th className={th}>+/−</th>
+                  <th className={th}>K/D</th>
+                  <th className={th}>ADR</th>
+                  <th className={th}>HS%</th>
+                  {hasKast && <th className={th}>KAST</th>}
+                  {hasDetail && (
                     <>
-                      <span className="text-zinc-400">{l.ratingAfter.toFixed(1).replace(".", ",")}</span>{" "}
-                      <span className={l.ratingDelta! > 0 ? "text-emerald-400" : l.ratingDelta! < 0 ? "text-red-400" : "text-zinc-500"}>
-                        ({signed(l.ratingDelta!, 1)})
-                      </span>
+                      <th className={th}>FK</th>
+                      <th className={th}>3k+</th>
+                      <th className={th}>Clutch</th>
                     </>
                   )}
-                </td>
+                  <th className={th}>MVPs</th>
+                  <th className={th}>Impacto</th>
+                </>
               )}
+              {showDelta && <th className={`${th} pr-3`}>Rating</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {lines.map((l) => {
+              const mine = l.playerId === meId;
+              return (
+                <tr key={l.playerId} className={`border-t border-zinc-800/80 ${mine ? "bg-amber-500/10" : ""}`}>
+                  <td className={`${sticky} max-w-36 px-3 py-2 sm:max-w-48 ${mine ? "bg-[#1c160c]" : ""}`}>
+                    <Link href={`/jogadores/${l.playerId}`} className="flex items-center gap-2 hover:underline">
+                      <span className="relative">
+                        <PlayerAvatar nickname={l.nickname} url={l.avatarUrl} className="size-7 bg-zinc-800 text-xs text-cream" />
+                        {l.playerId === mvpId && (
+                          <span title="MVP" className="absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-sm bg-amber-400 text-[9px] leading-none text-zinc-950">
+                            ★
+                          </span>
+                        )}
+                      </span>
+                      <span className={`truncate ${mine ? "font-semibold text-amber-400" : ""}`}>{l.nickname}</span>
+                    </Link>
+                  </td>
+                  {showStats && (
+                    <>
+                      <td className={`${td} font-semibold text-cream`}>{n(l.kills)}</td>
+                      <td className={td}>{n(l.deaths)}</td>
+                      <td className={td}>{n(l.assists)}</td>
+                      <td className={`${td} ${l.diff === null ? "" : l.diff > 0 ? "text-emerald-400" : l.diff < 0 ? "text-red-400" : ""}`}>
+                        {l.diff === null ? dash : l.diff > 0 ? `+${l.diff}` : l.diff < 0 ? `−${-l.diff}` : 0}
+                      </td>
+                      <td className={td}>{l.kd === null ? dash : dec2(l.kd)}</td>
+                      <td className={td}>{dec(l.adr)}</td>
+                      <td className={td}>{l.hsPct === null ? dash : `${Math.round(l.hsPct)}%`}</td>
+                      {hasKast && <td className={td}>{l.kastPct === null ? dash : `${Math.round(l.kastPct)}%`}</td>}
+                      {hasDetail && (
+                        <>
+                          <td className={td}>{n(l.firstKills)}</td>
+                          <td className={td}>{l.k3 === null ? dash : (l.k3 ?? 0) + (l.k4 ?? 0) + (l.aces ?? 0)}</td>
+                          <td className={td}>{n(l.clutchesWon)}</td>
+                        </>
+                      )}
+                      <td className={td}>{n(l.mvps)}</td>
+                      <td className={`${td} font-semibold ${impactTone(l.impact)}`}>{l.impact === null ? dash : dec2(l.impact)}</td>
+                    </>
+                  )}
+                  {showDelta && (
+                    <td className={`${td} pr-3`}>
+                      {l.ratingAfter === null ? (
+                        dash
+                      ) : (
+                        <>
+                          <span className="text-zinc-400">{l.ratingAfter.toFixed(1).replace(".", ",")}</span>{" "}
+                          <span className={l.ratingDelta! > 0 ? "text-emerald-400" : l.ratingDelta! < 0 ? "text-red-400" : "text-zinc-500"}>
+                            ({signed(l.ratingDelta!, 1)})
+                          </span>
+                        </>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

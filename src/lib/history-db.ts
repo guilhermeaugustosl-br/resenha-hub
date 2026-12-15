@@ -23,14 +23,18 @@ export type HistoryItem = {
   practice: boolean;
   teamName: Record<Team, string>;
   maps: HistoryMap[];
-  /** Time do jogador filtrado (para mostrar vitória/derrota dele). */
+  /** Time do jogador de referência (o filtrado ou quem está vendo), para vitória/derrota. */
   playerTeam: Team | null;
 };
 
-/** Partidas encerradas, mais recentes primeiro. `hasMore` indica se existe próxima página. */
+/**
+ * Partidas encerradas, mais recentes primeiro. `hasMore` indica se existe próxima página.
+ * `pov`: jogador cujo resultado aparece em cada cartão (padrão: o do filtro).
+ */
 export async function listFinishedMatches(
   db: AnyDb,
   f: HistoryFilters,
+  pov: string | undefined = f.player,
 ): Promise<{ items: HistoryItem[]; hasMore: boolean }> {
   const m = schema.matches;
   const mm = schema.matchMaps;
@@ -101,11 +105,11 @@ export async function listFinishedMatches(
         .orderBy(asc(mm.order))
     : [];
   const mine =
-    ids.length && f.player
+    ids.length && pov
       ? await db
           .select({ matchId: mp.matchId, team: mp.team })
           .from(mp)
-          .where(and(inArray(mp.matchId, ids), eq(mp.playerId, f.player)))
+          .where(and(inArray(mp.matchId, ids), eq(mp.playerId, pov)))
       : [];
 
   return {
@@ -216,6 +220,7 @@ export async function matchDetail(
         sigmaBefore: schema.matchPlayers.sigmaBefore,
         muAfter: schema.matchPlayers.muAfter,
         sigmaAfter: schema.matchPlayers.sigmaAfter,
+        avatarUrl: schema.players.avatarUrl,
       })
       .from(schema.matchPlayers)
       .innerJoin(schema.players, eq(schema.players.id, schema.matchPlayers.playerId))
@@ -257,6 +262,16 @@ export async function matchDetail(
         headshotKills: schema.matchPlayerMapStats.headshotKills,
         roundsPlayed: schema.matchPlayerMapStats.roundsPlayed,
         mvps: schema.matchPlayerMapStats.mvps,
+        k1: schema.matchPlayerMapStats.k1,
+        k2: schema.matchPlayerMapStats.k2,
+        k3: schema.matchPlayerMapStats.k3,
+        k4: schema.matchPlayerMapStats.k4,
+        aces: schema.matchPlayerMapStats.aces,
+        firstKills: schema.matchPlayerMapStats.firstKills,
+        firstDeaths: schema.matchPlayerMapStats.firstDeaths,
+        kastRounds: schema.matchPlayerMapStats.kastRounds,
+        clutchesWon: schema.matchPlayerMapStats.clutchesWon,
+        utilityDamage: schema.matchPlayerMapStats.utilityDamage,
       })
       .from(schema.matchPlayerMapStats)
       .where(eq(schema.matchPlayerMapStats.matchId, matchId)),
