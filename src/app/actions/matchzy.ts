@@ -13,7 +13,7 @@ import { loadMatchCommand } from "@/lib/matchzy";
 import { releasedText } from "@/lib/notifications";
 import { notifyManyTx } from "@/lib/notifications-db";
 import { configForMatch } from "@/lib/matchzy-db";
-import { rconExec } from "@/lib/rcon";
+import { rconExec, rconExecMany } from "@/lib/rcon";
 import { siteOrigin } from "@/lib/site";
 import type { FormState } from "./types";
 
@@ -87,15 +87,21 @@ export async function loadOnServer(
       command,
     };
 
-  const password = decryptSecret(srv.rconPasswordEnc);
-  // Confere o atraso do GOTV antes de carregar (depois o servidor troca de
-  // mapa e o RCON pode nem responder). Só avisa, não bloqueia a partida.
-  const gotv = await checkGotv((cmd) =>
-    rconExec(srv.host, srv.port, password, cmd),
-  );
-  const extra = gotv ? ` ${gotv}` : "";
+  const password = decryptSecret(srv.rconPasswordEnc).trim();
   try {
-    const out = await rconExec(srv.host, srv.port, password, command);
+    // Uma conexão só: confere o GOTV (antes de trocar de mapa) e carrega a
+    // partida. Se a senha for recusada, para aqui e não tenta de novo, para
+    // o servidor não banir o IP do site.
+    const [tvEnable, tvDelay, out] = await rconExecMany(
+      srv.host,
+      srv.port,
+      password,
+      ["tv_enable", "tv_delay", command],
+    );
+    const gotv = await checkGotv(async (cmd) =>
+      cmd === "tv_enable" ? tvEnable : tvDelay,
+    );
+    const extra = gotv ? ` ${gotv}` : "";
     await db
       .update(schema.matches)
       .set({ serverLoadedAt: new Date() })
