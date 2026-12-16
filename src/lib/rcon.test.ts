@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { decodePackets, encodePacket, rconExec } from "./rcon";
+import { decodePackets, encodePacket, rconExec, rconExecMany } from "./rcon";
 
 let server: Server | null = null;
 afterEach(() => server?.close());
@@ -56,5 +56,30 @@ describe("rcon", () => {
     await expect(
       rconExec("127.0.0.1", port, "errada", "status"),
     ).rejects.toThrow(/recusada/);
+  });
+
+  it("roda vários comandos numa conexão só", async () => {
+    const port = await fakeServer();
+    expect(
+      await rconExecMany("127.0.0.1", port, "certa", ["tv_enable", "x"]),
+    ).toEqual(["ok: tv_enable", "ok: x"]);
+  });
+
+  it("CS2: auth com um pacote só (sem o vazio antes)", async () => {
+    const port = await new Promise<number>((resolve) => {
+      server = createServer((sock) => {
+        sock.on("data", (c) => {
+          for (const p of decodePackets(c).packets) {
+            if (p.type === 3) sock.write(encodePacket(p.id, 2, ""));
+            else sock.write(encodePacket(p.id, 0, "feito"));
+          }
+        });
+      }).listen(0, "127.0.0.1", () =>
+        resolve((server!.address() as { port: number }).port),
+      );
+    });
+    expect(await rconExec("127.0.0.1", port, "qualquer", "status")).toBe(
+      "feito",
+    );
   });
 });
