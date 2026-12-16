@@ -187,6 +187,17 @@ export type MatchDetail = {
   veto: VetoLine[];
   players: MatchPlayerInfo[];
   stats: StatRow[];
+  /** Acompanhamento ao vivo (página da partida antes do resultado). */
+  lobbyStatus: string;
+  organizerId: string | null;
+  serverId: string | null;
+  releasedAt: Date | null;
+  serverLoadedAt: Date | null;
+  teamMode: string;
+  captainId: Record<Team, string | null>;
+  live: { map: number | null; round: number | null; a: number | null; b: number | null };
+  serverState: unknown;
+  serverEventAt: Date | null;
 };
 
 /** Tudo o que a página da partida mostra. Nulo se a partida não existe. */
@@ -199,6 +210,8 @@ export async function matchDetail(
     .select({
       match: m,
       status: schema.lobbies.status,
+      serverId: schema.lobbies.serverId,
+      organizerId: schema.lobbies.createdBy,
       serverName: schema.gameServers.name,
       organizer: schema.players.nickname,
     })
@@ -300,5 +313,15 @@ export async function matchDetail(
     veto,
     players,
     stats,
+    lobbyStatus: row.status,
+    organizerId: row.organizerId,
+    serverId: row.serverId,
+    releasedAt: x.releasedAt,
+    serverLoadedAt: x.serverLoadedAt,
+    teamMode: x.teamMode,
+    captainId: { A: x.captainA, B: x.captainB },
+    live: { map: x.liveMap, round: x.liveRound, a: x.liveScoreA, b: x.liveScoreB },
+    serverState: x.serverState,
+    serverEventAt: x.serverEventAt,
   };
 }

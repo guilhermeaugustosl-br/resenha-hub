@@ -2,6 +2,9 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { endOnServer } from "@/lib/server-control";
+import { draftPickTx, resetParityTx, submitParityTx } from "@/lib/draft-db";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
 import { withAuditTx } from "@/lib/audit";
@@ -175,8 +178,21 @@ export async function cancelLobby(form: FormData): Promise<void> {
     .limit(1);
   // Organizador cancela os próprios lobbies; admin cancela qualquer um.
   if (!lobby || !canManageLobby(me, lobby)) return;
+  const [released] = await db
+    .select({ serverMatchId: schema.matches.serverMatchId, releasedAt: schema.matches.releasedAt })
+    .from(schema.matches)
+    .where(eq(schema.matches.lobbyId, id))
+    .limit(1);
   // Status, partida anulada, avisos e audit_log na mesma transação.
-  await cancelLobbyTx(db as AnyDb, id, me.id);
+  const done = await cancelLobbyTx(db as AnyDb, id, me.id);
+  // Já foi ao servidor: tira do MatchZy, senão a próxima partida não carrega
+  // e o servidor expulsa quem não estava nesta (bug do Slayde, 16/12).
+  if (done && released?.releasedAt) {
+    const serverId = lobby.serverId;
+    after(async () => {
+      console.info(`[matchzy] lobby ${id} cancelado: ${await endOnServer(serverId, released.serverMatchId)}`);
+    });
+  }
   revalidatePath(`/lobbies/${id}`);
   revalidatePath("/lobbies");
 }
@@ -240,18 +256,19 @@ export async function makeTeams(_prev: FormState, form: FormData): Promise<FormS
     .limit(1);
   if (!me || !lobby || !canPickCaptains(me, lobby))
     return { error: "Só quem abriu o lobby escolhe os capitães e monta os times." };
-  const r = await startBalancingTx(getDb() as AnyDb, id, Math.random, new Date(), [c1, c2]);
+  const mode = form.get("mode") === "draft" ? "draft" : "balanced";
+  const r = await startBalancingTx(getDb() as AnyDb, id, Math.random, new Date(), [c1, c2], mode);
   if (r.ok) {
     await getDb().insert(schema.auditLog).values({
       actorId: me.id,
       action: "match.balanced",
       entity: "lobbies",
       entityId: id,
-      data: { captains: [c1, c2] },
+      data: { captains: [c1, c2], mode },
     });
   }
   revalidatePath(`/lobbies/${id}`);
-  return r.ok ? { ok: "Times montados." } : { error: r.error };
+  return r.ok ? { ok: mode === "draft" ? "Draft começou." : "Times montados." } : { error: r.error };
 }
 
 export async function reshuffleTeams(form: FormData): Promise<void> {
@@ -366,4 +383,37 @@ export async function finishMatch(form: FormData): Promise<void> {
     "match.finished",
   );
   revalidatePath("/lobbies");
+}
+
+// ---------- Draft dos capitães ----------
+
+/** Capitão manda o número do par ou ímpar (fica secreto até os dois mandarem). */
+export async function submitParity(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await requirePlayer();
+  const id = idFrom(form);
+  if (!id) return { error: "Lobby inválido. Recarregue a página." };
+  const r = await submitParityTx(getDb() as AnyDb, id, me.id, Number(form.get("number")));
+  revalidatePath(`/lobbies/${id}`);
+  return r.ok ? { ok: r.revealed ? "Resultado revelado!" : "Número enviado. Esperando o outro capitão." } : { error: r.error };
+}
+
+/** Capitão da vez escolhe um jogador. */
+export async function draftPick(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await requirePlayer();
+  const id = idFrom(form);
+  const playerId = idFrom(form, "playerId");
+  if (!id || !playerId) return { error: "Escolha inválida. Recarregue a página." };
+  const r = await draftPickTx(getDb() as AnyDb, id, me.id, playerId);
+  revalidatePath(`/lobbies/${id}`);
+  return r.ok ? { ok: r.done ? "Times completos!" : "Escolhido." } : { error: r.error };
+}
+
+/** Organizador reinicia o par ou ímpar (só antes da 1ª escolha; vai para o audit_log). */
+export async function resetParity(form: FormData): Promise<void> {
+  const id = idFrom(form);
+  if (!id) return;
+  const me = await requireLobbyManager(id);
+  if (!me) return;
+  await resetParityTx(getDb() as AnyDb, id, me.id);
+  revalidatePath(`/lobbies/${id}`);
 }

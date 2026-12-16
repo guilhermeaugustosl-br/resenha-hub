@@ -33,7 +33,7 @@ export default async function OrganizerGuidePage() {
             Dia e hora são opcionais (horário de Brasília). Vazio vira um lobby &ldquo;agora&rdquo;.
           </li>
           <li>
-            Escolha o servidor. Se ficar em &ldquo;Definir depois&rdquo;, os jogadores não recebem o botão Conectar.
+            Escolha o servidor. Se ficar em &ldquo;Definir depois&rdquo;, não dá para liberar a partida.
           </li>
           <li>
             <strong>Eu vou jogar</strong> já vem marcado: desmarque se você só vai organizar. Depois mande o link do lobby no grupo.
@@ -70,6 +70,11 @@ export default async function OrganizerGuidePage() {
             outra divisão. <strong>Desfazer times</strong> destrava a lista.
           </li>
           <li>
+            <strong>Draft dos capitães</strong> (opção ao montar): cada capitão escolhe 1 a 5 em segredo, a soma par
+            ou ímpar decide quem começa, e eles escolhem um jogador por vez. Errou o par ou ímpar? Dá para reiniciar
+            antes da 1ª escolha (fica registrado).
+          </li>
+          <li>
             Gostou? <strong>Confirmar times</strong>. Aí começa a escolha de mapas.
           </li>
         </Steps>
@@ -91,23 +96,24 @@ export default async function OrganizerGuidePage() {
 
       <HelpSection id="servidor" title="5. Partida liberada">
         <p className="text-sm text-zinc-300">
-          Com os mapas definidos, o lobby fica <strong>Em jogo</strong> e aparece o quadro do servidor.
+          Com os mapas definidos, o lobby fica <strong>Em jogo</strong> e aparece o botão <strong>Partida liberada</strong>.
         </p>
         <Steps>
           <li>
-            Peça para todo mundo tocar em <strong>Conectar no servidor</strong>.
+            Toque em <strong>Partida liberada</strong> (uma vez só vale): o servidor recebe times e mapa e todo mundo vai
+            para a página da partida, onde cada um toca em PARTIDA LIBERADA e o CS2 abre já conectando.
           </li>
           <li>
-            Toque em <strong>Partida liberada</strong>: o servidor recebe times e mapas, troca para o mapa certo, dá 30
-            segundos de aquecimento e começa no round faca.
+            O servidor fica no aquecimento, sem contagem, até todos digitarem{" "}
+            <code className="text-amber-300">.ready</code>. A página mostra quem está conectado e os eventos.
           </li>
           <li>
-            Quer esperar a galera? Use <strong>Só carregar</strong>: fica no aquecimento até todo mundo digitar{" "}
-            <code className="text-amber-300">.ready</code> no chat.
+            Se o site não conseguir falar com o servidor, a página da partida mostra um comando nas{" "}
+            <strong>Ferramentas do organizador</strong>: copie e cole no console do painel. Lá também fica{" "}
+            <strong>Reenviar ao servidor</strong> (servidor reiniciou ou não pegou a partida).
           </li>
           <li>
-            Se o site não conseguir falar com o servidor, ele mostra um comando: toque em{" "}
-            <strong>Copiar comando</strong> e cole no console do painel do servidor.
+            Placar à mão, abandono e cancelar ficam no lobby: nas ferramentas, toque em <strong>Abrir o lobby</strong>.
           </li>
         </Steps>
         <Tip>
@@ -144,12 +150,12 @@ export default async function OrganizerGuidePage() {
           <Faq q="O site diz que falta SteamID de alguém.">
             <p>
               Peça para a pessoa abrir o perfil e colar o SteamID64 (o passo a passo está na Ajuda). Depois toque em
-              Partida liberada de novo.
+              Partida liberada de novo (ou Reenviar ao servidor, se já liberou).
             </p>
           </Faq>
           <Faq q="Jogador caiu no meio do jogo.">
             <p>
-              Ele usa o mesmo botão Conectar para voltar. No servidor dá para pausar com{" "}
+              Ele usa o mesmo botão PARTIDA LIBERADA na página da partida para voltar. No servidor dá para pausar com{" "}
               <code className="text-amber-300">.pause</code> e voltar com{" "}
               <code className="text-amber-300">.unpause</code> (os dois times precisam despausar).
             </p>

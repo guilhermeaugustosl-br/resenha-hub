@@ -13,6 +13,8 @@ type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string): Result => ({ ok: false, error });
 const OK: Result = { ok: true };
 type Random = () => number;
+export type TeamMode = "balanced" | "draft";
+const DRAFT_LOCKED = "No draft os times são dos capitães. Para mudar, desfaça os times e monte de novo.";
 
 async function confirmedSkills(tx: AnyDb, lobbyId: string): Promise<Skill[]> {
   const lp = schema.lobbyPlayers;
@@ -103,6 +105,7 @@ export async function startBalancingTx(
   random: Random = Math.random,
   now = new Date(),
   captains?: readonly [string, string],
+  mode: TeamMode = "balanced",
 ): Promise<Result & { matchId?: string }> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
@@ -124,7 +127,8 @@ export async function startBalancingTx(
         return fail("Os capitães precisam estar entre os confirmados do lobby.");
     }
 
-    const split = balanceTeams(skills, { random, apart: captains });
+    if (mode === "draft" && !captains)
+      return fail("O draft precisa dos 2 capitães.");
     const [match] = await tx
       .insert(schema.matches)
       .values({
@@ -132,9 +136,31 @@ export async function startBalancingTx(
         seasonId: lobby.practice ? null : lobby.seasonId,
         format: lobby.format,
         practice: lobby.practice,
+        teamMode: mode,
       })
       .returning({ id: schema.matches.id });
-    await writeTeams(tx, match.id, skills, split.teamA, split.winA, random, captains);
+    if (mode === "draft" && captains) {
+      // Draft: só os capitães nos times; o resto entra pelas escolhas deles.
+      const bySkill = new Map(skills.map((s) => [s.id, s]));
+      await tx.insert(schema.matchPlayers).values(
+        captains.map((c, i) => ({
+          matchId: match.id,
+          playerId: c,
+          team: i === 0 ? ("A" as const) : ("B" as const),
+          muBefore: bySkill.get(c)!.mu,
+          sigmaBefore: bySkill.get(c)!.sigma,
+        })),
+      );
+      await tx
+        .update(schema.matches)
+        .set({ captainA: captains[0], captainB: captains[1], vetoStarts: random() < 0.5 ? "A" : "B" })
+        .where(eq(schema.matches.id, match.id));
+      // Quem fica com "par" é sorteado aqui, no servidor.
+      await tx.insert(schema.matchDrafts).values({ matchId: match.id, evenTeam: random() < 0.5 ? "A" : "B" });
+    } else {
+      const split = balanceTeams(skills, { random, apart: captains });
+      await writeTeams(tx, match.id, skills, split.teamA, split.winA, random, captains);
+    }
     await tx
       .update(schema.lobbies)
       .set({ status: "balancing" })
@@ -156,6 +182,7 @@ export async function reshuffleTx(
       return fail("Os times não estão em montagem.");
     const match = await matchOf(tx, lobbyId);
     if (!match) return fail("Partida não encontrada.");
+    if (match.teamMode === "draft") return fail(DRAFT_LOCKED);
     // Usa a nota guardada na partida, a mesma que vale para o resultado.
     const { a, b } = await teamSkills(tx, match.id);
     const skills = [...a, ...b].map(({ id, mu, sigma }) => ({ id, mu, sigma }));
@@ -184,6 +211,7 @@ export async function swapPlayersTx(
       return fail("Os times não estão em montagem.");
     const match = await matchOf(tx, lobbyId);
     if (!match) return fail("Partida não encontrada.");
+    if (match.teamMode === "draft") return fail(DRAFT_LOCKED);
     const { a, b } = await teamSkills(tx, match.id);
     const pa = a.find((x) => x.id === fromA);
     const pb = b.find((x) => x.id === fromB);
@@ -226,6 +254,7 @@ export async function setCaptainTx(
       return fail("Os times não estão em montagem.");
     const match = await matchOf(tx, lobbyId);
     if (!match) return fail("Partida não encontrada.");
+    if (match.teamMode === "draft") return fail(DRAFT_LOCKED);
     const { a, b } = await teamSkills(tx, match.id);
     const patch = a.some((x) => x.id === playerId)
       ? { captainA: playerId }
@@ -255,6 +284,13 @@ export async function confirmTeamsTx(
     const match = await matchOf(tx, lobbyId);
     if (!match?.captainA || !match.captainB)
       return fail("Defina os dois capitães.");
+    if (match.teamMode === "draft") {
+      const [d] = await tx
+        .select({ phase: schema.matchDrafts.phase })
+        .from(schema.matchDrafts)
+        .where(eq(schema.matchDrafts.matchId, match.id));
+      if (d?.phase !== "done") return fail("O draft ainda não terminou.");
+    }
     await tx
       .update(schema.lobbies)
       .set({ status: "veto" })

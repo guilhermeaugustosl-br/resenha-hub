@@ -128,12 +128,12 @@ export function teamsReadyText(lobbyId: string, captain: boolean): NotificationT
   };
 }
 
-export function releasedText(lobbyId: string): NotificationText {
+export function releasedText(matchId: string): NotificationText {
   return {
     kind: "match_released",
     title: "Partida liberada! Entre no servidor",
-    body: "O servidor está carregando o mapa. Use o botão Conectar na página do lobby.",
-    href: lobbyHref(lobbyId),
+    body: "Abra a página da partida e toque em PARTIDA LIBERADA: o CS2 abre já conectando.",
+    href: `/partidas/${matchId}`,
   };
 }
 

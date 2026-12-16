@@ -94,7 +94,7 @@ export default async function WelcomePage() {
           <p className="text-sm text-zinc-300">
             Abra Lobbies, escolha o jogo e toque em <strong>Entrar no lobby</strong>. Quando o lobby lotar, toque
             em <strong>Estou pronto</strong> em até 5 minutos (o sininho avisa). Na hora, o botão{" "}
-            <strong>Conectar no servidor</strong> abre o CS2 já na partida.
+            <strong>PARTIDA LIBERADA</strong> abre o CS2 já na partida.
           </p>
           <Link
             href="/lobbies"

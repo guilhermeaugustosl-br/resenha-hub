@@ -263,10 +263,26 @@ export const matches = pgTable(
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     /** Copiado do lobby: treino não conta para nota, ranking nem temporada. */
     practice: boolean("practice").notNull().default(false),
+    /**
+     * "Partida liberada": gravado uma vez só (trava contra liberar duas vezes).
+     * A partir daqui a experiência vai para /partidas/[id].
+     */
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+    releasedBy: uuid("released_by").references(() => players.id, { onDelete: "set null" }),
+    /** Como os times foram montados: balanceado (automático) ou draft dos capitães. */
+    teamMode: text("team_mode").notNull().default("balanced"),
+    /**
+     * Última leitura do servidor por RCON (get5_status + status_json): estado
+     * do MatchZy e quem está conectado. Ver src/lib/server-state.ts.
+     */
+    serverState: jsonb("server_state"),
+    serverPolledAt: timestamp("server_polled_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
     index("matches_season_idx").on(t.seasonId),
+    check("matches_team_mode", sql`${t.teamMode} in ('balanced', 'draft')`),
+    index("matches_released_by_idx").on(t.releasedBy),
     check("matches_practice_no_season", sql`not ${t.practice} or ${t.seasonId} is null`),
     index("matches_captain_a_idx").on(t.captainA),
     index("matches_captain_b_idx").on(t.captainB),
@@ -729,4 +745,113 @@ export const matchDemos = pgTable(
     check("match_demos_key_len", sql`char_length(${t.objectKey}) <= 200`),
   ],
   // Sem política: só o servidor (via DATABASE_URL) lê e grava.
+).enableRLS();
+
+// ---------- Página da partida: linha do tempo ----------
+
+/**
+ * Linha do tempo da partida (página /partidas/[id]): liberação, conexões
+ * vistas pelo RCON e eventos do MatchZy. `dedupeKey` deixa a gravação
+ * idempotente (evento repetido ou fora de ordem não vira linha duplicada).
+ */
+export const matchEvents = pgTable(
+  "match_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    playerId: uuid("player_id").references(() => players.id, { onDelete: "set null" }),
+    detail: text("detail"),
+    dedupeKey: text("dedupe_key").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("match_events_dedupe").on(t.matchId, t.dedupeKey),
+    index("match_events_match_idx").on(t.matchId, t.createdAt),
+    index("match_events_player_idx").on(t.playerId),
+    check("match_events_kind_len", sql`char_length(${t.kind}) <= 40`),
+    check("match_events_detail_len", sql`char_length(coalesce(${t.detail}, '')) <= 200`),
+    readForMembers("match_events_read"),
+  ],
+).enableRLS();
+
+// ---------- Draft dos capitães ----------
+
+/**
+ * Estado do draft (público para os membros). Os números do par ou ímpar só
+ * aparecem aqui depois que os dois capitães escolheram; até lá ficam em
+ * match_draft_choices, que não tem política de leitura.
+ */
+export const matchDrafts = pgTable(
+  "match_drafts",
+  {
+    matchId: uuid("match_id")
+      .primaryKey()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    /** parity = par ou ímpar; picking = escolhas; done = times completos. */
+    phase: text("phase").notNull().default("parity"),
+    /** Rodada do par ou ímpar (sobe quando o organizador reinicia). */
+    round: smallint("round").notNull().default(1),
+    /** Time que ficou com "par" (sorteado pelo servidor). */
+    evenTeam: teamSide("even_team").notNull(),
+    chosenA: boolean("chosen_a").notNull().default(false),
+    chosenB: boolean("chosen_b").notNull().default(false),
+    numberA: smallint("number_a"),
+    numberB: smallint("number_b"),
+    firstPick: teamSide("first_pick"),
+    revealedAt: timestamp("revealed_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  () => [
+    check("match_drafts_phase", sql`phase in ('parity', 'picking', 'done')`),
+    check("match_drafts_numbers", sql`coalesce(number_a, 1) between 1 and 5 and coalesce(number_b, 1) between 1 and 5`),
+    readForMembers("match_drafts_read"),
+  ],
+).enableRLS();
+
+/** Número secreto de cada capitão em cada rodada do par ou ímpar. */
+export const matchDraftChoices = pgTable(
+  "match_draft_choices",
+  {
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    round: smallint("round").notNull(),
+    team: teamSide("team").notNull(),
+    playerId: uuid("player_id").references(() => players.id, { onDelete: "set null" }),
+    number: smallint("number").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.round, t.team] }),
+    index("match_draft_choices_player_idx").on(t.playerId),
+    check("match_draft_choices_number", sql`${t.number} between 1 and 5`),
+  ],
+  // Sem política: só o servidor lê (sigilo até os dois escolherem).
+).enableRLS();
+
+/** Cada escolha do draft, em ordem. */
+export const matchDraftPicks = pgTable(
+  "match_draft_picks",
+  {
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    pickNo: smallint("pick_no").notNull(),
+    team: teamSide("team").notNull(),
+    playerId: uuid("player_id")
+      .notNull()
+      .references(() => players.id),
+    pickedBy: uuid("picked_by").references(() => players.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.pickNo] }),
+    uniqueIndex("match_draft_picks_player").on(t.matchId, t.playerId),
+    index("match_draft_picks_player_idx").on(t.playerId),
+    index("match_draft_picks_picked_by_idx").on(t.pickedBy),
+    readForMembers("match_draft_picks_read"),
+  ],
 ).enableRLS();

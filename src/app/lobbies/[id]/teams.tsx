@@ -27,6 +27,8 @@ type Props = {
   editing: boolean; // montagem aberta e quem vê pode mexer
   /** Só quem abriu o lobby troca o capitão. */
   canPickCaptains: boolean;
+  /** Times saíram do draft: sem trocar, sortear ou mudar capitão (só confirmar ou desfazer). */
+  draft?: boolean;
 };
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -83,7 +85,7 @@ function TeamCard({
             >
               {displayRating(p.mu, p.sigma).toFixed(1)}
             </span>
-            {props.editing && props.canPickCaptains && p.playerId !== captain && (
+            {props.editing && !props.draft && props.canPickCaptains && p.playerId !== captain && (
               <form action={setTeamCaptain}>
                 <input type="hidden" name="id" value={props.lobbyId} />
                 <input type="hidden" name="playerId" value={p.playerId} />
@@ -148,6 +150,7 @@ export function Teams(props: Props) {
 
       {props.editing && (
         <div className="flex flex-col gap-4 rounded-xl border border-zinc-800 p-4">
+          {!props.draft && (
           <form
             action={swapTeamPlayers}
             className="flex flex-wrap items-center gap-2"
@@ -181,6 +184,7 @@ export function Teams(props: Props) {
               Trocar
             </SubmitButton>
           </form>
+          )}
           <div className="flex flex-wrap gap-3">
             <form action={confirmTeams}>
               {hidden("id", props.lobbyId)}
@@ -188,12 +192,14 @@ export function Teams(props: Props) {
                 Confirmar times
               </SubmitButton>
             </form>
-            <form action={reshuffleTeams}>
-              {hidden("id", props.lobbyId)}
-              <SubmitButton pending="Sorteando…" className="rounded-md border border-zinc-700 px-4 py-2 btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300">
-                Sortear de novo
-              </SubmitButton>
-            </form>
+            {!props.draft && (
+              <form action={reshuffleTeams}>
+                {hidden("id", props.lobbyId)}
+                <SubmitButton pending="Sorteando…" className="rounded-md border border-zinc-700 px-4 py-2 btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300">
+                  Sortear de novo
+                </SubmitButton>
+              </form>
+            )}
             <form action={undoTeams}>
               {hidden("id", props.lobbyId)}
               <button className="rounded-md px-4 py-2 text-sm text-zinc-400 hover:text-red-400">
@@ -201,12 +207,18 @@ export function Teams(props: Props) {
               </button>
             </form>
           </div>
+          {props.draft ? (
+            <p className="text-xs text-zinc-500">
+              Times escolhidos no draft pelos capitães. Para mudar, desfaça e monte de novo.
+            </p>
+          ) : (
           <p className="text-xs text-zinc-500">
             Os capitães ficam em times opostos e não trocam de time; só eles
             fazem o veto. Os times saem da divisão mais equilibrada pelo rating de cada um.
             Enquanto todo mundo tem rating inicial, o resultado é quase um
             sorteio; ele melhora a cada partida registrada.
           </p>
+          )}
         </div>
       )}
     </section>
