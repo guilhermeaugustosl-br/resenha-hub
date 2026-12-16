@@ -10,4 +10,6 @@ export type FormState = {
   command?: string;
   /** E-mail de uma conta que ainda precisa confirmar (mostra "reenviar"). */
   pendingEmail?: string;
+  /** Para onde levar a pessoa depois que deu certo (ex.: página da partida). */
+  href?: string;
 };

@@ -50,7 +50,7 @@ const { createInvite, revokeInvite, confirmEmailManually } = await import("./inv
 const { setPlayerRole, purgeTestData, updatePlayer, deletePlayer } = await import("./admin");
 const { cancelLobby, kickFromLobby, createLobby, makeTeams, saveMapScore } = await import("./lobbies");
 const { checkInAll, checkInFor, extendCheckin, reportAbandon } = await import("./discipline");
-const { loadOnServer } = await import("./matchzy");
+const { releaseMatch, resendToServer } = await import("./matchzy");
 const { correctMatchResult, voidMatchResult } = await import("./corrections");
 const { createServer } = await import("./servers");
 const { requirePlayer } = await import("@/lib/auth");
@@ -498,7 +498,8 @@ describe("lobbies: só organizador gerencia", () => {
     expect(
       await redirectOf(kickFromLobby(form({ id: l.id, playerId: org.id }))),
     ).toBe("/?erro=permissao");
-    expect(await redirectOf(loadOnServer({}, form({ id: l.id })))).toBe("/?erro=permissao");
+    expect(await redirectOf(releaseMatch({}, form({ id: l.id })))).toBe("/?erro=permissao");
+    expect(await redirectOf(resendToServer({}, form({ id: l.id })))).toBe("/?erro=permissao");
     expect(await redirectOf(cancelLobby(form({ id: l.id })))).toBe("/?erro=permissao");
     expect(await db.select().from(schema.lobbies)).toHaveLength(1);
   });
@@ -540,7 +541,8 @@ describe("lobbies: só organizador gerencia", () => {
       /Só quem abriu o lobby/,
     );
     await saveMapScore(form({ id: l.id, order: "1", scoreA: "13", scoreB: "5" }));
-    const r = await loadOnServer({}, form({ id: l.id }));
+    const r = await releaseMatch({}, form({ id: l.id }));
+    expect((await resendToServer({}, form({ id: l.id }))).error).toMatch(/Só o organizador que criou/);
     expect(r.error).toMatch(/Só o organizador que criou/);
     const [row] = await roster();
     expect(row.checkedInAt).toBeNull();

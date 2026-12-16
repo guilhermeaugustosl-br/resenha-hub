@@ -96,6 +96,13 @@ export function LiveRefresh({
             },
             refresh,
           );
+          // Draft dos capitães e linha do tempo da partida.
+          for (const table of ["match_drafts", "match_draft_picks", "match_events"])
+            channel.on(
+              "postgres_changes",
+              { event: "*", schema: "public", table, filter: `match_id=eq.${matchId}` },
+              refresh,
+            );
           // Placar de cada mapa: quem salvou não é o único a ver na hora.
           channel.on(
             "postgres_changes",

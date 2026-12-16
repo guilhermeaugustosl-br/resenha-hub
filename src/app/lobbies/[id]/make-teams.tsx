@@ -49,6 +49,23 @@ export function MakeTeams({
           </label>
         ))}
       </div>
+      <fieldset className="mb-3 grid gap-2 sm:grid-cols-2">
+        <legend className="mb-1 text-sm text-zinc-400">Como montar os times</legend>
+        <label className="flex cursor-pointer gap-2 rounded-lg border border-zinc-700 p-3 text-sm has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">
+          <input type="radio" name="mode" value="balanced" defaultChecked className="mt-0.5 accent-amber-500" />
+          <span>
+            <strong className="block text-zinc-100">Balanceado</strong>
+            <span className="text-zinc-400">O site divide pelo rating, o mais equilibrado possível.</span>
+          </span>
+        </label>
+        <label className="flex cursor-pointer gap-2 rounded-lg border border-zinc-700 p-3 text-sm has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">
+          <input type="radio" name="mode" value="draft" className="mt-0.5 accent-amber-500" />
+          <span>
+            <strong className="block text-zinc-100">Draft dos capitães</strong>
+            <span className="text-zinc-400">Par ou ímpar decide quem começa; os capitães escolhem um por vez.</span>
+          </span>
+        </label>
+      </fieldset>
       <SubmitButton
         pending="Montando…"
         className="rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400"

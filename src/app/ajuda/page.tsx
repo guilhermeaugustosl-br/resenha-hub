@@ -16,7 +16,7 @@ const sections = [
   ["lobby", "Entrar num lobby"],
   ["presenca", "Horário e presença"],
   ["comprometimento", "Nível de Comprometimento"],
-  ["conectar", "Conectar no servidor"],
+  ["conectar", "Entrar no servidor"],
   ["partida", "Durante a partida"],
   ["ranking", "Rating e ranking"],
   ["mais", "Avisos, treino e temporadas"],
@@ -165,14 +165,14 @@ export default async function HelpPage() {
         </Steps>
       </HelpSection>
 
-      <HelpSection id="conectar" title="Conectar no servidor">
+      <HelpSection id="conectar" title="Entrar no servidor">
         <p className="text-sm text-zinc-300">
-          Quem tem vaga confirmada vê no lobby o quadro <strong>Conectar no servidor</strong>.
+          Quando o organizador libera a partida, o lobby vira a <strong>página da partida</strong> (o sininho avisa).
         </p>
         <Steps>
           <li>
-            Toque em <strong>Conectar no servidor</strong>: a Steam abre o CS2 já entrando na partida. Faça isso no PC
-            onde você joga.
+            Toque em <strong>PARTIDA LIBERADA</strong>: a Steam abre o CS2 já entrando no servidor, no seu time. Faça
+            isso no PC onde você joga. A página mostra &ldquo;Conectado&rdquo; quando o servidor confirma.
           </li>
           <li>
             Se não abrir, toque em <strong>Copiar</strong>, abra o console do CS2 (tecla <kbd>&apos;</kbd> ou{" "}
@@ -191,17 +191,17 @@ export default async function HelpPage() {
       <HelpSection id="partida" title="Durante a partida">
         <Steps>
           <li>
-            <strong>Times:</strong> o site monta os dois times mais equilibrados pelo rating de cada um. Cada time tem um
-            capitão.
+            <strong>Times:</strong> o site monta os dois times mais equilibrados pelo rating de cada um, ou os capitães
+            escolhem um por vez no <strong>draft</strong> (par ou ímpar decide quem começa).
           </li>
           <li>
             <strong>Mapas:</strong> os capitães fazem o veto pelo site (MD1: banem até sobrar 1; MD3: ban, ban, pick,
             pick, ban, ban e o que sobra é o desempate). O organizador também pode sortear os mapas.
           </li>
           <li>
-            <strong>No servidor:</strong> tem aquecimento curto e depois o <strong>round faca</strong>: quem ganha
-            escolhe o lado. Se aparecer aviso para ficar pronto, digite <code className="text-amber-300">.ready</code>{" "}
-            no chat.
+            <strong>No servidor:</strong> fica no aquecimento, sem contagem, até todo mundo digitar{" "}
+            <code className="text-amber-300">.ready</code> no chat. Depois vem a partida (ou o round faca, se o lado não
+            foi escolhido no veto). A página da partida mostra placar, quem está conectado e os eventos.
           </li>
           <li>
             <strong>Fim:</strong> placar e estatísticas voltam para o site sozinhos. Se algo falhar, o organizador
@@ -209,7 +209,7 @@ export default async function HelpPage() {
           </li>
         </Steps>
         <p className="text-sm text-zinc-400">
-          Caiu a conexão? Use o mesmo botão Conectar de novo. Se travar de vez, avise no chat do jogo e no grupo: o
+          Caiu a conexão? Use o mesmo botão PARTIDA LIBERADA de novo. Se travar de vez, avise no chat do jogo e no grupo: o
           organizador pode pausar.
         </p>
       </HelpSection>
@@ -343,11 +343,11 @@ export default async function HelpPage() {
           <Faq q="Entrei no servidor e fui expulso.">
             <p>
               O servidor só aceita os 10 jogadores da partida, pelo SteamID. Confira se o SteamID64 no seu perfil está
-              certo e se você está mesmo na lista do lobby (não na fila de espera). Se estiver tudo certo, avise o
-              organizador.
+              certo e se você está mesmo na lista do lobby (não na fila de espera). Se a página da partida avisar que o
+              servidor está com outra partida carregada, avise o organizador: ele usa Reenviar ao servidor.
             </p>
           </Faq>
-          <Faq q="O botão Conectar não faz nada.">
+          <Faq q="O botão PARTIDA LIBERADA não abre o jogo.">
             <p>
               Ele precisa da Steam instalada no aparelho. No celular não vai abrir o jogo: use no PC. Se mesmo assim não
               abrir, copie o comando e cole no console do CS2.

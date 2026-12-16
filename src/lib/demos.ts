@@ -11,7 +11,7 @@ import type { AnyDb } from "./lobby-db";
  *
  * Sem DEMO_BASE_URL e DEMO_LINK_SECRET cadastradas, nada disso liga.
  */
-export const DEMO_RETENTION_DAYS = 30;
+export const DEMO_RETENTION_DAYS = 15;
 const LINK_TTL_SECONDS = 60 * 60;
 
 type Env = Record<string, string | undefined>;

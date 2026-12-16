@@ -5,9 +5,11 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { eventMeta, KEEP_PAYLOAD, parseEvent, TOKEN_HEADER } from "@/lib/matchzy";
 import {
   applyMatchzyEvent,
+  matchByServerId,
   recordMatchzyEvent,
   setMatchzyEventResult,
 } from "@/lib/matchzy-db";
+import { timelineFromMatchzy } from "@/lib/match-flow-db";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +56,14 @@ export async function POST(request: Request) {
     payload: KEEP_PAYLOAD.has(meta.event) ? body : null,
   });
   if (!logged) return Response.json({ ok: true, duplicate: true });
+  // Linha do tempo da página da partida (início, rounds, mapa, série).
+  // Não pode derrubar o resto: o MatchZy não reenvia evento que falhou.
+  try {
+    const m = await matchByServerId(db, matchid);
+    if (m) await timelineFromMatchzy(db, m.match.id, body, "known" in parsed ? parsed.known : null);
+  } catch (e) {
+    console.warn(`[matchzy] linha do tempo da partida ${matchid}: ${(e as Error).message}`);
+  }
   if ("ignored" in parsed)
     return Response.json({ ok: true, ignored: parsed.ignored });
 

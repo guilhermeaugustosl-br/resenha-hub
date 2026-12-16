@@ -6,7 +6,7 @@ import Link from "next/link";
 import { LobbySteps } from "./steps";
 import { SlotsBar, StatusPill } from "@/components/lobby-card";
 import { PracticeBadge } from "@/components/practice-badge";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   cancelLobby,
   joinLobby,
@@ -15,7 +15,6 @@ import {
 } from "@/app/actions/lobbies";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { decryptSecret } from "@/lib/crypto";
 import { dateTimeBR, formatLabel, timeBR } from "@/lib/format";
 import { canJoinLobby, rosterIsEditable, splitRoster, STEAM_REQUIRED_MSG, statusLabel } from "@/lib/lobby";
 import { checkInFor } from "@/app/actions/discipline";
@@ -28,11 +27,12 @@ import { turnDeadline, type Action, type PlayMap } from "@/lib/veto";
 import { Checkin } from "./checkin";
 import { MakeTeams } from "./make-teams";
 import { ReportAbandon } from "./report-abandon";
-import { ConnectBox } from "./connect-box";
 import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
 import { Veto } from "./veto";
-import { ServerLoad } from "./server-load";
+import { ReleaseBox, ServerTools } from "./server-load";
+import { Draft } from "./draft";
+import { draftView } from "@/lib/draft-db";
 import { LiveScore } from "./live-score";
 import { Result, type RatedPlayer } from "./result";
 
@@ -43,6 +43,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function LobbyPage({
   params,
+  searchParams,
 }: PageProps<"/lobbies/[id]">) {
   const me = await requirePlayer();
   const { id } = await params;
@@ -91,32 +92,8 @@ export default async function LobbyPage({
     l.status !== "finished" &&
     l.status !== "cancelled";
 
-  // IP e senha do servidor: só para quem tem vaga confirmada.
-  let connect: { name: string; command: string; steamUrl: string } | null =
-    null;
   // Depois que a partida acaba (ou o lobby é cancelado) o acesso some.
   const matchOver = l.status === "finished" || l.status === "cancelled";
-  if (mine && !mine.waitlist && l.serverId && !matchOver) {
-    const [srv] = await db
-      .select()
-      .from(schema.gameServers)
-      .where(eq(schema.gameServers.id, l.serverId))
-      .limit(1);
-    if (srv) {
-      let pass = "";
-      try {
-        pass = srv.passwordEnc ? decryptSecret(srv.passwordEnc) : "";
-      } catch {
-        pass = "";
-      }
-      connect = {
-        name: srv.name,
-        command: `connect ${srv.host}:${srv.port}${pass ? `; password ${pass}` : ""}`,
-        // Abre o CS2 pela Steam já conectando (igual GC/Faceit).
-        steamUrl: `steam://connect/${srv.host}:${srv.port}${pass ? `/${encodeURIComponent(pass)}` : ""}`,
-      };
-    }
-  }
 
   const [match] = await db
     .select()
@@ -139,6 +116,15 @@ export default async function LobbyPage({
         )
         .where(eq(schema.matchPlayers.matchId, match.id))
     : [];
+  // Partida liberada: a experiência vai para a página da partida. O
+  // organizador ainda abre o lobby com ?gerenciar=1 (placar à mão, abandono).
+  const manageView = canManage && (await searchParams).gerenciar === "1";
+  if (match?.releasedAt && l.status === "live" && !manageView) redirect(`/partidas/${match.id}`);
+  const draft =
+    match?.teamMode === "draft"
+      ? await draftView(db as AnyDb, match.id, match.captainA === me.id ? "A" : match.captainB === me.id ? "B" : null)
+      : null;
+  const showDraft = !!draft && l.status === "balancing" && draft.phase !== "done";
   const showVeto =
     !!match?.vetoStarts && ["veto", "live", "finished"].includes(l.status);
   // Todos os mapas (tabela pequena); o pool do veto é filtrado mais abaixo.
@@ -342,13 +328,6 @@ export default async function LobbyPage({
         </div>
       )}
 
-      {connect && (
-        <ConnectBox
-          name={connect.name}
-          command={connect.command}
-          steamUrl={connect.steamUrl}
-        />
-      )}
       {mine && !me.steamId64 && editable && (
         <p
           role="alert"
@@ -434,14 +413,28 @@ export default async function LobbyPage({
         />
       )}
 
-      {canManage && l.status === "live" && match && (
-        <ServerLoad
-          lobbyId={id}
-          loadedAt={match.serverLoadedAt?.toISOString() ?? null}
-          lastEvent={
-            match.serverEventAt ? timeBR.format(match.serverEventAt) : null
-          }
-        />
+      {canManage && l.status === "live" && match && !match.releasedAt && (
+        <ReleaseBox lobbyId={id} />
+      )}
+      {canManage && l.status === "live" && match?.releasedAt && (
+        <>
+          <Link
+            href={`/partidas/${match.id}`}
+            className="self-start rounded-md bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400"
+          >
+            Voltar para a página da partida →
+          </Link>
+          <ServerTools
+            lobbyId={id}
+            lastEvent={match.serverEventAt ? timeBR.format(match.serverEventAt) : null}
+          />
+        </>
+      )}
+      {l.status === "live" && match && !match.releasedAt && !canManage && mine && !mine.waitlist && (
+        <p className="rounded-xl border border-zinc-800 p-4 text-sm text-zinc-400">
+          Times e mapa definidos. Assim que o organizador liberar, esta página vira a página da partida com o botão
+          para entrar no servidor.
+        </p>
       )}
 
       {showResult && match && (
@@ -507,7 +500,18 @@ export default async function LobbyPage({
         />
       )}
 
-      {match && (
+      {showDraft && match && draft && (
+        <Draft
+          lobbyId={id}
+          meId={me.id}
+          view={draft}
+          captain={{ A: match.captainA, B: match.captainB }}
+          teamName={teamName}
+          players={confirmed.map((p) => ({ playerId: p.playerId, nickname: p.nickname, avatarUrl: p.avatarUrl }))}
+          canManage={canManage}
+        />
+      )}
+      {match && !showDraft && (
         <Teams
           lobbyId={id}
           meId={me.id}
@@ -518,6 +522,7 @@ export default async function LobbyPage({
           vetoStarts={match.vetoStarts}
           editing={canManage && l.status === "balancing"}
           canPickCaptains={pickCaptains}
+          draft={match.teamMode === "draft"}
         />
       )}
 

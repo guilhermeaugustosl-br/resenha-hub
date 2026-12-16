@@ -3,9 +3,11 @@ import { mapArtStyle, mapImage } from "@/components/map-art";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { PracticeBadge } from "@/components/practice-badge";
 import { notFound, redirect } from "next/navigation";
-import { getDb } from "@/db";
+import { and, eq, isNotNull } from "drizzle-orm";
+import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { dateTimeBR, formatLabel } from "@/lib/format";
+import { dateTimeBR, formatLabel, timeBR } from "@/lib/format";
+import { eventLine } from "@/lib/server-state";
 import {
   average,
   matchHighlights,
@@ -15,7 +17,13 @@ import {
   type Highlight,
   type ScoreLine,
 } from "@/lib/history";
-import { hasRole } from "@/lib/permissions";
+import { canManageLobby, hasRole } from "@/lib/permissions";
+import { timelineFor } from "@/lib/match-flow-db";
+import { connectInfo } from "@/lib/server-control";
+import { matchToken } from "@/lib/crypto";
+import { loadMatchCommand } from "@/lib/matchzy";
+import { siteOrigin } from "@/lib/site";
+import { LiveMatch } from "./live";
 import { matchDetail } from "@/lib/history-db";
 import { DEMO_RETENTION_DAYS, demoConfig, demoDownloadUrl, demosForMatch } from "@/lib/demos";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -36,11 +44,49 @@ export default async function PartidaPage({
   if (!UUID.test(id)) notFound();
   const d = await matchDetail(getDb() as AnyDb, id);
   if (!d) notFound();
-  // Partida ainda rolando: o lugar dela é o lobby.
-  if (!d.finished && !d.voided) redirect(`/lobbies/${d.lobbyId}`);
+  // Antes da liberação o lugar é o lobby. Liberada: esta página acompanha ao vivo.
+  if (!d.finished && !d.voided) {
+    if (d.lobbyStatus !== "live" || !d.releasedAt) redirect(`/lobbies/${d.lobbyId}`);
+    const db = getDb() as AnyDb;
+    const [timeline, withSteam] = [
+      await timelineFor(db, d.id),
+      await db
+        .select({ id: schema.players.id })
+        .from(schema.matchPlayers)
+        .innerJoin(schema.players, eq(schema.players.id, schema.matchPlayers.playerId))
+        .where(and(eq(schema.matchPlayers.matchId, d.id), isNotNull(schema.players.steamId64))),
+    ];
+    const inMatch = d.players.some((p) => p.playerId === me.id);
+    const manager = canManageLobby(me, { createdBy: d.organizerId });
+    const connect = inMatch || manager ? await connectInfo(d.serverId) : null;
+    const [srv] = d.serverId
+      ? await db
+          .select({ rcon: isNotNull(schema.gameServers.rconPasswordEnc) })
+          .from(schema.gameServers)
+          .where(eq(schema.gameServers.id, d.serverId))
+      : [];
+    // Plano B do organizador: o site não conseguiu carregar no servidor.
+    const pendingCommand =
+      manager && !d.serverLoadedAt
+        ? loadMatchCommand(`${await siteOrigin()}/api/matchzy/match/${d.serverMatchId}`, matchToken(d.serverMatchId))
+        : null;
+    return (
+      <LiveMatch
+        d={d}
+        me={me}
+        timeline={timeline}
+        connect={connect}
+        realIds={new Set(withSteam.map((r) => r.id))}
+        rcon={!!srv?.rcon}
+        pendingCommand={pendingCommand}
+      />
+    );
+  }
 
   const demoCfg = demoConfig();
   const demos = demoCfg ? await demosForMatch(getDb() as AnyDb, d.serverMatchId) : [];
+  const timeline = await timelineFor(getDb() as AnyDb, d.id);
+  const nickOf = new Map(d.players.map((p) => [p.playerId, p.nickname]));
   const sp = await searchParams;
   const mapParam = Number(Array.isArray(sp.mapa) ? sp.mapa[0] : sp.mapa);
   const mapOrder = d.maps.some((m) => m.order === mapParam) ? mapParam : null;
@@ -316,6 +362,20 @@ export default async function PartidaPage({
             Demo do GOTV (abra no CS2 com playdemo). Fica guardada por {DEMO_RETENTION_DAYS} dias.
           </p>
         </section>
+      )}
+
+      {timeline.length > 0 && (
+        <details className="rounded-xl border border-zinc-800 p-4 text-sm">
+          <summary className="cursor-pointer font-semibold text-zinc-300">Eventos da partida ({timeline.length})</summary>
+          <ol className="mt-3 flex max-h-96 flex-col gap-1 overflow-y-auto">
+            {timeline.map((e) => (
+              <li key={e.id} className="flex gap-3">
+                <time className="w-12 shrink-0 font-mono text-xs text-zinc-500 tabular-nums">{timeBR.format(e.createdAt)}</time>
+                <span className="text-zinc-300">{eventLine(e.kind, e.playerId ? (nickOf.get(e.playerId) ?? null) : null, e.detail)}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
       )}
 
       {hasRole(me.role, "admin") && (

@@ -19,6 +19,11 @@ cada uma na sua sessão:
    a página aberta e a tela mostra o ban automático sozinha; ninguém volta e o
    veto termina sozinho, com a partida em jogo. (O relógio da vez também é
    adiantado no banco.)
+7. sala da partida (`e2e/sala-partida.spec.ts`): draft dos capitães (par ou
+   ímpar secreto, escolhas alternadas), veto, PARTIDA LIBERADA uma vez só, o
+   lobby vira /partidas/[id] para todos, recarregar mantém o estado e o
+   organizador fecha pelo lobby com ?gerenciar=1. Sem servidor CS2: o servidor
+   cadastrado não tem RCON, então a liberação cai no plano B (comando).
 
 ## Como funciona
 
