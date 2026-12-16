@@ -1,0 +1,45 @@
+import { createHmac } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { demoConfig, demoDownloadUrl, demoKey, demoUploadUrl, signDemo } from "./demos";
+import { buildMatchConfig } from "./matchzy";
+
+describe("demos", () => {
+  it("só liga com URL https e segredo", () => {
+    expect(demoConfig({})).toBeNull();
+    expect(demoConfig({ DEMO_BASE_URL: "http://x", DEMO_LINK_SECRET: "s" })).toBeNull();
+    expect(demoUploadUrl({ DEMO_BASE_URL: "https://d.example/", DEMO_LINK_SECRET: "s" })).toBe(
+      "https://d.example/upload",
+    );
+  });
+
+  it("link assinado do jeito que o Worker confere", () => {
+    const key = demoKey(12, 0);
+    expect(key).toBe("partida-12/mapa-0.dem");
+    const url = new URL(demoDownloadUrl(key, { base: "https://d.example", secret: "s" }, 1_000_000));
+    expect(url.pathname).toBe(`/d/${key}`);
+    const exp = Number(url.searchParams.get("exp"));
+    expect(exp).toBe(1000 + 3600);
+    expect(url.searchParams.get("sig")).toBe(
+      createHmac("sha256", "s").update(`${key}:${exp}`).digest("base64url"),
+    );
+    expect(signDemo(key, exp, "outro")).not.toBe(url.searchParams.get("sig"));
+  });
+
+  it("config do MatchZy manda o upload só quando há Worker", () => {
+    const base = {
+      serverMatchId: 1,
+      teamName: { A: "a", B: "b" },
+      players: { A: {}, B: {} },
+      maps: [{ slug: "de_dust2", teamAStartSide: null }],
+      eventsUrl: "https://site/api/matchzy/events",
+      token: "t",
+    };
+    expect(buildMatchConfig(base).cvars).not.toHaveProperty("matchzy_demo_upload_url");
+    const c = buildMatchConfig({ ...base, demoUploadUrl: "https://d.example/upload" }).cvars;
+    expect(c).toMatchObject({
+      matchzy_demo_upload_url: "https://d.example/upload",
+      matchzy_demo_upload_header_key: "X-Resenha-Token",
+      matchzy_demo_upload_header_value: "t",
+    });
+  });
+});

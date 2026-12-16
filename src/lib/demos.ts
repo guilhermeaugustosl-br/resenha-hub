@@ -1,0 +1,73 @@
+import { createHmac } from "node:crypto";
+import { and, asc, eq, gt } from "drizzle-orm";
+import * as schema from "@/db/schema";
+import type { AnyDb } from "./lobby-db";
+
+/**
+ * Demos das partidas. O MatchZy manda o arquivo para o Worker do Cloudflare
+ * (cloudflare/demos/worker.js), que grava no R2 e avisa o site em
+ * /api/matchzy/demo. O download também passa pelo Worker, com link assinado
+ * pelo site (DEMO_LINK_SECRET, o mesmo segredo nos dois lados) e que expira.
+ *
+ * Sem DEMO_BASE_URL e DEMO_LINK_SECRET cadastradas, nada disso liga.
+ */
+export const DEMO_RETENTION_DAYS = 30;
+const LINK_TTL_SECONDS = 60 * 60;
+
+type Env = Record<string, string | undefined>;
+
+export function demoConfig(env: Env = process.env) {
+  const base = env.DEMO_BASE_URL?.trim().replace(/\/+$/, "");
+  const secret = env.DEMO_LINK_SECRET?.trim();
+  return base && secret && /^https:\/\//.test(base) ? { base, secret } : null;
+}
+
+/** URL que vai no matchzy_demo_upload_url (null = demos desligadas). */
+export function demoUploadUrl(env: Env = process.env): string | null {
+  const c = demoConfig(env);
+  return c ? `${c.base}/upload` : null;
+}
+
+/** Chave do objeto no R2 (o Worker usa a mesma regra). */
+export function demoKey(serverMatchId: number, mapNumber: number): string {
+  return `partida-${serverMatchId}/mapa-${mapNumber}.dem`;
+}
+
+/** Assinatura igual à do Worker: HMAC-SHA256 de "chave:expira", base64url. */
+export function signDemo(key: string, exp: number, secret: string): string {
+  return createHmac("sha256", secret).update(`${key}:${exp}`).digest("base64url");
+}
+
+export function demoDownloadUrl(
+  key: string,
+  cfg: { base: string; secret: string },
+  now = Date.now(),
+): string {
+  const exp = Math.floor(now / 1000) + LINK_TTL_SECONDS;
+  const q = new URLSearchParams({ exp: String(exp), sig: signDemo(key, exp, cfg.secret) });
+  return `${cfg.base}/d/${key}?${q}`;
+}
+
+export async function recordDemo(
+  db: AnyDb,
+  d: { serverMatchId: number; mapNumber: number; objectKey: string; sizeBytes: number },
+) {
+  await db
+    .insert(schema.matchDemos)
+    .values(d)
+    .onConflictDoUpdate({
+      target: [schema.matchDemos.serverMatchId, schema.matchDemos.mapNumber],
+      set: { objectKey: d.objectKey, sizeBytes: d.sizeBytes, createdAt: new Date() },
+    });
+}
+
+/** Demos ainda guardadas (dentro do prazo), por mapa. */
+export async function demosForMatch(db: AnyDb, serverMatchId: number, now = new Date()) {
+  const t = schema.matchDemos;
+  const since = new Date(now.getTime() - DEMO_RETENTION_DAYS * 86_400_000);
+  return db
+    .select({ mapNumber: t.mapNumber, objectKey: t.objectKey, sizeBytes: t.sizeBytes, createdAt: t.createdAt })
+    .from(t)
+    .where(and(eq(t.serverMatchId, serverMatchId), gt(t.createdAt, since)))
+    .orderBy(asc(t.mapNumber));
+}
