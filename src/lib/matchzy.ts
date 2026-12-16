@@ -16,6 +16,8 @@ export type ConfigInput = {
   maps: { slug: string; teamAStartSide: Side | null }[];
   eventsUrl: string;
   token: string;
+  /** Worker das demos (src/lib/demos.ts); sem ele o servidor não envia a demo. */
+  demoUploadUrl?: string | null;
 };
 
 /** Time A do site = team1 do MatchZy; B = team2. Lado nulo = faca. */
@@ -55,6 +57,15 @@ export function buildMatchConfig(c: ConfigInput) {
       // informação). O tv_delay fica no server.cfg: mudar durante a partida
       // estraga a demo, segundo a documentação do MatchZy (ver gotv.ts).
       tv_relayvoice: "0",
+      // Demo do GOTV vai para o Worker do Cloudflare no fim de cada mapa (demos.ts).
+      ...(c.demoUploadUrl
+        ? {
+            matchzy_demo_recording_enabled: "1",
+            matchzy_demo_upload_url: c.demoUploadUrl,
+            matchzy_demo_upload_header_key: TOKEN_HEADER,
+            matchzy_demo_upload_header_value: c.token,
+          }
+        : {}),
     },
   };
 }

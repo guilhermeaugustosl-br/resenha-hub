@@ -168,6 +168,7 @@ export type VetoLine = {
 export type MatchDetail = {
   id: string;
   lobbyId: string;
+  serverMatchId: number;
   format: Format;
   winner: Team | null;
   finished: boolean;
@@ -282,6 +283,7 @@ export async function matchDetail(
   return {
     id: x.id,
     lobbyId: x.lobbyId,
+    serverMatchId: x.serverMatchId,
     format: x.format,
     winner: x.winner,
     finished: row.status === "finished" && !!x.winner,

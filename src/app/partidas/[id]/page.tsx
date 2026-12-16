@@ -17,6 +17,7 @@ import {
 } from "@/lib/history";
 import { hasRole } from "@/lib/permissions";
 import { matchDetail } from "@/lib/history-db";
+import { DEMO_RETENTION_DAYS, demoConfig, demoDownloadUrl, demosForMatch } from "@/lib/demos";
 import type { AnyDb } from "@/lib/lobby-db";
 import { mapsWon } from "@/lib/result";
 import { sideLabel, type Team } from "@/lib/veto";
@@ -38,6 +39,8 @@ export default async function PartidaPage({
   // Partida ainda rolando: o lugar dela é o lobby.
   if (!d.finished && !d.voided) redirect(`/lobbies/${d.lobbyId}`);
 
+  const demoCfg = demoConfig();
+  const demos = demoCfg ? await demosForMatch(getDb() as AnyDb, d.serverMatchId) : [];
   const sp = await searchParams;
   const mapParam = Number(Array.isArray(sp.mapa) ? sp.mapa[0] : sp.mapa);
   const mapOrder = d.maps.some((m) => m.order === mapParam) ? mapParam : null;
@@ -286,6 +289,34 @@ export default async function PartidaPage({
           do HLTV 1.0) · Rating = OpenSkill (μ − 3σ), muda só com a série inteira.
         </p>
       </section>
+
+      {demoCfg && (
+        <section className="flex flex-col gap-2">
+          <h2 className="section-title text-lg">Demos</h2>
+          {demos.length ? (
+            <ul className="flex flex-wrap gap-2">
+              {demos.map((x) => (
+                <li key={x.mapNumber}>
+                  <a
+                    href={demoDownloadUrl(x.objectKey, demoCfg)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-3 py-2 text-sm text-cream hover:border-zinc-500"
+                    rel="nofollow"
+                  >
+                    ⬇ Mapa {x.mapNumber + 1}
+                    {d.maps[x.mapNumber] ? ` · ${d.maps[x.mapNumber].name}` : ""}
+                    <span className="text-xs text-zinc-500">{Math.round(x.sizeBytes / 1_048_576)} MB</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-zinc-500">Nenhuma demo desta partida.</p>
+          )}
+          <p className="text-xs text-zinc-500">
+            Demo do GOTV (abra no CS2 com playdemo). Fica guardada por {DEMO_RETENTION_DAYS} dias.
+          </p>
+        </section>
+      )}
 
       {hasRole(me.role, "admin") && (
         <Correction

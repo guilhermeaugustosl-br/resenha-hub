@@ -706,3 +706,27 @@ export const communityLinks = pgTable(
   ],
   // Sem política: só o servidor (via DATABASE_URL) lê e grava.
 ).enableRLS();
+
+/**
+ * Demos (GOTV) das partidas. O arquivo fica no Cloudflare R2: o MatchZy manda
+ * para o Worker (cloudflare/demos), que grava e avisa o site. Aqui só fica a
+ * referência; o R2 apaga o arquivo depois de DEMO_RETENTION_DAYS.
+ */
+export const matchDemos = pgTable(
+  "match_demos",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    serverMatchId: bigint("server_match_id", { mode: "number" }).notNull(),
+    /** Número do mapa como o MatchZy manda (começa do 0). */
+    mapNumber: smallint("map_number").notNull(),
+    /** Chave do objeto no R2. */
+    objectKey: text("object_key").notNull(),
+    sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("match_demos_map_unique").on(t.serverMatchId, t.mapNumber),
+    check("match_demos_key_len", sql`char_length(${t.objectKey}) <= 200`),
+  ],
+  // Sem política: só o servidor (via DATABASE_URL) lê e grava.
+).enableRLS();

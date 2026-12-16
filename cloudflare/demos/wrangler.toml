@@ -1,0 +1,10 @@
+name = "resenha-demos"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+SITE_URL = "https://resenha-hub.vercel.app"
+
+[[r2_buckets]]
+binding = "DEMOS"
+bucket_name = "resenha-demos"

@@ -1,6 +1,7 @@
 /** MatchZy no banco: monta a config da partida e aplica os eventos do servidor. */
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
+import { demoUploadUrl } from "./demos";
 import type { AnyDb } from "./lobby-db";
 import {
   aggregateStats,
@@ -84,6 +85,7 @@ export async function configForMatch(
       maps,
       eventsUrl,
       token,
+      demoUploadUrl: demoUploadUrl(),
     }),
   };
 }
