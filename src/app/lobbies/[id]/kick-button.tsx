@@ -5,8 +5,8 @@ import { kickFromLobby } from "@/app/actions/lobbies";
 import { SubmitButton } from "@/components/submit-button";
 
 /**
- * "tirar" com confirmação: abre uma janela por cima da página (o resto fica
- * escurecido) e só tira o jogador depois do "Sim, tirar". Evita tirar alguém
+ * "remover" com confirmação: abre uma janela por cima da página (o resto fica
+ * escurecido) e só remove o jogador depois do "Sim, remover". Evita remover alguém
  * sem querer ao mirar no botão de stats ao lado.
  */
 export function KickButton({
@@ -21,16 +21,16 @@ export function KickButton({
   where: "lobby" | "fila";
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const label = where === "lobby" ? "do lobby" : "da fila";
+  const label = where === "lobby" ? "da lobby" : "da fila";
   return (
     <>
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
         className="-my-2 -mr-2 ml-1 min-h-10 rounded px-2 text-xs text-zinc-400 hover:text-red-400"
-        aria-label={`Tirar ${nickname} ${label}`}
+        aria-label={`Remover ${nickname} ${label}`}
       >
-        tirar
+        remover
       </button>
       <dialog
         ref={dialog}
@@ -43,11 +43,11 @@ export function KickButton({
           <input type="hidden" name="id" value={lobbyId} />
           <input type="hidden" name="playerId" value={playerId} />
           <h2 id={`kick-${playerId}`} className="font-display text-xl font-bold uppercase text-cream">
-            Tirar {nickname}?
+            Remover {nickname}?
           </h2>
           <p className="text-sm text-zinc-400">
-            {nickname} sai {label} agora{where === "lobby" ? " e a vaga fica livre para a fila" : ""}. Se foi sem
-            querer, a pessoa pode entrar de novo.
+            Tem certeza que deseja remover <strong className="text-zinc-100">{nickname}</strong> {label}?
+            {where === "lobby" ? " A vaga ficará disponível para outro jogador." : ""}
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
@@ -59,10 +59,10 @@ export function KickButton({
               Cancelar
             </button>
             <SubmitButton
-              pending="Tirando…"
+              pending="Removendo…"
               className="min-h-11 rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500"
             >
-              Sim, tirar
+              Sim, remover
             </SubmitButton>
           </div>
         </form>
