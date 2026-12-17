@@ -137,14 +137,17 @@ export async function checkinBlocker(
 ): Promise<{ id: string } | null> {
   const l = schema.lobbies;
   const key = sql`coalesce(${l.scheduledAt}, ${l.createdAt})`;
-  const mine = lobby.scheduledAt ?? lobby.createdAt;
+  // Datas como texto: comparadas com uma expressão (coalesce), o postgres-js
+  // não sabe converter Date (o PGlite sabe, por isso os testes não pegavam).
+  const ts = (d: Date) => sql`${d.toISOString()}::timestamptz`;
+  const mine = ts(lobby.scheduledAt ?? lobby.createdAt);
   const [row] = await db
     .select({ id: l.id })
     .from(l)
     .where(
       and(
         ne(l.id, lobby.id),
-        gt(key, new Date(now.getTime() - BLOCKER_MAX_AGE_MS)),
+        gt(key, ts(new Date(now.getTime() - BLOCKER_MAX_AGE_MS))),
         or(
           inArray(l.status, ["balancing", "veto", "live"]),
           and(eq(l.status, "full"), lt(key, mine)),
