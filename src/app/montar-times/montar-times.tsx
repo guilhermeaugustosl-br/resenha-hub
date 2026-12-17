@@ -11,10 +11,24 @@ import {
   type Sorteio,
 } from "@/lib/montar-times";
 import { useOnline } from "@/components/online";
+import { RoleComposition, RoleTags } from "@/components/cs-roles";
+import { PlayerHoverCard } from "@/components/player-hover-card";
+import type { PlayerCardData } from "@/lib/player-card";
+
+const NO_ROLES = { main: null, alt: null };
 
 type Item = Pessoa & { patente: string };
 
-export function MontarTimes({ pessoas, meId }: { pessoas: Item[]; meId: string }) {
+export function MontarTimes({
+  pessoas,
+  meId,
+  cards = {},
+}: {
+  pessoas: Item[];
+  meId: string;
+  /** Card de stats e funções por jogador (já carregado pela página). */
+  cards?: Record<string, PlayerCardData>;
+}) {
   const [marcados, setMarcados] = useState<Set<string>>(new Set());
   const [busca, setBusca] = useState("");
   const [sorteio, setSorteio] = useState<Sorteio | null>(null);
@@ -106,8 +120,9 @@ export function MontarTimes({ pessoas, meId }: { pessoas: Item[]; meId: string }
                   className={`size-2 shrink-0 rounded-full ${online.has(p.id) ? "bg-emerald-400" : "bg-zinc-700"}`}
                   title={online.has(p.id) ? "Online agora" : undefined}
                 />
-                <span className={`flex-1 truncate ${p.id === meId ? "font-semibold" : ""}`}>
-                  {p.nickname}
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate ${p.id === meId ? "font-semibold" : ""}`}>{p.nickname}</span>
+                  <RoleTags roles={cards[p.id]?.roles ?? NO_ROLES} />
                 </span>
                 <span className="text-xs text-zinc-500">{p.patente}</span>
               </button>
@@ -145,11 +160,17 @@ export function MontarTimes({ pessoas, meId }: { pessoas: Item[]; meId: string }
                     <h2 className="text-lg font-bold">Time {lado}</h2>
                     <span className="text-sm text-zinc-400">chance {Math.round(chance * 100)}%</span>
                   </div>
+                  <RoleComposition players={time.map((p) => cards[p.id]?.roles ?? NO_ROLES)} className="mb-2" />
                   <ul className="flex flex-col gap-1 text-sm">
                     {time.map((p) => (
-                      <li key={p.id} className="flex justify-between gap-2">
-                        <span className="truncate">{p.nickname}</span>
-                        <span className="text-xs text-zinc-500">{byId.get(p.id)?.patente}</span>
+                      <li key={p.id}>
+                        <PlayerHoverCard card={cards[p.id]}>
+                          <span className="flex justify-between gap-2">
+                            <span className="truncate">{p.nickname}</span>
+                            <span className="text-xs text-zinc-500">{byId.get(p.id)?.patente}</span>
+                          </span>
+                          <RoleTags roles={cards[p.id]?.roles ?? NO_ROLES} />
+                        </PlayerHoverCard>
                       </li>
                     ))}
                   </ul>

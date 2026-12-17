@@ -35,6 +35,8 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
       const [srv] = await sql`insert into game_servers (name, host, port) values ('Servidor E2E', '127.0.0.1', 27999) returning id`;
       await sql`update lobbies set server_id = ${srv.id} where id = ${lobby.split("/").pop()!}`;
       await sql`update lobby_players set checked_in_at = now() where lobby_id = ${lobby.split("/").pop()!}`;
+      // Funções declaradas aparecem no draft (apoio visual, não bloqueiam nada).
+      await sql`update players set cs_role_main = 'awper', cs_role_alt = 'support' where nickname = ${squad[1].nick}`;
     } finally {
       await sql.end();
     }
@@ -71,12 +73,22 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
       await c.goto(lobby);
       await expect(c.getByText("Sua vez: escolha um jogador.")).toBeVisible();
       await expect(c.getByText(`${i}/8 escolhidos`)).toBeVisible();
+      if (i === 0) {
+        // Funções e card de stats na lista do draft, sem atrapalhar a escolha.
+        const opt = c.locator("div", { has: c.getByRole("button", { name: `Ver stats de ${squad[1].nick}` }) }).last();
+        await expect(opt).toContainText("AWPer");
+        await c.getByRole("button", { name: `Ver stats de ${squad[1].nick}` }).click();
+        await expect(c.getByRole("dialog", { name: `Stats de ${squad[1].nick}` })).toContainText("Support");
+        await c.keyboard.press("Escape");
+      }
       await c.locator("form button[name=playerId]:enabled").first().click();
       await expect(c.getByText(`${i}/8 escolhidos`)).toHaveCount(0);
     }
     await org.goto(lobby);
     await expect(org.getByRole("heading", { name: "Times" })).toBeVisible();
     await expect(org.getByRole("button", { name: "Sortear de novo" })).toHaveCount(0);
+    // Composição pelas funções principais no time de quem pegou o AWPer.
+    await expect(org.getByText("AWPer", { exact: true }).first()).toBeVisible();
     await org.getByRole("button", { name: "Confirmar times" }).click();
     await expect(org.getByRole("heading", { name: "Veto de mapas" })).toBeVisible();
     await playVeto(org, pageOf, lobby);

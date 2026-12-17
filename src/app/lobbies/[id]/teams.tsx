@@ -7,6 +7,11 @@ import {
   undoTeams,
 } from "@/app/actions/lobbies";
 import { displayRating } from "@/lib/balance";
+import { RoleComposition, RoleTags } from "@/components/cs-roles";
+import { PlayerHoverCard } from "@/components/player-hover-card";
+import type { PlayerCardData } from "@/lib/player-card";
+
+const NO_ROLES = { main: null, alt: null };
 
 export type TeamPlayer = {
   playerId: string;
@@ -29,6 +34,8 @@ type Props = {
   canPickCaptains: boolean;
   /** Times saíram do draft: sem trocar, sortear ou mudar capitão (só confirmar ou desfazer). */
   draft?: boolean;
+  /** Card de stats e funções por jogador (já carregado pela página). */
+  cards?: Record<string, PlayerCardData>;
 };
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -63,22 +70,26 @@ function TeamCard({
           <span className="text-sm text-zinc-400">chance {pct(win)}</span>
         )}
       </div>
+      <RoleComposition players={sorted.map((p) => props.cards?.[p.playerId]?.roles ?? NO_ROLES)} className="-mt-1 mb-2" />
       <ul className="flex flex-col gap-1.5">
         {sorted.map((p) => (
           <li
             key={p.playerId}
             className="flex items-center gap-2 rounded-md bg-zinc-900 px-3 py-1.5"
           >
-            <span
-              className={`flex-1 truncate ${p.playerId === props.meId ? "font-semibold text-amber-400" : ""}`}
-            >
-              {p.nickname}
-              {p.playerId === captain && (
-                <span className="ml-2 rounded bg-zinc-700 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">
-                  capitão
-                </span>
-              )}
-            </span>
+            <PlayerHoverCard card={props.cards?.[p.playerId]} className="flex-1">
+              <span
+                className={`block truncate ${p.playerId === props.meId ? "font-semibold text-amber-400" : ""}`}
+              >
+                {p.nickname}
+                {p.playerId === captain && (
+                  <span className="ml-2 rounded bg-zinc-700 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+                    capitão
+                  </span>
+                )}
+              </span>
+              <RoleTags roles={props.cards?.[p.playerId]?.roles ?? NO_ROLES} />
+            </PlayerHoverCard>
             <span
               className="text-xs text-zinc-500 tabular-nums"
               title="Rating (μ − 3σ)"

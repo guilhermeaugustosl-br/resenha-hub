@@ -3,7 +3,7 @@ import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
 import { DEFAULT_RATING } from "@/lib/levels";
 import { nomePatente, patente } from "@/lib/patentes";
-import { patentes } from "@/lib/patentes-db";
+import { playerCards } from "@/lib/player-card-db";
 import { pessoasParaSortear } from "@/lib/montar-times-db";
 import { MontarTimes } from "./montar-times";
 
@@ -13,7 +13,8 @@ export default async function MontarTimesPage() {
   const me = await requirePlayer();
   const db = getDb() as AnyDb;
   const rows = await pessoasParaSortear(db);
-  const pats = new Map((await patentes(db)).map((r) => [r.id, nomePatente(r.patente)]));
+  // Patente, funções e card de stats de todos numa leitura agrupada só.
+  const cards = await playerCards(db, rows.map((r) => r.id));
   const calibrando = nomePatente(patente({ ...DEFAULT_RATING, jogadas: 0 }));
 
   return (
@@ -32,8 +33,12 @@ export default async function MontarTimesPage() {
           nickname: r.nickname,
           mu: r.mu,
           sigma: r.sigma,
-          patente: pats.get(r.id) ?? calibrando,
+          patente: (() => {
+            const pat = cards.get(r.id)?.patente;
+            return pat ? nomePatente(pat) : calibrando;
+          })(),
         }))}
+        cards={Object.fromEntries(cards)}
       />
     </div>
   );
