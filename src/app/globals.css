@@ -451,3 +451,25 @@ html.splash-seen .splash {
     animation: none;
   }
 }
+
+/* Card de stats aberto: a linha do jogador em destaque, as outras apagadas. */
+[data-stats-row] {
+  transition:
+    opacity 160ms ease,
+    box-shadow 160ms ease;
+}
+body[data-stats-focus] [data-stats-row]:not([data-stats-active]) {
+  opacity: 0.35;
+}
+[data-stats-row][data-stats-active] {
+  position: relative;
+  z-index: 1;
+  box-shadow:
+    0 0 0 1px var(--color-amber-500),
+    0 10px 28px -10px rgb(232 159 26 / 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-stats-row] {
+    transition: none;
+  }
+}

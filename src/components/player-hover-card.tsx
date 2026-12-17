@@ -23,6 +23,13 @@ const CLOSE_DELAY = 160;
 const PANEL_W = 288;
 const GAP = 8;
 
+// Destaque da linha com o card aberto: a linha ganha contorno e as outras
+// linhas com card ficam apagadas (CSS em globals.css). Contador para a troca
+// de um jogador para outro não apagar o destaque no meio do caminho.
+let focusCount = 0;
+/** A "linha" do jogador: o <li> que contém o card, ou o próprio bloco. */
+const rowOf = (el: HTMLElement) => (el.closest("li") as HTMLElement | null) ?? el;
+
 const toneClass: Record<Tone, string> = {
   pos: "text-emerald-400",
   neg: "text-red-400",
@@ -130,6 +137,27 @@ export function PlayerHoverCard({
     };
   }, [open, place, hide]);
   useEffect(() => clear, []);
+  // Marca a linha para o efeito de foco (só visual).
+  useEffect(() => {
+    const el = anchor.current;
+    if (!el) return;
+    const row = rowOf(el);
+    row.setAttribute("data-stats-row", "");
+    return () => row.removeAttribute("data-stats-row");
+  }, []);
+  useEffect(() => {
+    const el = anchor.current;
+    if (!open || !el) return;
+    const row = rowOf(el);
+    row.setAttribute("data-stats-active", "");
+    focusCount++;
+    document.body.setAttribute("data-stats-focus", "");
+    return () => {
+      row.removeAttribute("data-stats-active");
+      focusCount = Math.max(0, focusCount - 1);
+      if (!focusCount) document.body.removeAttribute("data-stats-focus");
+    };
+  }, [open]);
 
   if (!card) return <div className={className}>{children}</div>;
 

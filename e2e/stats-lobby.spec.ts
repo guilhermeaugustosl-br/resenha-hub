@@ -123,6 +123,10 @@ test("lobby: funções e card de stats pelo mouse e teclado", async () => {
   await row(bala.nick).getByText(bala.nick, { exact: true }).hover();
   await expect(card).toBeVisible();
   await expect(card).toContainText("AWPer");
+  // Linha em destaque e as outras apagadas enquanto o card está aberto.
+  await expect(row(bala.nick)).toHaveAttribute("data-stats-active", "");
+  await expect(row(cacau.nick)).toHaveCSS("opacity", "0.35");
+  await expect(row(bala.nick)).toHaveCSS("opacity", "1");
   const kd = card.locator('[data-metric="K/D"]');
   await expect(kd).toContainText("1,50");
   await expect(kd.locator("div").nth(1)).toHaveClass(/text-emerald-400/);
@@ -134,6 +138,7 @@ test("lobby: funções e card de stats pelo mouse e teclado", async () => {
   await expect(card).toBeVisible();
   await o.mouse.move(2, 2);
   await expect(card).toBeHidden();
+  await expect(row(cacau.nick)).toHaveCSS("opacity", "1");
 
   // K/D abaixo de 1 em vermelho; abre pelo teclado (Enter) e fecha com Esc.
   const btn = o.getByRole("button", { name: `Ver stats de ${cacau.nick}` });
