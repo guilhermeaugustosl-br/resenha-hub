@@ -112,6 +112,15 @@ export function LiveMatch({
     const a = currentMap.teamAStartSide;
     return t === "A" ? sideLabel[a] : sideLabel[a === "CT" ? "T" : "CT"];
   };
+  // Lado que o MatchZy aceita para mim agora (antes da faca vale o que o servidor diz).
+  const mySide: "CT" | "TR" | null = (() => {
+    if (!mine) return null;
+    const s = mine.team === "A" ? g?.team1?.side : g?.team2?.side;
+    if (s) return s === "ct" ? "CT" : "TR";
+    const a = currentMap?.teamAStartSide;
+    if (!a) return null;
+    return (mine.team === "A") === (a === "CT") ? "CT" : "TR";
+  })();
   const scoreA = g?.team1?.score ?? d.live.a ?? 0;
   const scoreB = g?.team2?.score ?? d.live.b ?? 0;
   const heroImg = currentMap ? (mapImage(currentMap.slug) ?? mapImage(currentMap.name)) : null;
@@ -194,6 +203,7 @@ export function LiveMatch({
           matchId={d.id}
           steamUrl={connect.steamUrl}
           command={connect.command}
+          mySide={mySide}
           myState={realIds.has(me.id) && snap?.clientsKnown ? (snap.presence?.[me.id]?.state ?? "waiting") : null}
           clientsKnown={!!snap?.clientsKnown}
         />
