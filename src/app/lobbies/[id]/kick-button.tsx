@@ -46,7 +46,7 @@ export function KickButton({
             Remover {nickname}?
           </h2>
           <p className="text-sm text-zinc-400">
-            Tem certeza que deseja remover <strong className="text-zinc-100">{nickname}</strong> {label}?
+            Tem certeza que deseja remover {nickname} {label}?
             {where === "lobby" ? " A vaga ficará disponível para outro jogador." : ""}
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
