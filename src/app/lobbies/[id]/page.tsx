@@ -10,7 +10,6 @@ import { notFound, redirect } from "next/navigation";
 import {
   cancelLobby,
   joinLobby,
-  kickFromLobby,
   leaveLobby,
 } from "@/app/actions/lobbies";
 import { getDb, schema } from "@/db";
@@ -26,6 +25,7 @@ import { canManageLobby, canPickCaptains, hasRole } from "@/lib/permissions";
 import { turnDeadline, type Action, type PlayMap } from "@/lib/veto";
 import { Checkin } from "./checkin";
 import { MakeTeams } from "./make-teams";
+import { KickButton } from "./kick-button";
 import { ReportAbandon } from "./report-abandon";
 import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
@@ -597,16 +597,7 @@ export default async function LobbyPage({
                     </form>
                   )}
                 {p && canManage && editable && p.playerId !== me.id && (
-                  <form action={kickFromLobby}>
-                    <input type="hidden" name="id" value={id} />
-                    <input type="hidden" name="playerId" value={p.playerId} />
-                    <button
-                      className="-my-2 -mr-2 min-h-10 rounded px-2 text-xs text-zinc-400 hover:text-red-400"
-                      aria-label={`Tirar ${p.nickname} do lobby`}
-                    >
-                      tirar
-                    </button>
-                  </form>
+                  <KickButton lobbyId={id} playerId={p.playerId} nickname={p.nickname} where="lobby" />
                 )}
               </li>
             ))}
@@ -631,16 +622,7 @@ export default async function LobbyPage({
                   <RoleTags roles={cards[p.playerId]?.roles ?? { main: null, alt: null }} />
                 </PlayerHoverCard>
                 {canManage && editable && (
-                  <form action={kickFromLobby}>
-                    <input type="hidden" name="id" value={id} />
-                    <input type="hidden" name="playerId" value={p.playerId} />
-                    <button
-                      className="-my-2 -mr-2 min-h-10 rounded px-2 text-xs text-zinc-400 hover:text-red-400"
-                      aria-label={`Tirar ${p.nickname} da fila`}
-                    >
-                      tirar
-                    </button>
-                  </form>
+                  <KickButton lobbyId={id} playerId={p.playerId} nickname={p.nickname} where="fila" />
                 )}
               </li>
             ))}
