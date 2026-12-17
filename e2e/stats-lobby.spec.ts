@@ -169,6 +169,19 @@ test("lobby: funções e card de stats pelo mouse e teclado", async () => {
   await o.screenshot({ path: "test-results/stats-lobby-card.png" });
   await o.keyboard.press("Escape");
 
+  // "tirar" pede confirmação numa janela por cima; Cancelar não tira ninguém.
+  await o.getByRole("button", { name: `Tirar ${kiko.nick} do lobby` }).click();
+  const confirm = o.getByRole("dialog", { name: `Tirar ${kiko.nick}?` });
+  await expect(confirm).toBeVisible();
+  await o.screenshot({ path: "test-results/tirar-confirmacao.png" });
+  await confirm.getByRole("button", { name: "Cancelar" }).click();
+  await expect(confirm).toBeHidden();
+  await o.reload();
+  await expect(row(kiko.nick)).toBeVisible();
+  await o.getByRole("button", { name: `Tirar ${kiko.nick} do lobby` }).click();
+  await o.getByRole("dialog", { name: `Tirar ${kiko.nick}?` }).getByRole("button", { name: "Sim, tirar" }).click();
+  await expect(row(kiko.nick)).toHaveCount(0);
+
   // Mesmos números no perfil.
   await o.goto(`/jogadores/${(await (async () => {
     const sql = db();
