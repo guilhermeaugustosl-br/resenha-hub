@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { extendCheckin } from "@/app/actions/discipline";
 import { CheckinAll } from "./checkin-all";
 import { CheckinButton } from "./checkin-button";
@@ -20,6 +21,7 @@ export function Checkin({
   opensAt,
   windowMinutes,
   serverNow,
+  pausedBy = null,
 }: {
   lobbyId: string;
   meId: string;
@@ -30,6 +32,8 @@ export function Checkin({
   windowMinutes: number;
   /** Hora do servidor (ms) para o contador não depender do relógio do celular. */
   serverNow: number;
+  /** Lobby da partida que ainda está rolando: enquanto isso o prazo não corre. */
+  pausedBy?: string | null;
 }) {
   const done = players.filter((p) => p.checkedInAt).length;
   const pending = players.filter((p) => !p.checkedInAt);
@@ -57,20 +61,29 @@ export function Checkin({
             {done}/{players.length} confirmaram
           </span>
         </h2>
-        {due && (
+        {due && !pausedBy && (
           <p className="text-sm text-zinc-300">
             Prazo: <Countdown until={due.toISOString()} serverNow={serverNow} />
           </p>
         )}
       </div>
 
+      {pausedBy && pending.length > 0 && (
+        <p role="status" className="mb-3 rounded-md border border-sky-700/60 bg-sky-500/10 p-3 text-sm text-sky-200">
+          Check-in pausado: <Link href={`/lobbies/${pausedBy}`} className="underline hover:text-sky-100">outra partida</Link>{" "}
+          ainda está rolando. O prazo de {windowMinutes} min só começa quando ela acabar, e ninguém perde pontos
+          enquanto isso. Quem já quiser pode confirmar.
+        </p>
+      )}
       {me && !me.checkedInAt && (
         <div className="mb-3">
           <CheckinButton lobbyId={lobbyId} />
-          <p className="mt-2 text-xs text-zinc-400">
-            Quem não confirmar em {windowMinutes} min sai do lobby, o primeiro da fila entra no lugar e a falta tira
-            pontos do Nível de Comprometimento.
-          </p>
+          {!pausedBy && (
+            <p className="mt-2 text-xs text-zinc-400">
+              Quem não confirmar em {windowMinutes} min sai do lobby, o primeiro da fila entra no lugar e a falta tira
+              pontos do Nível de Comprometimento.
+            </p>
+          )}
         </div>
       )}
       {me?.checkedInAt && <p className="mb-3 text-sm text-emerald-300">Presença confirmada. Aguarde os outros.</p>}
@@ -84,7 +97,7 @@ export function Checkin({
       {canManage && pending.length > 0 && (
         <CheckinAll lobbyId={lobbyId} pending={pending.map((p) => p.nickname)} />
       )}
-      {canManage && pending.length > 0 && (
+      {canManage && pending.length > 0 && !pausedBy && (
         <form action={extendCheckin} className="mt-3 border-t border-zinc-800 pt-3">
           <input type="hidden" name="id" value={lobbyId} />
           <button className="text-sm text-zinc-400 hover:text-amber-300">
