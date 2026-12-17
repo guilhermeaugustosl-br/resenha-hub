@@ -48,7 +48,7 @@ export default async function OrganizerGuidePage() {
       <HelpSection id="lista" title="2. Cuidar da lista">
         <p className="text-sm text-zinc-300">
           A galera entra sozinha. Passou de 10, vai para a fila de espera, que sobe sozinha quando alguém sai. Você pode{" "}
-          <strong>tirar</strong> alguém da lista ou da fila (link ao lado do nome) enquanto os times não foram montados.
+          <strong>remover</strong> alguém da lista ou da fila (link ao lado do nome) enquanto os times não foram montados.
         </p>
         <Tip>
           Antes de montar os times, confira se todo mundo tem SteamID64 no perfil. Quem não tiver trava o envio da
