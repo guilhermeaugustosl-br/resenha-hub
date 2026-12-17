@@ -7,6 +7,7 @@ import { requirePlayer } from "@/lib/auth";
 import { MAX_AVATAR_BYTES, sniffImageType } from "@/lib/avatar";
 import { deleteOwnAvatar, fetchSteamAvatar, storeAvatar } from "@/lib/avatar-server";
 import { isUniqueViolation } from "@/lib/db-errors";
+import { csRolesSchema } from "@/lib/cs-roles";
 import { fieldErrors, profileSchema } from "@/lib/validation";
 import type { FormState } from "./types";
 
@@ -43,6 +44,23 @@ export async function updateProfile(
   revalidatePath("/perfil");
   revalidatePath("/bem-vindo");
   return { ok: "Perfil salvo." };
+}
+
+/**
+ * "Minhas funções": função principal e secundária. Sempre grava no perfil de
+ * quem está logado (me.id); não existe forma de mudar as funções de outra pessoa.
+ */
+export async function updateCsRoles(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await requirePlayer();
+  const parsed = csRolesSchema.safeParse({ main: form.get("main") ?? "", alt: form.get("alt") ?? "" });
+  if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+  await getDb()
+    .update(schema.players)
+    .set({ csRoleMain: parsed.data.main, csRoleAlt: parsed.data.alt })
+    .where(eq(schema.players.id, me.id));
+  revalidatePath("/perfil");
+  revalidatePath(`/jogadores/${me.id}`);
+  return { ok: parsed.data.main ? "Funções salvas." : "Funções removidas." };
 }
 
 function revalidateAvatar(playerId: string) {

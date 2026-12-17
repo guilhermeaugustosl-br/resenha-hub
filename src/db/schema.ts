@@ -53,6 +53,8 @@ export const vetoKind = pgEnum("veto_kind", ["ban", "pick", "side"]);
 export const csSide = pgEnum("cs_side", ["CT", "T"]);
 export const penaltyKind = pgEnum("penalty_kind", ["warning", "suspension"]);
 /** no_show e abandon contam para a escada de punições; os outros não. */
+/** Funções preferidas no CS2 (src/lib/cs-roles.ts). Preferência declarada, não habilidade. */
+export const csRole = pgEnum("cs_role", ["awper", "entry", "support", "lurker", "igl", "rifler", "anchor"]);
 export const penaltyReason = pgEnum("penalty_reason", ["no_show", "abandon", "behavior", "other"]);
 
 // Política padrão: só quem está logado E tem perfil de jogador ativo pode ler.
@@ -87,9 +89,16 @@ export const players = pgTable(
     ratingSigma: doublePrecision("rating_sigma").notNull().default(25 / 3),
     /** Jogador fictício criado pelo admin para testar o fluxo. Fica fora do ranking e pode ser apagado. */
     isTest: boolean("is_test").notNull().default(false),
+    /** Função principal e secundária declaradas pelo jogador (opcionais). Só ele mesmo altera. */
+    csRoleMain: csRole("cs_role_main"),
+    csRoleAlt: csRole("cs_role_alt"),
     createdAt: createdAt(),
   },
   (t) => [
+    check(
+      "players_cs_roles",
+      sql`${t.csRoleAlt} is null or (${t.csRoleMain} is not null and ${t.csRoleAlt} <> ${t.csRoleMain})`,
+    ),
     uniqueIndex("players_nickname_lower_idx").on(sql`lower(${t.nickname})`),
     check("players_nickname_len", sql`char_length(${t.nickname}) between 2 and 24`),
     check("players_steam_id64_fmt", sql`${t.steamId64} ~ '^7656119[0-9]{10}$'`),

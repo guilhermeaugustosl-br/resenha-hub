@@ -6,6 +6,7 @@ import { Achievements } from "@/components/achievements";
 import { CommitmentCard } from "@/components/commitment";
 import { ExternalRanksSection, ExternalRanksSkeleton } from "@/components/external-ranks";
 import { PatenteBadge } from "@/components/patente";
+import { RoleTags } from "@/components/cs-roles";
 import { RivalidadesSection } from "@/components/rivalidades";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
@@ -77,6 +78,9 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
               <PatenteBadge p={pat} mostrarPontos />
             </div>
           )}
+          <div className="mt-1 text-sm">
+            <RoleTags roles={p.roles} showEmpty className="text-sm" />
+          </div>
         </div>
         <div className="text-right">
           <div className="eyebrow text-zinc-500">Rating</div>
@@ -93,7 +97,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         <p className="text-xs text-zinc-500">
           É assim que a galera vê o seu perfil.{" "}
           <Link href="/perfil" className="text-amber-400 underline">
-            Editar foto, nick e SteamID
+            Editar foto, nick, SteamID e funções
           </Link>
         </p>
       )}

@@ -6,6 +6,11 @@ import type { FormState } from "@/app/actions/types";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { SubmitButton } from "@/components/submit-button";
 import type { DraftView } from "@/lib/draft-db";
+import { RoleComposition, RoleTags } from "@/components/cs-roles";
+import { PlayerHoverCard } from "@/components/player-hover-card";
+import type { PlayerCardData } from "@/lib/player-card";
+
+const NO_ROLES = { main: null, alt: null };
 
 type P = { playerId: string; nickname: string; avatarUrl: string | null };
 type Team = "A" | "B";
@@ -22,6 +27,7 @@ export function Draft({
   captain,
   teamName,
   players,
+  cards = {},
   canManage,
 }: {
   lobbyId: string;
@@ -31,6 +37,8 @@ export function Draft({
   teamName: Record<Team, string>;
   /** Confirmados do lobby. */
   players: P[];
+  /** Card de stats e funções por jogador (já carregado pela página). */
+  cards?: Record<string, PlayerCardData>;
   canManage: boolean;
 }) {
   const [pState, pAction] = useActionState<FormState, FormData>(submitParity, {});
@@ -45,6 +53,7 @@ export function Draft({
   const available = players.filter((p) => p.playerId !== captain.A && p.playerId !== captain.B && !picked.has(p.playerId));
   const total = Math.max(0, players.length - 2);
   const myTurn = view.turn !== null && view.turn === myTeam;
+  const rolesOf = (id: string) => cards[id]?.roles ?? NO_ROLES;
   const parityOf = (t: Team) => (view.evenTeam === t ? "PAR" : "ÍMPAR");
 
   return (
@@ -119,12 +128,18 @@ export function Draft({
                   Time {teamName[t]}
                   {view.turn === t && <span className="text-xs font-semibold normal-case text-amber-300">escolhendo…</span>}
                 </p>
+                <RoleComposition players={teamOf(t).map(rolesOf)} className="mb-2" />
                 <ul className="flex flex-col gap-1.5">
                   {teamOf(t).map((id) => (
                     <li key={id} className="flex items-center gap-2 text-sm">
                       <PlayerAvatar nickname={byId.get(id)?.nickname ?? "?"} url={byId.get(id)?.avatarUrl ?? null} className="size-7 bg-zinc-800 text-xs" />
-                      <span className={id === meId ? "font-semibold text-amber-400" : "text-zinc-200"}>{byId.get(id)?.nickname ?? "?"}</span>
-                      {id === captain[t] && <span className="text-xs text-amber-300">capitão</span>}
+                      <PlayerHoverCard card={cards[id]} className="flex-1">
+                        <span className={`block truncate ${id === meId ? "font-semibold text-amber-400" : "text-zinc-200"}`}>
+                          {byId.get(id)?.nickname ?? "?"}
+                          {id === captain[t] && <span className="ml-2 text-xs font-normal text-amber-300">capitão</span>}
+                        </span>
+                        <RoleTags roles={rolesOf(id)} />
+                      </PlayerHoverCard>
                     </li>
                   ))}
                 </ul>
@@ -144,16 +159,24 @@ export function Draft({
               <form action={kAction} className="grid gap-2 sm:grid-cols-2">
                 <input type="hidden" name="id" value={lobbyId} />
                 {available.map((p) => (
-                  <SubmitButton
+                  <PlayerHoverCard
                     key={p.playerId}
-                    name="playerId"
-                    value={p.playerId}
-                    disabled={!myTurn}
-                    className="flex min-h-11 items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 text-left text-sm enabled:hover:border-amber-500 disabled:cursor-default disabled:opacity-70"
+                    card={cards[p.playerId]}
+                    className="rounded-lg border border-zinc-800 bg-zinc-900 pr-1.5 hover:border-amber-500/60"
                   >
-                    <PlayerAvatar nickname={p.nickname} url={p.avatarUrl} className="size-7 bg-zinc-800 text-xs" />
-                    {p.nickname}
-                  </SubmitButton>
+                    <SubmitButton
+                      name="playerId"
+                      value={p.playerId}
+                      disabled={!myTurn}
+                      className="flex min-h-11 w-full items-center gap-2 px-3 py-1 text-left text-sm disabled:cursor-default disabled:opacity-70"
+                    >
+                      <PlayerAvatar nickname={p.nickname} url={p.avatarUrl} className="size-7 bg-zinc-800 text-xs" />
+                      <span className="min-w-0">
+                        <span className="block truncate">{p.nickname}</span>
+                        <RoleTags roles={rolesOf(p.playerId)} />
+                      </span>
+                    </SubmitButton>
+                  </PlayerHoverCard>
                 ))}
               </form>
               {kState.error && <p role="alert" className="text-sm text-red-400">{kState.error}</p>}

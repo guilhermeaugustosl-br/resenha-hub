@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { displayRating } from "./balance";
 import type { Role } from "./permissions";
+import type { PlayerRoles } from "./cs-roles";
 import { finalRating } from "./commitment";
 import { commitmentOfOne, type Commitment } from "./commitment-db";
 import type { AnyDb } from "./lobby-db";
@@ -30,6 +31,8 @@ export type PlayerProfile = {
   isTest: boolean;
   /** SteamID64 público informado pelo jogador (opcional). */
   steamId64: string | null;
+  /** Funções preferidas declaradas pelo jogador. */
+  roles: PlayerRoles;
   memberSince: Date;
   /** Rating mostrado: skill menos o desconto do Nível de Comprometimento. */
   rating: number;
@@ -137,6 +140,7 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
     role: player.role,
     isTest: player.isTest,
     steamId64: player.steamId64,
+    roles: { main: player.csRoleMain, alt: player.csRoleAlt },
     memberSince: player.createdAt,
     rating: finalRating(displayRating(player.ratingMu, player.ratingSigma), commitment.score),
     skillRating: displayRating(player.ratingMu, player.ratingSigma),

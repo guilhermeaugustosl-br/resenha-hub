@@ -12,6 +12,7 @@ import { roleLabel } from "@/lib/permissions";
 import { Alert, Card } from "@/components/ui";
 import { AvatarForm } from "./avatar-form";
 import { ProfileForm } from "./profile-form";
+import { RolesForm } from "./roles-form";
 
 export const metadata = { title: "Meu perfil · RESENHA HUB" };
 
@@ -47,6 +48,9 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
             Ver minhas estatísticas e histórico
           </Link>
         </p>
+      </Card>
+      <Card title="Minhas funções">
+        <RolesForm roles={{ main: me.csRoleMain, alt: me.csRoleAlt }} />
       </Card>
       {!me.isTest && (
         <CommitmentCard score={commitment.score} faltas={commitment.faltas} own>

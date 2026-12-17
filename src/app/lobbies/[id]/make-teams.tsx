@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { makeTeams } from "@/app/actions/lobbies";
 import type { FormState } from "@/app/actions/types";
 import { SubmitButton } from "@/components/submit-button";
+import { rolesText, type PlayerRoles } from "@/lib/cs-roles";
 
 /**
  * "Montar times": quem abriu o lobby escolhe os 2 capitães (pode ser ele).
@@ -16,7 +17,7 @@ export function MakeTeams({
 }: {
   lobbyId: string;
   meId: string;
-  players: { playerId: string; nickname: string }[];
+  players: { playerId: string; nickname: string; roles?: PlayerRoles }[];
 }) {
   const [state, action] = useActionState<FormState, FormData>(makeTeams, {});
   return (
@@ -43,6 +44,7 @@ export function MakeTeams({
                 <option key={p.playerId} value={p.playerId}>
                   {p.nickname}
                   {p.playerId === meId ? " (você)" : ""}
+                  {p.roles && rolesText(p.roles) ? ` — ${rolesText(p.roles)}` : ""}
                 </option>
               ))}
             </select>

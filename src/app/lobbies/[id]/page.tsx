@@ -34,6 +34,10 @@ import { ReleaseBox, ServerTools } from "./server-load";
 import { Draft } from "./draft";
 import { draftView } from "@/lib/draft-db";
 import { LiveScore } from "./live-score";
+import { PlayerHoverCard } from "@/components/player-hover-card";
+import { RoleTags } from "@/components/cs-roles";
+import { playerCards } from "@/lib/player-card-db";
+import type { PlayerCardData } from "@/lib/player-card";
 import { Result, type RatedPlayer } from "./result";
 
 export const metadata = { title: "Lobby · RESENHA HUB" };
@@ -196,6 +200,11 @@ export default async function LobbyPage({
           )
           .where(eq(schema.matchPlayers.matchId, match.id))
       : [];
+  // Card de stats + funções de todo mundo do lobby numa leitura agrupada só
+  // (o hover não consulta nada). Mesmas regras do perfil e do ranking.
+  const cards: Record<string, PlayerCardData> = Object.fromEntries(
+    await playerCards(db as AnyDb, [...roster.map((r) => r.playerId), ...teamPlayers.map((t) => t.playerId)]),
+  );
   const nickOf = (pid: string | null | undefined) =>
     teamPlayers.find((t) => t.playerId === pid)?.nickname;
   const teamName = {
@@ -387,7 +396,7 @@ export default async function LobbyPage({
         <MakeTeams
           lobbyId={id}
           meId={me.id}
-          players={confirmed.map((p) => ({ playerId: p.playerId, nickname: p.nickname }))}
+          players={confirmed.map((p) => ({ playerId: p.playerId, nickname: p.nickname, roles: cards[p.playerId]?.roles }))}
         />
       )}
       {canManage && !pickCaptains && inCheckin && allCheckedIn && (
@@ -508,6 +517,7 @@ export default async function LobbyPage({
           captain={{ A: match.captainA, B: match.captainB }}
           teamName={teamName}
           players={confirmed.map((p) => ({ playerId: p.playerId, nickname: p.nickname, avatarUrl: p.avatarUrl }))}
+          cards={cards}
           canManage={canManage}
         />
       )}
@@ -523,6 +533,7 @@ export default async function LobbyPage({
           editing={canManage && l.status === "balancing"}
           canPickCaptains={pickCaptains}
           draft={match.teamMode === "draft"}
+          cards={cards}
         />
       )}
 
@@ -551,11 +562,16 @@ export default async function LobbyPage({
                     {i + 1}
                   </span>
                 )}
-                <span
-                  className={`flex-1 ${p?.playerId === me.id ? "font-semibold text-amber-400" : ""}`}
-                >
-                  {p ? p.nickname : "Vaga livre"}
-                </span>
+                {p ? (
+                  <PlayerHoverCard card={cards[p.playerId]} className="flex-1">
+                    <span className={`block truncate ${p.playerId === me.id ? "font-semibold text-amber-400" : ""}`}>
+                      {p.nickname}
+                    </span>
+                    <RoleTags roles={cards[p.playerId]?.roles ?? { main: null, alt: null }} className="max-w-full" />
+                  </PlayerHoverCard>
+                ) : (
+                  <span className="flex-1">Vaga livre</span>
+                )}
                 {p && inCheckin && checkinOpen && (
                   <span
                     className={`text-xs ${p.checkedInAt ? "text-emerald-400" : "text-zinc-500"}`}
@@ -610,7 +626,10 @@ export default async function LobbyPage({
                 <span className="w-5 text-right text-xs text-zinc-500">
                   {i + 1}º
                 </span>
-                <span className="flex-1">{p.nickname}</span>
+                <PlayerHoverCard card={cards[p.playerId]} className="flex-1">
+                  <span className="block truncate">{p.nickname}</span>
+                  <RoleTags roles={cards[p.playerId]?.roles ?? { main: null, alt: null }} />
+                </PlayerHoverCard>
                 {canManage && editable && (
                   <form action={kickFromLobby}>
                     <input type="hidden" name="id" value={id} />

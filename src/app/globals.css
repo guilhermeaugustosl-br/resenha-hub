@@ -431,3 +431,23 @@ html.splash-seen .splash {
     transition: opacity 200ms;
   }
 }
+
+/* Card flutuante de stats do jogador: aparece suave, sem pular. */
+@keyframes rh-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rh-pop {
+  animation: rh-pop 140ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rh-pop {
+    animation: none;
+  }
+}
