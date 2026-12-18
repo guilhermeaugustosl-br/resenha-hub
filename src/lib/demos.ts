@@ -4,8 +4,8 @@ import * as schema from "@/db/schema";
 import type { AnyDb } from "./lobby-db";
 
 /**
- * Demos das partidas. O MatchZy manda o arquivo para o Worker do Cloudflare
- * (cloudflare/demos/worker.js), que grava no R2 e avisa o site em
+ * Demos das partidas. O MatchZy manda o arquivo para a Edge Function
+ * demo-upload do Supabase, que grava no R2 e avisa o site em
  * /api/matchzy/demo. O download também passa pelo Worker, com link assinado
  * pelo site (DEMO_LINK_SECRET, o mesmo segredo nos dois lados) e que expira.
  *
@@ -22,10 +22,21 @@ export function demoConfig(env: Env = process.env) {
   return base && secret && /^https:\/\//.test(base) ? { base, secret } : null;
 }
 
-/** URL que vai no matchzy_demo_upload_url (null = demos desligadas). */
+/**
+ * URL que vai no matchzy_demo_upload_url (null = demos desligadas).
+ * Padrão: a Edge Function demo-upload do Supabase (supabase/functions), que
+ * aceita arquivo de qualquer tamanho. O Worker grátis recusa acima de 100 MB
+ * e uma partida inteira passa disso (a 27 deu 288 MB). DEMO_UPLOAD_URL troca.
+ */
 export function demoUploadUrl(env: Env = process.env): string | null {
   const c = demoConfig(env);
-  return c ? `${c.base}/upload` : null;
+  if (!c) return null;
+  const custom = env.DEMO_UPLOAD_URL?.trim();
+  if (custom && /^https:\/\//.test(custom)) return custom;
+  const supabase = env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/+$/, "");
+  return supabase && /^https:\/\//.test(supabase)
+    ? `${supabase}/functions/v1/demo-upload`
+    : `${c.base}/upload`;
 }
 
 /** Chave do objeto no R2 (o Worker usa a mesma regra). */

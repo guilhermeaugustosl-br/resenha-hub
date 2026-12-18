@@ -1,0 +1,4 @@
+# Só para o deploy das Edge Functions (o banco usa as migrações do drizzle/).
+[functions.demo-upload]
+# O MatchZy não manda JWT; a função confere o token da partida com o site.
+verify_jwt = false
