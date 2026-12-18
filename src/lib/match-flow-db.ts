@@ -205,7 +205,8 @@ export async function timelineFromMatchzy(
   const ev: TimelineEvent[] = [];
   if (b.event === "going_live") ev.push({ kind: "going_live", dedupeKey: `going_live:${map}` });
   if (known?.event === "round_end") {
-    const r = known.round_number ?? known.team1.score + known.team2.score;
+    // Pelo placar: o round_number mudou de 1 para 0 no primeiro round no MatchZy 0.9.1.
+    const r = known.team1.score + known.team2.score;
     ev.push({
       kind: "round_end",
       detail: `${r} · ${known.team1.score} x ${known.team2.score}`,

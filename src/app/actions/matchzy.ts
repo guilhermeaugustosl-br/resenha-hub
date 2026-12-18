@@ -14,6 +14,7 @@ import { notifyManyTx } from "@/lib/notifications-db";
 import { configForMatch } from "@/lib/matchzy-db";
 import { rconExecMany, REFUSED_MESSAGE } from "@/lib/rcon";
 import { parseGet5Status } from "@/lib/server-state";
+import { parsePluginsList, unloadBlockingCommands } from "@/lib/server-plugins";
 import { serverOf, type Srv } from "@/lib/server-control";
 import { siteOrigin } from "@/lib/site";
 import type { FormState } from "./types";
@@ -37,11 +38,13 @@ async function loadSequence(
   command: string,
   force: boolean,
 ): Promise<{ text: string; skipped: boolean }> {
-  const [status, tvEnable, tvDelay] = await rconExecMany(srv.host, srv.port, srv.password, [
+  const [status, tvEnable, tvDelay, plugins] = await rconExecMany(srv.host, srv.port, srv.password, [
     "get5_status",
     "tv_enable",
     "tv_delay",
+    "css_plugins list",
   ]);
+  const block = unloadBlockingCommands(parsePluginsList(plugins ?? ""));
   const g = parseGet5Status(status ?? "");
   const gotv = await checkGotv(async (cmd) => (cmd === "tv_enable" ? tvEnable : tvDelay));
   const extra = gotv ? ` ${gotv}` : "";
@@ -58,8 +61,10 @@ async function loadSequence(
         : `A partida já está carregada no servidor.${extra}`,
       skipped: true,
     };
-  await rconExecMany(srv.host, srv.port, srv.password, ["css_endmatch", command]);
-  return { text: `Partida carregada no servidor.${extra}`, skipped: false };
+  // Retake ligado (GameModeManager): descarrega antes de montar, senão ele mexe nos times.
+  await rconExecMany(srv.host, srv.port, srv.password, [...block.commands, "css_endmatch", command]);
+  const off = block.names.length ? ` Modo retake desligado (${block.names.join(", ")}).` : "";
+  return { text: `Partida carregada no servidor.${off}${extra}`, skipped: false };
 }
 
 async function prepare(lobbyId: string) {
