@@ -113,9 +113,6 @@ export default async function PartidaPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <Link href="/partidas" className="text-sm text-zinc-500 hover:text-zinc-300">
-          ← Partidas
-        </Link>
         <p className="text-sm text-zinc-400">
           {d.finishedAt && dateTimeBR.format(d.finishedAt)} · {formatLabel[d.format]}
           {d.serverName && ` · ${d.serverName}`}
