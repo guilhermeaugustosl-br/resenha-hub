@@ -23,8 +23,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * Carrega a partida no MatchZy sem deixar o servidor preso a outra:
  * 1) lê o get5_status (e o GOTV) numa conexão;
- * 2) se a nossa partida já está carregada, não recarrega (recarregar troca o
- *    mapa e derruba todo mundo);
+ * 2) se a nossa partida já está carregada, não recarrega (nem no Reenviar):
+ *    recarregar no mesmo mapa deixa quem já entrou no lado errado no 0.8.15;
  * 3) se é outra (ou não deu para saber), manda css_endmatch antes do
  *    matchzy_loadmatch_url. O MatchZy 0.8.15 recusa carregar uma partida nova
  *    com outra montada ("A match is already setup") e só escreve isso no log;
@@ -46,10 +46,18 @@ async function loadSequence(
   const gotv = await checkGotv(async (cmd) => (cmd === "tv_enable" ? tvEnable : tvDelay));
   const extra = gotv ? ` ${gotv}` : "";
   const ours = g?.matchId === serverMatchId && g.gamestate !== "none";
-  if (ours && !force)
-    return { text: `A partida já está carregada no servidor.${extra}`, skipped: true };
   if (ours && force && ["live", "knife", "going_live", "waiting_for_knife_decision"].includes(g.gamestate))
     throw new Error("A partida já começou no servidor; reenviar agora reiniciaria o jogo");
+  // Já carregada (aquecimento): recarregar não ajuda e atrapalha. O 0.8.15 encerra
+  // e monta de novo no mesmo mapa sem mover quem já está dentro para o time certo
+  // (corrigido só no MatchZy 0.9.1). Foi o que aconteceu na partida 27 (17/12).
+  if (ours)
+    return {
+      text: force
+        ? `A partida já está carregada no servidor, não precisa reenviar. Quem entrou escolhe o lado do próprio time (o outro fica bloqueado) e digita .ready.${extra}`
+        : `A partida já está carregada no servidor.${extra}`,
+      skipped: true,
+    };
   await rconExecMany(srv.host, srv.port, srv.password, ["css_endmatch", command]);
   return { text: `Partida carregada no servidor.${extra}`, skipped: false };
 }
@@ -161,6 +169,7 @@ export async function resendToServer(_prev: FormState, form: FormData): Promise<
     return { error: "O servidor não tem senha RCON cadastrada. Cole o comando no console do painel.", command: p.command };
   try {
     const r = await loadSequence(srv, p.row.match.serverMatchId, p.command, true);
+    if (r.skipped) return { ok: r.text };
     await db.update(schema.matches).set({ serverLoadedAt: new Date(), serverState: null }).where(eq(schema.matches.id, p.row.match.id));
     await db.insert(schema.auditLog).values({
       actorId: me.id,

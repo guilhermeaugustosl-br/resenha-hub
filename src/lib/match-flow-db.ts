@@ -160,7 +160,8 @@ export async function pollServer(
         eq(schema.matches.id, matchId),
         isNotNull(schema.matches.releasedAt),
         isNull(schema.matches.finishedAt),
-        or(isNull(schema.matches.serverPolledAt), sql`${schema.matches.serverPolledAt} < ${gap}`),
+        or(isNull(schema.matches.serverPolledAt), // Date direto no sql`` quebra no driver postgres-js ("Failed query"): vai como texto.
+          sql`${schema.matches.serverPolledAt} < ${gap.toISOString()}::timestamptz`),
       ),
     )
     .returning({ state: schema.matches.serverState, serverMatchId: schema.matches.serverMatchId });

@@ -71,8 +71,11 @@ export function JoinServer({
   command,
   myState,
   clientsKnown,
+  mySide = null,
 }: {
   matchId: string;
+  /** Lado do meu time no servidor agora (null = ainda não se sabe). */
+  mySide?: "CT" | "TR" | null;
   steamUrl: string;
   command: string;
   /** Estado real visto no servidor (null = o servidor não informa). */
@@ -130,9 +133,22 @@ export function JoinServer({
               ? "Abrindo o CS2 pela Steam e entrando no servidor. Aceite a janela do navegador, se aparecer."
               : myState === "disconnected"
                 ? "Você saiu do servidor. Toque de novo para voltar à partida."
-                : "Um toque abre o CS2 já conectando no servidor da partida, no seu time."}
+                : "Um toque abre o CS2 já conectando no servidor da partida."}
         </p>
       </div>
+      {!connected && (
+        <p className="text-xs text-zinc-400">
+          Ao entrar, o CS2 mostra a escolha de lado:{" "}
+          {mySide ? (
+            <>
+              clique em <strong className="text-cream">{mySide}</strong>, o lado do seu time agora.
+            </>
+          ) : (
+            "clique no lado do seu time."
+          )}{" "}
+          O outro lado fica bloqueado pela partida.
+        </p>
+      )}
       {!clientsKnown && startedAt && !connected && (
         <p className="text-xs text-zinc-500">
           O servidor não está informando quem entrou agora, então o site não confirma a conexão. Confira dentro do jogo.
