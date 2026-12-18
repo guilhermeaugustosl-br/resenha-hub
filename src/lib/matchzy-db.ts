@@ -223,7 +223,8 @@ export async function applyMatchzyEvent(
 
   if (ev.event === "round_end") {
     const mapOrder = ev.map_number + 1;
-    const round = ev.round_number ?? ev.team1.score + ev.team2.score;
+    // Pelo placar: o round_number mudou de 1 para 0 no primeiro round no MatchZy 0.9.1.
+    const round = ev.team1.score + ev.team2.score;
     // Placar ao vivo: só avança (round atrasado não volta o placar).
     await db
       .update(m)
