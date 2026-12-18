@@ -7,9 +7,14 @@ describe("demos", () => {
   it("só liga com URL https e segredo", () => {
     expect(demoConfig({})).toBeNull();
     expect(demoConfig({ DEMO_BASE_URL: "http://x", DEMO_LINK_SECRET: "s" })).toBeNull();
-    expect(demoUploadUrl({ DEMO_BASE_URL: "https://d.example/", DEMO_LINK_SECRET: "s" })).toBe(
-      "https://d.example/upload",
+    const on = { DEMO_BASE_URL: "https://d.example/", DEMO_LINK_SECRET: "s" };
+    expect(demoUploadUrl(on)).toBe("https://d.example/upload");
+    expect(demoUploadUrl({ ...on, NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co" })).toBe(
+      "https://x.supabase.co/functions/v1/demo-upload",
     );
+    expect(
+      demoUploadUrl({ ...on, NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", DEMO_UPLOAD_URL: "https://u.example" }),
+    ).toBe("https://u.example");
   });
 
   it("link assinado do jeito que o Worker confere", () => {
