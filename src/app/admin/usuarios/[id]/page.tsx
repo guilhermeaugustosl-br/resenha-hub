@@ -27,9 +27,6 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/admin/usuarios" className="text-sm text-zinc-400 hover:text-white">
-        ← Usuários
-      </Link>
       <section className="surface flex flex-wrap items-center gap-x-6 gap-y-1 p-5">
         <h1 className="text-2xl font-bold">{u.nickname}</h1>
         <span className="text-sm text-zinc-400">{roleLabel[u.role]}</span>

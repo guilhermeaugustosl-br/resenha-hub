@@ -132,10 +132,7 @@ export function LiveMatch({
       <LiveRefresh lobbyId={d.lobbyId} matchId={d.id} />
       <ServerPoller matchId={d.id} active={rcon && active && phase !== "pending_result"} />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link href="/partidas" className="text-sm text-zinc-500 hover:text-zinc-300">
-          ← Partidas
-        </Link>
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <span className="text-xs text-zinc-500">
           Partida #{d.serverMatchId}
           {d.organizer && ` · por ${d.organizer}`}

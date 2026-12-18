@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Standings } from "@/components/standings";
 import { getDb } from "@/db";
@@ -25,9 +24,6 @@ export default async function SeasonPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/temporadas" className="text-sm text-zinc-500 hover:text-white">
-        ← Temporadas
-      </Link>
       <div>
         <h1 className="text-2xl font-bold">{season.name}</h1>
         <p className="text-sm text-zinc-400">
