@@ -339,3 +339,76 @@ describe("cancelar lobby (RH-BL-5)", () => {
     expect(logs[0].data).toEqual({ status: "open" });
   });
 });
+
+describe("check-in pausado com outra partida rolando (17/12)", () => {
+  /** Outro lobby, marcado para `at`, no status dado. */
+  async function otherLobby(status: "full" | "balancing" | "veto" | "live" | "finished", at: Date) {
+    const [l] = await db
+      .insert(schema.lobbies)
+      .values({ createdBy: players[0], status, scheduledAt: at })
+      .returning({ id: schema.lobbies.id });
+    return l.id;
+  }
+  const setStatus = (id: string, status: "live" | "finished") =>
+    db.update(schema.lobbies).set({ status }).where(eq(schema.lobbies.id, id));
+
+  it("caso das 19h/20h: ninguém perde ponto enquanto a outra partida roda, e o prazo começa inteiro depois", async () => {
+    // Lobby das 19h ainda em jogo; este é o das 20h (= min(60)).
+    const outro = await otherLobby("live", min(0));
+    await db.update(schema.lobbies).set({ scheduledAt: min(60) }).where(eq(schema.lobbies.id, lobbyId));
+    await fill(11);
+    // 19h45 abriria o check-in; 20h10 seria a falta. Pausado: ninguém tem prazo nem sai.
+    expect(await refreshCheckinIfDue(db, lobbyId, min(46))).toEqual([]);
+    expect(await refreshCheckinTx(db, lobbyId, min(70))).toEqual([]);
+    let r = await roster();
+    expect(r.confirmed).toHaveLength(10);
+    expect(r.confirmed.every((x) => x.checkinDueAt === null)).toBe(true);
+    for (const p of players.slice(0, 10)) expect(await penaltiesOf(p)).toHaveLength(0);
+    // Dá para confirmar mesmo pausado.
+    expect((await checkInTx(db, lobbyId, players[1], min(70))).ok).toBe(true);
+    // Mais tempo não faz sentido pausado.
+    expect((await extendCheckinTx(db, lobbyId, min(70))).ok).toBe(false);
+
+    // A partida das 19h acabou às 20h20: prazo de 5 min a partir de agora.
+    await setStatus(outro, "finished");
+    expect(await checkinNeedsSync(db, lobbyId, min(80))).toBe(true);
+    expect(await refreshCheckinIfDue(db, lobbyId, min(80))).toEqual([]);
+    r = await roster();
+    const waiting = r.confirmed.filter((x) => !x.checkedInAt);
+    expect(waiting).toHaveLength(9);
+    expect(waiting.every((x) => x.checkinDueAt?.getTime() === min(85).getTime())).toBe(true);
+  });
+
+  it("partida que começa no meio do check-in zera os prazos de quem falta", async () => {
+    const outro = await otherLobby("veto", min(-30));
+    await setStatus(outro, "finished");
+    await fill(10);
+    expect((await roster()).confirmed.every((x) => x.checkinDueAt)).toBe(true);
+    await setStatus(outro, "live");
+    // Prazo antigo venceu durante a partida: ninguém sai, o prazo some.
+    expect(await checkinNeedsSync(db, lobbyId, min(10))).toBe(true);
+    expect(await refreshCheckinIfDue(db, lobbyId, min(10))).toEqual([]);
+    expect((await roster()).confirmed.every((x) => x.checkinDueAt === null)).toBe(true);
+    // Sem prazo e pausado: abrir a página não escreve nada.
+    expect(await checkinNeedsSync(db, lobbyId, min(10))).toBe(false);
+  });
+
+  it("lobby marcado antes ainda no check-in também segura; o marcado depois não", async () => {
+    await db.update(schema.lobbies).set({ scheduledAt: min(0) }).where(eq(schema.lobbies.id, lobbyId));
+    await otherLobby("full", min(-60)); // antes: segura
+    await fill(10);
+    expect((await roster()).confirmed.every((x) => x.checkinDueAt === null)).toBe(true);
+  });
+
+  it("lobby lotado marcado depois não pausa este", async () => {
+    await otherLobby("full", min(60));
+    await fill(10);
+    expect((await roster()).confirmed.every((x) => x.checkinDueAt?.getTime() === min(5).getTime())).toBe(true);
+  });
+
+  it("lobby esquecido em jogo há mais de 5 h não pausa o check-in", async () => {
+    await otherLobby("live", min(-6 * 60));
+    await fill(10);
+    expect((await roster()).confirmed.every((x) => x.checkinDueAt?.getTime() === min(5).getTime())).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@
  * Operações de lobby no banco. Recebem a transação, então rodam iguais no
  * app (postgres-js) e nos testes (PGlite).
  */
-import { and, asc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
 import { checkinDueAt, checkinIsOpen } from "./discipline";
@@ -119,6 +119,46 @@ export async function leaveLobbyTx(db: AnyDb, lobbyId: string, playerId: string,
 
 // ---------- Check-in de presença ----------
 
+/** Lobby mais velho que isso (horário marcado ou criação) não segura o check-in de ninguém. */
+const BLOCKER_MAX_AGE_MS = 5 * 60 * 60_000;
+
+/**
+ * Tem outra partida rolando antes deste lobby? Enquanto tiver, o check-in
+ * deste lobby fica pausado: ninguém corre prazo nem perde pontos (pedido do
+ * Gui, 17/12: o lobby das 19h atrasou e o das 20h tirou ponto de quem ainda
+ * estava jogando). Conta como "rolando" outro lobby em times/veto/jogo, ou
+ * outro lobby lotado ainda no check-in que foi marcado (ou criado) antes deste.
+ * Lobby esquecido há mais de 5 h não conta, para não pausar para sempre.
+ */
+export async function checkinBlocker(
+  db: AnyDb,
+  lobby: Pick<Lobby, "id" | "scheduledAt" | "createdAt">,
+  now = new Date(),
+): Promise<{ id: string } | null> {
+  const l = schema.lobbies;
+  const key = sql`coalesce(${l.scheduledAt}, ${l.createdAt})`;
+  // Datas como texto: comparadas com uma expressão (coalesce), o postgres-js
+  // não sabe converter Date (o PGlite sabe, por isso os testes não pegavam).
+  const ts = (d: Date) => sql`${d.toISOString()}::timestamptz`;
+  const mine = ts(lobby.scheduledAt ?? lobby.createdAt);
+  const [row] = await db
+    .select({ id: l.id })
+    .from(l)
+    .where(
+      and(
+        ne(l.id, lobby.id),
+        gt(key, ts(new Date(now.getTime() - BLOCKER_MAX_AGE_MS))),
+        or(
+          inArray(l.status, ["balancing", "veto", "live"]),
+          and(eq(l.status, "full"), lt(key, mine)),
+        ),
+      ),
+    )
+    .orderBy(asc(key))
+    .limit(1);
+  return row ?? null;
+}
+
 /**
  * Acerta o check-in do lobby (chamar com o lobby travado):
  * 1. Lobby não lotado: ninguém corre prazo (quem já confirmou continua confirmado).
@@ -126,6 +166,9 @@ export async function leaveLobbyTx(db: AnyDb, lobbyId: string, playerId: string,
  *    e a falta (no-show) tira pontos do comprometimento (menos em treino).
  * 3. Ainda lotado: quem ainda não tem prazo ganha um. Jogador de
  *    teste confirma sozinho.
+ * Com outra partida rolando (checkinBlocker), o check-in fica pausado: os
+ * prazos de quem não confirmou são zerados e ninguém sai. Quando a outra
+ * partida acaba, todo mundo que falta ganha um prazo novo e inteiro.
  * Devolve quem foi tirado por no-show.
  */
 export async function syncCheckinTx(tx: AnyDb, lobbyId: string, now = new Date()): Promise<string[]> {
@@ -141,6 +184,13 @@ export async function syncCheckinTx(tx: AnyDb, lobbyId: string, now = new Date()
   }
   const settings = await getSettings(tx);
   if (!checkinIsOpen(now, lobby.scheduledAt, settings)) return [];
+  if (await checkinBlocker(tx, lobby, now)) {
+    await tx
+      .update(lp)
+      .set({ checkinDueAt: null })
+      .where(and(eq(lp.lobbyId, lobbyId), isNull(lp.checkedInAt)));
+    return [];
+  }
 
   // Todos que estouraram o prazo saem de uma vez (mesmo que o lobby deixe de lotar no meio).
   const late = await tx
@@ -197,7 +247,12 @@ export async function syncCheckinTx(tx: AnyDb, lobbyId: string, now = new Date()
  */
 export async function checkinNeedsSync(db: AnyDb, lobbyId: string, now = new Date()): Promise<boolean> {
   const [lobby] = await db
-    .select({ status: schema.lobbies.status, scheduledAt: schema.lobbies.scheduledAt })
+    .select({
+      id: schema.lobbies.id,
+      status: schema.lobbies.status,
+      scheduledAt: schema.lobbies.scheduledAt,
+      createdAt: schema.lobbies.createdAt,
+    })
     .from(schema.lobbies)
     .where(eq(schema.lobbies.id, lobbyId))
     .limit(1);
@@ -216,7 +271,9 @@ export async function checkinNeedsSync(db: AnyDb, lobbyId: string, now = new Dat
     );
   if (pending.some((p) => p.dueAt)) return true;
   if (!pending.length) return false;
-  return checkinIsOpen(now, lobby.scheduledAt, await getSettings(db));
+  if (!checkinIsOpen(now, lobby.scheduledAt, await getSettings(db))) return false;
+  // Pausado por outra partida e ninguém com prazo: nada a fazer.
+  return !(await checkinBlocker(db, lobby, now));
 }
 
 /**
@@ -381,6 +438,8 @@ export async function extendCheckinTx(db: AnyDb, lobbyId: string, now = new Date
     const tx = t as AnyDb;
     const lobby = await lockLobby(tx, lobbyId);
     if (lobby?.status !== "full") return { ok: false, error: "Lobby não está em check-in." };
+    if (await checkinBlocker(tx, lobby, now))
+      return { ok: false, error: "O check-in está pausado: outra partida ainda está rolando." };
     const s = await getSettings(tx);
     const lp = schema.lobbyPlayers;
     const r = await tx

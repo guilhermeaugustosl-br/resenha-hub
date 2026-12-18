@@ -18,7 +18,7 @@ import { dateTimeBR, formatLabel, timeBR } from "@/lib/format";
 import { canJoinLobby, rosterIsEditable, splitRoster, STEAM_REQUIRED_MSG, statusLabel } from "@/lib/lobby";
 import { checkInFor } from "@/app/actions/discipline";
 import { checkinIsOpen } from "@/lib/discipline";
-import { refreshCheckinIfDue, type AnyDb } from "@/lib/lobby-db";
+import { checkinBlocker, refreshCheckinIfDue, type AnyDb } from "@/lib/lobby-db";
 import { refreshVetoTx } from "@/lib/veto-db";
 import { getSettings } from "@/lib/penalties-db";
 import { canManageLobby, canPickCaptains, hasRole } from "@/lib/permissions";
@@ -223,6 +223,8 @@ export default async function LobbyPage({
   const settings = inCheckin ? await getSettings(db as AnyDb) : null;
   const checkinOpen =
     !!settings && checkinIsOpen(new Date(), l.scheduledAt, settings);
+  // Outra partida rolando: o check-in deste lobby espera (ninguém perde ponto).
+  const pausedBy = checkinOpen ? await checkinBlocker(db as AnyDb, l) : null;
   const allCheckedIn = confirmed.every((c) => c.checkedInAt);
   // Capitães e "Montar times": só quem abriu o lobby (pedido do Gui, 14/12).
   const pickCaptains = canPickCaptains(me, l);
@@ -389,6 +391,7 @@ export default async function LobbyPage({
           }
           windowMinutes={settings.checkinWindowMinutes}
           serverNow={serverNow}
+          pausedBy={pausedBy?.id ?? null}
         />
       )}
 
