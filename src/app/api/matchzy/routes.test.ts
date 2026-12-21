@@ -125,7 +125,7 @@ describe("POST /api/matchzy/events", () => {
     expect(m.serverEventAt).not.toBeNull();
   });
 
-  it("round_end atualiza o placar ao vivo e não guarda o corpo", async () => {
+  it("round_end atualiza o placar ao vivo e guarda o corpo (KAST e Swing)", async () => {
     const tok = matchToken(serverMatchId, KEY);
     const r = await event(
       {
@@ -142,7 +142,7 @@ describe("POST /api/matchzy/events", () => {
     const [m] = await db.select().from(schema.matches).where(eq(schema.matches.lobbyId, lobbyId));
     expect([m.liveMap, m.liveRound, m.liveScoreA, m.liveScoreB]).toEqual([1, 5, 3, 2]);
     const [log] = await db.select().from(schema.matchzyEvents);
-    expect(log.payload).toBeNull();
+    expect(log.payload).toMatchObject({ event: "round_end", round_number: 5 });
     expect(log.roundNumber).toBe(5);
   });
 
