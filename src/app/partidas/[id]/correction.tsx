@@ -32,7 +32,7 @@ export function Correction({
       </summary>
       <p className="mt-2 text-xs text-zinc-500">
         Os ratings são refeitos nesta partida e em todas as que terminaram depois dela, na ordem.
-        Ranking, stats, patentes, rivalidades, conquistas e temporada se ajustam. Fica registrado
+        Ranking, stats, rivalidades, conquistas e temporada se ajustam. Fica registrado
         quem mudou e por quê.
       </p>
 

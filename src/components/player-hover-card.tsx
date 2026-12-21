@@ -16,6 +16,7 @@ import {
 } from "@/lib/player-card";
 import { MIN_MATCHES_FOR_AVERAGES } from "@/lib/stats";
 import { PatenteBadge } from "./patente";
+import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { PlayerAvatar } from "./player-avatar";
 import { toRp } from "@/lib/balance";
 
@@ -239,10 +240,10 @@ export function CardBody({ card }: { card: PlayerCardData }) {
         />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold text-cream">{card.nickname}</p>
-          {card.patente ? (
-            <PatenteBadge p={card.patente} />
-          ) : (
+          {!card.patente ? (
             <span className="text-xs text-zinc-500">jogador de teste</span>
+          ) : (
+            PATENTES_VISIVEIS && <PatenteBadge p={card.patente} />
           )}
         </div>
         <div className="text-right">

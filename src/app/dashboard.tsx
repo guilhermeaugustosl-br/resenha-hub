@@ -11,6 +11,7 @@ import { AGENDA, dayLabel, defaultDay } from "@/lib/agenda";
 import { agendaSummary } from "@/lib/agenda-db";
 import { hasRole, roleLabel } from "@/lib/permissions";
 import { patenteDe } from "@/lib/patentes-db";
+import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { ranking } from "@/lib/ranking-db";
 import { playerProfile } from "@/lib/stats-db";
 import { toRp } from "@/lib/balance";
@@ -51,7 +52,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
   const agendaDia = defaultDay();
   const [profile, pat, rank, lobbies] = await Promise.all([
     playerProfile(db, me.id),
-    patenteDe(db, me.id).catch(() => null),
+    PATENTES_VISIVEIS ? patenteDe(db, me.id).catch(() => null) : null,
     ranking(db),
     activeLobbies(db, me.id, 4),
   ]);

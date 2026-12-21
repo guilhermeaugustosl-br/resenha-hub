@@ -153,7 +153,7 @@ export default async function HelpPage() {
           </li>
           <li>
             Cada ponto abaixo de {COMMITMENT.max} tira {rpDiff(COMMITMENT.ratingPerPoint)} do RP que aparece no
-            ranking e no perfil (e desconta também na patente). Uma falta no check-in custa{" "}
+            ranking e no perfil. Uma falta no check-in custa{" "}
             {rpDiff(COMMITMENT.noShow * COMMITMENT.ratingPerPoint)} RP; um abandono,{" "}
             {rpDiff(COMMITMENT.abandon * COMMITMENT.ratingPerPoint)} RP.
           </li>
@@ -228,11 +228,6 @@ export default async function HelpPage() {
         <p className="text-sm text-zinc-400">
           A vitória é o que mais conta. O <strong>Impacto</strong> da partida (1,00 é a média) só ajusta um pouco: quem
           jogou bem ganha até 15% a mais na vitória e perde até 15% a menos na derrota; quem jogou mal, o contrário.
-        </p>
-        <p className="text-sm text-zinc-400">
-          O RP também conta para a patente (de Recruta a Brigadeiro, com três divisões cada). Nas 5 primeiras
-          partidas você está calibrando. Veja a escada em{" "}
-          <Link href="/patentes" className="text-amber-400 underline">Patentes</Link>.
         </p>
       </HelpSection>
 

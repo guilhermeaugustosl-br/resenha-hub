@@ -15,6 +15,7 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { roleLabel } from "@/lib/permissions";
 import type { StatTotals } from "@/lib/stats";
 import { patenteDe } from "@/lib/patentes-db";
+import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { playerProfile } from "@/lib/stats-db";
 import { RatingChart } from "./rating-chart";
 import { toRp } from "@/lib/balance";
@@ -50,7 +51,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const db = getDb() as AnyDb;
-  const [p, pat] = await Promise.all([playerProfile(db, id), patenteDe(db, id)]);
+  const [p, pat] = await Promise.all([playerProfile(db, id), PATENTES_VISIVEIS ? patenteDe(db, id) : null]);
   if (!p) notFound();
 
   const winPct = p.played ? Math.round((p.wins / p.played) * 100) : null;
@@ -73,7 +74,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
             {p.streak >= 2 && <span className="text-emerald-400"> · {p.streak} vitórias seguidas</span>}
             {p.streak <= -2 && <span className="text-red-400"> · {-p.streak} derrotas seguidas</span>}
           </p>
-          {!p.isTest && (
+          {!p.isTest && pat && (
             <div className="mt-1">
               <PatenteBadge p={pat} mostrarPontos />
             </div>

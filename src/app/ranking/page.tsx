@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
 import { patentes } from "@/lib/patentes-db";
+import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { ranking } from "@/lib/ranking-db";
 import { MIN_MATCHES_FOR_AVERAGES, pickHighlights } from "@/lib/stats";
 import { statsByPlayer } from "@/lib/stats-db";
@@ -21,7 +22,7 @@ const n2 = (x: number | null | undefined) =>
 export default async function RankingPage() {
   const me = await requirePlayer();
   const db = getDb() as AnyDb;
-  const [rows, stats, pats] = await Promise.all([ranking(db), statsByPlayer(db), patentes(db)]);
+  const [rows, stats, pats] = await Promise.all([ranking(db), statsByPlayer(db), PATENTES_VISIVEIS ? patentes(db) : []]);
   const patById = new Map(pats.map((x) => [x.id, x.patente]));
   const highlights = pickHighlights(
     rows.map((r) => {

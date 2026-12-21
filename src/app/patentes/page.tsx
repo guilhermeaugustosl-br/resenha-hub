@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { PatenteBadge } from "@/components/patente";
 import { requirePlayer } from "@/lib/auth";
@@ -9,6 +10,7 @@ import {
   PONTOS_POR_DIVISAO,
   PONTOS_POR_NOTA,
   TOPO,
+  PATENTES_VISIVEIS,
   VAGAS_TOPO,
 } from "@/lib/patentes";
 import { patentes } from "@/lib/patentes-db";
@@ -17,6 +19,7 @@ export const metadata = { title: "Patentes · RESENHA HUB" };
 
 export default async function PatentesPage() {
   const me = await requirePlayer();
+  if (!PATENTES_VISIVEIS) redirect("/ranking");
   const rows = await patentes(getDb() as AnyDb);
   const mine = rows.find((r) => r.id === me.id);
   const porDegrau = new Map<string, string[]>();
