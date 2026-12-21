@@ -97,8 +97,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
     if (ordem === "adr") return n1(v);
     return String(v);
   };
-  // Coluna da ordem escolhida aparece também no celular.
-  const col = (o: Ordem) => (ordem === o ? "" : "hidden sm:table-cell");
+  // Todas as colunas aparecem sempre (no celular a tabela rola de lado); a da ordem escolhida fica destacada.
+  const col = (o: Ordem) => (ordem === o ? "text-amber-400" : "");
 
   return (
     <div className="flex flex-col gap-4">
@@ -200,20 +200,20 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         </p>
       ) : (
         <div className="overflow-x-auto surface">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm whitespace-nowrap">
             <thead className="bg-zinc-900 text-left font-display text-xs uppercase tracking-wider text-zinc-500">
               <tr>
                 <th className="px-3 py-2 font-normal">#</th>
                 <th className="w-full px-3 py-2 font-normal">Jogador</th>
-                <th className="px-3 py-2 text-right font-normal">RP</th>
-                <th className="px-3 py-2 text-right font-normal">Jogos</th>
-                <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
+                <th className={`px-3 py-2 text-right font-normal ${col("rp")}`}>RP</th>
+                <th className={`px-3 py-2 text-right font-normal ${col("jogos")}`}>Jogos</th>
+                <th className={`px-3 py-2 text-right font-normal ${col("vitorias")}`}><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
                 <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Der.</span><span className="hidden sm:inline">Derrotas</span></th>
                 <th className={`px-3 py-2 text-right font-normal ${col("hs")}`}>HS%</th>
                 <th className={`px-3 py-2 text-right font-normal ${col("mvp")}`} title="Vezes que foi o MVP da partida">MVP</th>
                 <th className={`px-3 py-2 text-right font-normal ${col("kd")}`}>K/D</th>
                 <th className={`px-3 py-2 text-right font-normal ${col("adr")}`}>ADR</th>
-                <th className="hidden px-3 py-2 text-right font-normal sm:table-cell" title="Nível de Comprometimento">
+                <th className="px-3 py-2 text-right font-normal" title="Nível de Comprometimento">
                   Compr.
                 </th>
               </tr>
@@ -247,14 +247,6 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                     </td>
                     <td className="px-3 py-2 text-right font-display text-base font-bold tabular-nums text-cream">
                       {toRp(r.rating)}
-                      {r.commitment < COMMITMENT.max && (
-                        <div
-                          className={`text-[11px] font-normal sm:hidden ${commitmentColor(r.commitment)}`}
-                          title="Nível de Comprometimento"
-                        >
-                          compr. {r.commitment}
-                        </div>
-                      )}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {r.played}
@@ -280,7 +272,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                     <td className={`px-3 py-2 text-right tabular-nums ${col("adr")}`}>
                       {n1(s?.totals.adr)}
                     </td>
-                    <td className={`hidden px-3 py-2 text-right tabular-nums sm:table-cell ${commitmentColor(r.commitment)}`}>
+                    <td className={`px-3 py-2 text-right tabular-nums ${commitmentColor(r.commitment)}`}>
                       {r.commitment}
                     </td>
                   </tr>
