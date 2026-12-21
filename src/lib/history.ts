@@ -354,3 +354,68 @@ export function signed(n: number, digits = 2): string {
   if (n < 0) return `−${s}`;
   return s;
 }
+
+/**
+ * Regras de rounds do servidor (MR12 com prorrogação MR3). Ficam iguais às que o
+ * site manda para o MatchZy em buildMatchConfig (mp_maxrounds, mp_overtime_maxrounds).
+ */
+export const MAP_RULES = { maxRounds: 24, overtimeMaxRounds: 6 } as const;
+
+/**
+ * O mapa terminou do jeito normal? 13 com o outro em 11 ou menos, ou, na
+ * prorrogação, 16, 19, 22… com o outro de 2 a 4 rounds atrás. Qualquer outro
+ * placar final (rendição, W.O., encerramento pelo admin) é antecipado.
+ */
+export function normalMapEnd(a: number, b: number): boolean {
+  const w = Math.max(a, b);
+  const l = Math.min(a, b);
+  const half = MAP_RULES.maxRounds / 2;
+  const ot = MAP_RULES.overtimeMaxRounds / 2;
+  if (w === half + 1) return l <= half - 1;
+  const k = (w - (half + 1)) / ot; // prorrogação de número k
+  if (!Number.isInteger(k) || k < 1) return false;
+  const base = half + ot * (k - 1); // placar do perdedor no começo dessa prorrogação
+  return l >= base && l <= base + ot - 1;
+}
+
+/** Um mapa jogado, para conferir se as stats dele chegaram inteiras. */
+export type MapCheck = {
+  order: number;
+  scoreA: number;
+  scoreB: number;
+  /** Maior rounds_played gravado no mapa; nulo sem stats. */
+  maxRounds: number | null;
+  /** O round_end do último round foi aplicado (log ou o evento atual). */
+  finalApplied: boolean;
+  /** Vencedor que o servidor informou no map_result, se houver. */
+  serverWinner?: Team | null;
+};
+
+/**
+ * Situação dos dados da partida para aplicar o Rating no RP:
+ * - hasStats: algum mapa tem stats do MatchZy;
+ * - complete: em todo mapa jogado chegou o acumulado do último round;
+ * - early: algum mapa acabou antes do fim normal, ou o vencedor do servidor
+ *   não é quem tem mais rounds (W.O. ou encerramento pelo admin).
+ * O Rating só entra no RP com hasStats, complete e sem early.
+ */
+export function matchDataQuality(maps: MapCheck[]): {
+  hasStats: boolean;
+  complete: boolean;
+  early: boolean;
+} {
+  const hasStats = maps.some((m) => m.maxRounds !== null);
+  const complete =
+    maps.length > 0 &&
+    maps.every(
+      (m) => m.maxRounds !== null && m.maxRounds >= m.scoreA + m.scoreB && m.finalApplied,
+    );
+  const early = maps.some((m) => {
+    const leader = m.scoreA > m.scoreB ? "A" : m.scoreB > m.scoreA ? "B" : null;
+    return (
+      !normalMapEnd(m.scoreA, m.scoreB) ||
+      (m.serverWinner != null && m.serverWinner !== leader)
+    );
+  });
+  return { hasStats, complete, early };
+}

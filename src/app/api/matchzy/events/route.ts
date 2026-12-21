@@ -12,6 +12,10 @@ import {
 import { timelineFromMatchzy } from "@/lib/match-flow-db";
 
 export const dynamic = "force-dynamic";
+// O series_end pode esperar até 30 s pelo último round (SERIES_END_WAIT em
+// matchzy-db.ts), sem transação aberta. 60 s cobre isso com folga e fica no
+// limite do timeout HTTP do MatchZy (60 s); o plano da Vercel aceita até 300 s.
+export const maxDuration = 60;
 
 /**
  * Eventos do MatchZy (matchzy_remote_log_url). O MatchZy não reenvia evento

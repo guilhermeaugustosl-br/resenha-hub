@@ -57,7 +57,7 @@ describe("resultado no banco (PGlite)", () => {
     expect((await finishMatchTx(db, lobbyId)).ok).toBe(false); // 1 x 0 ainda
     expect((await saveMapScoreTx(db, lobbyId, 2, 16, 14)).ok).toBe(true);
     const r = await finishMatchTx(db, lobbyId);
-    expect(r).toEqual({ ok: true, winner: "A" });
+    expect(r).toEqual({ ok: true, winner: "A", noRating: null });
     expect(await status()).toBe("finished");
     const m = await match();
     expect(m.winner).toBe("A");
@@ -101,24 +101,27 @@ describe("resultado no banco (PGlite)", () => {
       .where(eq(schema.matchPlayers.matchId, m.id));
     const a = roster.filter((r) => r.team === "A");
     const b = roster.filter((r) => r.team === "B");
-    const row = (playerId: string, kills: number, deaths: number) => ({
+    const row = (playerId: string, kills: number, deaths: number, mapOrder = 1) => ({
       matchId: m.id,
-      mapOrder: 1,
+      mapOrder,
       playerId,
       kills,
       deaths,
       assists: 0,
       damage: kills * 100,
       headshotKills: 0,
-      roundsPlayed: 20,
+      roundsPlayed: mapOrder === 1 ? 20 : 22,
     });
     // a[0] jogou muito, a[1] mal; b[0] jogou muito (perdeu), b[1] mal. O resto sem stats.
-    await db.insert(schema.matchPlayerMapStats).values([
-      row(a[0].playerId, 30, 8),
-      row(a[1].playerId, 4, 18),
-      row(b[0].playerId, 28, 10),
-      row(b[1].playerId, 3, 19),
-    ]);
+    // Os dois mapas têm stats completas (rounds = placar), senão o Rating não entra no RP.
+    await db.insert(schema.matchPlayerMapStats).values(
+      [1, 2].flatMap((n) => [
+        row(a[0].playerId, 30, 8, n),
+        row(a[1].playerId, 4, 18, n),
+        row(b[0].playerId, 28, 10, n),
+        row(b[1].playerId, 3, 19, n),
+      ]),
+    );
     await saveMapScoreTx(db, lobbyId, 1, 13, 7);
     await saveMapScoreTx(db, lobbyId, 2, 13, 9);
     expect((await finishMatchTx(db, lobbyId)).ok).toBe(true);

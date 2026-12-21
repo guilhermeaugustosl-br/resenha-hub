@@ -10,8 +10,9 @@ import {
   teamFromMatchzy,
   type MatchzyEvent,
 } from "./matchzy";
-import { seriesWinner } from "./result";
-import { finishMatchTx } from "./result-db";
+import { matchDataQuality } from "./history";
+import { seriesWinnerOf } from "./result";
+import { finishMatchTx, maxRoundsByMapTx, type FinishOpts } from "./result-db";
 import type { Team } from "./veto";
 
 export async function matchByServerId(db: AnyDb, serverMatchId: number) {
@@ -175,7 +176,7 @@ async function finishFromServer(
   db: AnyDb,
   matchId: string,
   lobbyId: string,
-  fallback?: Team,
+  opts: FinishOpts,
 ): Promise<string> {
   const s = schema.matchPlayerMapStats;
   const stats = await db.select().from(s).where(eq(s.matchId, matchId));
@@ -200,11 +201,144 @@ async function finishFromServer(
         ),
       );
   }
-  const r = await finishMatchTx(db, lobbyId, fallback);
-  return r.ok
-    ? `partida encerrada, vitória do time ${r.winner}`
-    : `não encerrou: ${r.error}`;
+  const r = await finishMatchTx(db, lobbyId, opts);
+  if (!r.ok) return `não encerrou: ${r.error}`;
+  const why =
+    r.noRating === "incompleta"
+      ? " (sem Rating no RP: faltaram stats do servidor)"
+      : r.noRating === "antecipada"
+        ? " (sem Rating no RP: encerramento antecipado)"
+        : "";
+  return `partida encerrada, vitória do time ${r.winner}${why}`;
 }
+
+/** Texto do log de um round_end aplicado; a trava de fim de partida procura por ele. */
+export function roundResultText(round: number, mapOrder: number, a: number, b: number, n: number) {
+  return `round ${round} do mapa ${mapOrder} (${a} x ${b}), stats de ${n} jogadores`;
+}
+
+type Row = NonNullable<Awaited<ReturnType<typeof matchByServerId>>>;
+type FinishCtx = {
+  /** round_end que acabou de ser aplicado (ainda sem resultado no log). */
+  appliedRound?: { map: number; round: number };
+  /** Vencedor do map_result que está sendo aplicado agora. */
+  mapWinner?: { map: number; team: Team | null };
+  /** Vencedor do series_end que está sendo aplicado agora. */
+  seriesEnd?: { team: Team | null; none: boolean };
+  /** Fim da espera do series_end: encerra mesmo sem as stats finais (sem Rating). */
+  force?: boolean;
+};
+type FinishTry = { done: boolean; waiting: boolean; msg: string };
+
+/** Vencedor de um evento do MatchZy: time, nenhum ("none") ou desconhecido. */
+function eventWinner(payload: unknown): { team: Team | null; none: boolean } {
+  const t = String((payload as { winner?: { team?: unknown } } | null)?.winner?.team ?? "");
+  return { team: teamFromMatchzy(t), none: t === "none" };
+}
+
+/**
+ * Encerra a partida pelo servidor só quando dá para confiar nos dados:
+ * a série está decidida e, em cada mapa jogado, o acumulado do último round
+ * (maior rounds_played = placar) foi gravado e o round_end dele aplicado.
+ * Sem isso espera o round atrasado (cada round_end chama de novo). Rendição,
+ * W.O. e encerramento pelo admin fecham com o resultado, sem Rating no RP.
+ * Nenhuma transação fica aberta aqui: só leituras soltas e, no fim,
+ * finishMatchTx (que trava e confere tudo de novo).
+ */
+async function tryFinishFromServer(db: AnyDb, row: Row, ctx: FinishCtx): Promise<FinishTry> {
+  const matchId = row.match.id;
+  const sid = row.match.serverMatchId;
+  const mm = schema.matchMaps;
+  const e = schema.matchzyEvents;
+  const nothing: FinishTry = { done: false, waiting: false, msg: "" };
+  const maps = (
+    await db
+      .select({ order: mm.order, scoreA: mm.scoreA, scoreB: mm.scoreB })
+      .from(mm)
+      .where(eq(mm.matchId, matchId))
+  ).sort((x, y) => x.order - y.order);
+  // Sem placar de mapa e sem series_end neste evento: não há o que encerrar
+  // (é o caso de todo round_end no meio do jogo; evita ler o log à toa).
+  if (!ctx.seriesEnd && !maps.some((m) => m.scoreA !== null && m.scoreB !== null))
+    return nothing;
+
+  const results = await db
+    .select({ event: e.event, mapNumber: e.mapNumber, payload: e.payload })
+    .from(e)
+    .where(and(eq(e.serverMatchId, sid), inArray(e.event, ["map_result", "series_end"])))
+    .orderBy(asc(e.id));
+  // Vencedor de cada mapa: o do servidor (map_result), senão o do placar.
+  const serverWinner = new Map<number, Team | null>();
+  for (const l of results)
+    if (l.event === "map_result" && l.mapNumber !== null && l.payload)
+      serverWinner.set(l.mapNumber + 1, eventWinner(l.payload).team);
+  if (ctx.mapWinner) serverWinner.set(ctx.mapWinner.map, ctx.mapWinner.team);
+  const winners = maps.map((m) =>
+    m.scoreA === null || m.scoreB === null
+      ? null
+      : (serverWinner.get(m.order) ?? (m.scoreA > m.scoreB ? "A" : "B")),
+  );
+  const decided = seriesWinnerOf(row.match.format, winners);
+  let end = ctx.seriesEnd ?? null;
+  for (const l of results) if (!end && l.event === "series_end" && l.payload) end = eventWinner(l.payload);
+  if (!decided && end?.none)
+    return { ...nothing, msg: "o servidor encerrou a série sem vencedor (cancelada): o organizador cancela o lobby" };
+  const winner = decided ?? end?.team ?? null;
+  if (!winner) return nothing;
+
+  // Mapas que contam: os jogados até o mapa que decidiu a série.
+  const lastIdx = decided
+    ? winners.findIndex((_, i) => seriesWinnerOf(row.match.format, winners.slice(0, i + 1)) !== null)
+    : maps.length - 1;
+  const counted = maps
+    .slice(0, lastIdx + 1)
+    .filter((m) => m.scoreA !== null && m.scoreB !== null)
+    .map((m) => ({ order: m.order, scoreA: m.scoreA!, scoreB: m.scoreB! }));
+  const maxRounds = await maxRoundsByMapTx(db, matchId);
+  // round_end do último round de cada mapa já aplicado (resultado gravado no log).
+  const finals = counted.length
+    ? await db
+        .select({ result: e.result })
+        .from(e)
+        .where(
+          and(
+            eq(e.serverMatchId, sid),
+            eq(e.event, "round_end"),
+            or(...counted.map((m) => sql`${e.result} like ${`round ${m.scoreA + m.scoreB} do mapa ${m.order} (%`}`)),
+          ),
+        )
+    : [];
+  const applied = (order: number, total: number) =>
+    (ctx.appliedRound?.map === order && ctx.appliedRound.round === total) ||
+    finals.some((f) => (f.result ?? "").startsWith(`round ${total} do mapa ${order} (`));
+  const checks = counted.map((m) => ({
+    ...m,
+    maxRounds: maxRounds.get(m.order) ?? null,
+    finalApplied: applied(m.order, m.scoreA + m.scoreB),
+    serverWinner: serverWinner.get(m.order) ?? null,
+  }));
+  const quality = matchDataQuality(checks);
+  // Falta o placar de algum mapa (só o series_end decidiu) ou o último round.
+  const incomplete = !decided || (quality.hasStats && !quality.complete);
+  if (incomplete && !ctx.force) {
+    const missing = checks.find((c) => (c.maxRounds ?? -1) < c.scoreA + c.scoreB || !c.finalApplied);
+    return {
+      done: false,
+      waiting: true,
+      msg: !decided ? "aguardando o placar do mapa" : `aguardando o último round do mapa ${missing?.order ?? "?"}`,
+    };
+  }
+  const msg = await finishFromServer(db, matchId, row.lobby.id, {
+    winner,
+    rating: !incomplete,
+    early: quality.early,
+  });
+  return { done: msg.startsWith("partida encerrada"), waiting: false, msg };
+}
+
+/** Quanto o series_end espera pelo último round atrasado antes de fechar sem Rating. */
+export const SERIES_END_WAIT = { totalMs: 30_000, stepMs: 2_000 };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Aplica um evento. Devolve o que fez (para o log). Tudo é idempotente: o
@@ -214,6 +348,7 @@ async function finishFromServer(
 export async function applyMatchzyEvent(
   db: AnyDb,
   ev: MatchzyEvent,
+  wait: { totalMs: number; stepMs: number } = SERIES_END_WAIT,
 ): Promise<string> {
   const row = await matchByServerId(db, ev.matchid);
   if (!row) return "partida desconhecida";
@@ -248,12 +383,17 @@ export async function applyMatchzyEvent(
       ...ev.team1.players,
       ...ev.team2.players,
     ]);
-    return `round ${round} do mapa ${mapOrder} (${ev.team1.score} x ${ev.team2.score}), stats de ${n} jogadores`;
+    let msg = roundResultText(round, mapOrder, ev.team1.score, ev.team2.score, n);
+    // O map_result pode ter chegado antes deste último round: confere de novo.
+    const t = await tryFinishFromServer(db, row, { appliedRound: { map: mapOrder, round } });
+    if (t.done) msg += `; ${t.msg}`;
+    return msg;
   }
 
   if (ev.event === "map_result") {
     const mapOrder = ev.map_number + 1;
-    // O map_result traz as stats finais do mapa: cobre um round_end perdido.
+    // O MatchZy manda o map_result sempre com a lista de jogadores vazia: as
+    // stats finais vêm do último round_end. Fica por compatibilidade.
     await upsertMapStats(db, matchId, mapOrder, [
       ...ev.team1.players,
       ...ev.team2.players,
@@ -261,27 +401,37 @@ export async function applyMatchzyEvent(
     const a = ev.team1.score;
     const b = ev.team2.score;
     if (a === b) return "mapa empatado, placar fica para o organizador";
+    const w = eventWinner(ev);
+    if (w.none)
+      return `mapa ${mapOrder} encerrado pelo servidor sem vencedor (${a} x ${b}); placar não gravado`;
     const mm = schema.matchMaps;
     await db
       .update(mm)
       .set({ scoreA: a, scoreB: b })
       .where(and(eq(mm.matchId, matchId), eq(mm.order, mapOrder)));
     let msg = `placar do mapa ${mapOrder}: ${a} x ${b}`;
-    // Série decidida (MD1 ou 2 mapas na MD3): encerra já, sem esperar o
-    // series_end, que pode não chegar (o MatchZy não reenvia).
-    const maps = await db
-      .select({ order: mm.order, scoreA: mm.scoreA, scoreB: mm.scoreB })
-      .from(mm)
-      .where(eq(mm.matchId, matchId));
-    if (seriesWinner(row.match.format, maps))
-      msg += `; ${await finishFromServer(db, matchId, row.lobby.id)}`;
+    const t = await tryFinishFromServer(db, row, { mapWinner: { map: mapOrder, team: w.team } });
+    if (t.msg) msg += `; ${t.msg}`;
     return msg;
   }
 
-  // series_end: normalmente a partida já fechou no map_result; aqui fecha se
-  // faltou algum placar, usando o vencedor que o servidor informou.
-  const fallback = teamFromMatchzy(ev.winner.team) ?? undefined;
-  return finishFromServer(db, matchId, row.lobby.id, fallback);
+  // series_end: chega ~2 s depois do map_result. Não encerra à força: espera
+  // até wait.totalMs pelo último round (ou placar) atrasado, conferindo o banco
+  // a cada wait.stepMs sem transação aberta. Se não vier, fecha só com o
+  // resultado, sem Rating no RP.
+  const end = eventWinner(ev);
+  const deadline = Date.now() + wait.totalMs;
+  for (;;) {
+    const cur = await matchByServerId(db, ev.matchid);
+    if (!cur || cur.lobby.status !== "live") return "partida já encerrada";
+    const t = await tryFinishFromServer(db, cur, { seriesEnd: end });
+    if (!t.waiting) return t.msg || "série encerrada; nada a fazer";
+    if (Date.now() >= deadline) {
+      const f = await tryFinishFromServer(db, cur, { seriesEnd: end, force: true });
+      return `${t.msg}; tempo esgotado: ${f.msg}`;
+    }
+    await sleep(wait.stepMs);
+  }
 }
 
 /**

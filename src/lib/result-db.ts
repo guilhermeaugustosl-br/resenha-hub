@@ -5,8 +5,9 @@ import { lockRatings } from "./correction-db";
 import { lockLobby, type AnyDb } from "./lobby-db";
 import { finishedText } from "./notifications";
 import { notifyNewAchievements, notifyTx } from "./notifications-db";
-import { impactRating } from "./history";
+import { impactRating, matchDataQuality } from "./history";
 import { performanceFactor, rateMatch, seriesWinner, validScore } from "./result";
+import type { Team } from "./veto";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -94,28 +95,56 @@ export async function saveMapScoreTx(
  * jogador (OpenSkill) a partir da nota ATUAL dele (travada), grava o histórico
  * e fecha o lobby. Partida de treino só grava o vencedor e fecha o lobby.
  */
+export type FinishOpts = {
+  /** Vencedor informado pelo servidor, usado se faltar placar de algum mapa. */
+  fallbackWinner?: Team;
+  /** Vencedor decidido pelo servidor (W.O. pode contrariar o placar). */
+  winner?: Team;
+  /** false: o servidor não confirmou as stats finais; o Rating não entra no RP. */
+  rating?: boolean;
+  /** true: o servidor indicou fim antecipado (W.O., admin); o Rating não entra no RP. */
+  early?: boolean;
+};
+
+/** Por que o Rating não entrou no RP (vazio = entrou ou não havia stats). */
+export type NoRatingReason = "incompleta" | "antecipada" | null;
+
 export async function finishMatchTx(
   db: AnyDb,
   lobbyId: string,
-  /** Vencedor informado pelo servidor, usado se faltar placar de algum mapa. */
-  fallbackWinner?: "A" | "B",
-): Promise<Result & { winner?: "A" | "B" }> {
-  const r = await finishTx(db, lobbyId, fallbackWinner);
+  opts: FinishOpts = {},
+): Promise<Result & { winner?: Team; noRating?: NoRatingReason }> {
+  const r = await finishTx(db, lobbyId, opts);
   if (r.ok && !r.practice) {
     // Treino não dá conquista. Conquistas são calculadas do histórico já gravado; aviso é só um extra.
     await notifyNewAchievements(db, r.matchId).catch((e) =>
       console.error("[avisos] conquistas:", (e as Error).message),
     );
   }
-  return r.ok ? { ok: true, winner: r.winner } : r;
+  return r.ok ? { ok: true, winner: r.winner, noRating: r.noRating ?? null } : r;
+}
+
+/**
+ * Maior rounds_played de cada mapa da partida (o acumulado do último round
+ * que chegou do servidor). Mapa sem stats não aparece.
+ */
+export async function maxRoundsByMapTx(tx: AnyDb, matchId: string): Promise<Map<number, number>> {
+  const s = schema.matchPlayerMapStats;
+  const rows = await tx
+    .select({ order: s.mapOrder, max: sql<number>`max(${s.roundsPlayed})::int` })
+    .from(s)
+    .where(eq(s.matchId, matchId))
+    .groupBy(s.mapOrder);
+  return new Map(rows.map((r) => [Number(r.order), Number(r.max)]));
 }
 
 async function finishTx(
   db: AnyDb,
   lobbyId: string,
-  fallbackWinner?: "A" | "B",
+  opts: FinishOpts,
 ): Promise<
-  { ok: true; winner: "A" | "B"; matchId: string; practice?: boolean } | { ok: false; error: string }
+  | { ok: true; winner: Team; matchId: string; practice?: boolean; noRating?: NoRatingReason }
+  | { ok: false; error: string }
 > {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
@@ -130,7 +159,7 @@ async function finishTx(
       })
       .from(schema.matchMaps)
       .where(eq(schema.matchMaps.matchId, match.id));
-    const winner = seriesWinner(match.format, maps) ?? fallbackWinner ?? null;
+    const winner = opts.winner ?? seriesWinner(match.format, maps) ?? opts.fallbackWinner ?? null;
     if (!winner)
       return { ok: false, error: "Falta placar para definir o vencedor." };
 
@@ -178,7 +207,30 @@ async function finishTx(
     const teamB = roster
       .filter((r) => r.team === "B")
       .map((r) => byId.get(r.id)!);
-    const factors = await performanceFactorsTx(tx, match.id);
+    // O Rating só entra no RP com as stats finais de todos os mapas jogados e
+    // um fim normal. Senão vale só o resultado (fator 1), como sem stats.
+    const maxRounds = await maxRoundsByMapTx(tx, match.id);
+    const quality = matchDataQuality(
+      maps
+        .filter((m) => m.scoreA !== null && m.scoreB !== null)
+        .map((m) => ({
+          order: m.order,
+          scoreA: m.scoreA!,
+          scoreB: m.scoreB!,
+          maxRounds: maxRounds.get(m.order) ?? null,
+          finalApplied: true,
+        })),
+    );
+    const noRating: NoRatingReason = !quality.hasStats && opts.rating !== false
+      ? null
+      : opts.rating === false || !quality.complete
+        ? "incompleta"
+        : quality.early || opts.early
+          ? "antecipada"
+          : null;
+    const factors = noRating
+      ? new Map<string, number | null>()
+      : await performanceFactorsTx(tx, match.id);
     const next = rateMatch(teamA, teamB, winner, factors);
     // A partida conta na temporada ativa no momento em que termina.
     const [season] = await tx
@@ -227,6 +279,6 @@ async function finishTx(
       tx,
       roster.map((p) => ({ playerId: p.id, ...finishedText(match.id, p.team === winner) })),
     );
-    return { ok: true, winner, matchId: match.id };
+    return { ok: true, winner, matchId: match.id, noRating };
   });
 }

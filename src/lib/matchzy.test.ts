@@ -53,6 +53,10 @@ describe("matchzy", () => {
         // voz liberada entre todos no intervalo
         sv_auto_full_alltalk_during_warmup_half_end: "1",
         tv_relayvoice: "0",
+        // MR12 com prorrogação MR3 fixos: o site sabe qual placar é fim normal
+        mp_maxrounds: "24",
+        mp_overtime_enable: "1",
+        mp_overtime_maxrounds: "6",
       },
     });
     expect(loadMatchCommand("https://s/c", "tok")).toBe(

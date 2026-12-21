@@ -156,7 +156,7 @@ export function Result(p: Props) {
               ? `Vencedor: Time ${p.teamName[preview]}. ${
                   p.practice
                     ? "É treino: o RP não muda."
-                    : "Ao encerrar, o RP de todos é atualizado."
+                    : "Ao encerrar, o RP de todos é atualizado. Se faltarem as stats finais do servidor, ou o mapa terminou antes da hora (rendição, W.O.), conta só o resultado, sem o Rating no RP."
                 }`
               : "Salve o placar dos mapas para definir o vencedor."}
           </span>

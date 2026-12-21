@@ -39,6 +39,25 @@ export function seriesWinner(format: Format, maps: MapScore[]): Team | null {
   return null;
 }
 
+/**
+ * Quem venceu a série a partir do vencedor de cada mapa, na ordem (nulo = mapa
+ * sem resultado ainda). Serve quando o vencedor do mapa vem do servidor e pode
+ * não ser quem tem mais rounds (W.O. ou encerramento pelo admin).
+ */
+export function seriesWinnerOf(format: Format, winners: (Team | null)[]): Team | null {
+  const need = format === "bo1" ? 1 : 2;
+  let a = 0;
+  let b = 0;
+  for (const w of winners) {
+    if (w === null) break;
+    if (w === "A") a++;
+    else b++;
+    if (a >= need) return "A";
+    if (b >= need) return "B";
+  }
+  return null;
+}
+
 /** Mapas ganhos por cada time (para mostrar "2 x 1"). */
 export function mapsWon(maps: MapScore[]): { A: number; B: number } {
   let A = 0;
