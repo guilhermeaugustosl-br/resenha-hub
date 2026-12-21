@@ -123,6 +123,7 @@ export default async function RankingPage() {
                 <th className="px-3 py-2 text-right font-normal">RP</th>
                 <th className="px-3 py-2 text-right font-normal">Jogos</th>
                 <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
+                <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Der.</span><span className="hidden sm:inline">Derrotas</span></th>
                 <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">K/D</th>
                 <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">ADR</th>
                 <th className="hidden px-3 py-2 text-right font-normal sm:table-cell" title="Nível de Comprometimento">
@@ -177,6 +178,9 @@ export default async function RankingPage() {
                         ({Math.round((r.wins / r.played) * 100)}%)
                       </span>
                     </td>
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {r.played - r.wins}
+                    </td>
                     <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">
                       {n2(s?.totals.kd)}
                     </td>
@@ -195,6 +199,9 @@ export default async function RankingPage() {
       )}
       {rows.length > 0 && (
         <p className="text-xs text-zinc-500">
+          A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Impacto de cada partida (até 15%
+          a mais ou a menos) e pela força dos times: vencer o time mais forte rende mais, perder para o mais fraco
+          custa mais.{" "}
           O RP já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e
           cada abandono {COMMITMENT.abandon}; cada partida jogada até o fim devolve {COMMITMENT.recoverPerMatch}.{" "}
           <Link href="/ajuda#comprometimento" className="underline hover:text-zinc-300">
