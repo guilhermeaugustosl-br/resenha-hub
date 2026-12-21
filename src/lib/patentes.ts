@@ -11,6 +11,12 @@
  */
 import { displayRating } from "./balance";
 
+/**
+ * Patentes escondidas do site por decisão do Gui (21/12): por enquanto só o RP.
+ * A conta continua aqui; para voltar a mostrar, troque para true.
+ */
+export const PATENTES_VISIVEIS = false;
+
 export const PONTOS_POR_NOTA = 20;
 export const PONTOS_POR_DIVISAO = 25;
 export const PARTIDAS_CALIBRACAO = 5;
