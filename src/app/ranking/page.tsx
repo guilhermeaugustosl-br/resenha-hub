@@ -286,7 +286,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         <p className="text-xs text-zinc-500">
           {ORDENS[ordem].average &&
             `Em ${ORDENS[ordem].label}, quem tem menos de ${MIN_MATCHES_FOR_AVERAGES} partidas com stats fica no fim. `}
-          MVP = vezes que foi o MVP da partida (maior Impacto). A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Impacto de cada partida (até 15%
+          MVP = vezes que foi o MVP da partida (maior Rating). A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Rating de cada partida (até 15%
           a mais ou a menos) e pela força dos times: vencer o time mais forte rende mais, perder para o mais fraco
           custa mais.{" "}
           O RP já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e
