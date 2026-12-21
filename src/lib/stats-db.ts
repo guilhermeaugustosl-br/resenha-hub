@@ -7,6 +7,7 @@ import type { PlayerRoles } from "./cs-roles";
 import { finalRating } from "./commitment";
 import { commitmentOfOne, type Commitment } from "./commitment-db";
 import type { AnyDb } from "./lobby-db";
+import { matchMvp, scoreboard, type MatchPlayerInfo, type StatRow } from "./history";
 import { currentStreak, sumStats, type LeaderInput, type MapStatRow, type StatTotals } from "./stats";
 
 export type ProfileMatch = {
@@ -203,4 +204,74 @@ export async function statsByPlayer(db: AnyDb): Promise<Map<string, LeaderInput>
       },
     ]),
   );
+}
+
+/**
+ * Quantas vezes cada jogador foi o MVP da partida (maior Impacto, o mesmo
+ * selo da página da partida). Só partidas valendo, encerradas e com stats.
+ */
+export async function matchMvpCounts(db: AnyDb): Promise<Map<string, number>> {
+  const mp = schema.matchPlayers;
+  const m = schema.matches;
+  const p = schema.players;
+  const s = schema.matchPlayerMapStats;
+  const valid = and(isNotNull(m.winner), eq(m.practice, false));
+  const [players, stats] = await Promise.all([
+    db
+      .select({
+        matchId: mp.matchId,
+        playerId: mp.playerId,
+        nickname: p.nickname,
+        team: mp.team,
+        muBefore: mp.muBefore,
+        sigmaBefore: mp.sigmaBefore,
+        muAfter: mp.muAfter,
+        sigmaAfter: mp.sigmaAfter,
+      })
+      .from(mp)
+      .innerJoin(m, eq(m.id, mp.matchId))
+      .innerJoin(p, eq(p.id, mp.playerId))
+      .where(valid),
+    db
+      .select({
+        matchId: s.matchId,
+        playerId: s.playerId,
+        mapOrder: s.mapOrder,
+        kills: s.kills,
+        deaths: s.deaths,
+        assists: s.assists,
+        damage: s.damage,
+        headshotKills: s.headshotKills,
+        roundsPlayed: s.roundsPlayed,
+        mvps: s.mvps,
+        k1: s.k1,
+        k2: s.k2,
+        k3: s.k3,
+        k4: s.k4,
+        aces: s.aces,
+        firstKills: s.firstKills,
+        firstDeaths: s.firstDeaths,
+        kastRounds: s.kastRounds,
+        clutchesWon: s.clutchesWon,
+        utilityDamage: s.utilityDamage,
+      })
+      .from(s)
+      .innerJoin(m, eq(m.id, s.matchId))
+      .where(valid),
+  ]);
+  const byMatch = new Map<string, { players: MatchPlayerInfo[]; stats: StatRow[] }>();
+  const slot = (id: string) => {
+    let x = byMatch.get(id);
+    if (!x) byMatch.set(id, (x = { players: [], stats: [] }));
+    return x;
+  };
+  for (const { matchId, ...pl } of players) slot(matchId).players.push(pl as MatchPlayerInfo);
+  for (const { matchId, ...st } of stats) slot(matchId).stats.push(st as StatRow);
+  const out = new Map<string, number>();
+  for (const x of byMatch.values()) {
+    if (!x.stats.length || !x.players.length) continue;
+    const mvp = matchMvp(scoreboard(x.players, x.stats, null));
+    if (mvp) out.set(mvp.playerId, (out.get(mvp.playerId) ?? 0) + 1);
+  }
+  return out;
 }

@@ -69,6 +69,8 @@ export type LeaderInput = {
   statMatches: number;
   wins: number;
   totals: StatTotals;
+  /** Quantas vezes foi o MVP da partida (maior Impacto, ver matchMvp). */
+  matchMvps?: number;
 };
 
 export type Highlight = {
@@ -96,8 +98,8 @@ export function pickHighlights(players: LeaderInput[], minMatches = MIN_MATCHES_
   }[] = [
     { key: "kd", label: "Melhor K/D", get: (p) => p.totals.kd, average: true, show: fmt2 },
     { key: "adr", label: "Maior ADR", get: (p) => p.totals.adr, average: true, show: fmt1 },
-    { key: "hsPct", label: "Mais capa (HS%)", get: (p) => p.totals.hsPct, average: true, show: (x) => `${fmt1(x)}%` },
-    { key: "mvps", label: "Mais MVPs", get: (p) => p.totals.mvps || null, average: false, show: String },
+    { key: "hsPct", label: "Maior taxa de HS", get: (p) => p.totals.hsPct, average: true, show: (x) => `${fmt1(x)}%` },
+    { key: "mvps", label: "Mais MVPs de partida", get: (p) => p.matchMvps || null, average: false, show: String },
     { key: "kills", label: "Mais abates", get: (p) => p.totals.kills || null, average: false, show: String },
     { key: "wins", label: "Mais vitórias", get: (p) => p.wins || null, average: false, show: String },
   ];

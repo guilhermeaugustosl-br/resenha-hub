@@ -9,7 +9,7 @@ import { patentes } from "@/lib/patentes-db";
 import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { ranking } from "@/lib/ranking-db";
 import { MIN_MATCHES_FOR_AVERAGES, pickHighlights } from "@/lib/stats";
-import { statsByPlayer } from "@/lib/stats-db";
+import { matchMvpCounts, statsByPlayer } from "@/lib/stats-db";
 import { toRp } from "@/lib/balance";
 
 export const metadata = { title: "Ranking · RESENHA HUB" };
@@ -19,23 +19,86 @@ const n1 = (x: number | null | undefined) =>
 const n2 = (x: number | null | undefined) =>
   x == null ? "–" : x.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export default async function RankingPage() {
+/** Ordens do ranking (?ordem=). Médias (HS, K/D, ADR) exigem partidas mínimas com stats. */
+const ORDENS = {
+  rp: { label: "RP", average: false },
+  jogos: { label: "Jogos", average: false },
+  vitorias: { label: "Vitórias", average: false },
+  hs: { label: "HS%", average: true },
+  mvp: { label: "MVP", average: false },
+  kd: { label: "K/D", average: true },
+  adr: { label: "ADR", average: true },
+} as const;
+type Ordem = keyof typeof ORDENS;
+
+export default async function RankingPage({ searchParams }: { searchParams: Promise<{ ordem?: string }> }) {
   const me = await requirePlayer();
   const db = getDb() as AnyDb;
-  const [rows, stats, pats] = await Promise.all([ranking(db), statsByPlayer(db), PATENTES_VISIVEIS ? patentes(db) : []]);
+  const pedida = (await searchParams).ordem;
+  const ordem: Ordem = pedida && Object.hasOwn(ORDENS, pedida) ? (pedida as Ordem) : "rp";
+  const [rankRows, stats, mvpCounts, pats] = await Promise.all([
+    ranking(db),
+    statsByPlayer(db),
+    matchMvpCounts(db),
+    PATENTES_VISIVEIS ? patentes(db) : [],
+  ]);
   const patById = new Map(pats.map((x) => [x.id, x.patente]));
   const highlights = pickHighlights(
-    rows.map((r) => {
+    rankRows.map((r) => {
       const s = stats.get(r.id);
       return {
         id: r.id,
         nickname: r.nickname,
         wins: r.wins,
+        matchMvps: mvpCounts.get(r.id) ?? 0,
         statMatches: s?.statMatches ?? 0,
         totals: s?.totals ?? { kills: 0, deaths: 0, assists: 0, damage: 0, headshotKills: 0, rounds: 0, mvps: 0, kd: null, adr: null, hsPct: null },
       };
     }),
   );
+
+  // Valor de cada jogador na ordem escolhida; null = sem partidas suficientes (vai para o fim).
+  const valor = (r: (typeof rankRows)[number]): number | null => {
+    const t = stats.get(r.id);
+    const ok = (t?.statMatches ?? 0) >= MIN_MATCHES_FOR_AVERAGES;
+    switch (ordem) {
+      case "rp":
+        return r.rating;
+      case "jogos":
+        return r.played;
+      case "vitorias":
+        return r.wins;
+      case "mvp":
+        return mvpCounts.get(r.id) ?? 0;
+      case "hs":
+        return ok ? (t?.totals.hsPct ?? null) : null;
+      case "kd":
+        return ok ? (t?.totals.kd ?? null) : null;
+      case "adr":
+        return ok ? (t?.totals.adr ?? null) : null;
+    }
+  };
+  // RankRow já vem por RP; a ordem nova desempata por RP (sort estável).
+  const rows =
+    ordem === "rp"
+      ? rankRows
+      : [...rankRows].sort((a, b) => {
+          const va = valor(a);
+          const vb = valor(b);
+          if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
+          return vb - va;
+        });
+  const mostrar = (r: (typeof rankRows)[number]): string => {
+    const v = valor(r);
+    if (v === null) return "–";
+    if (ordem === "rp") return String(toRp(v));
+    if (ordem === "hs") return `${n1(v)}%`;
+    if (ordem === "kd") return n2(v);
+    if (ordem === "adr") return n1(v);
+    return String(v);
+  };
+  // Coluna da ordem escolhida aparece também no celular.
+  const col = (o: Ordem) => (ordem === o ? "" : "hidden sm:table-cell");
 
   return (
     <div className="flex flex-col gap-4">
@@ -47,6 +110,25 @@ export default async function RankingPage() {
           confiável a cada partida. Toque no nick para ver o perfil.
         </p>
       </div>
+      {rows.length > 0 && (
+        <nav aria-label="Ordenar ranking por" className="flex flex-wrap items-center gap-1.5 text-sm">
+          <span className="mr-1 text-xs text-zinc-500">Ordenar por</span>
+          {(Object.keys(ORDENS) as Ordem[]).map((o) => (
+            <Link
+              key={o}
+              href={o === "rp" ? "/ranking" : `/ranking?ordem=${o}`}
+              aria-current={ordem === o ? "page" : undefined}
+              className={`rounded-full border px-3 py-1 transition-colors ${
+                ordem === o
+                  ? "border-amber-500 bg-amber-500/15 text-amber-400"
+                  : "border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-cream"
+              }`}
+            >
+              {ORDENS[o].label}
+            </Link>
+          ))}
+        </nav>
+      )}
       {rows.length >= 3 && (
         <section aria-label="Pódio" className="grid grid-cols-3 items-end gap-2 sm:gap-3">
           {[1, 0, 2].map((i) => {
@@ -80,7 +162,10 @@ export default async function RankingPage() {
                   {r.nickname}
                 </span>
                 <span className="font-display text-lg leading-none font-bold tabular-nums text-zinc-200">
-                  {toRp(r.rating)}
+                  {mostrar(r)}
+                  {ordem !== "rp" && (
+                    <span className="ml-1 text-xs font-normal text-zinc-500">{ORDENS[ordem].label}</span>
+                  )}
                 </span>
               </Link>
             );
@@ -124,8 +209,10 @@ export default async function RankingPage() {
                 <th className="px-3 py-2 text-right font-normal">Jogos</th>
                 <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
                 <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Der.</span><span className="hidden sm:inline">Derrotas</span></th>
-                <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">K/D</th>
-                <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">ADR</th>
+                <th className={`px-3 py-2 text-right font-normal ${col("hs")}`}>HS%</th>
+                <th className={`px-3 py-2 text-right font-normal ${col("mvp")}`} title="Vezes que foi o MVP da partida">MVP</th>
+                <th className={`px-3 py-2 text-right font-normal ${col("kd")}`}>K/D</th>
+                <th className={`px-3 py-2 text-right font-normal ${col("adr")}`}>ADR</th>
                 <th className="hidden px-3 py-2 text-right font-normal sm:table-cell" title="Nível de Comprometimento">
                   Compr.
                 </th>
@@ -181,10 +268,16 @@ export default async function RankingPage() {
                     <td className="px-3 py-2 text-right tabular-nums">
                       {r.played - r.wins}
                     </td>
-                    <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">
+                    <td className={`px-3 py-2 text-right tabular-nums ${col("hs")}`}>
+                      {s?.totals.hsPct == null ? "–" : `${n1(s.totals.hsPct)}%`}
+                    </td>
+                    <td className={`px-3 py-2 text-right tabular-nums ${col("mvp")}`}>
+                      {mvpCounts.get(r.id) ?? 0}
+                    </td>
+                    <td className={`px-3 py-2 text-right tabular-nums ${col("kd")}`}>
                       {n2(s?.totals.kd)}
                     </td>
-                    <td className="hidden px-3 py-2 text-right tabular-nums sm:table-cell">
+                    <td className={`px-3 py-2 text-right tabular-nums ${col("adr")}`}>
                       {n1(s?.totals.adr)}
                     </td>
                     <td className={`hidden px-3 py-2 text-right tabular-nums sm:table-cell ${commitmentColor(r.commitment)}`}>
@@ -199,7 +292,9 @@ export default async function RankingPage() {
       )}
       {rows.length > 0 && (
         <p className="text-xs text-zinc-500">
-          A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Impacto de cada partida (até 15%
+          {ORDENS[ordem].average &&
+            `Em ${ORDENS[ordem].label}, quem tem menos de ${MIN_MATCHES_FOR_AVERAGES} partidas com stats fica no fim. `}
+          MVP = vezes que foi o MVP da partida (maior Impacto). A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Impacto de cada partida (até 15%
           a mais ou a menos) e pela força dos times: vencer o time mais forte rende mais, perder para o mais fraco
           custa mais.{" "}
           O RP já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e

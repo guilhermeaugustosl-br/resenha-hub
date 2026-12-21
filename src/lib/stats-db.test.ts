@@ -6,7 +6,7 @@ import { createTestDb } from "@/test/pglite";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
 import { finishMatchTx, saveMapScoreTx } from "./result-db";
-import { playerProfile, statsByPlayer } from "./stats-db";
+import { matchMvpCounts, playerProfile, statsByPlayer } from "./stats-db";
 import { drawMapsTx } from "./veto-db";
 
 let db: AnyDb;
@@ -76,6 +76,11 @@ describe("stats no banco (PGlite)", () => {
 
   it("perfil de jogador inexistente ou excluído é null", async () => {
     expect(await playerProfile(db, "00000000-0000-0000-0000-000000000000")).toBeNull();
+  });
+
+  it("MVP de partida: um por partida com stats, para o maior Impacto", async () => {
+    const c = await matchMvpCounts(db);
+    expect([...c.entries()]).toEqual([[ids[9], 1]]); // mais kills e dano; partida sem stats não conta
   });
 
   it("totais por jogador para o ranking ignoram jogador de teste", async () => {

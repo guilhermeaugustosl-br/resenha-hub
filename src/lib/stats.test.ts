@@ -36,6 +36,7 @@ describe("stats", () => {
       statMatches,
       wins,
       totals: sumStats(rows),
+      matchMvps: rows[0].mvps,
     });
     const sortudo = p("sortudo", 1, 1, [row(30, 2, 4000, 25, 20, 9)]);
     const regular = p("regular", 5, 4, [row(80, 60, 9000, 40, 100, 6)]);
