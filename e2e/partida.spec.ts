@@ -227,7 +227,7 @@ test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
   await test.step("organizador cria o lobby marcado como treino", async () => {
     lobby = await createLobby(org, "bo1", { practice: true });
     await expect(org.getByRole("heading", { level: 1 })).toContainText("Treino");
-    await expect(org.getByText(/não mexe em rating, patente, ranking/).first()).toBeVisible();
+    await expect(org.getByText(/não mexe em RP, patente, ranking/).first()).toBeVisible();
     await org.goto("/lobbies");
     await expect(org.locator(`a[href="${lobby}"]`)).toContainText("Treino");
   });
@@ -251,10 +251,10 @@ test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
     await org.locator("#a-1").fill("13");
     await org.locator("#b-1").fill("3");
     await org.getByRole("button", { name: "Salvar" }).click();
-    await expect(org.getByText(/É treino: os ratings não mudam\./)).toBeVisible();
+    await expect(org.getByText(/É treino: o RP não muda\./)).toBeVisible();
     await org.getByRole("button", { name: "Encerrar partida" }).click();
     await expect(org.getByText(/^Vitória do Time /)).toBeVisible();
-    await expect(org.getByText("Treino: não mexeu em rating, ranking nem temporada.")).toBeVisible();
+    await expect(org.getByText("Treino: não mexeu em RP, ranking nem temporada.")).toBeVisible();
     await expect(org.locator("table thead")).not.toContainText("Variação");
     // Treino não tem atalho de abandono (não gera falta).
     await expect(org.getByText("Alguém abandonou a partida?")).toHaveCount(0);

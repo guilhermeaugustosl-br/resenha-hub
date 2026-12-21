@@ -9,6 +9,7 @@ import { patentes } from "@/lib/patentes-db";
 import { ranking } from "@/lib/ranking-db";
 import { MIN_MATCHES_FOR_AVERAGES, pickHighlights } from "@/lib/stats";
 import { statsByPlayer } from "@/lib/stats-db";
+import { toRp } from "@/lib/balance";
 
 export const metadata = { title: "Ranking · RESENHA HUB" };
 
@@ -41,7 +42,7 @@ export default async function RankingPage() {
         <p className="eyebrow text-amber-500">Quem manda na Resenha</p>
         <h1 className="text-4xl font-bold">Ranking</h1>
         <p className="text-sm text-zinc-400">
-          O rating sobe com vitórias (vale mais ganhar de time forte) e fica mais
+          O RP sobe com vitórias (vale mais ganhar de time forte) e fica mais
           confiável a cada partida. Toque no nick para ver o perfil.
         </p>
       </div>
@@ -78,7 +79,7 @@ export default async function RankingPage() {
                   {r.nickname}
                 </span>
                 <span className="font-display text-lg leading-none font-bold tabular-nums text-zinc-200">
-                  {r.rating.toFixed(1)}
+                  {toRp(r.rating)}
                 </span>
               </Link>
             );
@@ -118,7 +119,7 @@ export default async function RankingPage() {
               <tr>
                 <th className="px-3 py-2 font-normal">#</th>
                 <th className="w-full px-3 py-2 font-normal">Jogador</th>
-                <th className="px-3 py-2 text-right font-normal">Rating</th>
+                <th className="px-3 py-2 text-right font-normal">RP</th>
                 <th className="px-3 py-2 text-right font-normal">Jogos</th>
                 <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
                 <th className="hidden px-3 py-2 text-right font-normal sm:table-cell">K/D</th>
@@ -156,7 +157,7 @@ export default async function RankingPage() {
                       )}
                     </td>
                     <td className="px-3 py-2 text-right font-display text-base font-bold tabular-nums text-cream">
-                      {r.rating.toFixed(1)}
+                      {toRp(r.rating)}
                       {r.commitment < COMMITMENT.max && (
                         <div
                           className={`text-[11px] font-normal sm:hidden ${commitmentColor(r.commitment)}`}
@@ -193,7 +194,7 @@ export default async function RankingPage() {
       )}
       {rows.length > 0 && (
         <p className="text-xs text-zinc-500">
-          O Rating já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e
+          O RP já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e
           cada abandono {COMMITMENT.abandon}; cada partida jogada até o fim devolve {COMMITMENT.recoverPerMatch}.{" "}
           <Link href="/ajuda#comprometimento" className="underline hover:text-zinc-300">
             Como funciona

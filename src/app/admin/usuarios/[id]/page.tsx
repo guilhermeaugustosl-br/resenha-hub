@@ -4,7 +4,7 @@ import { setPlayerLevel } from "@/app/actions/admin";
 import { Card } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { displayRating } from "@/lib/balance";
+import { displayRating, toRp } from "@/lib/balance";
 import { ratingToLevel } from "@/lib/levels";
 import type { AnyDb } from "@/lib/lobby-db";
 import { assignableRoles, canManageUser, roleLabel } from "@/lib/permissions";
@@ -32,7 +32,7 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
         <span className="text-sm text-zinc-400">{roleLabel[u.role]}</span>
         <span className="text-sm text-zinc-400">{u.email ?? "sem login"}</span>
         <span className="text-sm text-zinc-500">
-          Desde {fmt.format(u.createdAt)} · Nível {level} · rating {displayRating(u.mu, u.sigma).toFixed(1)} · {u.games}{" "}
+          Desde {fmt.format(u.createdAt)} · Nível {level} · {toRp(displayRating(u.mu, u.sigma))} RP · {u.games}{" "}
           {u.games === 1 ? "jogo" : "jogos"}
         </span>
         <Link href={`/jogadores/${u.id}`} className="text-sm text-amber-400 hover:text-amber-300">
@@ -62,8 +62,8 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
           <Card title="Nível inicial">
             <p className="mb-3 text-sm text-zinc-400">
               {u.games === 0
-                ? "Antes da primeira partida, o nível só troca o rating."
-                : "Já jogou: refazer troca o rating de antes da 1ª partida e refaz as contas de todas as partidas desde então (fica na auditoria)."}
+                ? "Antes da primeira partida, o nível só troca o RP."
+                : "Já jogou: refazer troca o RP de antes da 1ª partida e refaz as contas de todas as partidas desde então (fica na auditoria)."}
             </p>
             <form action={setPlayerLevel} className="flex items-center gap-2">
               <input type="hidden" name="playerId" value={u.id} />

@@ -128,7 +128,7 @@ export default async function OrganizerGuidePage() {
         </p>
         <p className="text-sm text-zinc-300">
           <strong>Se não chegar sozinho:</strong> no quadro de resultado, digite o placar de cada mapa, toque em{" "}
-          <strong>Salvar</strong> e depois em <strong>Encerrar partida</strong>. Confira antes: encerrar mexe no rating
+          <strong>Salvar</strong> e depois em <strong>Encerrar partida</strong>. Confira antes: encerrar mexe no RP
           de todo mundo.
         </p>
       </HelpSection>

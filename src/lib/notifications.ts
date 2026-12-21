@@ -2,6 +2,7 @@
  * Textos dos avisos do sininho. Funções puras (sem banco) para testar fácil.
  * Horários sempre no fuso de Brasília.
  */
+import { rpDiff } from "./balance";
 import { COMMITMENT, lossOf, ratingPenalty } from "./commitment";
 import { reasonLabel } from "./discipline";
 import { AGENDA, dayLabel, hourLabel, type Slot } from "./agenda";
@@ -155,8 +156,6 @@ export function achievementText(a: { title: string; description: string; icon: s
   };
 }
 
-const pts = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
 /** Falta registrada: quanto caiu o comprometimento e como recuperar. */
 export function faltaText(p: { reason: "no_show" | "abandon"; score: number }): NotificationText {
   const loss = lossOf(p.reason);
@@ -166,7 +165,7 @@ export function faltaText(p: { reason: "no_show" | "abandon"; score: number }): 
     title: `Comprometimento −${loss}`,
     body: cut(
       `Motivo: ${reasonLabel[p.reason]}. Seu Nível de Comprometimento agora é ${p.score}` +
-        (desconto > 0 ? ` (−${pts(desconto)} no Rating)` : "") +
+        (desconto > 0 ? ` (−${rpDiff(desconto)} RP)` : "") +
         `. Cada partida jogada até o fim devolve ${COMMITMENT.recoverPerMatch} pontos.`,
       300,
     ),

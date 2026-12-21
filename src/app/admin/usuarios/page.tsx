@@ -2,7 +2,7 @@ import Link from "next/link";
 import { purgeTestData } from "@/app/actions/admin";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { displayRating } from "@/lib/balance";
+import { displayRating, toRp } from "@/lib/balance";
 import { ratingToLevel } from "@/lib/levels";
 import type { AnyDb } from "@/lib/lobby-db";
 import { canManageUser, ROLES, roleLabel, type Role } from "@/lib/permissions";
@@ -104,7 +104,7 @@ export default async function UsersPage({
                   </span>
                 </td>
                 <td className="hidden px-3 py-2 tabular-nums text-zinc-400 sm:table-cell">
-                  Nível {ratingToLevel(r.mu)} · {displayRating(r.mu, r.sigma).toFixed(1)} · {r.games}{" "}
+                  Nível {ratingToLevel(r.mu)} · {toRp(displayRating(r.mu, r.sigma))} RP · {r.games}{" "}
                   {r.games === 1 ? "jogo" : "jogos"}
                 </td>
               </tr>
@@ -128,7 +128,7 @@ export default async function UsersPage({
         <h2 className="section-title mb-1">Jogadores de teste</h2>
         <p className="mb-3 text-sm text-zinc-400">
           Existem {tests} jogadores de teste. Para criá-los, abra um lobby e use “Completar com jogadores de teste”.
-          Apagar remove os jogadores de teste, os lobbies e as partidas em que eles estavam, e devolve o rating dos
+          Apagar remove os jogadores de teste, os lobbies e as partidas em que eles estavam, e devolve o RP dos
           jogadores reais ao valor de antes.
         </p>
         <form action={purgeTestData}>

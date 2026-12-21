@@ -3,7 +3,9 @@ import {
   allSplits,
   balanceTeams,
   displayRating,
+  rpDiff,
   strongest,
+  toRp,
   winChance,
   type Skill,
 } from "./balance";
@@ -88,5 +90,15 @@ describe("capitães separados", () => {
       expect(s.teamA.includes("p9")).not.toBe(s.teamA.includes("p8"));
       expect(s.teamA).toHaveLength(5);
     }
+  });
+});
+
+describe("RP (Resenha Points)", () => {
+  it("1000 + 50 × rating, inteiro e sem negativo na faixa normal", () => {
+    expect(toRp(0)).toBe(1000);
+    expect(toRp(-3.96)).toBe(802);
+    expect(toRp(1.2)).toBe(1060);
+    expect(rpDiff(1.14)).toBe(57);
+    expect(rpDiff(-0.9)).toBe(-45);
   });
 });

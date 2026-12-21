@@ -30,6 +30,7 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { mapsWon } from "@/lib/result";
 import { sideLabel, type Team } from "@/lib/veto";
 import { Correction } from "./correction";
+import { toRp } from "@/lib/balance";
 
 export const metadata = { title: "Partida · RESENHA HUB" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -121,7 +122,7 @@ export default async function PartidaPage({
         </p>
         {d.practice && (
           <p className="text-sm text-zinc-500">
-            Partida de treino: não mexe em rating, patente, ranking, temporada, conquistas nem comprometimento.
+            Partida de treino: não mexe em RP, patente, ranking, temporada, conquistas nem comprometimento.
           </p>
         )}
       </div>
@@ -168,7 +169,7 @@ export default async function PartidaPage({
           </div>
           {d.voided && (
             <p className="text-center text-sm text-red-400">
-              Partida anulada: não vale para rating, ranking, stats nem temporada.
+              Partida anulada: não vale para RP, ranking, stats nem temporada.
             </p>
           )}
           {d.winner && (
@@ -329,7 +330,7 @@ export default async function PartidaPage({
           <span className="sm:hidden">Arraste a tabela para o lado para ver tudo. </span>ADR = dano médio por round · HS% = kills com
           headshot · KAST = rounds com kill, assist, sobrevivência ou trade · FK = first kills ·
           3k+ = rounds com 3 kills ou mais · Impacto = desempenho na partida (1,00 = média; fórmula
-          do HLTV 1.0) · Rating = OpenSkill (μ − 3σ), muda só com a série inteira.
+          do HLTV 1.0) · RP = 1000 + 50 × rating OpenSkill (μ − 3σ), muda só com a série inteira; o Impacto ajusta o ganho ou a perda em até 15%.
         </p>
       </section>
 
@@ -466,9 +467,9 @@ function MvpCard({
         {stat("K/D", line.kd === null ? "–" : dec2(line.kd))}
         {showDelta && line.ratingDelta !== null &&
           stat(
-            "Rating",
+            "RP",
             <span className={line.ratingDelta > 0 ? "text-emerald-400" : line.ratingDelta < 0 ? "text-red-400" : ""}>
-              {signed(line.ratingDelta, 1)}
+              {signed(toRp(line.ratingAfter!) - toRp(line.ratingBefore), 0)}
             </span>,
           )}
       </div>
@@ -531,7 +532,7 @@ function ScoreTable({
           {title} {win && "🏆"}
         </span>
         <span className="flex shrink-0 flex-col items-end text-xs leading-tight text-zinc-400">
-          {avgRating !== null && <span>Rating médio <b className="text-cream tabular-nums">{dec(avgRating)}</b></span>}
+          {avgRating !== null && <span>RP médio <b className="text-cream tabular-nums">{toRp(avgRating)}</b></span>}
           {avgImpact !== null && <span>Impacto médio <b className={`tabular-nums ${impactTone(avgImpact)}`}>{dec2(avgImpact)}</b></span>}
         </span>
       </div>
@@ -561,7 +562,7 @@ function ScoreTable({
                   <th className={th}>Impacto</th>
                 </>
               )}
-              {showDelta && <th className={`${th} pr-3`}>Rating</th>}
+              {showDelta && <th className={`${th} pr-3`}>RP</th>}
             </tr>
           </thead>
           <tbody>
@@ -611,9 +612,9 @@ function ScoreTable({
                         dash
                       ) : (
                         <>
-                          <span className="text-zinc-400">{l.ratingAfter.toFixed(1).replace(".", ",")}</span>{" "}
+                          <span className="text-zinc-400">{toRp(l.ratingAfter)}</span>{" "}
                           <span className={l.ratingDelta! > 0 ? "text-emerald-400" : l.ratingDelta! < 0 ? "text-red-400" : "text-zinc-500"}>
-                            ({signed(l.ratingDelta!, 1)})
+                            ({signed(toRp(l.ratingAfter) - toRp(l.ratingBefore), 0)})
                           </span>
                         </>
                       )}

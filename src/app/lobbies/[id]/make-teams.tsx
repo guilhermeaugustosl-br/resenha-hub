@@ -57,7 +57,7 @@ export function MakeTeams({
           <input type="radio" name="mode" value="balanced" defaultChecked className="mt-0.5 accent-amber-500" />
           <span>
             <strong className="block text-zinc-100">Balanceado</strong>
-            <span className="text-zinc-400">O site divide pelo rating, o mais equilibrado possível.</span>
+            <span className="text-zinc-400">O site divide pelo RP, o mais equilibrado possível.</span>
           </span>
         </label>
         <label className="flex cursor-pointer gap-2 rounded-lg border border-zinc-700 p-3 text-sm has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">

@@ -17,6 +17,7 @@ import {
 import { MIN_MATCHES_FOR_AVERAGES } from "@/lib/stats";
 import { PatenteBadge } from "./patente";
 import { PlayerAvatar } from "./player-avatar";
+import { toRp } from "@/lib/balance";
 
 const OPEN_DELAY = 220;
 const CLOSE_DELAY = 160;
@@ -245,8 +246,8 @@ export function CardBody({ card }: { card: PlayerCardData }) {
           )}
         </div>
         <div className="text-right">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Rating</div>
-          <div className="font-display text-2xl leading-none font-bold tabular-nums text-amber-400">{n1(card.rating)}</div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">RP</div>
+          <div className="font-display text-2xl leading-none font-bold tabular-nums text-amber-400">{toRp(card.rating)}</div>
         </div>
       </div>
 

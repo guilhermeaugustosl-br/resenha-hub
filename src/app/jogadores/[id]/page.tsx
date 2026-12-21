@@ -17,6 +17,7 @@ import type { StatTotals } from "@/lib/stats";
 import { patenteDe } from "@/lib/patentes-db";
 import { playerProfile } from "@/lib/stats-db";
 import { RatingChart } from "./rating-chart";
+import { toRp } from "@/lib/balance";
 
 export const metadata = { title: "Jogador · RESENHA HUB" };
 
@@ -24,7 +25,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const n1 = (x: number | null) => (x === null ? "–" : x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 const n2 = (x: number | null) => (x === null ? "–" : x.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-const signed = (x: number) => `${x > 0 ? "+" : x < 0 ? "−" : "±"}${n1(Math.abs(x))}`;
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -83,11 +83,11 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
           </div>
         </div>
         <div className="text-right">
-          <div className="eyebrow text-zinc-500">Rating</div>
-          <div className="font-display text-4xl leading-none font-bold tabular-nums text-amber-400">{n1(p.rating)}</div>
+          <div className="eyebrow text-zinc-500">RP</div>
+          <div className="font-display text-4xl leading-none font-bold tabular-nums text-amber-400">{toRp(p.rating)}</div>
           {p.rating !== p.skillRating && (
-            <div className="mt-1 text-xs text-zinc-500" title="Rating de skill menos o desconto do comprometimento">
-              {n1(p.skillRating)} − {n1(p.skillRating - p.rating)} compr.
+            <div className="mt-1 text-xs text-zinc-500" title="RP de jogo menos o desconto do comprometimento">
+              {toRp(p.skillRating)} − {toRp(p.skillRating) - toRp(p.rating)} compr.
             </div>
           )}
         </div>
@@ -130,8 +130,8 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
       )}
 
       <section className="surface p-4">
-        <h2 className="section-title mb-2">Evolução do rating</h2>
-        <RatingChart points={p.ratingSeries.map((x) => x.rating)} />
+        <h2 className="section-title mb-2">Evolução do RP</h2>
+        <RatingChart points={p.ratingSeries.map((x) => toRp(x.rating))} />
       </section>
 
       {!p.isTest && <RivalidadesSection playerId={p.id} />}
@@ -150,7 +150,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         ) : (
           <ul className="flex flex-col gap-2">
             {p.matches.slice(0, 20).map((m) => {
-              const delta = m.ratingAfter === null ? null : m.ratingAfter - m.ratingBefore;
+              const delta = m.ratingAfter === null ? null : toRp(m.ratingAfter) - toRp(m.ratingBefore);
               return (
                 <li key={m.matchId}>
                   <Link
@@ -164,7 +164,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
                       </span>
                       {delta !== null && (
                         <span className={`text-sm tabular-nums ${delta >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                          {signed(delta)}
+                          {delta > 0 ? "+" : delta < 0 ? "−" : "±"}{Math.abs(delta)} RP
                         </span>
                       )}
                     </div>
