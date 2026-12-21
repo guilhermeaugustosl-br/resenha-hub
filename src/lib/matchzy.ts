@@ -220,8 +220,23 @@ export function aggregateStats(
   };
 }
 
-/** Eventos cujo corpo vale guardar (poucos por partida e bastam para refazer o resultado). */
-export const KEEP_PAYLOAD = new Set(["map_result", "series_end"]);
+/**
+ * Eventos cujo corpo vale guardar. map_result e series_end bastam para refazer
+ * o resultado. Os de round (kills, fim de round, bomba) servem para calcular do
+ * nosso lado o que o MatchZy manda zerado (KAST, first kill, trade) e também
+ * RWS e Swing (RH-BL-45). São uns 300 por partida, cerca de 300 KB.
+ */
+export const KEEP_PAYLOAD = new Set([
+  "map_result",
+  "series_end",
+  "going_live",
+  "round_start",
+  "round_end",
+  "player_death",
+  "bomb_planted",
+  "bomb_defused",
+  "bomb_exploded",
+]);
 
 /** Campos que identificam o evento no log, lidos sem validar o resto do corpo. */
 export function eventMeta(body: unknown): {

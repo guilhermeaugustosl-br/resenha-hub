@@ -6,6 +6,7 @@ import {
   loadMatchCommand,
   parseEvent,
   detailStats,
+  KEEP_PAYLOAD,
   teamFromMatchzy,
 } from "./matchzy";
 
@@ -147,5 +148,15 @@ describe("stats detalhadas do MatchZy", () => {
       k1: 6, k2: 4, k3: 2, k4: 0, firstKills: 5, firstDeaths: 1, kastRounds: 18,
       clutchesWon: 2, utilityDamage: 150, flashAssists: 0, tradeKills: 0,
     });
+  });
+});
+
+describe("corpo guardado no log", () => {
+  it("guarda kills e fim de round para calcular KAST e Swing", () => {
+    for (const ev of ["player_death", "round_end", "bomb_planted", "map_result", "series_end"])
+      expect(KEEP_PAYLOAD.has(ev)).toBe(true);
+  });
+  it("não guarda eventos sem uso", () => {
+    expect(KEEP_PAYLOAD.has("player_disconnect")).toBe(false);
   });
 });
