@@ -206,16 +206,32 @@ export async function statsByPlayer(db: AnyDb): Promise<Map<string, LeaderInput>
   );
 }
 
+export type MatchAwards = {
+  /** Vezes que cada jogador foi o MVP da partida. */
+  mvps: Map<string, number>;
+  /** Rating médio (média do Rating de cada partida, como na FACEIT) e em quantas partidas. */
+  rating: Map<string, { avg: number; matches: number }>;
+  /** Rating de cada jogador em cada partida: matchId -> playerId -> Rating. */
+  perMatch: Map<string, Map<string, number>>;
+};
+
 /**
- * Quantas vezes cada jogador foi o MVP da partida (maior Impacto, o mesmo
- * selo da página da partida). Só partidas valendo, encerradas e com stats.
+ * MVP e Rating (o antigo Impacto, HLTV 1.0) de cada partida, pelo mesmo
+ * placar da página da partida. Só partidas valendo, encerradas e com stats.
  */
-export async function matchMvpCounts(db: AnyDb): Promise<Map<string, number>> {
+export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): Promise<MatchAwards> {
   const mp = schema.matchPlayers;
   const m = schema.matches;
   const p = schema.players;
   const s = schema.matchPlayerMapStats;
-  const valid = and(isNotNull(m.winner), eq(m.practice, false));
+  // Com playerId, só as partidas dessa pessoa (perfil); sem, todas (ranking).
+  const valid = and(
+    isNotNull(m.winner),
+    eq(m.practice, false),
+    opts.playerId
+      ? inArray(m.id, db.select({ id: mp.matchId }).from(mp).where(eq(mp.playerId, opts.playerId)))
+      : undefined,
+  );
   const [players, stats] = await Promise.all([
     db
       .select({
@@ -267,11 +283,32 @@ export async function matchMvpCounts(db: AnyDb): Promise<Map<string, number>> {
   };
   for (const { matchId, ...pl } of players) slot(matchId).players.push(pl as MatchPlayerInfo);
   for (const { matchId, ...st } of stats) slot(matchId).stats.push(st as StatRow);
-  const out = new Map<string, number>();
-  for (const x of byMatch.values()) {
+  const mvps = new Map<string, number>();
+  const sums = new Map<string, { sum: number; matches: number }>();
+  const perMatch = new Map<string, Map<string, number>>();
+  for (const [matchId, x] of byMatch) {
     if (!x.stats.length || !x.players.length) continue;
-    const mvp = matchMvp(scoreboard(x.players, x.stats, null));
-    if (mvp) out.set(mvp.playerId, (out.get(mvp.playerId) ?? 0) + 1);
+    const lines = scoreboard(x.players, x.stats, null);
+    const mvp = matchMvp(lines);
+    if (mvp) mvps.set(mvp.playerId, (mvps.get(mvp.playerId) ?? 0) + 1);
+    const ratings = new Map<string, number>();
+    for (const l of lines) {
+      if (l.impact === null) continue;
+      ratings.set(l.playerId, l.impact);
+      const acc = sums.get(l.playerId) ?? { sum: 0, matches: 0 };
+      acc.sum += l.impact;
+      acc.matches += 1;
+      sums.set(l.playerId, acc);
+    }
+    perMatch.set(matchId, ratings);
   }
-  return out;
+  const rating = new Map(
+    [...sums].map(([id, a]) => [id, { avg: Math.round((a.sum / a.matches) * 100) / 100, matches: a.matches }]),
+  );
+  return { mvps, rating, perMatch };
+}
+
+/** Quantas vezes cada jogador foi o MVP da partida (maior Rating). */
+export async function matchMvpCounts(db: AnyDb): Promise<Map<string, number>> {
+  return (await matchAwards(db)).mvps;
 }
