@@ -6,8 +6,8 @@ import {
   matchesToRecover,
   ratingPenalty,
 } from "@/lib/commitment";
+import { rpDiff } from "@/lib/balance";
 
-const n1 = (x: number) => x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function barColor(score: number) {
   if (score >= 100) return "bg-emerald-500";
@@ -57,7 +57,7 @@ export function CommitmentCard({
           )
         ) : (
           <>
-            {faltas} {faltas === 1 ? "falta" : "faltas"} · −{n1(desconto)} no Rating. Volta a {COMMITMENT.max} em{" "}
+            {faltas} {faltas === 1 ? "falta" : "faltas"} · −{rpDiff(desconto)} RP. Volta a {COMMITMENT.max} em{" "}
             {faltam} {faltam === 1 ? "partida jogada" : "partidas jogadas"} até o fim.
           </>
         )}

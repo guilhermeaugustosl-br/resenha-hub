@@ -1,4 +1,5 @@
 import type { StandingRow } from "@/lib/seasons-db";
+import { toRp } from "@/lib/balance";
 
 const medal = ["🥇", "🥈", "🥉"];
 
@@ -28,7 +29,7 @@ export function Standings({
               <tr>
                 <th className="px-3 py-2 font-normal">#</th>
                 <th className="px-3 py-2 font-normal">Jogador</th>
-                <th className="px-3 py-2 text-right font-normal">Rating</th>
+                <th className="px-3 py-2 text-right font-normal">RP</th>
                 <th className="px-3 py-2 text-right font-normal">Jogos</th>
                 <th className="px-3 py-2 text-right font-normal">Vitórias</th>
               </tr>
@@ -50,7 +51,7 @@ export function Standings({
                       {r.nickname}
                     </td>
                     <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                      {r.rating.toFixed(1)}
+                      {toRp(r.rating)}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {r.played}

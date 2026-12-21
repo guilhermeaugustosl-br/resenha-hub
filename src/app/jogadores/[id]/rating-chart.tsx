@@ -1,4 +1,4 @@
-/** Gráfico simples (SVG, sem biblioteca) da evolução do rating. */
+/** Gráfico simples (SVG, sem biblioteca) da evolução do RP. */
 const W = 320;
 const H = 110;
 const PAD = { top: 10, right: 8, bottom: 18, left: 30 };
@@ -21,13 +21,13 @@ export function RatingChart({ points }: { points: number[] }) {
   const area = `${PAD.left},${PAD.top + ih} ${line} ${PAD.left + iw},${PAD.top + ih}`;
   const last = points[points.length - 1];
   const up = last >= points[0];
-  const label = (v: number) => v.toFixed(1).replace(".", ",");
+  const label = (v: number) => String(Math.round(v));
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
       className="h-auto w-full"
       role="img"
-      aria-label={`Rating foi de ${label(points[0])} para ${label(last)} em ${points.length - 1} partidas`}
+      aria-label={`RP foi de ${label(points[0])} para ${label(last)} em ${points.length - 1} partidas`}
     >
       <defs>
         <linearGradient id="rating-fill" x1="0" x2="0" y1="0" y2="1">

@@ -82,7 +82,7 @@ describe("avisos no banco (PGlite com as migrações reais)", () => {
     expect(await kinds(ids[0])).toEqual(["checkin_started", "penalty"]);
     const [aviso] = await listNotifications(db, ids[0]);
     expect(aviso.title).toBe("Comprometimento −10");
-    expect(aviso.body).toContain("agora é 90 (−1,0 no Rating)");
+    expect(aviso.body).toContain("agora é 90 (−50 RP)");
     const [pen] = await db.select().from(schema.penalties).where(eq(schema.penalties.playerId, ids[0]));
     expect(await revokePenaltyTx(db, pen.id, ids[1], null)).toBe(true);
     expect(await kinds(ids[0])).toEqual(["checkin_started", "penalty", "penalty_revoked"]);
@@ -207,8 +207,8 @@ describe("RLS dos avisos (como o navegador enxerga)", () => {
 describe("textos dos avisos", () => {
   it("falta sem desconto no Rating não fala de Rating", () => {
     const t = faltaText({ reason: "no_show", score: 100 });
-    expect(t.body).not.toContain("Rating)");
-    expect(faltaText({ reason: "abandon", score: 60 }).body).toContain("(−4,0 no Rating)");
+    expect(t.body).not.toContain(" RP)");
+    expect(faltaText({ reason: "abandon", score: 60 }).body).toContain("(−200 RP)");
   });
 
   it("tempo relativo", () => {

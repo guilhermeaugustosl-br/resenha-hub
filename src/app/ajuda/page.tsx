@@ -4,10 +4,10 @@ import { Faq, HelpSection, Steps, SteamIdGuide, Tip } from "@/components/help";
 import { getCurrentPlayer } from "@/lib/auth";
 import { COMMITMENT } from "@/lib/commitment";
 import { hasRole } from "@/lib/permissions";
+import { rpDiff } from "@/lib/balance";
 
 export const metadata = { title: "Ajuda · RESENHA HUB" };
 
-const oneDecimal = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const sections = [
   ["comecar", "Primeiros passos"],
@@ -18,7 +18,7 @@ const sections = [
   ["comprometimento", "Nível de Comprometimento"],
   ["conectar", "Entrar no servidor"],
   ["partida", "Durante a partida"],
-  ["ranking", "Rating e ranking"],
+  ["ranking", "RP e ranking"],
   ["mais", "Avisos, treino e temporadas"],
   ["regras", "Regras da Resenha"],
   ["duvidas", "Dúvidas comuns"],
@@ -137,7 +137,7 @@ export default async function HelpPage() {
       <HelpSection id="comprometimento" title="Nível de Comprometimento">
         <p className="text-sm text-zinc-300">
           A Resenha é entre amigos e todo mundo ajuda a pagar o servidor, então aqui não tem advertência nem suspensão.
-          Quem marca e não aparece perde pontos de comprometimento, e isso pesa no Rating.
+          Quem marca e não aparece perde pontos de comprometimento, e isso pesa no RP.
         </p>
         <Steps>
           <li>
@@ -152,9 +152,10 @@ export default async function HelpPage() {
             {COMMITMENT.max}.
           </li>
           <li>
-            Cada ponto abaixo de {COMMITMENT.max} tira {oneDecimal(COMMITMENT.ratingPerPoint)} do Rating que aparece no
-            ranking, no perfil e na patente. Uma falta no check-in custa {oneDecimal(COMMITMENT.noShow * COMMITMENT.ratingPerPoint)}{" "}
-            de Rating; um abandono, {oneDecimal(COMMITMENT.abandon * COMMITMENT.ratingPerPoint)}.
+            Cada ponto abaixo de {COMMITMENT.max} tira {rpDiff(COMMITMENT.ratingPerPoint)} do RP que aparece no
+            ranking e no perfil (e desconta também na patente). Uma falta no check-in custa{" "}
+            {rpDiff(COMMITMENT.noShow * COMMITMENT.ratingPerPoint)} RP; um abandono,{" "}
+            {rpDiff(COMMITMENT.abandon * COMMITMENT.ratingPerPoint)} RP.
           </li>
           <li>
             Os times continuam sendo montados pelo seu nível de jogo, sem o desconto, para as partidas seguirem
@@ -191,7 +192,7 @@ export default async function HelpPage() {
       <HelpSection id="partida" title="Durante a partida">
         <Steps>
           <li>
-            <strong>Times:</strong> o site monta os dois times mais equilibrados pelo rating de cada um, ou os capitães
+            <strong>Times:</strong> o site monta os dois times mais equilibrados pelo RP de cada um, ou os capitães
             escolhem um por vez no <strong>draft</strong> (par ou ímpar decide quem começa).
           </li>
           <li>
@@ -214,18 +215,22 @@ export default async function HelpPage() {
         </p>
       </HelpSection>
 
-      <HelpSection id="ranking" title="Rating e ranking">
+      <HelpSection id="ranking" title="RP e ranking">
         <p className="text-sm text-zinc-300">
-          Cada jogador tem um rating que sobe quando o time ganha e desce quando perde, levando em conta a força dos dois
-          times. Ganhar de time mais forte vale mais. No começo o rating mexe bastante; depois de algumas partidas ele
-          fica estável. O <Link href="/ranking" className="text-amber-400 underline">Ranking</Link> mostra todo mundo
+          Cada jogador tem RP (Resenha Points), que sobe quando o time ganha e desce quando perde, levando em conta a
+          força dos dois times. Ganhar de time mais forte vale mais. Todo mundo começa perto de 1000. No começo o RP
+          mexe bastante; depois de algumas partidas ele fica estável. O <Link href="/ranking" className="text-amber-400 underline">Ranking</Link> mostra todo mundo
           que já jogou.
         </p>
         <p className="text-sm text-zinc-400">
           O nível inicial (1 a 10) é só um ponto de partida para os primeiros times não saírem desequilibrados.
         </p>
         <p className="text-sm text-zinc-400">
-          O rating também vira pontos e patente (de Recruta a Brigadeiro, com três divisões cada). Nas 5 primeiras
+          A vitória é o que mais conta. O <strong>Impacto</strong> da partida (1,00 é a média) só ajusta um pouco: quem
+          jogou bem ganha até 15% a mais na vitória e perde até 15% a menos na derrota; quem jogou mal, o contrário.
+        </p>
+        <p className="text-sm text-zinc-400">
+          O RP também conta para a patente (de Recruta a Brigadeiro, com três divisões cada). Nas 5 primeiras
           partidas você está calibrando. Veja a escada em{" "}
           <Link href="/patentes" className="text-amber-400 underline">Patentes</Link>.
         </p>
@@ -247,7 +252,7 @@ export default async function HelpPage() {
             acabar, o site bane (ou escolhe o lado) sozinho, no sorteio. A primeira jogada ganha 1 minuto a mais.
           </li>
           <li>
-            <strong>Treino:</strong> lobby com o selo <strong>Treino</strong> é só para jogar. Não mexe no rating, no
+            <strong>Treino:</strong> lobby com o selo <strong>Treino</strong> é só para jogar. Não mexe no RP, no
             ranking, na temporada, nas conquistas e não mexe no comprometimento.
           </li>
           <li>
@@ -282,7 +287,7 @@ export default async function HelpPage() {
           </li>
           <li>
             <strong>Compromisso com o horário.</strong> Entrou no lobby, aparece. Não vai dar? Sai do lobby com
-            antecedência. Faltar sem avisar tira pontos de comprometimento e baixa o seu Rating.
+            antecedência. Faltar sem avisar tira pontos de comprometimento e baixa o seu RP.
           </li>
           <li>
             <strong>Não abandone a partida.</strong> Sair no meio sem motivo prejudica 9 pessoas. Caiu? Volte assim que
@@ -355,7 +360,7 @@ export default async function HelpPage() {
           </Faq>
           <Faq q="Por que os times ficaram assim?">
             <p>
-              O site testa as divisões possíveis e escolhe a mais equilibrada pelo rating de cada um. A porcentagem ao
+              O site testa as divisões possíveis e escolhe a mais equilibrada pelo RP de cada um. A porcentagem ao
               lado de cada time é a chance estimada de vitória. O organizador pode trocar jogadores se precisar.
             </p>
           </Faq>

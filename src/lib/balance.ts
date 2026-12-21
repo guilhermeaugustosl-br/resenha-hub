@@ -13,6 +13,23 @@ export function displayRating(mu: number, sigma: number): number {
   return Math.round((mu - 3 * sigma) * 100) / 100;
 }
 
+/**
+ * RP (Resenha Points): o rating mostrado em escala maior, sem negativo.
+ * RP = 1000 + 50 × (μ − 3σ). Só muda a forma de mostrar; o cálculo é o mesmo.
+ * Decisão do Gui em 21/12 (RH-BL-45). Patentes continuam com a conta própria.
+ */
+export const RP_BASE = 1000;
+export const RP_POR_RATING = 50;
+
+export function toRp(rating: number): number {
+  return Math.round(RP_BASE + RP_POR_RATING * rating);
+}
+
+/** Diferença de rating em RP (desconto, variação sem os dois lados). */
+export function rpDiff(delta: number): number {
+  return Math.round(RP_POR_RATING * delta);
+}
+
 /** Chance (0 a 1) de o time A ganhar. */
 export function winChance(a: Skill[], b: Skill[]): number {
   const toTeam = (t: Skill[]) =>

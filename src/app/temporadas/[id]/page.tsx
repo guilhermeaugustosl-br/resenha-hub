@@ -6,6 +6,7 @@ import { dateBR } from "@/lib/format";
 import type { AnyDb } from "@/lib/lobby-db";
 import { MIN_SEASON_MATCHES } from "@/lib/seasons";
 import { getSeason, seasonStandings } from "@/lib/seasons-db";
+import { toRp } from "@/lib/balance";
 
 export const metadata = { title: "Temporada · RESENHA HUB" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,7 +45,7 @@ export default async function SeasonPage({
               {champion.nickname}
             </p>
             <p className="text-sm text-zinc-400">
-              rating {champion.rating.toFixed(1)} · {champion.wins} vitórias em{" "}
+              {toRp(champion.rating)} RP · {champion.wins} vitórias em{" "}
               {champion.played} partidas
             </p>
           </div>

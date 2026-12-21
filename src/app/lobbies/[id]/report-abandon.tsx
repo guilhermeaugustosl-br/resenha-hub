@@ -50,7 +50,7 @@ export function ReportAbandon({
         </form>
       )}
       <p className="mt-2 text-xs text-zinc-500">
-        Tira 20 pontos do Nível de Comprometimento (desconta no Rating). Dá para anular em Comprometimento.
+        Tira 20 pontos do Nível de Comprometimento (desconta no RP). Dá para anular em Comprometimento.
       </p>
     </details>
   );

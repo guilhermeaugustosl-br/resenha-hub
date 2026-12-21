@@ -14,6 +14,7 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { hasRole } from "@/lib/permissions";
 import { FaltaForm } from "./falta-form";
 import { SettingsForm } from "./settings-form";
+import { rpDiff } from "@/lib/balance";
 
 export const metadata = { title: "Comprometimento · RESENHA HUB" };
 
@@ -69,7 +70,7 @@ export default async function CommitmentAdminPage() {
           Ninguém é suspenso. Quem não confirma presença no check-in perde {COMMITMENT.noShow} pontos sozinho;
           abandono (−{COMMITMENT.abandon}) você registra na página do lobby ou aqui. Cada partida valendo jogada até o
           fim devolve {COMMITMENT.recoverPerMatch}. Cada ponto abaixo de 100 tira {oneDecimal(COMMITMENT.ratingPerPoint)}{" "}
-          do Rating mostrado (o balanceamento dos times não muda). Treino não conta.
+          do RP mostrado (o balanceamento dos times não muda). Treino não conta.
         </p>
       </div>
 
@@ -87,7 +88,7 @@ export default async function CommitmentAdminPage() {
                 · <span className={commitmentColor(x.c!.score)}>{x.c!.score}</span>
                 <span className="text-zinc-500">
                   {" "}
-                  (−{oneDecimal(ratingPenalty(x.c!.score))} Rating · volta em {matchesToRecover(x.c!.score)} partidas)
+                  (−{rpDiff(ratingPenalty(x.c!.score))} RP · volta em {matchesToRecover(x.c!.score)} partidas)
                 </span>
               </li>
             ))}

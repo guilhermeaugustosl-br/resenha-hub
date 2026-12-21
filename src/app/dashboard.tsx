@@ -13,8 +13,8 @@ import { hasRole, roleLabel } from "@/lib/permissions";
 import { patenteDe } from "@/lib/patentes-db";
 import { ranking } from "@/lib/ranking-db";
 import { playerProfile } from "@/lib/stats-db";
+import { toRp } from "@/lib/balance";
 
-const n1 = (x: number) => x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmt = (x: number | null | undefined, casas: number, sufixo = "") =>
   x == null ? "–" : `${x.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}${sufixo}`;
 
@@ -85,7 +85,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Big label="Rating" value={profile && played > 0 ? n1(profile.rating) : "–"} accent />
+            <Big label="RP" value={profile && played > 0 ? String(toRp(profile.rating)) : "–"} accent />
             <Big label="Posição" value={pos >= 0 ? `#${pos + 1}` : "–"} />
             <Big label="Partidas" value={String(played)} />
             <Big label="Vitórias" value={played ? `${Math.round((wins / played) * 100)}%` : "–"} />

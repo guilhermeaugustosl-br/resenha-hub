@@ -6,7 +6,7 @@ import {
   swapTeamPlayers,
   undoTeams,
 } from "@/app/actions/lobbies";
-import { displayRating } from "@/lib/balance";
+import { displayRating, toRp } from "@/lib/balance";
 import { RoleComposition, RoleTags } from "@/components/cs-roles";
 import { PlayerHoverCard } from "@/components/player-hover-card";
 import type { PlayerCardData } from "@/lib/player-card";
@@ -92,9 +92,9 @@ function TeamCard({
             </PlayerHoverCard>
             <span
               className="text-xs text-zinc-500 tabular-nums"
-              title="Rating (μ − 3σ)"
+              title="RP"
             >
-              {displayRating(p.mu, p.sigma).toFixed(1)}
+              {toRp(displayRating(p.mu, p.sigma))}
             </span>
             {props.editing && !props.draft && props.canPickCaptains && p.playerId !== captain && (
               <form action={setTeamCaptain}>
@@ -225,8 +225,8 @@ export function Teams(props: Props) {
           ) : (
           <p className="text-xs text-zinc-500">
             Os capitães ficam em times opostos e não trocam de time; só eles
-            fazem o veto. Os times saem da divisão mais equilibrada pelo rating de cada um.
-            Enquanto todo mundo tem rating inicial, o resultado é quase um
+            fazem o veto. Os times saem da divisão mais equilibrada pelo RP de cada um.
+            Enquanto todo mundo tem RP inicial, o resultado é quase um
             sorteio; ele melhora a cada partida registrada.
           </p>
           )}

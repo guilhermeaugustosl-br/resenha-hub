@@ -34,7 +34,7 @@ export default async function PatentesPage() {
       <div>
         <h1 className="text-2xl font-bold">Patentes</h1>
         <p className="text-sm text-zinc-400">
-          Seu rating vira pontos e os pontos viram patente. Cada divisão tem{" "}
+          Seu RP vira pontos e os pontos viram patente. Cada divisão tem{" "}
           {PONTOS_POR_DIVISAO} pontos.
         </p>
       </div>

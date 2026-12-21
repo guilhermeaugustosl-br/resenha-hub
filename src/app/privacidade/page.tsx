@@ -120,7 +120,7 @@ export default function PrivacyPage() {
             Partidas, times, veto de mapas, placar e as suas estatísticas de cada mapa (abates, mortes, dano e afins),
             enviadas pelo servidor de CS2 da comunidade;
           </li>
-          <li>Rating, posição no ranking, temporadas e conquistas;</li>
+          <li>RP, posição no ranking, temporadas e conquistas;</li>
           <li>Avisos do sininho que o site manda para você.</li>
         </List>
         <P>
@@ -167,7 +167,7 @@ export default function PrivacyPage() {
         <List>
           <li>
             <B>Outros membros logados</B> veem seu nick, foto, SteamID64 e links do seu perfil Steam e Faceit, suas
-            partidas, estatísticas, rating, conquistas, presença e os horários marcados na agenda. É o mesmo tipo de
+            partidas, estatísticas, RP, conquistas, presença e os horários marcados na agenda. É o mesmo tipo de
             informação que já circulava no grupo do WhatsApp.
           </li>
           <li>
