@@ -66,6 +66,7 @@ export async function seasonMatches(
       finishedAt: m.finishedAt,
       playerId: mp.playerId,
       team: mp.team,
+      perfFactor: mp.perfFactor,
     })
     .from(m)
     .innerJoin(mp, eq(mp.matchId, m.id))
@@ -78,7 +79,7 @@ export async function seasonMatches(
       cur = { id: r.id, winner: r.winner!, roster: [] };
       out.push(cur);
     }
-    cur.roster.push({ playerId: r.playerId, team: r.team });
+    cur.roster.push({ playerId: r.playerId, team: r.team, perfFactor: r.perfFactor });
   }
   return out;
 }

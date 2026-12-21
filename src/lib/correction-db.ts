@@ -50,6 +50,7 @@ type Row = {
   team: Team;
   muBefore: number;
   sigmaBefore: number;
+  perfFactor: number | null;
 };
 
 export async function correctMatchTx(
@@ -216,6 +217,7 @@ export async function replayRatingsTx(
       team: mp.team,
       muBefore: mp.muBefore,
       sigmaBefore: mp.sigmaBefore,
+      perfFactor: mp.perfFactor,
     })
     .from(mp)
     .where(inArray(mp.matchId, chain.map((c) => c.id)));
@@ -252,7 +254,12 @@ export async function replayRatingsTx(
       roster
         .filter((r) => r.team === team)
         .map((r) => ({ id: r.playerId, ...rating.get(r.playerId)! }));
-    const next = rateMatch(skill("A"), skill("B"), c.winner);
+    const next = rateMatch(
+      skill("A"),
+      skill("B"),
+      c.winner,
+      new Map(roster.map((r) => [r.playerId, r.perfFactor])),
+    );
     const existing = new Set(
       (
         await tx

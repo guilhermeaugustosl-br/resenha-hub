@@ -16,7 +16,7 @@ export type SeasonMatch = {
   id: string;
   winner: Team;
   /** Jogadores e time de cada um. */
-  roster: { playerId: string; team: Team }[];
+  roster: { playerId: string; team: Team; perfFactor?: number | null }[];
 };
 
 export type SeasonRow = {
@@ -47,7 +47,8 @@ export function seasonTable(
     const a = side("A");
     const b = side("B");
     if (!a.length || !b.length) continue;
-    for (const [id, s] of rateMatch(a, b, m.winner)) skill.set(id, s);
+    const factors = new Map(m.roster.map((r) => [r.playerId, r.perfFactor ?? null]));
+    for (const [id, s] of rateMatch(a, b, m.winner, factors)) skill.set(id, s);
     for (const r of m.roster) {
       played.set(r.playerId, (played.get(r.playerId) ?? 0) + 1);
       if (r.team === m.winner)

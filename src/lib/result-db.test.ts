@@ -92,4 +92,56 @@ describe("resultado no banco (PGlite)", () => {
   it("mapa inexistente é recusado", async () => {
     expect((await saveMapScoreTx(db, lobbyId, 7, 13, 2)).ok).toBe(false);
   });
+
+  it("Impacto ajusta o ganho/perda e grava o fator; sem stats o fator fica nulo", async () => {
+    const m = await match();
+    const roster = await db
+      .select()
+      .from(schema.matchPlayers)
+      .where(eq(schema.matchPlayers.matchId, m.id));
+    const a = roster.filter((r) => r.team === "A");
+    const b = roster.filter((r) => r.team === "B");
+    const row = (playerId: string, kills: number, deaths: number) => ({
+      matchId: m.id,
+      mapOrder: 1,
+      playerId,
+      kills,
+      deaths,
+      assists: 0,
+      damage: kills * 100,
+      headshotKills: 0,
+      roundsPlayed: 20,
+    });
+    // a[0] jogou muito, a[1] mal; b[0] jogou muito (perdeu), b[1] mal. O resto sem stats.
+    await db.insert(schema.matchPlayerMapStats).values([
+      row(a[0].playerId, 30, 8),
+      row(a[1].playerId, 4, 18),
+      row(b[0].playerId, 28, 10),
+      row(b[1].playerId, 3, 19),
+    ]);
+    await saveMapScoreTx(db, lobbyId, 1, 13, 7);
+    await saveMapScoreTx(db, lobbyId, 2, 13, 9);
+    expect((await finishMatchTx(db, lobbyId)).ok).toBe(true);
+
+    const after = new Map(
+      (
+        await db
+          .select()
+          .from(schema.matchPlayers)
+          .where(eq(schema.matchPlayers.matchId, m.id))
+      ).map((r) => [r.playerId, r]),
+    );
+    const delta = (id: string) => after.get(id)!.muAfter! - after.get(id)!.muBefore;
+    const f = (id: string) => after.get(id)!.perfFactor;
+    expect(f(a[0].playerId)!).toBeGreaterThan(1);
+    expect(f(a[1].playerId)!).toBeLessThan(1);
+    expect(f(a[2].playerId)).toBeNull();
+    expect(delta(a[0].playerId)).toBeGreaterThan(delta(a[2].playerId));
+    expect(delta(a[1].playerId)).toBeLessThan(delta(a[2].playerId));
+    expect(delta(a[1].playerId)).toBeGreaterThan(0); // venceu: nunca perde
+    // Perdeu jogando bem: perde menos que quem não tem stats; jogando mal, perde mais.
+    expect(delta(b[0].playerId)).toBeGreaterThan(delta(b[2].playerId));
+    expect(delta(b[1].playerId)).toBeLessThan(delta(b[2].playerId));
+    expect(delta(b[0].playerId)).toBeLessThan(0);
+  });
 });

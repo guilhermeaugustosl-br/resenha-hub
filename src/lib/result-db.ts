@@ -1,13 +1,56 @@
 /** Placar e fechamento da partida no banco, com o lobby travado (FOR UPDATE). */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { lockRatings } from "./correction-db";
 import { lockLobby, type AnyDb } from "./lobby-db";
 import { finishedText } from "./notifications";
 import { notifyNewAchievements, notifyTx } from "./notifications-db";
-import { rateMatch, seriesWinner, validScore } from "./result";
+import { impactRating } from "./history";
+import { performanceFactor, rateMatch, seriesWinner, validScore } from "./result";
 
 type Result = { ok: true } | { ok: false; error: string };
+
+/**
+ * Fator de desempenho de cada jogador (Impacto somando os mapas da partida).
+ * Quem não tem stats fica sem fator (vale 1).
+ */
+export async function performanceFactorsTx(
+  tx: AnyDb,
+  matchId: string,
+): Promise<Map<string, number | null>> {
+  const s = schema.matchPlayerMapStats;
+  const n = (c: unknown) => sql<number>`coalesce(sum(${c}), 0)::int`;
+  const rows = await tx
+    .select({
+      playerId: s.playerId,
+      kills: n(s.kills),
+      deaths: n(s.deaths),
+      rounds: n(s.roundsPlayed),
+      k1: n(s.k1),
+      k2: n(s.k2),
+      k3: n(s.k3),
+      k4: n(s.k4),
+      k5: n(s.aces),
+    })
+    .from(s)
+    .where(eq(s.matchId, matchId))
+    .groupBy(s.playerId);
+  return new Map(
+    rows.map((r) => {
+      const impact = impactRating({
+        kills: Number(r.kills),
+        deaths: Number(r.deaths),
+        rounds: Number(r.rounds),
+        k1: Number(r.k1),
+        k2: Number(r.k2),
+        k3: Number(r.k3),
+        k4: Number(r.k4),
+        k5: Number(r.k5),
+      });
+      return [r.playerId, impact === null ? null : performanceFactor(impact)];
+    }),
+  );
+}
 
 async function liveMatch(tx: AnyDb, lobbyId: string) {
   const lobby = await lockLobby(tx, lobbyId);
@@ -135,7 +178,8 @@ async function finishTx(
     const teamB = roster
       .filter((r) => r.team === "B")
       .map((r) => byId.get(r.id)!);
-    const next = rateMatch(teamA, teamB, winner);
+    const factors = await performanceFactorsTx(tx, match.id);
+    const next = rateMatch(teamA, teamB, winner, factors);
     // A partida conta na temporada ativa no momento em que termina.
     const [season] = await tx
       .select({ id: schema.seasons.id })
@@ -154,6 +198,7 @@ async function finishTx(
           sigmaBefore: p.sigma,
           muAfter: n.mu,
           sigmaAfter: n.sigma,
+          perfFactor: factors.get(p.id) ?? null,
         })
         .where(and(eq(mp.matchId, match.id), eq(mp.playerId, p.id)));
       await tx

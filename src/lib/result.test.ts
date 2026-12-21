@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { displayRating } from "./balance";
-import { mapsWon, rateMatch, seriesWinner, validScore } from "./result";
+import {
+  mapsWon,
+  performanceFactor,
+  rateMatch,
+  seriesWinner,
+  validScore,
+} from "./result";
 
 const team = (prefix: string) =>
   Array.from({ length: 5 }, (_, i) => ({
@@ -66,5 +72,42 @@ describe("resultado", () => {
       ).toBeGreaterThan(0);
     }
     for (const p of b) expect(r.get(p.id)!.mu).toBeLessThan(25);
+  });
+});
+
+describe("ajuste pelo Impacto (RH-BL-45)", () => {
+  const p = (id: string) => ({ id, mu: 15, sigma: 6 });
+  const A = ["a1", "a2", "a3", "a4", "a5"].map(p);
+  const B = ["b1", "b2", "b3", "b4", "b5"].map(p);
+
+  it("fator: 1 sem stats, ±2,5% a cada 0,10 de Impacto, limitado a ±15%", () => {
+    expect(performanceFactor(null)).toBe(1);
+    expect(performanceFactor(1)).toBe(1);
+    expect(performanceFactor(1.2)).toBe(1.05);
+    expect(performanceFactor(0.8)).toBe(0.95);
+    expect(performanceFactor(2.5)).toBe(1.15);
+    expect(performanceFactor(0)).toBe(0.85);
+  });
+
+  it("sem fatores é igual ao OpenSkill puro", () => {
+    const plain = rateMatch(A, B, "A");
+    const same = rateMatch(A, B, "A", new Map());
+    expect(same).toEqual(plain);
+  });
+
+  it("vencedor com Impacto alto ganha mais; perdedor com Impacto alto perde menos", () => {
+    const base = rateMatch(A, B, "A");
+    const f = new Map([["a1", 1.15], ["a2", 0.85], ["b1", 1.15], ["b2", 0.85]]);
+    const next = rateMatch(A, B, "A", f);
+    const d = (m: Map<string, { mu: number }>, id: string) => m.get(id)!.mu - 15;
+    expect(d(next, "a1")).toBeCloseTo(d(base, "a1") * 1.15);
+    expect(d(next, "a2")).toBeCloseTo(d(base, "a2") * 0.85);
+    expect(d(next, "b1")).toBeCloseTo(d(base, "b1") * 0.85); // perde menos
+    expect(d(next, "b2")).toBeCloseTo(d(base, "b2") * 1.15); // perde mais
+    // Vitória continua mandando: ninguém que venceu perde, ninguém que perdeu ganha.
+    expect(d(next, "a2")).toBeGreaterThan(0);
+    expect(d(next, "b1")).toBeLessThan(0);
+    // σ não muda com o fator.
+    expect(next.get("a1")!.sigma).toBe(base.get("a1")!.sigma);
   });
 });

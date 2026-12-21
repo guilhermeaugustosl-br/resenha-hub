@@ -1,0 +1,2 @@
+ALTER TABLE "match_players" ADD COLUMN "perf_factor" double precision;--> statement-breakpoint
+ALTER TABLE "match_players" ADD CONSTRAINT "match_players_perf_factor" CHECK ("match_players"."perf_factor" is null or ("match_players"."perf_factor" >= 0.5 and "match_players"."perf_factor" <= 1.5));
