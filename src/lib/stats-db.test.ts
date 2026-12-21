@@ -6,7 +6,7 @@ import { createTestDb } from "@/test/pglite";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
 import { finishMatchTx, saveMapScoreTx } from "./result-db";
-import { matchMvpCounts, playerProfile, statsByPlayer } from "./stats-db";
+import { matchAwards, matchMvpCounts, playerProfile, statsByPlayer } from "./stats-db";
 import { drawMapsTx } from "./veto-db";
 
 let db: AnyDb;
@@ -81,6 +81,14 @@ describe("stats no banco (PGlite)", () => {
   it("MVP de partida: um por partida com stats, para o maior Impacto", async () => {
     const c = await matchMvpCounts(db);
     expect([...c.entries()]).toEqual([[ids[9], 1]]); // mais kills e dano; partida sem stats não conta
+  });
+
+  it("Rating médio: média do Rating de cada partida com stats", async () => {
+    const a = await matchAwards(db);
+    expect(a.perMatch.size).toBe(1); // a partida sem stats não entra
+    const [ratings] = [...a.perMatch.values()];
+    expect(a.rating.get(ids[9])).toEqual({ avg: Math.round(ratings.get(ids[9])! * 100) / 100, matches: 1 });
+    expect(ratings.get(ids[9])!).toBeGreaterThan(ratings.get(ids[0])!); // mais kills, mais Rating
   });
 
   it("totais por jogador para o ranking ignoram jogador de teste", async () => {

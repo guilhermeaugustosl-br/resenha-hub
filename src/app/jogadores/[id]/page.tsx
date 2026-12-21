@@ -16,7 +16,9 @@ import { roleLabel } from "@/lib/permissions";
 import type { StatTotals } from "@/lib/stats";
 import { patenteDe } from "@/lib/patentes-db";
 import { PATENTES_VISIVEIS } from "@/lib/patentes";
-import { playerProfile } from "@/lib/stats-db";
+import { matchAwards, playerProfile } from "@/lib/stats-db";
+import { Dica, RatingBadge } from "@/components/rating-badge";
+import { faixaRating, RATING_EXPLICACAO } from "@/lib/rating-faixas";
 import { RatingChart } from "./rating-chart";
 import { toRp } from "@/lib/balance";
 
@@ -51,11 +53,17 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const db = getDb() as AnyDb;
-  const [p, pat] = await Promise.all([playerProfile(db, id), PATENTES_VISIVEIS ? patenteDe(db, id) : null]);
+  const [p, pat, awards] = await Promise.all([
+    playerProfile(db, id),
+    PATENTES_VISIVEIS ? patenteDe(db, id) : null,
+    matchAwards(db),
+  ]);
   if (!p) notFound();
 
   const winPct = p.played ? Math.round((p.wins / p.played) * 100) : null;
   const t = p.totals;
+  const rating = awards.rating.get(p.id) ?? null;
+  const mvpsPartida = awards.mvps.get(p.id) ?? 0;
   const hasStats = p.statMatches > 0;
 
   return (
@@ -83,6 +91,16 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
             <RoleTags roles={p.roles} showEmpty className="text-sm" />
           </div>
         </div>
+        {rating && (
+          <div className="flex flex-col items-center">
+            <Dica conteudo={`Média do Rating de ${rating.matches} partida(s). ${RATING_EXPLICACAO}`}>
+              <span className="eyebrow text-zinc-500 underline decoration-dotted underline-offset-2">Rating</span>
+            </Dica>
+            <div className="mt-1">
+              <RatingBadge value={rating.avg} size="lg" />
+            </div>
+          </div>
+        )}
         <div className="text-right">
           <div className="eyebrow text-zinc-500">RP</div>
           <div className="font-display text-4xl leading-none font-bold tabular-nums text-amber-400">{toRp(p.rating)}</div>
@@ -109,13 +127,13 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         <Stat label="K/D" value={hasStats ? n2(t.kd) : "–"} hint={hasStats ? `${t.kills} abates · ${t.deaths} mortes` : undefined} />
         <Stat label="ADR" value={hasStats ? n1(t.adr) : "–"} hint="dano por round" />
         <Stat label="HS%" value={hasStats ? `${n1(t.hsPct)}%` : "–"} hint="abates na cabeça" />
-        <Stat label="MVPs" value={hasStats ? String(t.mvps) : "–"} />
+        <Stat label="MVP da partida" value={hasStats ? String(mvpsPartida) : "–"} hint="vezes com o maior Rating" />
         <Stat label="Assistências" value={hasStats ? String(t.assists) : "–"} />
         <Stat label="Rounds" value={hasStats ? String(t.rounds) : "–"} />
       </section>
       {p.played > 0 && p.statMatches < p.played && (
         <p className="-mt-3 text-xs text-zinc-500">
-          K/D, ADR, HS% e MVPs vêm do servidor: contam {p.statMatches} de {p.played} partidas (as outras tiveram o placar lançado à mão).
+          Rating, K/D, ADR, HS% e MVPs vêm do servidor: contam {p.statMatches} de {p.played} partidas (as outras tiveram o placar lançado à mão).
         </p>
       )}
 
@@ -175,6 +193,17 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
                         : "Sem placar dos mapas"}
                     </div>
                     <div className="text-xs text-zinc-500">
+                      {(() => {
+                        const r = awards.perMatch.get(m.matchId)?.get(p.id);
+                        return r === undefined ? null : (
+                          <>
+                            <span className={`font-semibold tabular-nums ${faixaRating(r).texto}`}>
+                              Rating {r.toFixed(2).replace(".", ",")}
+                            </span>
+                            {" · "}
+                          </>
+                        );
+                      })()}
                       {m.stats ? <MatchLine s={m.stats} /> : "Sem stats do servidor"}
                       {m.finishedAt && <> · {dateTimeBR.format(m.finishedAt)}</>}
                     </div>

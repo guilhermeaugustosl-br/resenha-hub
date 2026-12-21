@@ -9,7 +9,9 @@ import { patentes } from "@/lib/patentes-db";
 import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { ranking } from "@/lib/ranking-db";
 import { MIN_MATCHES_FOR_AVERAGES, pickHighlights } from "@/lib/stats";
-import { matchMvpCounts, statsByPlayer } from "@/lib/stats-db";
+import { matchAwards, statsByPlayer } from "@/lib/stats-db";
+import { Dica, RatingBadge } from "@/components/rating-badge";
+import { RATING_EXPLICACAO } from "@/lib/rating-faixas";
 import { toRp } from "@/lib/balance";
 
 export const metadata = { title: "Ranking · RESENHA HUB" };
@@ -24,6 +26,7 @@ const ORDENS = {
   rp: { label: "RP", average: false },
   jogos: { label: "Jogos", average: false },
   vitorias: { label: "Vitórias", average: false },
+  rating: { label: "Rating", average: true },
   hs: { label: "HS%", average: true },
   mvp: { label: "MVP", average: false },
   kd: { label: "K/D", average: true },
@@ -36,12 +39,18 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
   const db = getDb() as AnyDb;
   const pedida = (await searchParams).ordem;
   const ordem: Ordem = pedida && Object.hasOwn(ORDENS, pedida) ? (pedida as Ordem) : "rp";
-  const [rankRows, stats, mvpCounts, pats] = await Promise.all([
+  const [rankRows, stats, awards, pats] = await Promise.all([
     ranking(db),
     statsByPlayer(db),
-    matchMvpCounts(db),
+    matchAwards(db),
     PATENTES_VISIVEIS ? patentes(db) : [],
   ]);
+  const mvpCounts = awards.mvps;
+  /** Rating médio de quem tem partidas suficientes com stats (como HS, K/D e ADR). */
+  const ratingMedio = (id: string) => {
+    const x = awards.rating.get(id);
+    return x && x.matches >= MIN_MATCHES_FOR_AVERAGES ? x.avg : null;
+  };
   const patById = new Map(pats.map((x) => [x.id, x.patente]));
   const highlights = pickHighlights(
     rankRows.map((r) => {
@@ -51,6 +60,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         nickname: r.nickname,
         wins: r.wins,
         matchMvps: mvpCounts.get(r.id) ?? 0,
+        avgRating: awards.rating.get(r.id)?.avg ?? null,
         statMatches: s?.statMatches ?? 0,
         totals: s?.totals ?? { kills: 0, deaths: 0, assists: 0, damage: 0, headshotKills: 0, rounds: 0, mvps: 0, kd: null, adr: null, hsPct: null },
       };
@@ -70,6 +80,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         return r.wins;
       case "mvp":
         return mvpCounts.get(r.id) ?? 0;
+      case "rating":
+        return ratingMedio(r.id);
       case "hs":
         return ok ? (t?.totals.hsPct ?? null) : null;
       case "kd":
@@ -93,7 +105,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
     if (v === null) return "–";
     if (ordem === "rp") return String(toRp(v));
     if (ordem === "hs") return `${n1(v)}%`;
-    if (ordem === "kd") return n2(v);
+    if (ordem === "kd" || ordem === "rating") return n2(v);
     if (ordem === "adr") return n1(v);
     return String(v);
   };
@@ -209,6 +221,11 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                 <th className={`px-3 py-2 text-right font-normal ${col("jogos")}`}>Jogos</th>
                 <th className={`px-3 py-2 text-right font-normal ${col("vitorias")}`}><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
                 <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Der.</span><span className="hidden sm:inline">Derrotas</span></th>
+                <th className={`px-3 py-2 text-right font-normal ${col("rating")}`}>
+                  <Dica conteudo={`Rating médio das partidas. ${RATING_EXPLICACAO}`}>
+                    <span className="underline decoration-dotted underline-offset-2">Rating</span>
+                  </Dica>
+                </th>
                 <th className={`px-3 py-2 text-right font-normal ${col("hs")}`}>HS%</th>
                 <th className={`px-3 py-2 text-right font-normal ${col("mvp")}`} title="Vezes que foi o MVP da partida">MVP</th>
                 <th className={`px-3 py-2 text-right font-normal ${col("kd")}`}>K/D</th>
@@ -245,13 +262,13 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right font-display text-base font-bold tabular-nums text-cream">
+                    <td className={`px-3 py-2 text-right font-display text-base font-bold tabular-nums ${ordem === "rp" ? "text-amber-400" : "text-cream"}`}>
                       {toRp(r.rating)}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className={`px-3 py-2 text-right tabular-nums ${col("jogos")}`}>
                       {r.played}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td className={`px-3 py-2 text-right tabular-nums ${col("vitorias")}`}>
                       {r.wins}{" "}
                       <span className="hidden text-zinc-500 sm:inline">
                         ({Math.round((r.wins / r.played) * 100)}%)
@@ -259,6 +276,9 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {r.played - r.wins}
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      <RatingBadge value={awards.rating.get(r.id)?.avg ?? null} />
                     </td>
                     <td className={`px-3 py-2 text-right tabular-nums ${col("hs")}`}>
                       {s?.totals.hsPct == null ? "–" : `${n1(s.totals.hsPct)}%`}
@@ -286,7 +306,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         <p className="text-xs text-zinc-500">
           {ORDENS[ordem].average &&
             `Em ${ORDENS[ordem].label}, quem tem menos de ${MIN_MATCHES_FOR_AVERAGES} partidas com stats fica no fim. `}
-          MVP = vezes que foi o MVP da partida (maior Rating). A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Rating de cada partida (até 15%
+          Rating = média do Rating das partidas (1,00 é a média). MVP = vezes que foi o MVP da partida (maior Rating). A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Rating de cada partida (até 15%
           a mais ou a menos) e pela força dos times: vencer o time mais forte rende mais, perder para o mais fraco
           custa mais.{" "}
           O RP já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e
