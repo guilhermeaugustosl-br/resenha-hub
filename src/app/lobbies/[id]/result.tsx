@@ -243,7 +243,7 @@ export function Result(p: Props) {
           {!p.practice && (
             <p className="mt-2 text-xs text-zinc-500">
               RP = 1000 + 50 × (μ − 3σ). No começo todo mundo sobe um pouco, porque a
-              incerteza (σ) cai a cada partida. O Impacto ajusta o ganho ou a perda em até 15%.
+              incerteza (σ) cai a cada partida. O Rating da partida ajusta o ganho ou a perda em até 15%.
             </p>
           )}
         </div>

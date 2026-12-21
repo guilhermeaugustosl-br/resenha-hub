@@ -226,8 +226,11 @@ export default async function HelpPage() {
           O nível inicial (1 a 10) é só um ponto de partida para os primeiros times não saírem desequilibrados.
         </p>
         <p className="text-sm text-zinc-400">
-          A vitória é o que mais conta. O <strong>Impacto</strong> da partida (1,00 é a média) só ajusta um pouco: quem
+          A vitória é o que mais conta. O <strong>Rating</strong> da partida (1,00 é a média) só ajusta um pouco: quem
           jogou bem ganha até 15% a mais na vitória e perde até 15% a menos na derrota; quem jogou mal, o contrário.
+          Na página da partida o Rating aparece por cor: <span className="text-red-400">Ruim</span> (até 0,89),
+          Ok (0,9 a 1,29), <span className="text-emerald-400">Bom</span> (1,3 a 1,79) e{" "}
+          <span className="text-orange-400">Alto impacto ★</span> (1,8 ou mais).
         </p>
       </HelpSection>
 

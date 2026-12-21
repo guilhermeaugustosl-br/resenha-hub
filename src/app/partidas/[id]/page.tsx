@@ -30,6 +30,8 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { mapsWon } from "@/lib/result";
 import { sideLabel, type Team } from "@/lib/veto";
 import { Correction } from "./correction";
+import { Dica, RatingBadge } from "@/components/rating-badge";
+import { RATING_EXPLICACAO } from "@/lib/rating-faixas";
 import { toRp } from "@/lib/balance";
 
 export const metadata = { title: "Partida · RESENHA HUB" };
@@ -329,8 +331,8 @@ export default async function PartidaPage({
         <p className="text-xs text-zinc-400">
           <span className="sm:hidden">Arraste a tabela para o lado para ver tudo. </span>ADR = dano médio por round · HS% = kills com
           headshot · KAST = rounds com kill, assist, sobrevivência ou trade · FK = first kills ·
-          3k+ = rounds com 3 kills ou mais · Impacto = desempenho na partida (1,00 = média; fórmula
-          do HLTV 1.0) · RP = 1000 + 50 × rating OpenSkill (μ − 3σ), muda só com a série inteira; o Impacto ajusta o ganho ou a perda em até 15%.
+          3k+ = rounds com 3 kills ou mais · Rating = desempenho na partida (1,00 = média; fórmula
+          do HLTV 1.0) · RP = 1000 + 50 × (μ − 3σ) do OpenSkill, muda só com a série inteira; o Rating ajusta o ganho ou a perda em até 15%.
         </p>
       </section>
 
@@ -410,13 +412,6 @@ const n = (v: number | null) => (v === null ? dash : v);
 const dec = (v: number | null) => (v === null ? dash : v.toFixed(1).replace(".", ","));
 const dec2 = (v: number) => v.toFixed(2).replace(".", ",");
 
-/** Cor do Impacto: verde jogo bom, vermelho jogo ruim. */
-function impactTone(v: number | null) {
-  if (v === null) return "text-zinc-400";
-  if (v >= 1.15) return "text-emerald-400";
-  if (v < 0.85) return "text-red-400";
-  return "text-cream";
-}
 
 function MvpCard({
   line,
@@ -454,10 +449,10 @@ function MvpCard({
         {teamName} · {won ? "vitória" : "derrota"}
       </span>
       <div className="flex flex-col items-center">
-        <span className={`rounded-lg bg-zinc-900 px-3 py-1 font-display text-4xl font-bold tabular-nums ${impactTone(line.impact)}`}>
-          {line.impact === null ? "–" : dec2(line.impact)}
-        </span>
-        <span className="mt-1 text-xs text-zinc-400">Impacto</span>
+        <RatingBadge value={line.impact} size="lg" />
+        <Dica conteudo={RATING_EXPLICACAO}>
+          <span className="mt-1 text-xs text-zinc-400 underline decoration-dotted underline-offset-2">Rating</span>
+        </Dica>
       </div>
       <div className="grid w-full grid-cols-2 gap-y-3 sm:grid-cols-3">
         {stat("K/D/A", `${line.kills}/${line.deaths}/${line.assists}`)}
@@ -533,7 +528,7 @@ function ScoreTable({
         </span>
         <span className="flex shrink-0 flex-col items-end text-xs leading-tight text-zinc-400">
           {avgRating !== null && <span>RP médio <b className="text-cream tabular-nums">{toRp(avgRating)}</b></span>}
-          {avgImpact !== null && <span>Impacto médio <b className={`tabular-nums ${impactTone(avgImpact)}`}>{dec2(avgImpact)}</b></span>}
+          {avgImpact !== null && <span>Rating médio <b className="tabular-nums text-cream">{dec2(avgImpact)}</b></span>}
         </span>
       </div>
       <div className="overflow-x-auto">
@@ -559,7 +554,11 @@ function ScoreTable({
                     </>
                   )}
                   <th className={th}>MVPs</th>
-                  <th className={th}>Impacto</th>
+                  <th className={th}>
+                    <Dica conteudo={RATING_EXPLICACAO}>
+                      <span className="underline decoration-dotted underline-offset-2">Rating</span>
+                    </Dica>
+                  </th>
                 </>
               )}
               {showDelta && <th className={`${th} pr-3`}>RP</th>}
@@ -603,7 +602,7 @@ function ScoreTable({
                         </>
                       )}
                       <td className={td}>{n(l.mvps)}</td>
-                      <td className={`${td} font-semibold ${impactTone(l.impact)}`}>{l.impact === null ? dash : dec2(l.impact)}</td>
+                      <td className={td}><RatingBadge value={l.impact} /></td>
                     </>
                   )}
                   {showDelta && (
