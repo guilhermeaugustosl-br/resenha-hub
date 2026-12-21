@@ -35,7 +35,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
   const me = await requirePlayer();
   const db = getDb() as AnyDb;
   const pedida = (await searchParams).ordem;
-  const ordem: Ordem = pedida && pedida in ORDENS ? (pedida as Ordem) : "rp";
+  const ordem: Ordem = pedida && Object.hasOwn(ORDENS, pedida) ? (pedida as Ordem) : "rp";
   const [rankRows, stats, mvpCounts, pats] = await Promise.all([
     ranking(db),
     statsByPlayer(db),
@@ -206,7 +206,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                 <th className="px-3 py-2 font-normal">#</th>
                 <th className="w-full px-3 py-2 font-normal">Jogador</th>
                 <th className="px-3 py-2 text-right font-normal">RP</th>
-                <th className={`px-3 py-2 text-right font-normal ${col("jogos")}`}>Jogos</th>
+                <th className="px-3 py-2 text-right font-normal">Jogos</th>
                 <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
                 <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Der.</span><span className="hidden sm:inline">Derrotas</span></th>
                 <th className={`px-3 py-2 text-right font-normal ${col("hs")}`}>HS%</th>
@@ -256,7 +256,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                         </div>
                       )}
                     </td>
-                    <td className={`px-3 py-2 text-right tabular-nums ${col("jogos")}`}>
+                    <td className="px-3 py-2 text-right tabular-nums">
                       {r.played}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
