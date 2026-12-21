@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { faixaRating } from "@/lib/rating-faixas";
 
 /**
@@ -9,12 +9,28 @@ import { faixaRating } from "@/lib/rating-faixas";
  */
 export function Dica({ conteudo, children, className = "" }: { conteudo: ReactNode; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; abaixo: boolean } | null>(null);
   const abrir = () => {
     const r = ref.current?.getBoundingClientRect();
-    if (r) setPos({ x: r.left + r.width / 2, y: r.top });
+    if (!r) return;
+    // Centro na horizontal, sem sair da tela (a dica tem até 240px); abre embaixo se não couber em cima.
+    const meia = 128;
+    const x = Math.min(Math.max(r.left + r.width / 2, meia), Math.max(meia, window.innerWidth - meia));
+    const abaixo = r.top < 80;
+    setPos({ x, y: abaixo ? r.bottom + 8 : r.top - 8, abaixo });
   };
   const fechar = () => setPos(null);
+  const aberta = pos !== null;
+  // Rolar a página tira a dica do lugar: fecha.
+  useEffect(() => {
+    if (!aberta) return;
+    window.addEventListener("scroll", fechar, true);
+    window.addEventListener("resize", fechar);
+    return () => {
+      window.removeEventListener("scroll", fechar, true);
+      window.removeEventListener("resize", fechar);
+    };
+  }, [aberta]);
   return (
     <span
       ref={ref}
@@ -23,15 +39,16 @@ export function Dica({ conteudo, children, className = "" }: { conteudo: ReactNo
       onMouseLeave={fechar}
       onFocus={abrir}
       onBlur={fechar}
-      onClick={() => (pos ? fechar() : abrir())}
+      // Toque no celular: abre (o foco já abre; tocar fora tira o foco e fecha).
+      onClick={abrir}
       className={`inline-flex cursor-help outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 ${className}`}
     >
       {children}
       {pos && (
         <span
           role="tooltip"
-          style={{ left: pos.x, top: pos.y - 8 }}
-          className="pointer-events-none fixed z-50 w-max max-w-60 -translate-x-1/2 -translate-y-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-left text-xs font-normal normal-case tracking-normal whitespace-normal text-zinc-300 shadow-lg"
+          style={{ left: pos.x, top: pos.y }}
+          className={`pointer-events-none fixed z-50 w-max max-w-60 -translate-x-1/2 ${pos.abaixo ? "" : "-translate-y-full"} rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-left text-xs font-normal normal-case tracking-normal whitespace-normal text-zinc-300 shadow-lg`}
         >
           {conteudo}
         </span>
