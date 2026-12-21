@@ -18,7 +18,6 @@ import { rpDiff } from "@/lib/balance";
 
 export const metadata = { title: "Comprometimento · RESENHA HUB" };
 
-const oneDecimal = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export default async function CommitmentAdminPage() {
   const me = await requirePlayer("organizer");
