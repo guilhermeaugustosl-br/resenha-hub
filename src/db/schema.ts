@@ -314,6 +314,12 @@ export const matchPlayers = pgTable(
     sigmaBefore: doublePrecision("sigma_before").notNull(),
     muAfter: doublePrecision("mu_after"),
     sigmaAfter: doublePrecision("sigma_after"),
+    /**
+     * Fator do Impacto usado no ganho/perda de nota (0,85 a 1,15). Nulo = 1:
+     * partida sem stats ou anterior ao ajuste (RH-BL-45). Gravado no
+     * encerramento para a correção e a temporada repetirem a mesma conta.
+     */
+    perfFactor: doublePrecision("perf_factor"),
     kills: smallint("kills"),
     deaths: smallint("deaths"),
     assists: smallint("assists"),
@@ -323,6 +329,10 @@ export const matchPlayers = pgTable(
   (t) => [
     primaryKey({ columns: [t.matchId, t.playerId] }),
     index("match_players_player_idx").on(t.playerId),
+    check(
+      "match_players_perf_factor",
+      sql`${t.perfFactor} is null or (${t.perfFactor} >= 0.5 and ${t.perfFactor} <= 1.5)`,
+    ),
     check(
       "match_players_stats_nonneg",
       sql`coalesce(${t.kills},0) >= 0 and coalesce(${t.deaths},0) >= 0 and coalesce(${t.assists},0) >= 0`,
