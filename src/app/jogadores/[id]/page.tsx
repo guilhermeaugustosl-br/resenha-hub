@@ -17,7 +17,7 @@ import type { StatTotals } from "@/lib/stats";
 import { patenteDe } from "@/lib/patentes-db";
 import { playerProfile } from "@/lib/stats-db";
 import { RatingChart } from "./rating-chart";
-import { rpDiff, toRp } from "@/lib/balance";
+import { toRp } from "@/lib/balance";
 
 export const metadata = { title: "Jogador · RESENHA HUB" };
 
@@ -87,7 +87,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
           <div className="font-display text-4xl leading-none font-bold tabular-nums text-amber-400">{toRp(p.rating)}</div>
           {p.rating !== p.skillRating && (
             <div className="mt-1 text-xs text-zinc-500" title="RP de jogo menos o desconto do comprometimento">
-              {toRp(p.skillRating)} − {rpDiff(p.skillRating - p.rating)} compr.
+              {toRp(p.skillRating)} − {toRp(p.skillRating) - toRp(p.rating)} compr.
             </div>
           )}
         </div>

@@ -69,7 +69,7 @@ export default async function CommitmentAdminPage() {
         <p className="text-sm text-zinc-400">
           Ninguém é suspenso. Quem não confirma presença no check-in perde {COMMITMENT.noShow} pontos sozinho;
           abandono (−{COMMITMENT.abandon}) você registra na página do lobby ou aqui. Cada partida valendo jogada até o
-          fim devolve {COMMITMENT.recoverPerMatch}. Cada ponto abaixo de 100 tira {oneDecimal(COMMITMENT.ratingPerPoint)}{" "}
+          fim devolve {COMMITMENT.recoverPerMatch}. Cada ponto abaixo de 100 tira {rpDiff(COMMITMENT.ratingPerPoint)}{" "}
           do RP mostrado (o balanceamento dos times não muda). Treino não conta.
         </p>
       </div>
