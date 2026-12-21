@@ -219,12 +219,19 @@ export type MatchAwards = {
  * MVP e Rating (o antigo Impacto, HLTV 1.0) de cada partida, pelo mesmo
  * placar da página da partida. Só partidas valendo, encerradas e com stats.
  */
-export async function matchAwards(db: AnyDb): Promise<MatchAwards> {
+export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): Promise<MatchAwards> {
   const mp = schema.matchPlayers;
   const m = schema.matches;
   const p = schema.players;
   const s = schema.matchPlayerMapStats;
-  const valid = and(isNotNull(m.winner), eq(m.practice, false));
+  // Com playerId, só as partidas dessa pessoa (perfil); sem, todas (ranking).
+  const valid = and(
+    isNotNull(m.winner),
+    eq(m.practice, false),
+    opts.playerId
+      ? inArray(m.id, db.select({ id: mp.matchId }).from(mp).where(eq(mp.playerId, opts.playerId)))
+      : undefined,
+  );
   const [players, stats] = await Promise.all([
     db
       .select({

@@ -56,7 +56,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
   const [p, pat, awards] = await Promise.all([
     playerProfile(db, id),
     PATENTES_VISIVEIS ? patenteDe(db, id) : null,
-    matchAwards(db),
+    matchAwards(db, { playerId: id }),
   ]);
   if (!p) notFound();
 

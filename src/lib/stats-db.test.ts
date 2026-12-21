@@ -89,6 +89,10 @@ describe("stats no banco (PGlite)", () => {
     const [ratings] = [...a.perMatch.values()];
     expect(a.rating.get(ids[9])).toEqual({ avg: Math.round(ratings.get(ids[9])! * 100) / 100, matches: 1 });
     expect(ratings.get(ids[9])!).toBeGreaterThan(ratings.get(ids[0])!); // mais kills, mais Rating
+    // Filtrado por jogador (perfil): mesmo resultado para essa pessoa.
+    const own = await matchAwards(db, { playerId: ids[9] });
+    expect(own.rating.get(ids[9])).toEqual(a.rating.get(ids[9]));
+    expect((await matchAwards(db, { playerId: "00000000-0000-0000-0000-000000000000" })).perMatch.size).toBe(0);
   });
 
   it("totais por jogador para o ranking ignoram jogador de teste", async () => {
