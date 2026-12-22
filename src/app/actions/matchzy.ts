@@ -14,7 +14,7 @@ import { notifyManyTx } from "@/lib/notifications-db";
 import { configForMatch } from "@/lib/matchzy-db";
 import { rconExecMany, REFUSED_MESSAGE } from "@/lib/rcon";
 import { parseGet5Status } from "@/lib/server-state";
-import { parsePluginsList, unloadBlockingCommands } from "@/lib/server-plugins";
+import { competitiveModeCommands, parsePluginsList, unloadBlockingCommands } from "@/lib/server-plugins";
 import { serverOf, type Srv } from "@/lib/server-control";
 import { siteOrigin } from "@/lib/site";
 import type { FormState } from "./types";
@@ -44,7 +44,9 @@ async function loadSequence(
     "tv_delay",
     "css_plugins list",
   ]);
-  const block = unloadBlockingCommands(parsePluginsList(plugins ?? ""));
+  const pluginList = parsePluginsList(plugins ?? "");
+  const block = unloadBlockingCommands(pluginList);
+  const comp = competitiveModeCommands(pluginList);
   const g = parseGet5Status(status ?? "");
   const gotv = await checkGotv(async (cmd) => (cmd === "tv_enable" ? tvEnable : tvDelay));
   const extra = gotv ? ` ${gotv}` : "";
@@ -61,9 +63,15 @@ async function loadSequence(
         : `A partida já está carregada no servidor.${extra}`,
       skipped: true,
     };
-  // Retake ligado (GameModeManager): descarrega antes de montar, senão ele mexe nos times.
-  await rconExecMany(srv.host, srv.port, srv.password, [...block.commands, "css_endmatch", command]);
-  const off = block.names.length ? ` Modo retake desligado (${block.names.join(", ")}).` : "";
+  // GameModeManager em outro modo (retake, casual, DM): descarrega o retake e
+  // põe no competitivo antes de montar, senão a config do modo briga com a
+  // partida. Partida 29 (20/12) ficou presa no aquecimento até o Gui trocar na mão.
+  await rconExecMany(srv.host, srv.port, srv.password, [...block.commands, ...comp, "css_endmatch", command]);
+  const notes = [
+    block.names.length ? `retake desligado (${block.names.join(", ")})` : "",
+    comp.length ? "modo competitivo" : "",
+  ].filter(Boolean);
+  const off = notes.length ? ` Servidor ajustado: ${notes.join(", ")}.` : "";
   return { text: `Partida carregada no servidor.${off}${extra}`, skipped: false };
 }
 

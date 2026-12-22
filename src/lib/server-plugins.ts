@@ -30,3 +30,21 @@ export function unloadBlockingCommands(list: CssPlugin[]): { commands: string[];
     names: hit.map((p) => p.name),
   };
 }
+
+/**
+ * Modo competitivo do GameModeManager (FireGames). Nome no GameModeManager.json
+ * do servidor (21/12): "Competitivo", config comp.cfg. O comando aceita o nome
+ * ou o arquivo sem ".cfg"; "comp" evita problema com acento.
+ */
+export const COMPETITIVE_MODE = { arg: "comp", config: "comp.cfg" };
+
+/**
+ * Se o GameModeManager estiver carregado: põe o modo dele em competitivo SEM
+ * trocar o mapa (css_gamemode só muda o estado; só funciona pelo console/RCON)
+ * e aplica o comp.cfg, como o organizador fazia na mão no menu de modos. Quem
+ * troca o mapa depois é o próprio MatchZy, ao montar a partida.
+ */
+export function competitiveModeCommands(list: CssPlugin[]): string[] {
+  const gmm = list.some((p) => p.loaded && /gamemodemanager/i.test(p.name.replace(/\s/g, "")));
+  return gmm ? [`css_gamemode ${COMPETITIVE_MODE.arg}`, `exec ${COMPETITIVE_MODE.config}`] : [];
+}

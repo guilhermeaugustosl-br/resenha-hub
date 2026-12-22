@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePluginsList, unloadBlockingCommands } from "./server-plugins";
+import { competitiveModeCommands, parsePluginsList, unloadBlockingCommands } from "./server-plugins";
 
 // Saída real do servidor (17/12), com o retake ligado nos plugins 14 e 15.
 const OUT = `css_plugins list
@@ -31,5 +31,11 @@ describe("plugins do servidor", () => {
   it("nada a fazer com o retake já descarregado ou sem resposta", () => {
     expect(unloadBlockingCommands(parsePluginsList(OUT.replace(/#1([45]):LOADED/g, "#1$1:UNLOADED"))).commands).toEqual([]);
     expect(unloadBlockingCommands(parsePluginsList("Unknown command")).commands).toEqual([]);
+  });
+
+  it("põe o GameModeManager no competitivo quando ele está carregado", () => {
+    expect(competitiveModeCommands(parsePluginsList(OUT))).toEqual(["css_gamemode comp", "exec comp.cfg"]);
+    expect(competitiveModeCommands(parsePluginsList(OUT.replace("#3:LOADED", "#3:UNLOADED")))).toEqual([]);
+    expect(competitiveModeCommands([])).toEqual([]);
   });
 });
