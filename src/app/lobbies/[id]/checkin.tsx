@@ -22,6 +22,7 @@ export function Checkin({
   windowMinutes,
   serverNow,
   pausedBy = null,
+  rematch = false,
 }: {
   lobbyId: string;
   meId: string;
@@ -34,6 +35,8 @@ export function Checkin({
   serverNow: number;
   /** Lobby da partida que ainda está rolando: enquanto isso o prazo não corre. */
   pausedBy?: string | null;
+  /** Lobby do "Bora mais uma": quem não confirma só perde a vaga. */
+  rematch?: boolean;
 }) {
   const done = players.filter((p) => p.checkedInAt).length;
   const pending = players.filter((p) => !p.checkedInAt);
@@ -80,8 +83,9 @@ export function Checkin({
           <CheckinButton lobbyId={lobbyId} />
           {!pausedBy && (
             <p className="mt-2 text-xs text-zinc-400">
-              Quem não confirmar em {windowMinutes} min sai do lobby, o primeiro da fila entra no lugar e a falta tira
-              pontos do Nível de Comprometimento.
+              {rematch
+                ? `Este lobby veio com a galera da última partida. Quem não confirmar em ${windowMinutes} min perde a vaga para o próximo da fila, sem levar falta. Não vai jogar? Toque em Sair do lobby.`
+                : `Quem não confirmar em ${windowMinutes} min sai do lobby, o primeiro da fila entra no lugar e a falta tira pontos do Nível de Comprometimento.`}
             </p>
           )}
         </div>

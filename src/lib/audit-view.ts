@@ -11,6 +11,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "invite.redeemed": "Usou convite (cadastro)",
   "invite.signup_redone": "Refez cadastro do convite",
   "lobby.created": "Criou lobby",
+  "lobby.rematch": "Chamou mais uma partida",
   "lobby.cancelled": "Cancelou lobby",
   "lobby.kicked": "Tirou jogador do lobby",
   "lobby.checkin": "Check-in",

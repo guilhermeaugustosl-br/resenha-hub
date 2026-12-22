@@ -82,6 +82,16 @@ export function lobbyOpenText(v: {
   };
 }
 
+/** Para quem não estava na partida: vai ter outra, dá para entrar na fila. */
+export function rematchOpenText(v: { lobbyId: string; creator: string }): NotificationText {
+  return {
+    kind: "lobby_open",
+    title: "Vai ter mais uma!",
+    body: cut(`${v.creator} chamou os mesmos jogadores para outra partida. Entre na fila: quem não confirmar libera a vaga.`, 300),
+    href: lobbyHref(v.lobbyId),
+  };
+}
+
 export function lobbyCancelledText(lobbyId: string): NotificationText {
   return {
     kind: "lobby_cancelled",
@@ -109,7 +119,14 @@ export function promotedText(lobbyId: string): NotificationText {
   };
 }
 
-export function checkinText(lobbyId: string, dueAt: Date): NotificationText {
+export function checkinText(lobbyId: string, dueAt: Date, rematch = false): NotificationText {
+  if (rematch)
+    return {
+      kind: "checkin_started",
+      title: "Bora mais uma? Confirme presença",
+      body: `Clique em "Estou pronto" até ${timeBR.format(dueAt)}. Se não for jogar, saia do lobby para liberar a vaga (sem falta).`,
+      href: lobbyHref(lobbyId),
+    };
   return {
     kind: "checkin_started",
     title: "Lobby lotado: confirme presença",

@@ -23,7 +23,8 @@ cada uma na sua sessão:
    ímpar secreto, escolhas alternadas), veto, PARTIDA LIBERADA uma vez só, o
    lobby vira /partidas/[id] para todos, recarregar mantém o estado e o
    organizador fecha pelo lobby com ?gerenciar=1. Sem servidor CS2: o servidor
-   cadastrado não tem RCON, então a liberação cai no plano B (comando).
+   cadastrado não tem RCON, então a liberação cai no plano B (comando). No
+   fim, o "Bora mais uma" abre outro lobby com os mesmos 10.
 
 8. tour guiado (`e2e/tour.spec.ts`): passa por todos os tours no computador e no
    celular e confere se cada passo acha o seu alvo. Mudou uma tela e falhou

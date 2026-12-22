@@ -30,6 +30,7 @@ import { agendaLobbyText, kickedText, lobbyOpenText } from "@/lib/notifications"
 import { slotOf } from "@/lib/agenda";
 import { slotVoterIds } from "@/lib/agenda-db";
 import { notifyAllMembersTx, notifyManyTx } from "@/lib/notifications-db";
+import { startRematchTx } from "@/lib/rematch-db";
 import { finishMatchTx, saveMapScoreTx } from "@/lib/result-db";
 import {
   drawMapsTx,
@@ -116,6 +117,17 @@ export async function createLobby(
   revalidatePath("/lobbies");
   revalidatePath("/agenda");
   redirect(`/lobbies/${lobbyId}`);
+}
+
+/** "Bora mais uma": abre outro lobby com quem estava na partida que acabou. */
+export async function startRematch(_prev: FormState, form: FormData): Promise<FormState> {
+  const me = await requirePlayer("organizer");
+  const id = idFrom(form);
+  if (!id) return { error: "Partida inválida. Recarregue a página." };
+  const r = await startRematchTx(getDb() as AnyDb, id, me);
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/lobbies");
+  redirect(`/lobbies/${r.lobbyId}`);
 }
 
 export async function joinLobby(form: FormData): Promise<void> {

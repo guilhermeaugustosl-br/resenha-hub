@@ -163,7 +163,8 @@ export async function checkinBlocker(
  * Acerta o check-in do lobby (chamar com o lobby travado):
  * 1. Lobby não lotado: ninguém corre prazo (quem já confirmou continua confirmado).
  * 2. Quem estourou o prazo sem confirmar sai do lobby, o primeiro da fila sobe
- *    e a falta (no-show) tira pontos do comprometimento (menos em treino).
+ *    e a falta (no-show) tira pontos do comprometimento (menos em treino e no
+ *    "Bora mais uma", em que a pessoa entra sem ter clicado).
  * 3. Ainda lotado: quem ainda não tem prazo ganha um. Jogador de
  *    teste confirma sozinho.
  * Com outra partida rolando (checkinBlocker), o check-in fica pausado: os
@@ -208,8 +209,8 @@ export async function syncCheckinTx(tx: AnyDb, lobbyId: string, now = new Date()
       entityId: lobbyId,
       data: { playerId },
     });
-    // Treino: quem não confirmou sai do lobby, mas não leva falta.
-    if (!lobby.practice)
+    // Treino e "Bora mais uma": quem não confirmou sai do lobby, mas não leva falta.
+    if (!lobby.practice && !lobby.rematchOf)
       await recordFaltaTx(tx, { playerId, reason: "no_show", lobbyId, actorId: null, now });
   }
   const removed = late.map((l) => l.playerId);
@@ -236,7 +237,7 @@ export async function syncCheckinTx(tx: AnyDb, lobbyId: string, now = new Date()
     .returning({ playerId: lp.playerId, dueAt: lp.checkinDueAt });
   await notifyTx(
     tx,
-    started.map((r) => ({ playerId: r.playerId, ...checkinText(lobbyId, r.dueAt!) })),
+    started.map((r) => ({ playerId: r.playerId, ...checkinText(lobbyId, r.dueAt!, !!lobby.rematchOf) })),
   );
   return removed;
 }

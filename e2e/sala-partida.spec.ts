@@ -147,4 +147,26 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
     await expect(plain.getByText(/Vitória do/)).toBeVisible();
     await expect(plain.getByText(/^Eventos da partida \(\d+\)$/)).toBeVisible();
   });
+
+  await test.step("Bora mais uma: mesmo grupo num lobby novo, cada um só confirma presença", async () => {
+    // Jogador comum não chama; depois que o organizador chama, vê o caminho.
+    await expect(plain.getByRole("button", { name: "Bora mais uma" })).toHaveCount(0);
+    await org.goto(matchPath);
+    await org.getByRole("button", { name: "Bora mais uma" }).click();
+    await org.waitForURL(/\/lobbies\/[0-9a-f-]{36}$/);
+    const next = new URL(org.url()).pathname;
+    expect(next).not.toBe(lobby);
+    await expect(org.getByText("10/10")).toBeVisible();
+    await expect(org.getByText("1/10 confirmaram")).toBeVisible();
+    await plain.goto(matchPath);
+    await plain.getByRole("link", { name: "Ir para o lobby" }).click();
+    await plain.waitForURL(next);
+    await expect(plain.getByText(/perde a vaga para o próximo da fila, sem levar falta/)).toBeVisible();
+    await plain.getByRole("button", { name: "Estou pronto" }).click();
+    await expect(plain.getByText("Presença confirmada. Aguarde os outros.")).toBeVisible();
+    // Não deixa lobby aberto para os próximos testes.
+    await org.goto(next);
+    await org.getByRole("button", { name: "Cancelar este lobby" }).click();
+    await expect(org.getByText("Cancelado").first()).toBeVisible();
+  });
 });
