@@ -13,7 +13,7 @@ import { hasRole, roleLabel } from "@/lib/permissions";
 import { patenteDe } from "@/lib/patentes-db";
 import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { ranking } from "@/lib/ranking-db";
-import { matchAwards, playerProfile, RATING_MIN_MATCHES } from "@/lib/stats-db";
+import { matchAwards, playerProfile } from "@/lib/stats-db";
 import { RatingBadge } from "@/components/rating-badge";
 import { toRp } from "@/lib/balance";
 
@@ -104,14 +104,9 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
             <Big label="RP" value={profile && played > 0 ? String(toRp(profile.rating)) : "–"} accent />
             <div className="flex flex-col">
-              <span className="eyebrow text-zinc-500">{meuRating && !meuRating.eligible ? "Rating provisório" : "Rating"}</span>
+              <span className="eyebrow text-zinc-500">Rating</span>
               <span className="mt-1 flex items-center gap-2">
                 {meuRating ? <RatingBadge value={meuRating.avg} /> : <span className="font-display text-3xl font-bold text-cream">–</span>}
-                {meuRating && !meuRating.eligible && (
-                  <span className="text-xs text-zinc-500">
-                    {meuRating.valid}/{RATING_MIN_MATCHES}
-                  </span>
-                )}
               </span>
             </div>
             <Big label="Posição" value={pos >= 0 ? `#${pos + 1}` : "–"} />
