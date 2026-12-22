@@ -2,7 +2,8 @@ import Link from "next/link";
 import { purgeTestData } from "@/app/actions/admin";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { displayRating, toRp } from "@/lib/balance";
+import { RP_BASE } from "@/lib/balance";
+import { rpLedger } from "@/lib/rp";
 import { ratingToLevel } from "@/lib/levels";
 import type { AnyDb } from "@/lib/lobby-db";
 import { canManageUser, ROLES, roleLabel, type Role } from "@/lib/permissions";
@@ -28,9 +29,10 @@ export default async function UsersPage({
   const q = typeof sp.q === "string" ? sp.q.slice(0, 60) : "";
   const papel = typeof sp.papel === "string" && (ROLES as string[]).includes(sp.papel) ? (sp.papel as Role) : undefined;
   const db = getDb() as AnyDb;
-  const [rows, tests] = await Promise.all([
+  const [rows, tests, ledger] = await Promise.all([
     listAdminUsers(db, { q, role: papel }),
     countTestPlayers(db),
+    rpLedger(db),
   ]);
   const input = "rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-500";
 
@@ -104,7 +106,7 @@ export default async function UsersPage({
                   </span>
                 </td>
                 <td className="hidden px-3 py-2 tabular-nums text-zinc-400 sm:table-cell">
-                  Nível {ratingToLevel(r.mu)} · {toRp(displayRating(r.mu, r.sigma))} RP · {r.games}{" "}
+                  Nível {ratingToLevel(r.mu)} · {ledger.total.get(r.id) ?? RP_BASE} RP · {r.games}{" "}
                   {r.games === 1 ? "jogo" : "jogos"}
                 </td>
               </tr>

@@ -1,10 +1,11 @@
 /**
  * Ranking: jogadores reais e ativos com pelo menos uma partida encerrada.
- * Ordem pelo Rating final, que já desconta o Nível de Comprometimento.
+ * Ordem pelo RP (fixo por partida, rp.ts), que já desconta o Nível de Comprometimento.
  */
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { displayRating } from "./balance";
+import { RP_BASE } from "./balance";
+import { rpAsRating, rpLedger } from "./rp";
 import { COMMITMENT, finalRating } from "./commitment";
 import { commitmentOf } from "./commitment-db";
 import type { AnyDb } from "./lobby-db";
@@ -42,13 +43,14 @@ export async function ranking(db: AnyDb): Promise<RankRow[]> {
       and(eq(p.status, "active"), eq(p.isTest, false), isNotNull(m.winner), eq(m.practice, false)),
     )
     .groupBy(p.id);
-  const commitment = await commitmentOf(db, rows.map((r) => r.id));
+  const [commitment, ledger] = await Promise.all([commitmentOf(db, rows.map((r) => r.id)), rpLedger(db)]);
   return rows
     .map((r) => ({
       id: r.id,
       nickname: r.nickname,
       avatarUrl: r.avatarUrl,
-      rating: finalRating(displayRating(r.mu, r.sigma), commitment.get(r.id)?.score ?? COMMITMENT.max),
+      // RP fixo por partida (rp.ts), em unidades de rating; o μ/σ fica só para os times.
+      rating: finalRating(rpAsRating(ledger.total.get(r.id) ?? RP_BASE), commitment.get(r.id)?.score ?? COMMITMENT.max),
       commitment: commitment.get(r.id)?.score ?? COMMITMENT.max,
       played: Number(r.played),
       wins: Number(r.wins),

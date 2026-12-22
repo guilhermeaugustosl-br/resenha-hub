@@ -4,7 +4,8 @@ import { setPlayerLevel } from "@/app/actions/admin";
 import { Card } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { displayRating, toRp } from "@/lib/balance";
+import { RP_BASE } from "@/lib/balance";
+import { rpLedger } from "@/lib/rp";
 import { ratingToLevel } from "@/lib/levels";
 import type { AnyDb } from "@/lib/lobby-db";
 import { assignableRoles, canManageUser, roleLabel } from "@/lib/permissions";
@@ -20,7 +21,7 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
   const me = await requirePlayer("admin");
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const u = await getAdminUser(getDb() as AnyDb, id);
+  const [u, ledger] = await Promise.all([getAdminUser(getDb() as AnyDb, id), rpLedger(getDb() as AnyDb)]);
   if (!u || u.isTest) notFound();
   const can = canManageUser(me, u);
   const level = ratingToLevel(u.mu);
@@ -32,7 +33,7 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
         <span className="text-sm text-zinc-400">{roleLabel[u.role]}</span>
         <span className="text-sm text-zinc-400">{u.email ?? "sem login"}</span>
         <span className="text-sm text-zinc-500">
-          Desde {fmt.format(u.createdAt)} · Nível {level} · {toRp(displayRating(u.mu, u.sigma))} RP · {u.games}{" "}
+          Desde {fmt.format(u.createdAt)} · Nível {level} · {ledger.total.get(u.id) ?? RP_BASE} RP · {u.games}{" "}
           {u.games === 1 ? "jogo" : "jogos"}
         </span>
         <Link href={`/jogadores/${u.id}`} className="text-sm text-amber-400 hover:text-amber-300">

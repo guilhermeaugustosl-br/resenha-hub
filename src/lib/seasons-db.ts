@@ -2,6 +2,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import type { AnyDb } from "./lobby-db";
+import { rpLedger } from "./rp";
 import { seasonTable, type SeasonMatch } from "./seasons";
 
 type Result = { ok: true; id?: string } | { ok: false; error: string };
@@ -72,6 +73,7 @@ export async function seasonMatches(
     .innerJoin(mp, eq(mp.matchId, m.id))
     .where(and(eq(m.seasonId, seasonId), isNotNull(m.winner), eq(m.practice, false)))
     .orderBy(asc(m.finishedAt), asc(m.id));
+  const ledger = await rpLedger(db);
   const out: SeasonMatch[] = [];
   for (const r of rows) {
     let cur = out.at(-1);
@@ -79,7 +81,12 @@ export async function seasonMatches(
       cur = { id: r.id, winner: r.winner!, roster: [] };
       out.push(cur);
     }
-    cur.roster.push({ playerId: r.playerId, team: r.team, perfFactor: r.perfFactor });
+    cur.roster.push({
+      playerId: r.playerId,
+      team: r.team,
+      perfFactor: r.perfFactor,
+      rpDelta: ledger.byMatch.get(r.id)?.get(r.playerId)?.delta,
+    });
   }
   return out;
 }

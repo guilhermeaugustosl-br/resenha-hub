@@ -117,6 +117,9 @@ export type MatchPlayerInfo = {
   avatarUrl?: string | null;
   /** Fator do Rating gravado no fim; nulo = o Rating não entrou no RP. */
   perfFactor?: number | null;
+  /** RP fixo antes e depois (rp.ts), em unidades de rating; sem ele usa o μ/σ. */
+  rpBefore?: number;
+  rpAfter?: number | null;
 };
 
 export type ScoreLine = {
@@ -223,11 +226,13 @@ export function scoreboard(
         s.playerId === p.playerId &&
         (mapOrder === null || s.mapOrder === mapOrder),
     );
-    const before = displayRating(p.muBefore, p.sigmaBefore);
+    const before = p.rpBefore ?? displayRating(p.muBefore, p.sigmaBefore);
     const after =
-      p.muAfter !== null && p.sigmaAfter !== null
-        ? displayRating(p.muAfter, p.sigmaAfter)
-        : null;
+      p.rpAfter !== undefined
+        ? p.rpAfter
+        : p.muAfter !== null && p.sigmaAfter !== null
+          ? displayRating(p.muAfter, p.sigmaAfter)
+          : null;
     const base = {
       playerId: p.playerId,
       nickname: p.nickname,

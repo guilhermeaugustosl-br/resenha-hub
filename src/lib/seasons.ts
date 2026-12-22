@@ -1,12 +1,11 @@
 /**
  * Temporadas: a classificação de cada temporada recomeça do zero (todo mundo
- * com a nota inicial do OpenSkill) e é recalculada repetindo, em ordem, as
- * partidas encerradas dentro dela. A nota geral (usada no balanceamento)
- * continua andando normalmente, sem reset.
+ * com 1000 RP) e soma, em ordem, o RP fixo de cada partida encerrada dentro
+ * dela (rp-fixo.ts). O OpenSkill (usado no balanceamento) continua andando
+ * normalmente, sem reset.
  */
-import { rating } from "openskill";
-import { displayRating } from "./balance";
-import { rateMatch } from "./result";
+import { RP_BASE } from "./balance";
+import { rpAsRating, rpDelta } from "./rp-fixo";
 import type { Team } from "./veto";
 
 /** SUPOSIÇÃO (revisar com o Gui): mínimo de partidas na temporada para disputar o título. */
@@ -16,7 +15,7 @@ export type SeasonMatch = {
   id: string;
   winner: Team;
   /** Jogadores e time de cada um. */
-  roster: { playerId: string; team: Team; perfFactor?: number | null }[];
+  roster: { playerId: string; team: Team; perfFactor?: number | null; rpDelta?: number }[];
 };
 
 export type SeasonRow = {
@@ -33,32 +32,23 @@ export function seasonTable(
   matches: SeasonMatch[],
   min = MIN_SEASON_MATCHES,
 ): SeasonRow[] {
-  const start = rating();
-  const skill = new Map<string, { mu: number; sigma: number }>();
+  const rp = new Map<string, number>();
   const played = new Map<string, number>();
   const wins = new Map<string, number>();
-  const get = (id: string) => skill.get(id) ?? { mu: start.mu, sigma: start.sigma };
 
   for (const m of matches) {
-    const side = (t: Team) =>
-      m.roster
-        .filter((r) => r.team === t)
-        .map((r) => ({ id: r.playerId, ...get(r.playerId) }));
-    const a = side("A");
-    const b = side("B");
-    if (!a.length || !b.length) continue;
-    const factors = new Map(m.roster.map((r) => [r.playerId, r.perfFactor ?? null]));
-    for (const [id, s] of rateMatch(a, b, m.winner, factors)) skill.set(id, s);
+    if (!m.roster.some((r) => r.team === "A") || !m.roster.some((r) => r.team === "B")) continue;
     for (const r of m.roster) {
+      const won = r.team === m.winner;
+      rp.set(r.playerId, (rp.get(r.playerId) ?? RP_BASE) + (r.rpDelta ?? rpDelta(won, null)));
       played.set(r.playerId, (played.get(r.playerId) ?? 0) + 1);
-      if (r.team === m.winner)
-        wins.set(r.playerId, (wins.get(r.playerId) ?? 0) + 1);
+      if (won) wins.set(r.playerId, (wins.get(r.playerId) ?? 0) + 1);
     }
   }
 
-  const rows = [...skill.entries()].map(([playerId, s]) => ({
+  const rows = [...rp.entries()].map(([playerId, total]) => ({
     playerId,
-    rating: displayRating(s.mu, s.sigma),
+    rating: rpAsRating(total),
     played: played.get(playerId) ?? 0,
     wins: wins.get(playerId) ?? 0,
     position: null as number | null,

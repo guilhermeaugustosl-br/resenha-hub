@@ -1,4 +1,5 @@
 import { fillLobbyWithTestPlayers } from "@/app/actions/admin";
+import { rpAsRating, rpLedger } from "@/lib/rp";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { SubmitButton } from "@/components/submit-button";
 import { and, asc, eq, isNull } from "drizzle-orm";
@@ -202,6 +203,14 @@ export default async function LobbyPage({
           )
           .where(eq(schema.matchPlayers.matchId, match.id))
       : [];
+  if (rated.length && match && !l.practice) {
+    // RP fixo por partida (rp.ts) no lugar do μ/σ.
+    const rpMatch = (await rpLedger(db as AnyDb)).byMatch.get(match.id);
+    for (const r of rated) {
+      const e = rpMatch?.get(r.playerId);
+      if (e) Object.assign(r, { rpBefore: rpAsRating(e.before), rpAfter: rpAsRating(e.after) });
+    }
+  }
   // Card de stats + funções de todo mundo do lobby numa leitura agrupada só
   // (o hover não consulta nada). Mesmas regras do perfil e do ranking.
   const cards: Record<string, PlayerCardData> = Object.fromEntries(
