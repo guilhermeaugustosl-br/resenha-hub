@@ -147,7 +147,7 @@ export type ScoreLine = {
   aces: number | null;
   clutchesWon: number | null;
   utilityDamage: number | null;
-  /** Desempenho no estilo HLTV 1.0 (1,00 = média). */
+  /** Rating da partida (playerRating; 1,00 = média). */
   impact: number | null;
   avatarUrl: string | null;
   ratingBefore: number;
@@ -279,13 +279,16 @@ export function scoreboard(
       aces: sum("aces"),
       clutchesWon: sum("clutchesWon"),
       utilityDamage: sum("utilityDamage"),
-      impact: impactRating({
+      impact: playerRating({
         kills: t.kills,
         deaths: t.deaths,
         rounds,
         k1: noMulti ? 0 : sum("k1"),
         ...(noMulti ? estimateMultikills(t.kills, rounds) : { k2: sum("k2"), k3: sum("k3"), k4: sum("k4") }),
         k5: sum("aces"),
+        damage: sum("damage"),
+        assists: t.assists,
+        mvps: sum("mvps"),
       }),
     };
   });
@@ -338,6 +341,47 @@ export function impactRating(s: {
   const survival = Math.max(0, s.rounds - s.deaths) / s.rounds / 0.317;
   const rmk = (k1 + 4 * s.k2 + 9 * s.k3 + 16 * s.k4 + 25 * s.k5) / s.rounds / 1.277;
   return Math.round(((kill + 0.7 * survival + rmk) / 2.7) * 100) / 100;
+}
+
+/** Médias da galera usadas como régua nas partes novas do Rating (1,00 = média). */
+export const RATING_REF = { adr: 80, apr: 0.23, mvpr: 0.1 } as const;
+/** Pesos de cada parte do Rating (as três primeiras são as do HLTV 1.0). */
+export const RATING_WEIGHTS = { kill: 1, survival: 0.7, multi: 1, adr: 0.8, assists: 0.6, mvps: 0.5 } as const;
+
+/**
+ * Rating da partida do RESENHA HUB: a base do HLTV 1.0 (abates, sobrevivência e
+ * multi-kills) mais dano (ADR), assistências e MVPs de round, cada parte
+ * dividida pela média da galera e somada com os pesos de RATING_WEIGHTS.
+ * Assim quem ajuda o time sem matar (flash, dano, assistência) também sobe.
+ * 1,00 continua sendo a média.
+ */
+export function playerRating(s: {
+  kills: number;
+  deaths: number;
+  rounds: number;
+  k1: number;
+  k2: number;
+  k3: number;
+  k4: number;
+  k5: number;
+  damage: number;
+  assists: number;
+  mvps: number;
+}): number | null {
+  if (!s.rounds) return null;
+  const w = RATING_WEIGHTS;
+  const multi = 2 * s.k2 + 3 * s.k3 + 4 * s.k4 + 5 * s.k5;
+  const k1 = s.k1 || Math.max(0, s.kills - multi);
+  const kill = s.kills / s.rounds / 0.679;
+  const survival = Math.max(0, s.rounds - s.deaths) / s.rounds / 0.317;
+  const rmk = (k1 + 4 * s.k2 + 9 * s.k3 + 16 * s.k4 + 25 * s.k5) / s.rounds / 1.277;
+  const adr = s.damage / s.rounds / RATING_REF.adr;
+  const apr = s.assists / s.rounds / RATING_REF.apr;
+  const mvpr = s.mvps / s.rounds / RATING_REF.mvpr;
+  const total = w.kill + w.survival + w.multi + w.adr + w.assists + w.mvps;
+  const sum =
+    w.kill * kill + w.survival * survival + w.multi * rmk + w.adr * adr + w.assists * apr + w.mvps * mvpr;
+  return Math.round((sum / total) * 100) / 100;
 }
 
 /**

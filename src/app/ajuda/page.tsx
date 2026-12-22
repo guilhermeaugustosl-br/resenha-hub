@@ -230,7 +230,9 @@ export default async function HelpPage() {
           jogou bem ganha até 15% a mais na vitória e perde até 15% a menos na derrota; quem jogou mal, o contrário.
           Na página da partida o Rating aparece por cor: <span className="text-red-400">Ruim</span> (até 0,89),
           Ok (0,9 a 1,29), <span className="text-emerald-400">Bom</span> (1,3 a 1,79) e{" "}
-          <span className="text-orange-400">Alto impacto ★</span> (1,8 ou mais).
+          <span className="text-orange-400">Alto impacto ★</span> (1,8 ou mais). Ele junta abates,
+          sobrevivência e rounds com multi-kill (a base do HLTV 1.0) com dano por round, assistências e MVPs de round,
+          cada um comparado com a média da galera. Assim quem ajuda com flash, dano e assistência também é valorizado.
         </p>
         <p className="text-sm text-zinc-400">
           O <strong>Rating médio</strong> do perfil e do ranking é a média das suas últimas 20 partidas válidas,

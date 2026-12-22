@@ -142,6 +142,12 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
               </ol>
             </div>
           )}
+          <Link
+            href={`/jogadores/${me.id}`}
+            className="btn self-start rounded-md border border-amber-500/40 px-4 py-2 text-sm font-semibold text-amber-300 hover:border-amber-400 hover:bg-amber-500/10 hover:text-amber-200"
+          >
+            Ver minhas estatísticas e histórico →
+          </Link>
         </div>
       </section>
 
