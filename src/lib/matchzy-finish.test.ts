@@ -322,18 +322,31 @@ describe("fim da partida pelo servidor", () => {
     expect((await factors()).every((f) => f === null)).toBe(true);
   });
 
-  it("A23 jogador que saiu antes do fim (fora do último round_end): partida completa, com Rating", async () => {
+  it("A23/B4 jogador que saiu antes do fim: partida completa; ele, com 10 de 22 rounds, fica sem fator", async () => {
     const leaver = ids.indexOf(roster[0].playerId);
     await send(roundEnd(1, 6, 4)); // ele ainda estava
     await send(roundEnd(1, 13, 9, { skip: [leaver] }));
     expect(await send(mapResult(1, 13, 9))).toMatch(/vitória do time [AB]$/);
     const ps = await players();
-    expect(ps.every((p) => p.perfFactor !== null)).toBe(true);
+    // Menos de 50% dos rounds da série: o Rating dele não mexe no RP; os outros 9 normais.
+    expect(ps.find((p) => p.playerId === roster[0].playerId)!.perfFactor).toBeNull();
+    expect(ps.filter((p) => p.playerId !== roster[0].playerId).every((p) => p.perfFactor !== null)).toBe(true);
     const [mine] = await db
       .select()
       .from(schema.matchPlayerMapStats)
       .where(eq(schema.matchPlayerMapStats.playerId, roster[0].playerId));
     expect(mine.roundsPlayed).toBe(10); // ficou com o acumulado de quando saiu
+  });
+});
+
+describe("participação mínima no fator do RP (PR B)", () => {
+  it("B3 exatamente metade dos rounds (11 de 22) conta; 10 de 22 não", async () => {
+    const [x, y] = [ids.indexOf(roster[0].playerId), ids.indexOf(roster[1].playerId)];
+    await send(roundEnd(1, 13, 9, { rounds: { [x]: 11, [y]: 10 } }));
+    expect(await send(mapResult(1, 13, 9))).toMatch(/vitória do time A$/);
+    const ps = await players();
+    expect(ps.find((p) => p.playerId === roster[0].playerId)!.perfFactor).not.toBeNull();
+    expect(ps.find((p) => p.playerId === roster[1].playerId)!.perfFactor).toBeNull();
   });
 });
 
@@ -469,6 +482,20 @@ describe("fim da partida pelo servidor: MD3", () => {
     await send(roundEnd(2, 13, 11));
     expect(await send(mapResult(2, 13, 11))).toMatch(/vitória do time A$/);
     expect((await factors()).every((f) => f !== null)).toBe(true);
+  });
+
+  it("B1/B2 MD3 2 x 1 (24 + 20 + 22 = 66): quem jogou só o 1º mapa fica sem fator; 44 de 66 conta", async () => {
+    const [only1, two] = [ids.indexOf(roster[0].playerId), ids.indexOf(roster[1].playerId)];
+    await send(roundEnd(1, 13, 11));
+    await send(mapResult(1, 13, 11));
+    await send(roundEnd(2, 7, 13, { skip: [only1] }));
+    await send(mapResult(2, 7, 13));
+    await send(roundEnd(3, 13, 9, { skip: [only1, two] }));
+    expect(await send(mapResult(3, 13, 9))).toMatch(/vitória do time A$/);
+    const f = new Map((await players()).map((p) => [p.playerId, p.perfFactor]));
+    expect(f.get(roster[0].playerId)).toBeNull(); // 24 de 66 = 36%
+    expect(f.get(roster[1].playerId)).not.toBeNull(); // 44 de 66 = 67%
+    expect(roster.slice(2).every((r) => f.get(r.playerId) !== null)).toBe(true);
   });
 
   it("MD3 com o 1º mapa sem o último round: fecha só quando ele chega", async () => {

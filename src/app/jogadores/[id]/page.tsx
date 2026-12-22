@@ -1,3 +1,4 @@
+import { estimatedReason } from "@/lib/history";
 import Link from "next/link";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Suspense } from "react";
@@ -64,6 +65,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
   const t = p.totals;
   const rating = awards.rating.get(p.id) ?? null;
   const mvpsPartida = awards.mvps.get(p.id) ?? 0;
+  const mvpsEstimados = awards.mvpsEstimated.get(p.id) ?? 0;
   const hasStats = p.statMatches > 0;
 
   return (
@@ -127,7 +129,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         <Stat label="K/D" value={hasStats ? n2(t.kd) : "–"} hint={hasStats ? `${t.kills} abates · ${t.deaths} mortes` : undefined} />
         <Stat label="ADR" value={hasStats ? n1(t.adr) : "–"} hint="dano por round" />
         <Stat label="HS%" value={hasStats ? `${n1(t.hsPct)}%` : "–"} hint="abates na cabeça" />
-        <Stat label="MVP da partida" value={hasStats ? String(mvpsPartida) : "–"} hint="vezes com o maior Rating" />
+        <Stat label="MVP da partida" value={hasStats ? String(mvpsPartida) : "–"} hint={mvpsEstimados ? `+${mvpsEstimados} estimado${mvpsEstimados > 1 ? "s" : ""} (fora da contagem oficial)` : "vezes com o maior Rating"} />
         <Stat label="Assistências" value={hasStats ? String(t.assists) : "–"} />
         <Stat label="Rounds" value={hasStats ? String(t.rounds) : "–"} />
       </section>
@@ -199,6 +201,11 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
                           <>
                             <span className={`font-semibold tabular-nums ${faixaRating(r).texto}`}>
                               Rating {r.toFixed(2).replace(".", ",")}
+                              {(() => {
+                                const sit = awards.situation.get(m.matchId) ?? null;
+                                const why = sit && sit !== "completa" ? estimatedReason(sit, false) : null;
+                                return why && <span title={why} className="text-zinc-400">*</span>;
+                              })()}
                             </span>
                             {" · "}
                           </>
@@ -212,6 +219,15 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
               );
             })}
           </ul>
+        )}
+        {p.matches.some((m) => {
+          const sit = awards.situation.get(m.matchId);
+          return sit && sit !== "completa";
+        }) && (
+          <p className="text-xs text-zinc-500">
+            * Rating estimado: partida sem detalhamento completo de multi-kills, encerrada antes do fim normal ou
+            sem as stats finais do servidor. Não conta como MVP oficial.
+          </p>
         )}
       </section>
     </div>

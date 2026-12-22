@@ -160,3 +160,102 @@ describe("fim normal do mapa e situação dos dados (PR A)", () => {
     expect(matchDataQuality([map(), map({ order: 2, maxRounds: 10 })]).complete).toBe(false);
   });
 });
+
+describe("participação mínima e MVP estimado (PR B)", () => {
+  const pl = (id: string, team: "A" | "B" = "A") => ({
+    playerId: id, nickname: id, team, muBefore: 25, sigmaBefore: 8, muAfter: 26, sigmaAfter: 7.9, perfFactor: 1,
+  });
+  const st = (id: string, mapOrder: number, rounds: number, o: Partial<Record<string, number>> = {}) => ({
+    playerId: id, mapOrder, kills: Math.round(rounds * 0.8), deaths: Math.round(rounds * 0.7), assists: 2,
+    damage: rounds * 80, headshotKills: 3, roundsPlayed: rounds, mvps: 0, k2: 1, ...o,
+  });
+  const md3 = [
+    { order: 1, scoreA: 13, scoreB: 11 },
+    { order: 2, scoreA: 7, scoreB: 13 },
+    { order: 3, scoreA: 13, scoreB: 9 },
+  ];
+
+  it("B1/B2 MD3 de 66 rounds: 24 de 66 (36%) não conta; 44 de 66 (67%) conta", async () => {
+    const { scoreboard, seriesRounds } = await import("./history");
+    const stats = [st("x", 1, 24), st("y", 1, 24), st("y", 2, 20)];
+    expect(seriesRounds(md3, stats)).toBe(66);
+    const lines = scoreboard([pl("x"), pl("y")], stats, null, md3);
+    expect(lines.find((l) => l.playerId === "x")!.fewRounds).toBe(true);
+    expect(lines.find((l) => l.playerId === "y")!.fewRounds).toBe(false);
+    // Na aba do mapa 1, a conta usa só aquele mapa: os dois jogaram tudo.
+    expect(scoreboard([pl("x"), pl("y")], stats, 1, md3).every((l) => !l.fewRounds)).toBe(true);
+  });
+
+  it("B3 exatamente 50% conta", async () => {
+    const { enoughRounds } = await import("./history");
+    expect(enoughRounds(10, 20)).toBe(true);
+    expect(enoughRounds(9, 20)).toBe(false);
+    expect(enoughRounds(0, 0)).toBe(true); // sem rounds da série: não marca ninguém
+  });
+
+  it("B4 abandonou no round 4 com 3 kills: Rating aparece, mas fora do MVP", async () => {
+    const { scoreboard, matchMvp } = await import("./history");
+    const maps = [{ order: 1, scoreA: 13, scoreB: 7 }];
+    const stats = [
+      st("saiu", 1, 4, { kills: 3, deaths: 0, k2: 0 }),
+      st("ficou", 1, 20, { kills: 15, deaths: 14 }),
+    ];
+    const lines = scoreboard([pl("saiu"), pl("ficou")], stats, null, maps);
+    const saiu = lines.find((l) => l.playerId === "saiu")!;
+    expect(saiu.fewRounds).toBe(true);
+    const ficou = lines.find((l) => l.playerId === "ficou")!;
+    expect(saiu.impact).toBeGreaterThan(ficou.impact!); // aparece maior...
+    expect(matchMvp(lines)!.playerId).toBe("ficou"); // ...mas não é o MVP
+  });
+
+  it("B5 caiu e voltou (17 de 20): conta, com o Rating dos 17", async () => {
+    const { scoreboard, impactRating } = await import("./history");
+    const maps = [{ order: 1, scoreA: 13, scoreB: 7 }];
+    const s = st("v", 1, 17, { kills: 14, deaths: 10, k2: 2 });
+    const [l] = scoreboard([pl("v")], [s], null, maps);
+    expect(l.fewRounds).toBe(false);
+    expect(l.impact).toBe(impactRating({ kills: 14, deaths: 10, rounds: 17, k1: 0, k2: 2, k3: 0, k4: 0, k5: 0 }));
+  });
+
+  it("B6/B7 titular substituído fica com poucos rounds; quem nunca entrou fica sem stats", async () => {
+    const { scoreboard } = await import("./history");
+    const maps = [{ order: 1, scoreA: 13, scoreB: 7 }];
+    const lines = scoreboard([pl("titular"), pl("ausente"), pl("resto")], [st("titular", 1, 6), st("resto", 1, 20)], null, maps);
+    expect(lines.find((l) => l.playerId === "titular")!.fewRounds).toBe(true);
+    const aus = lines.find((l) => l.playerId === "ausente")!;
+    expect([aus.impact, aus.fewRounds]).toEqual([null, false]);
+  });
+
+  it("B8 mapa sem placar salvo usa o maior rounds_played do mapa", async () => {
+    const { seriesRounds } = await import("./history");
+    const maps = [{ order: 1, scoreA: 13, scoreB: 7 }, { order: 2, scoreA: null, scoreB: null }];
+    expect(seriesRounds(maps, [st("a", 1, 20), st("a", 2, 18), st("b", 2, 22)])).toBe(42);
+  });
+
+  it("B10/B13/B14 situação: sem multi-kills (ace sozinho não conta), um 2k basta", async () => {
+    const { matchSituation, officialMatch, estimatedReason } = await import("./history");
+    const maps = [{ order: 1, scoreA: 13, scoreB: 7 }];
+    const old = [st("a", 1, 20, { k2: 0, aces: 1 }), st("b", 1, 20, { k2: 0 })];
+    expect(matchSituation(maps, old)).toBe("sem-multikills");
+    expect(officialMatch("sem-multikills", [pl("a")])).toBe(false);
+    expect(estimatedReason("sem-multikills", false)).toBe(
+      "Partida sem detalhamento completo de multi-kills: Rating e MVP estimados.",
+    );
+    const one2k = [st("a", 1, 20, { k2: 1 }), st("b", 1, 20, { k2: 0 })];
+    expect(matchSituation(maps, one2k)).toBe("completa");
+  });
+
+  it("B11/B12 completa com fator = oficial; antecipada, incompleta ou sem fator = estimado", async () => {
+    const { matchSituation, officialMatch, estimatedReason } = await import("./history");
+    const ok = [st("a", 1, 20)];
+    expect(matchSituation([{ order: 1, scoreA: 13, scoreB: 7 }], ok)).toBe("completa");
+    expect(officialMatch("completa", [pl("a")])).toBe(true);
+    expect(estimatedReason("completa", true)).toBeNull();
+    expect(officialMatch("completa", [{ ...pl("a"), perfFactor: null }])).toBe(false);
+    expect(matchSituation([{ order: 1, scoreA: 8, scoreB: 3 }], [st("a", 1, 11)])).toBe("antecipada");
+    expect(matchSituation([{ order: 1, scoreA: 13, scoreB: 7 }], [st("a", 1, 19)])).toBe("incompleta");
+    expect(matchSituation([{ order: 1, scoreA: null, scoreB: null }], [st("a", 1, 20)])).toBe("incompleta");
+    expect(matchSituation([{ order: 1, scoreA: 16, scoreB: 14 }], [st("a", 1, 30)])).toBe("completa");
+    expect(matchSituation([], [])).toBeNull();
+  });
+});

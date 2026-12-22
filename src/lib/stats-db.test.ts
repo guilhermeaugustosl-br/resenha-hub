@@ -36,6 +36,7 @@ async function playMatch(scoreA: number, scoreB: number, withStats: boolean) {
         headshotKills: 5,
         roundsPlayed: scoreA + scoreB,
         mvps: i % 3,
+        k2: 1, // partida com multi-kills gravadas (situação completa)
       })),
     );
   expect((await saveMapScoreTx(db, l.id, 1, scoreA, scoreB)).ok).toBe(true);
@@ -103,6 +104,19 @@ describe("stats no banco (PGlite)", () => {
         .set({ perfFactor: r.f })
         .where(and(eq(mp.matchId, r.m), eq(mp.playerId, r.p)));
     expect([...(await matchMvpCounts(db)).entries()]).toEqual([[ids[9], 1]]);
+  });
+
+  it("B10 partida sem multi-kills: MVP estimado, fora da contagem oficial", async () => {
+    const s = schema.matchPlayerMapStats;
+    await db.update(s).set({ k2: 0 });
+    const a = await matchAwards(db);
+    expect([...a.mvps.entries()]).toEqual([]);
+    expect([...a.mvpsEstimated.entries()]).toEqual([[ids[9], 1]]);
+    expect([...a.situation.values()]).toContain("sem-multikills");
+    await db.update(s).set({ k2: 1 });
+    const b = await matchAwards(db);
+    expect([...b.mvps.entries()]).toEqual([[ids[9], 1]]);
+    expect(b.mvpsEstimated.size).toBe(0);
   });
 
   it("Rating médio: média do Rating de cada partida com stats", async () => {

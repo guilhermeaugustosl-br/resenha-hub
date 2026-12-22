@@ -10,8 +10,11 @@ import { dateTimeBR, formatLabel, timeBR } from "@/lib/format";
 import { eventLine } from "@/lib/server-state";
 import {
   average,
+  estimatedReason,
   matchHighlights,
   matchMvp,
+  matchSituation,
+  officialMatch,
   scoreboard,
   signed,
   type Highlight,
@@ -93,8 +96,11 @@ export default async function PartidaPage({
   const sp = await searchParams;
   const mapParam = Number(Array.isArray(sp.mapa) ? sp.mapa[0] : sp.mapa);
   const mapOrder = d.maps.some((m) => m.order === mapParam) ? mapParam : null;
-  const lines = scoreboard(d.players, d.stats, mapOrder);
+  const lines = scoreboard(d.players, d.stats, mapOrder, d.maps);
   const hasStats = d.stats.length > 0;
+  // Situação dos dados: fora de "completa" (ou sem Rating no RP), Rating e MVP são estimados.
+  const situation = matchSituation(d.maps, d.stats);
+  const estimated = d.practice ? null : estimatedReason(situation, officialMatch(situation, d.players));
   const won = mapsWon(d.maps);
   const team: Record<Team, string> = {
     A: `Time ${d.captain.A ?? "A"}`,
@@ -208,7 +214,7 @@ export default async function PartidaPage({
             Destaques{mapOrder !== null && ` · ${d.maps.find((m) => m.order === mapOrder)?.name}`}
           </h2>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-            <MvpCard line={mvp} teamName={team[mvp.team]} won={d.winner === mvp.team} showDelta={mapOrder === null && !d.practice} />
+            <MvpCard line={mvp} teamName={team[mvp.team]} won={d.winner === mvp.team} showDelta={mapOrder === null && !d.practice} estimated={estimated} />
             <ul className="stagger flex flex-col gap-2">
               {highlights.map((h) => (
                 <HighlightRow key={h.key} h={h} />
@@ -323,6 +329,7 @@ export default async function PartidaPage({
               lines={lines.filter((l) => l.team === t)}
               meId={me.id}
               mvpId={mvp?.playerId ?? null}
+              estimated={estimated !== null}
               showStats={hasStats}
               showDelta={mapOrder === null && !d.practice}
             />
@@ -418,11 +425,14 @@ function MvpCard({
   teamName,
   won,
   showDelta,
+  estimated,
 }: {
   line: ScoreLine;
   teamName: string;
   won: boolean;
   showDelta: boolean;
+  /** Motivo de o MVP ser estimado (nulo = oficial). */
+  estimated: string | null;
 }) {
   const stat = (label: string, value: React.ReactNode) => (
     <div className="flex flex-col items-center">
@@ -433,8 +443,9 @@ function MvpCard({
   return (
     <div className="relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-amber-500/40 bg-zinc-900 bg-[radial-gradient(120%_60%_at_50%_0%,rgb(232_159_26/0.2),transparent)] p-5">
       <span className="flex items-center gap-1.5 font-display text-lg font-bold uppercase tracking-wide text-amber-400">
-        <span aria-hidden>★</span> MVP da partida
+        <span aria-hidden>★</span> {estimated ? "MVP estimado" : "MVP da partida"}
       </span>
+      {estimated && <p className="text-center text-xs text-zinc-400">{estimated}</p>}
       <Link href={`/jogadores/${line.playerId}`} className="flex flex-col items-center gap-2">
         <PlayerAvatar
           nickname={line.nickname}
@@ -498,6 +509,7 @@ function ScoreTable({
   lines,
   meId,
   mvpId,
+  estimated,
   showStats,
   showDelta,
 }: {
@@ -507,6 +519,8 @@ function ScoreTable({
   lines: ScoreLine[];
   meId: string;
   mvpId: string | null;
+  /** Rating estimado (partida fora de "completa"): ganha "*". */
+  estimated: boolean;
   showStats: boolean;
   showDelta: boolean;
 }) {
@@ -574,7 +588,7 @@ function ScoreTable({
                       <span className="relative">
                         <PlayerAvatar nickname={l.nickname} url={l.avatarUrl} className="size-7 bg-zinc-800 text-xs text-cream" />
                         {l.playerId === mvpId && (
-                          <span title="MVP" className="absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-sm bg-amber-400 text-[9px] leading-none text-zinc-950">
+                          <span title={estimated ? "MVP estimado" : "MVP"} className="absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-sm bg-amber-400 text-[9px] leading-none text-zinc-950">
                             ★
                           </span>
                         )}
@@ -602,7 +616,13 @@ function ScoreTable({
                         </>
                       )}
                       <td className={td}>{n(l.mvps)}</td>
-                      <td className={td}><RatingBadge value={l.impact} /></td>
+                      <td className={td}>
+                        <span className="inline-flex items-center gap-0.5" title={l.fewRounds ? "Jogou menos da metade dos rounds: não conta" : estimated ? "Rating estimado" : undefined}>
+                          <RatingBadge value={l.impact} />
+                          {estimated && l.impact !== null && <span className="text-zinc-400">*</span>}
+                        </span>
+                        {l.fewRounds && <span className="block text-[10px] text-zinc-500">poucos rounds, não conta</span>}
+                      </td>
                     </>
                   )}
                   {showDelta && (

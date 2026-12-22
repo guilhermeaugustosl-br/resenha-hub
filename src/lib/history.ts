@@ -115,6 +115,8 @@ export type MatchPlayerInfo = {
   muAfter: number | null;
   sigmaAfter: number | null;
   avatarUrl?: string | null;
+  /** Fator do Rating gravado no fim; nulo = o Rating não entrou no RP. */
+  perfFactor?: number | null;
 };
 
 export type ScoreLine = {
@@ -151,7 +153,41 @@ export type ScoreLine = {
   ratingBefore: number;
   ratingAfter: number | null;
   ratingDelta: number | null;
+  /** Jogou menos de MIN_ROUND_SHARE dos rounds: Rating aparece, mas não conta. */
+  fewRounds: boolean;
 };
+
+/** Fração mínima dos rounds da série para o Rating contar (fator, MVP, média). */
+export const MIN_ROUND_SHARE = 0.5;
+
+/** Placar oficial de um mapa (nulos enquanto não foi salvo). */
+export type MapScore = { order: number; scoreA: number | null; scoreB: number | null };
+
+/**
+ * Rounds da série (ou de um mapa, com mapOrder): soma do placar oficial de cada
+ * mapa jogado. Sem placar, usa o maior rounds_played gravado naquele mapa.
+ */
+export function seriesRounds(maps: MapScore[], stats: StatRow[], mapOrder: number | null = null): number {
+  const orders = new Set<number>([
+    ...maps.filter((m) => m.scoreA !== null && m.scoreB !== null).map((m) => m.order),
+    ...stats.map((s) => s.mapOrder),
+  ]);
+  let total = 0;
+  for (const order of orders) {
+    if (mapOrder !== null && order !== mapOrder) continue;
+    const m = maps.find((x) => x.order === order);
+    total +=
+      m && m.scoreA !== null && m.scoreB !== null
+        ? m.scoreA + m.scoreB
+        : Math.max(0, ...stats.filter((x) => x.mapOrder === order).map((x) => x.roundsPlayed));
+  }
+  return total;
+}
+
+/** Jogou rounds suficientes para o Rating contar. Exatamente 50% conta. */
+export function enoughRounds(rounds: number, total: number): boolean {
+  return total <= 0 || rounds >= MIN_ROUND_SHARE * total;
+}
 
 /**
  * Scoreboard de um mapa (mapOrder) ou da série toda (mapOrder nulo).
@@ -162,7 +198,10 @@ export function scoreboard(
   players: MatchPlayerInfo[],
   stats: StatRow[],
   mapOrder: number | null,
+  /** Placar oficial dos mapas, para marcar quem jogou poucos rounds. */
+  maps: MapScore[] = [],
 ): ScoreLine[] {
+  const total = seriesRounds(maps, stats, mapOrder);
   const lines = players.map((p): ScoreLine => {
     const rows = stats.filter(
       (s) =>
@@ -183,6 +222,7 @@ export function scoreboard(
       ratingAfter: after,
       ratingDelta:
         after === null ? null : Math.round((after - before) * 100) / 100,
+      fewRounds: false,
     };
     if (!rows.length)
       return {
@@ -202,6 +242,7 @@ export function scoreboard(
     const kast = sum("kastRounds");
     return {
       ...base,
+      fewRounds: !enoughRounds(rounds, total),
       kills: t.kills,
       deaths: t.deaths,
       assists: t.assists,
@@ -291,7 +332,8 @@ export function impactRating(s: {
  * Nulo sem stats.
  */
 export function matchMvp(lines: ScoreLine[]): ScoreLine | null {
-  const withStats = lines.filter((l) => l.impact !== null);
+  // Quem jogou menos da metade dos rounds não concorre.
+  const withStats = lines.filter((l) => l.impact !== null && !l.fewRounds);
   if (!withStats.length) return null;
   return [...withStats].sort(
     (a, b) =>
@@ -418,4 +460,54 @@ export function matchDataQuality(maps: MapCheck[]): {
     );
   });
   return { hasStats, complete, early };
+}
+
+/**
+ * Situação dos dados de uma partida encerrada, para mostrar (só leitura):
+ * - "sem-multikills": nenhum 2k, 3k ou 4k gravado (partidas de 13/12 e 14/12);
+ * - "incompleta": rounds gravados diferentes do placar em algum mapa;
+ * - "antecipada": algum mapa acabou fora do fim normal (rendição, W.O.);
+ * - "completa": tudo certo. Nulo: sem stats.
+ * Rating e MVP de quem não é "completa" são estimados.
+ */
+export type MatchSituation = "completa" | "incompleta" | "antecipada" | "sem-multikills";
+
+export function matchSituation(maps: MapScore[], stats: StatRow[]): MatchSituation | null {
+  if (!stats.length) return null;
+  const multi = stats.reduce((a, s) => a + (s.k2 ?? 0) + (s.k3 ?? 0) + (s.k4 ?? 0), 0);
+  if (multi === 0) return "sem-multikills";
+  const played = new Set(stats.map((s) => s.mapOrder));
+  const scored = maps.filter((m) => m.scoreA !== null && m.scoreB !== null);
+  if (scored.length === 0 || [...played].some((o) => !scored.some((m) => m.order === o)))
+    return "incompleta";
+  const q = matchDataQuality(
+    scored.map((m) => ({
+      order: m.order,
+      scoreA: m.scoreA!,
+      scoreB: m.scoreB!,
+      maxRounds: played.has(m.order)
+        ? Math.max(...stats.filter((s) => s.mapOrder === m.order).map((s) => s.roundsPlayed))
+        : null,
+      finalApplied: true,
+    })),
+  );
+  if (!q.complete) return "incompleta";
+  return q.early ? "antecipada" : "completa";
+}
+
+/** MVP oficial: situação completa e o Rating entrou no RP (algum fator gravado). */
+export function officialMatch(situation: MatchSituation | null, players: MatchPlayerInfo[]): boolean {
+  return situation === "completa" && players.some((p) => p.perfFactor != null);
+}
+
+/** Por que o Rating e o MVP desta partida são estimados (nulo = oficiais). */
+export function estimatedReason(situation: MatchSituation | null, official: boolean): string | null {
+  if (official || situation === null) return null;
+  if (situation === "sem-multikills")
+    return "Partida sem detalhamento completo de multi-kills: Rating e MVP estimados.";
+  if (situation === "antecipada")
+    return "Partida encerrada antes do fim normal (rendição ou W.O.): Rating e MVP estimados, sem efeito no RP.";
+  if (situation === "incompleta")
+    return "As stats finais do servidor não chegaram completas: Rating e MVP estimados, sem efeito no RP.";
+  return "O Rating desta partida não entrou no RP: Rating e MVP estimados.";
 }

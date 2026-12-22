@@ -7,7 +7,16 @@ import type { PlayerRoles } from "./cs-roles";
 import { finalRating } from "./commitment";
 import { commitmentOfOne, type Commitment } from "./commitment-db";
 import type { AnyDb } from "./lobby-db";
-import { matchMvp, scoreboard, type MatchPlayerInfo, type StatRow } from "./history";
+import {
+  matchMvp,
+  matchSituation,
+  officialMatch,
+  scoreboard,
+  type MapScore,
+  type MatchPlayerInfo,
+  type MatchSituation,
+  type StatRow,
+} from "./history";
 import { currentStreak, sumStats, type LeaderInput, type MapStatRow, type StatTotals } from "./stats";
 
 export type ProfileMatch = {
@@ -207,12 +216,16 @@ export async function statsByPlayer(db: AnyDb): Promise<Map<string, LeaderInput>
 }
 
 export type MatchAwards = {
-  /** Vezes que cada jogador foi o MVP da partida. */
+  /** Vezes que cada jogador foi o MVP oficial da partida (situação completa, Rating no RP). */
   mvps: Map<string, number>;
+  /** MVPs estimados (sem multi-kills, incompleta, antecipada): fora da contagem oficial. */
+  mvpsEstimated: Map<string, number>;
   /** Rating médio (média do Rating de cada partida, como na FACEIT) e em quantas partidas. */
   rating: Map<string, { avg: number; matches: number }>;
   /** Rating de cada jogador em cada partida: matchId -> playerId -> Rating. */
   perMatch: Map<string, Map<string, number>>;
+  /** Situação dos dados de cada partida (nula sem stats). */
+  situation: Map<string, MatchSituation | null>;
 };
 
 /**
@@ -232,7 +245,8 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
       ? inArray(m.id, db.select({ id: mp.matchId }).from(mp).where(eq(mp.playerId, opts.playerId)))
       : undefined,
   );
-  const [players, stats] = await Promise.all([
+  const mm = schema.matchMaps;
+  const [players, stats, maps] = await Promise.all([
     db
       .select({
         matchId: mp.matchId,
@@ -275,36 +289,41 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
       .from(s)
       .innerJoin(m, eq(m.id, s.matchId))
       .where(valid),
+    db
+      .select({ matchId: mm.matchId, order: mm.order, scoreA: mm.scoreA, scoreB: mm.scoreB })
+      .from(mm)
+      .innerJoin(m, eq(m.id, mm.matchId))
+      .where(valid),
   ]);
-  const byMatch = new Map<
-    string,
-    { players: MatchPlayerInfo[]; stats: StatRow[]; ratingApplied: boolean }
-  >();
+  const byMatch = new Map<string, { players: MatchPlayerInfo[]; stats: StatRow[]; maps: MapScore[] }>();
   const slot = (id: string) => {
     let x = byMatch.get(id);
-    if (!x) byMatch.set(id, (x = { players: [], stats: [], ratingApplied: false }));
+    if (!x) byMatch.set(id, (x = { players: [], stats: [], maps: [] }));
     return x;
   };
-  for (const { matchId, perfFactor, ...pl } of players) {
-    const x = slot(matchId);
-    x.players.push(pl as MatchPlayerInfo);
-    if (perfFactor !== null) x.ratingApplied = true;
-  }
+  for (const { matchId, ...pl } of players) slot(matchId).players.push(pl as MatchPlayerInfo);
   for (const { matchId, ...st } of stats) slot(matchId).stats.push(st as StatRow);
+  for (const { matchId, ...mp } of maps) slot(matchId).maps.push(mp);
   const mvps = new Map<string, number>();
+  const mvpsEstimated = new Map<string, number>();
+  const situation = new Map<string, MatchSituation | null>();
   const sums = new Map<string, { sum: number; matches: number }>();
   const perMatch = new Map<string, Map<string, number>>();
   for (const [matchId, x] of byMatch) {
     if (!x.stats.length || !x.players.length) continue;
-    const lines = scoreboard(x.players, x.stats, null);
-    // MVP oficial só de partida com stats confirmadas e fim normal (o Rating
-    // entrou no RP). Rendição, W.O. ou stats faltando não contam MVP.
-    const mvp = x.ratingApplied ? matchMvp(lines) : null;
-    if (mvp) mvps.set(mvp.playerId, (mvps.get(mvp.playerId) ?? 0) + 1);
+    const lines = scoreboard(x.players, x.stats, null, x.maps);
+    // MVP oficial só de partida completa em que o Rating entrou no RP.
+    // Sem multi-kills, rendição, W.O. ou stats faltando: MVP estimado.
+    const sit = matchSituation(x.maps, x.stats);
+    situation.set(matchId, sit);
+    const mvp = matchMvp(lines);
+    const count = officialMatch(sit, x.players) ? mvps : mvpsEstimated;
+    if (mvp) count.set(mvp.playerId, (count.get(mvp.playerId) ?? 0) + 1);
     const ratings = new Map<string, number>();
     for (const l of lines) {
       if (l.impact === null) continue;
       ratings.set(l.playerId, l.impact);
+      if (l.fewRounds) continue; // aparece na partida, mas não entra na média
       const acc = sums.get(l.playerId) ?? { sum: 0, matches: 0 };
       acc.sum += l.impact;
       acc.matches += 1;
@@ -315,7 +334,7 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
   const rating = new Map(
     [...sums].map(([id, a]) => [id, { avg: Math.round((a.sum / a.matches) * 100) / 100, matches: a.matches }]),
   );
-  return { mvps, rating, perMatch };
+  return { mvps, mvpsEstimated, rating, perMatch, situation };
 }
 
 /** Quantas vezes cada jogador foi o MVP da partida (maior Rating). */
