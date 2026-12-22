@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
@@ -11,6 +11,19 @@ import { csRolesSchema } from "@/lib/cs-roles";
 import { fieldErrors, profileSchema } from "@/lib/validation";
 import type { FormState } from "./types";
 
+/** Já tem stats do servidor numa partida que ainda está em jogo? */
+async function playingNow(playerId: string): Promise<boolean> {
+  const s = schema.matchPlayerMapStats;
+  const [row] = await getDb()
+    .select({ id: s.matchId })
+    .from(s)
+    .innerJoin(schema.matches, eq(schema.matches.id, s.matchId))
+    .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.matches.lobbyId))
+    .where(and(eq(s.playerId, playerId), eq(schema.lobbies.status, "live")))
+    .limit(1);
+  return !!row;
+}
+
 export async function updateProfile(
   _prev: FormState,
   form: FormData,
@@ -18,6 +31,11 @@ export async function updateProfile(
   const me = await requirePlayer();
   const parsed = profileSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+
+  // As stats chegam do servidor pelo SteamID: trocar no meio da partida faria
+  // o jogador deixar de receber as dele (e escapar do desconto no RP).
+  if (me.steamId64 && parsed.data.steamId !== me.steamId64 && (await playingNow(me.id)))
+    return { fields: { steamId: "Você está numa partida em andamento. Troque o SteamID depois que ela acabar." } };
 
   // Sem foto ainda e acabou de informar o SteamID: já tenta puxar a foto da Steam.
   const steamAvatar =

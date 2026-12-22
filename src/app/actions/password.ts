@@ -54,5 +54,8 @@ export async function updatePassword(
     console.error("updatePassword", error.message);
     return { error: "Não foi possível trocar a senha agora. Tente de novo." };
   }
+  // Quem estiver logado com a senha antiga em outro aparelho sai.
+  const { error: outErr } = await supabase.auth.signOut({ scope: "others" });
+  if (outErr) console.error("updatePassword signOut", outErr.message);
   redirect("/");
 }
