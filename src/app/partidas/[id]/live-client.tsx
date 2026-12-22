@@ -138,15 +138,14 @@ export function JoinServer({
       </div>
       {!connected && (
         <p className="text-xs text-zinc-400">
-          Ao entrar, o CS2 mostra a escolha de lado:{" "}
+          Ao entrar, você vai direto para o seu time
           {mySide ? (
             <>
-              clique em <strong className="text-cream">{mySide}</strong>, o lado do seu time agora.
+              {" "}
+              (<strong className="text-cream">{mySide}</strong>)
             </>
-          ) : (
-            "clique no lado do seu time."
-          )}{" "}
-          O outro lado fica bloqueado pela partida.
+          ) : null}
+          . Se a tela de times aparecer, é só esperar 1 segundo. Não dá para trocar de lado.
         </p>
       )}
       {!clientsKnown && startedAt && !connected && (

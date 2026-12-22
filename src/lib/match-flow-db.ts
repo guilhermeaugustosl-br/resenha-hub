@@ -179,7 +179,9 @@ export async function pollServer(
   const roster = await matchRoster(db, matchId);
   let read: Parameters<typeof nextSnapshot>[2];
   try {
-    const [g, s] = await run(["get5_status", "status_json"]);
+    // mp_force_pick_time 1 de novo a cada leitura: a troca de mapa do MatchZy
+    // recarrega a config do modo e volta para 15 s (tela de escolher lado).
+    const [g, s] = await run(["get5_status", "status_json", "mp_force_pick_time 1"]);
     read = { get5: parseGet5Status(g ?? ""), clients: parseClients(s ?? "") };
   } catch (e) {
     const msg = (e as Error).message;
