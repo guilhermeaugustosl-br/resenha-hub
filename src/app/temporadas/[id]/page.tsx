@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import { notFound } from "next/navigation";
 import { Standings } from "@/components/standings";
 import { getDb } from "@/db";
@@ -25,13 +26,10 @@ export default async function SeasonPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">{season.name}</h1>
-        <p className="text-sm text-zinc-400">
-          {dateBR.format(season.startsAt)} a{" "}
+      <PageHero map="cobblestone" kicker="Valendo o título" title={<>{season.name}</>}>
+        {dateBR.format(season.startsAt)} a{" "}
           {season.endsAt ? dateBR.format(season.endsAt) : "hoje (em andamento)"}
-        </p>
-      </div>
+      </PageHero>
       {!season.isActive && champion && (
         <div className="flex items-center gap-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-4">
           <span className="text-4xl" aria-hidden>

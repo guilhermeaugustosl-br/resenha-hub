@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { closeSeason, openSeason } from "@/app/actions/seasons";
 import { Alert, Button } from "@/components/ui";
@@ -26,18 +27,15 @@ export default async function SeasonsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Temporadas</h1>
-        <p className="text-sm text-zinc-400">
-          Cada temporada começa do zero: todo mundo com o mesmo RP, e só
+      <PageHero map="cobblestone" kicker="Valendo o título" title="Temporadas">
+        Cada temporada começa do zero: todo mundo com o mesmo RP, e só
           contam as partidas jogadas nela. Para disputar o título é preciso
           jogar pelo menos {MIN_SEASON_MATCHES} partidas. O RP geral do{" "}
           <Link href="/ranking" className="text-amber-400 hover:underline">
             ranking
           </Link>{" "}
           continua valendo para montar os times.
-        </p>
-      </div>
+      </PageHero>
 
       {typeof aviso === "string" && <Alert kind="ok">{aviso}</Alert>}
 

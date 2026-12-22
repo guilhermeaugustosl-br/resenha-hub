@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
@@ -37,15 +38,11 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-5">
       <AgendaLive />
-      <div>
-        <p className="eyebrow text-amber-500">Agenda da Resenha</p>
-        <h1 className="text-4xl font-bold">Mix {dayLabel(day, now)}</h1>
-        <p className="mt-1 text-sm text-zinc-400">
-          {past
+      <PageHero map="anubis" kicker="Quem cola no mix?" title={<>Mix {dayLabel(day, now)}</>} narrow>
+        {past
             ? "Registro dos votos: toque num horário para ver quem marcou e quando."
             : `Marque todos os horários que você pode. Ao bater ${AGENDA.minPlayers}, um organizador abre o lobby.`}
-        </p>
-      </div>
+      </PageHero>
 
       <nav aria-label="Dia" className="flex gap-1 rounded-lg border border-zinc-800 bg-zinc-900 p-1">
         <Link href="/agenda" replace scroll={false} className={tab(today)} aria-current={day === today ? "page" : undefined}>

@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -20,13 +21,10 @@ export default async function MontarTimesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">Montar times</h1>
-        <p className="text-sm text-zinc-400">
-          Marque quem vai jogar e sorteie dois times equilibrados pelo RP. Nada fica salvo: serve para combinar no
+      <PageHero map="nuke" kicker="Tira o time" title="Montar times">
+        Marque quem vai jogar e sorteie dois times equilibrados pelo RP. Nada fica salvo: serve para combinar no
           grupo. Para jogar valendo ranking, crie um lobby.
-        </p>
-      </div>
+      </PageHero>
       <MontarTimes
         meId={me.id}
         pessoas={rows.map((r) => ({

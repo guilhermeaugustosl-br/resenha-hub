@@ -78,9 +78,9 @@ export function Veto(p: Props) {
       </div>
 
       {next && (
-        <div className="rounded-xl border border-amber-500/60 bg-gradient-to-r from-amber-500/15 to-amber-500/0 px-4 py-3 shadow-[0_0_30px_-12px_rgb(232_159_26/0.6)]">
+        <div className="rounded-xl border border-amber-500 bg-amber-500/10 px-4 py-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="font-display text-lg font-bold">
+            <p className="font-display text-2xl leading-tight font-bold">
               Vez do Time {p.teamName[next.team]}: {kindVerb[next.kind]}
               {next.kind === "side" && s.sideFor && <> na {name(s.sideFor)}</>}
             </p>
@@ -125,7 +125,7 @@ export function Veto(p: Props) {
       )}
 
       {!drawn && (
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {p.pool.map((m) => {
             const bannedBy = s.banned.get(m.id);
             const pickedBy = s.picked.get(m.id);
@@ -135,7 +135,7 @@ export function Veto(p: Props) {
             const free = !bannedBy && !pickedBy && !decider;
             const clickable = canAct && free && next && next.kind !== "side";
             const tone = bannedBy
-              ? "border-zinc-800 grayscale opacity-55"
+              ? "border-zinc-800 grayscale"
               : pickedBy || decider
                 ? "border-emerald-500 ring-2 ring-emerald-500/40"
                 : "border-zinc-700";
@@ -150,24 +150,24 @@ export function Veto(p: Props) {
             const body = (
               <>
                 {bannedBy && (
-                  <span aria-hidden className="absolute top-2 right-2 rounded bg-red-600/90 px-1.5 font-display text-xs font-bold tracking-wider text-white uppercase">
-                    Ban
+                  <span aria-hidden className="absolute inset-0 grid place-items-center bg-zinc-950/60 pb-12">
+                    <span className="stamp text-xl text-zinc-200 sm:text-2xl">Vetado</span>
                   </span>
                 )}
                 {(pickedBy || decider) && (
-                  <span aria-hidden className="absolute top-2 right-2 rounded bg-emerald-500 px-1.5 font-display text-xs font-bold tracking-wider text-zinc-950 uppercase">
+                  <span aria-hidden className="absolute top-2 right-2 bg-emerald-500 px-2 py-0.5 font-display text-base font-bold text-zinc-950 uppercase">
                     {decider ? "Decider" : "Pick"}
                   </span>
                 )}
-                <span className={`relative block font-display text-xl leading-none font-bold tracking-wide text-cream uppercase drop-shadow ${bannedBy ? "line-through decoration-red-500 decoration-2" : ""}`}>
+                <span className={`relative block font-display text-2xl leading-none font-extrabold text-cream uppercase drop-shadow sm:text-3xl ${bannedBy ? "opacity-70" : ""}`}>
                   {m.name}
                 </span>
-                <span className="relative mt-1 block min-h-4 text-xs text-zinc-300/80">
+                <span className="relative mt-1 block min-h-4 text-sm text-zinc-200">
                   {caption || " "}
                 </span>
               </>
             );
-            const tile = `relative flex min-h-24 w-full flex-col justify-end overflow-hidden rounded-xl border p-3 text-left shadow-[inset_0_-40px_40px_-10px_rgb(0_0_0/0.6)] transition ${tone}`;
+            const tile = `relative flex aspect-[4/3] w-full flex-col justify-end overflow-hidden rounded-xl border p-3 lg:aspect-[4/5] text-left shadow-[inset_0_-40px_40px_-10px_rgb(0_0_0/0.6)] transition ${tone}`;
             const bg = mapArtStyle(m.name);
             return (
               <li key={m.id}>

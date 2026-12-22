@@ -132,24 +132,21 @@ export function LiveMatch({
       <LiveRefresh lobbyId={d.lobbyId} matchId={d.id} />
       <ServerPoller matchId={d.id} active={rcon && active && phase !== "pending_result"} />
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <span className="text-xs text-zinc-500">
-          Partida #{d.serverMatchId}
-          {d.organizer && ` · por ${d.organizer}`}
-          {d.practice && <PracticeBadge className="ml-2" />}
-        </span>
-      </div>
-
       {/* Placar e status */}
-      <section className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-zinc-950">
+      <section className="poster bleed">
         {heroImg && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={heroImg} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-50" />
+          <img src={heroImg} alt="" aria-hidden className="absolute inset-0 -z-10 size-full object-cover" />
         )}
-        <span aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgb(11_9_7/0.45),#0b0907)]" />
-        <div className="relative flex flex-col gap-3 p-4 sm:p-6">
+        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(11_9_7/0.8),rgb(11_9_7/0.6)_45%,rgb(11_9_7/0.92))]" />
+        <div className="poster-body mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-14 sm:pb-16">
+          <p className="text-center text-sm text-zinc-200">
+            Partida #{d.serverMatchId}
+            {d.organizer && ` · por ${d.organizer}`}
+            {d.practice && <PracticeBadge className="ml-2" />}
+          </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className={`rounded-full px-3 py-1 text-xs font-bold tracking-wide uppercase ${phaseTone(phase)}`} aria-live="polite">
+            <span className={`px-3 py-1 font-display text-lg leading-tight font-bold uppercase ${phaseTone(phase)}`} aria-live="polite">
               {(phase === "live" || phase === "going_live") && (
                 <span aria-hidden className="mr-1.5 inline-block size-2 animate-pulse rounded-full bg-zinc-950 align-middle motion-reduce:animate-none" />
               )}
@@ -159,27 +156,27 @@ export function LiveMatch({
               {formatLabel[d.format]}
             </span>
           </div>
-          <p className="eyebrow text-center text-zinc-300/90">
+          <p className="text-center font-display text-3xl leading-none font-extrabold uppercase text-cream sm:text-5xl">
             {d.maps.map((m) => m.name).join(" · ")}
             {d.maps.length > 1 && d.live.map ? ` · mapa ${d.live.map} de ${d.maps.length}` : ""}
             {d.live.round ? ` · round ${d.live.round}` : ""}
           </p>
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
             <div className="min-w-0 text-right">
-              <p className="truncate font-display text-lg font-bold uppercase text-cream sm:text-2xl">{team.A}</p>
-              <p className="text-xs text-zinc-400">{sideOf("A")}</p>
+              <p className="font-display text-lg leading-none font-extrabold break-words uppercase text-cream sm:text-4xl">{team.A}</p>
+              <p className="mt-1 text-sm text-zinc-200">{sideOf("A")}</p>
             </div>
-            <p className="font-display text-5xl leading-none font-bold tabular-nums text-cream drop-shadow sm:text-6xl">
+            <p className="numeral text-[clamp(5rem,17vw,12rem)] text-cream">
               {wentLive ? scoreA : "–"}
-              <span className="mx-2 text-zinc-500">:</span>
+              <span className="mx-1 text-zinc-400 sm:mx-3">:</span>
               {wentLive ? scoreB : "–"}
             </p>
             <div className="min-w-0">
-              <p className="truncate font-display text-lg font-bold uppercase text-cream sm:text-2xl">{team.B}</p>
-              <p className="text-xs text-zinc-400">{sideOf("B")}</p>
+              <p className="font-display text-lg leading-none font-extrabold break-words uppercase text-cream sm:text-4xl">{team.B}</p>
+              <p className="mt-1 text-sm text-zinc-200">{sideOf("B")}</p>
             </div>
           </div>
-          <p className="text-center text-xs text-zinc-400">
+          <p className="text-center text-sm text-zinc-300">
             {d.releasedAt && `Liberada às ${timeBR.format(d.releasedAt)}`}
             {startedEvent && ` · começou às ${timeBR.format(startedEvent.createdAt)}`}
             {!wentLive && " · o placar aparece quando o servidor confirmar o início"}

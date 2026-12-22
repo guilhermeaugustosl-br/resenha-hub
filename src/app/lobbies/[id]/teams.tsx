@@ -60,12 +60,12 @@ function TeamCard({
   );
   const accent =
     side === "A"
-      ? "border-sky-700/80 bg-gradient-to-b from-sky-500/10 to-zinc-900/60"
-      : "border-amber-700/80 bg-gradient-to-b from-amber-500/10 to-zinc-900/60";
+      ? "border-zinc-800 border-t-4 border-t-sky-400 bg-[#14100c]"
+      : "border-zinc-800 border-t-4 border-t-amber-500 bg-[#14100c]";
   return (
     <div className={`rounded-xl border ${accent} p-4`}>
       <div className="mb-3 flex items-baseline justify-between">
-        <h3 className="font-display text-xl font-bold uppercase text-cream">{label}</h3>
+        <h3 className="font-display text-3xl leading-none font-extrabold uppercase text-cream">{label}</h3>
         {win !== null && (
           <span className="text-sm text-zinc-400">chance {pct(win)}</span>
         )}

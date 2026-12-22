@@ -14,7 +14,8 @@ import {
 } from "@/app/actions/lobbies";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { dateTimeBR, formatLabel, timeBR } from "@/lib/format";
+import { PosterPhoto } from "@/components/page-hero";
+import { formatLabel, timeBR, weekdayBR } from "@/lib/format";
 import { canJoinLobby, rosterIsEditable, splitRoster, STEAM_REQUIRED_MSG, statusLabel } from "@/lib/lobby";
 import { checkInFor } from "@/app/actions/discipline";
 import { checkinIsOpen } from "@/lib/discipline";
@@ -254,9 +255,10 @@ export default async function LobbyPage({
   return (
     <div className="flex flex-col gap-6">
       <LiveRefresh lobbyId={id} matchId={match?.id} />
-      <section className="surface relative overflow-hidden p-4 sm:p-5">
-        <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <section className="poster bleed">
+        <PosterPhoto map="mirage" />
+        <div className="poster-body mx-auto w-full max-w-6xl px-4 pb-12 sm:pb-14">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               {l.status !== "finished" && l.status !== "cancelled" ? (
@@ -268,31 +270,41 @@ export default async function LobbyPage({
                 {formatLabel[l.format]}
               </span>
             </div>
-            <h1 className="mt-1 flex flex-wrap items-center gap-3 text-3xl font-bold sm:text-4xl">
-              {l.scheduledAt ? dateTimeBR.format(l.scheduledAt) : "Lobby agora"}
+            <h1 className="my-2 flex flex-wrap items-end gap-x-4 gap-y-1">
+              {l.scheduledAt ? (
+                <>
+                  <span className="poster-title">{timeBR.format(l.scheduledAt)}</span>
+                  <span className="font-display text-2xl font-bold sm:text-3xl">
+                    {weekdayBR.format(l.scheduledAt).replace(".", "")}
+                  </span>
+                </>
+              ) : (
+                <span className="poster-title">Lobby agora</span>
+              )}
               {l.practice && <PracticeBadge className="text-sm" />}
             </h1>
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-zinc-200">
               organizado por {lobby.organizer ?? "—"}
             </p>
             {l.practice && (
-              <p className="text-sm text-zinc-500">
+              <p className="text-sm text-zinc-200">
                 Treino: não mexe em RP, ranking, temporada, conquistas nem punições.
               </p>
             )}
           </div>
           <span className="shrink-0 text-right">
-            <span className="block font-display text-4xl leading-none font-bold tabular-nums text-cream">
+            <span className="numeral block text-6xl text-cream sm:text-7xl">
               {confirmed.length}
-              <span className="text-xl text-zinc-500">/{l.maxPlayers}</span>
+              <span className="text-3xl text-zinc-300">/{l.maxPlayers}</span>
             </span>
-            <span className="eyebrow text-zinc-500">jogadores</span>
+            <span className="eyebrow text-zinc-300">jogadores</span>
           </span>
         </div>
         <div className="mt-4">
           <SlotsBar filled={confirmed.length} max={l.maxPlayers} />
         </div>
         {l.status !== "cancelled" && <LobbySteps status={l.status} />}
+        </div>
       </section>
 
       {editable && (
@@ -556,11 +568,11 @@ export default async function LobbyPage({
                 }`}
               >
                 {p ? (
-                  <PlayerAvatar nickname={p.nickname} url={p.avatarUrl} className="size-8 bg-zinc-800 text-sm text-cream ring-1 ring-amber-500/40" />
+                  <PlayerAvatar nickname={p.nickname} url={p.avatarUrl} className="size-10 rounded-sm! bg-zinc-800 text-lg text-cream" />
                 ) : (
                   <span
                     aria-hidden
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-zinc-700 font-display text-sm font-bold text-zinc-600"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-dashed border-zinc-700 font-display text-sm font-bold text-zinc-600"
                   >
                     {i + 1}
                   </span>

@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import { mapArtStyle } from "@/components/map-art";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
@@ -10,8 +11,8 @@ export const metadata = { title: "Mapas · RESENHA HUB" };
 function Numero({ label, valor }: { label: string; valor: string }) {
   return (
     <div className="flex flex-col">
-      <span className="text-xs uppercase tracking-wide text-zinc-500">{label}</span>
-      <span className="font-semibold tabular-nums">{valor}</span>
+      <span className="text-sm text-zinc-400">{label}</span>
+      <span className="font-display text-2xl leading-tight font-bold tabular-nums text-cream">{valor}</span>
     </div>
   );
 }
@@ -25,21 +26,18 @@ export default async function MapasPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">Mapas</h1>
-        <p className="text-sm text-zinc-400">
-          Raio-X de cada mapa nas partidas da Resenha: quanto é jogado, vetado, como costumam terminar e quem manda nele.
+      <PageHero map="dust2" kicker="Raio-X do pool" title="Mapas">
+        Raio-X de cada mapa nas partidas da Resenha: quanto é jogado, vetado, como costumam terminar e quem manda nele.
           {total === 0 && " Os números aparecem depois da primeira partida encerrada."}
-        </p>
-      </div>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      </PageHero>
+      <ul className="grid gap-4 sm:grid-cols-2">
         {mapas.map((m) => (
           <li key={m.mapId} className="flex flex-col gap-3 overflow-hidden surface p-4">
             <div
               style={mapArtStyle(m.name)}
-              className="-mx-4 -mt-4 flex min-h-24 items-end justify-between gap-2 px-4 pb-3 shadow-[inset_0_-40px_40px_-10px_rgb(0_0_0/0.6)]"
+              className="-mx-4 -mt-4 flex min-h-48 items-end sm:min-h-56 justify-between gap-2 px-4 pb-3 shadow-[inset_0_-40px_40px_-10px_rgb(0_0_0/0.6)]"
             >
-              <h2 className="font-display text-2xl leading-none font-bold tracking-wide text-cream uppercase">{m.name}</h2>
+              <h2 className="font-display text-5xl leading-none font-extrabold tracking-normal text-cream uppercase">{m.name}</h2>
               <span className="text-sm text-zinc-200">
                 {m.jogados} {m.jogados === 1 ? "vez" : "vezes"}
                 {!m.inPool && " · fora do pool"}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHero } from "@/components/page-hero";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { COMMITMENT, commitmentColor } from "@/lib/commitment";
 import { PatenteBadge } from "@/components/patente";
@@ -33,6 +34,9 @@ const ORDENS = {
   adr: { label: "ADR", average: true },
 } as const;
 type Ordem = keyof typeof ORDENS;
+
+/** Degraus do pódio: ouro, prata e bronze, na altura de cada um. */
+const PODIO = ["h-52 bg-amber-500 sm:h-64", "h-42 bg-zinc-300 sm:h-50", "h-36 bg-[#b0703a] sm:h-42"];
 
 export default async function RankingPage({ searchParams }: { searchParams: Promise<{ ordem?: string }> }) {
   const me = await requirePlayer();
@@ -121,26 +125,71 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
   const col = (o: Ordem) => (ordem === o ? "text-amber-400" : "");
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <p className="eyebrow text-amber-500">Quem manda na Resenha</p>
-        <h1 className="text-4xl font-bold">Ranking</h1>
-        <p className="text-sm text-zinc-400">
-          O RP sobe com vitórias (vale mais ganhar de time forte) e fica mais
-          confiável a cada partida. Toque no nick para ver o perfil.
-        </p>
-      </div>
+    <div className="flex flex-col gap-8">
+      <PageHero
+        map="nuke"
+        kicker="Quem manda na Resenha"
+        title="Ranking"
+        aside={
+          rows.length >= 3 && (
+            <section aria-label="Pódio" className="grid w-full max-w-xl grid-cols-3 items-end gap-1.5 self-center -mb-14 sm:-mb-16 lg:self-auto">
+              {[1, 0, 2].map((i) => {
+                const r = rows[i];
+                return (
+                  <Link key={r.id} href={`/jogadores/${r.id}`} className="group flex min-w-0 flex-col items-center gap-1.5 text-center">
+                    <PlayerAvatar
+                      nickname={r.nickname}
+                      url={r.avatarUrl}
+                      className={`${i === 0 ? "size-24 text-5xl sm:size-28" : "size-16 text-3xl sm:size-20"} rounded-sm! bg-zinc-800 text-cream`}
+                    />
+                    <span className={`w-full truncate font-display text-xl font-bold uppercase group-hover:underline sm:text-2xl ${r.id === me.id ? "text-amber-400" : "text-cream"}`}>
+                      {r.nickname}
+                    </span>
+                    <span className={`flex w-full flex-col items-center gap-1 pt-3 text-zinc-950 ${PODIO[i]}`}>
+                      <span className="numeral text-7xl sm:text-8xl">{i + 1}</span>
+                      <span className="font-display text-lg leading-none font-bold tabular-nums">
+                        {mostrar(r)} {ORDENS[ordem].label}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </section>
+          )
+        }
+      >
+        O RP sobe com vitórias (vale mais ganhar de time forte) e fica mais confiável a cada partida. Toque no nick
+        para ver o perfil.
+      </PageHero>
+      {highlights.length > 0 && (
+        <section aria-label="Destaques">
+          <ul className="stagger grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4 lg:grid-cols-7">
+            {highlights.map((h) => (
+              <li key={h.key} className="border-t-2 border-amber-500">
+                <Link href={`/jogadores/${h.playerId}`} className="group block pt-2">
+                  <span className="block text-sm text-zinc-400">{h.label}</span>
+                  <span className="numeral my-1.5 block text-4xl text-amber-400">{h.value}</span>
+                  <span className="block truncate font-semibold text-cream group-hover:underline">{h.nickname}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-zinc-500">
+            K/D, ADR e HS% valem para quem tem {MIN_MATCHES_FOR_AVERAGES}+ partidas com stats do servidor; o Rating, para quem tem {RATING_MIN_MATCHES}+ partidas válidas.
+          </p>
+        </section>
+      )}
       {rows.length > 0 && (
         <nav aria-label="Ordenar ranking por" className="flex flex-wrap items-center gap-1.5 text-sm">
-          <span className="mr-1 text-xs text-zinc-500">Ordenar por</span>
+          <span className="mr-1 text-sm text-zinc-400">Ordenar por</span>
           {(Object.keys(ORDENS) as Ordem[]).map((o) => (
             <Link
               key={o}
               href={o === "rp" ? "/ranking" : `/ranking?ordem=${o}`}
               aria-current={ordem === o ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 transition-colors ${
+              className={`border px-3 py-1.5 font-display text-base font-bold transition-colors ${
                 ordem === o
-                  ? "border-amber-500 bg-amber-500/15 text-amber-400"
+                  ? "border-amber-500 bg-amber-500 text-zinc-950"
                   : "border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-cream"
               }`}
             >
@@ -148,72 +197,6 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
             </Link>
           ))}
         </nav>
-      )}
-      {rows.length >= 3 && (
-        <section aria-label="Pódio" className="grid grid-cols-3 items-end gap-2 sm:gap-3">
-          {[1, 0, 2].map((i) => {
-            const r = rows[i];
-            const first = i === 0;
-            return (
-              <Link
-                key={r.id}
-                href={`/jogadores/${r.id}`}
-                className={`group relative flex flex-col items-center gap-1 overflow-hidden rounded-xl border px-2 text-center transition-colors ${
-                  first
-                    ? "border-amber-500/70 bg-gradient-to-b from-amber-500/25 to-zinc-900 pt-4 pb-5 shadow-[0_0_40px_-15px_rgb(232_159_26/0.8)]"
-                    : "surface pt-3 pb-4 hover:border-amber-500/50"
-                }`}
-              >
-                <span
-                  className={`font-display font-bold ${first ? "text-4xl text-amber-400" : "text-2xl text-zinc-400"}`}
-                >
-                  {i + 1}º
-                </span>
-                <PlayerAvatar
-                  nickname={r.nickname}
-                  url={r.avatarUrl}
-                  className={
-                    first
-                      ? "size-14 bg-amber-500 text-2xl text-zinc-950 ring-4 ring-amber-500/30"
-                      : "size-11 bg-zinc-800 text-lg text-cream ring-2 ring-zinc-700"
-                  }
-                />
-                <span className={`w-full truncate font-semibold ${r.id === me.id ? "text-amber-400" : "text-cream"}`}>
-                  {r.nickname}
-                </span>
-                <span className="font-display text-lg leading-none font-bold tabular-nums text-zinc-200">
-                  {mostrar(r)}
-                  {ordem !== "rp" && (
-                    <span className="ml-1 text-xs font-normal text-zinc-500">
-                      {ORDENS[ordem].label}
-                    </span>
-                  )}
-                </span>
-              </Link>
-            );
-          })}
-        </section>
-      )}
-      {highlights.length > 0 && (
-        <section aria-label="Destaques">
-          <ul className="stagger grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {highlights.map((h) => (
-              <li key={h.key}>
-                <Link
-                  href={`/jogadores/${h.playerId}`}
-                  className="block surface lift px-3 py-2 hover:border-amber-500"
-                >
-                  <div className="eyebrow text-amber-500">{h.label}</div>
-                  <div className="truncate font-display text-lg font-bold uppercase text-cream">{h.nickname}</div>
-                  <div className="text-sm tabular-nums text-zinc-400">{h.value}</div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-xs text-zinc-500">
-            K/D, ADR e HS% valem para quem tem {MIN_MATCHES_FOR_AVERAGES}+ partidas com stats do servidor; o Rating, para quem tem {RATING_MIN_MATCHES}+ partidas válidas.
-          </p>
-        </section>
       )}
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-zinc-500">
@@ -223,7 +206,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
       ) : (
         <div className="overflow-x-auto surface">
           <table className="w-full text-sm whitespace-nowrap">
-            <thead className="bg-zinc-900 text-left font-display text-xs uppercase tracking-wider text-zinc-500">
+            <thead className="bg-zinc-900 text-left font-display text-sm uppercase text-zinc-400">
               <tr>
                 <th className="px-3 py-2 font-normal">#</th>
                 <th className="w-full px-3 py-2 font-normal">Jogador</th>
@@ -253,15 +236,15 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                     key={r.id}
                     className={`border-t border-zinc-800 ${r.id === me.id ? "bg-amber-500/10" : ""}`}
                   >
-                    <td className={`px-3 py-2.5 font-display text-base font-bold tabular-nums ${i < 3 ? "text-amber-400" : "text-zinc-500"}`}>
+                    <td className={`px-3 py-3 font-display text-2xl leading-none font-bold tabular-nums ${i < 3 ? "text-amber-400" : "text-zinc-500"}`}>
                       {i + 1}
                     </td>
                     <td className="px-3 py-2">
-                      <span className="inline-flex items-center gap-2">
-                        <PlayerAvatar nickname={r.nickname} url={r.avatarUrl} className="size-6 bg-zinc-800 text-xs text-cream" />
+                      <span className="flex items-center gap-2.5">
+                        <PlayerAvatar nickname={r.nickname} url={r.avatarUrl} className="size-9 rounded-sm! bg-zinc-800 text-base text-cream" />
                         <Link
                           href={`/jogadores/${r.id}`}
-                          className={`hover:underline ${r.id === me.id ? "font-semibold text-amber-400" : ""}`}
+                          className={`text-base font-medium hover:underline ${r.id === me.id ? "font-semibold text-amber-400" : ""}`}
                         >
                           {r.nickname}
                         </Link>
@@ -272,7 +255,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                         </div>
                       )}
                     </td>
-                    <td className={`px-3 py-2 text-right font-display text-base font-bold tabular-nums ${ordem === "rp" ? "text-amber-400" : "text-cream"}`}>
+                    <td className={`px-3 py-2 text-right font-display text-xl font-bold tabular-nums ${ordem === "rp" ? "text-amber-400" : "text-cream"}`}>
                       {toRp(r.rating)}
                     </td>
                     <td className={`px-3 py-2 text-right tabular-nums ${col("jogos")}`}>

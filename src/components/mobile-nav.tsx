@@ -85,8 +85,10 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
   }, [open]);
 
   const tab = (active: boolean) =>
-    `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 font-display text-[0.7rem] font-semibold uppercase tracking-wider transition-colors ${
-      active ? "text-amber-400" : "text-zinc-400 active:text-zinc-100"
+    `relative isolate flex min-h-15 flex-1 flex-col items-center justify-center gap-0.5 font-display text-[0.7rem] font-semibold uppercase tracking-wider transition-colors ${
+      active
+        ? "text-zinc-950 before:absolute before:inset-x-1 before:inset-y-1 before:-z-10 before:-skew-x-6 before:bg-amber-500"
+        : "text-zinc-400 active:text-zinc-100"
     }`;
 
   return (
@@ -97,7 +99,7 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
             type="button"
             aria-label="Fechar"
             onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/75"
           />
           <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-zinc-800 bg-zinc-950 px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] shadow-2xl">
             <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-zinc-700" />
@@ -129,7 +131,7 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
       )}
       <nav
         aria-label="Menu do celular"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-800 bg-zinc-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-800 bg-zinc-950 pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <ul className="mx-auto flex max-w-lg">
           {main.map((m) => {
@@ -137,7 +139,6 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
             return (
               <li key={m.href} className="flex flex-1">
                 <Link href={m.href} aria-current={active ? "page" : undefined} className={tab(active)}>
-                  {active && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-amber-500" />}
                   <Icon name={m.href} />
                   {m.label}
                 </Link>

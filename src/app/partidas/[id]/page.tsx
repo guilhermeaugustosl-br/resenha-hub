@@ -121,57 +121,46 @@ export default async function PartidaPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <p className="text-sm text-zinc-400">
-          {d.finishedAt && dateTimeBR.format(d.finishedAt)} · {formatLabel[d.format]}
-          {d.serverName && ` · ${d.serverName}`}
-          {d.organizer && ` · por ${d.organizer}`}
-          {d.practice && <PracticeBadge className="ml-2" />}
-        </p>
-        {d.practice && (
-          <p className="text-sm text-zinc-500">
-            Partida de treino: não mexe em RP, ranking, temporada, conquistas nem comprometimento.
-          </p>
-        )}
-      </div>
-
       <section
-        className={`relative flex overflow-hidden rounded-2xl border bg-zinc-950 ${
-          myWin === null ? "border-amber-500/30" : myWin ? "border-emerald-500/40" : "border-red-500/40"
-        }`}
+        className="poster bleed"
       >
         {heroImg && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={heroImg} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-60" />
+          <img src={heroImg} alt="" aria-hidden className="absolute inset-0 -z-10 size-full object-cover" />
         )}
         <span
           aria-hidden
-          className={`absolute inset-0 ${
-            myWin === null
-              ? "bg-[radial-gradient(80%_120%_at_50%_0%,rgb(232_159_26/0.22),transparent_60%),linear-gradient(180deg,rgb(11_9_7/0.55),#0b0907)]"
-              : myWin
-                ? "bg-[radial-gradient(80%_120%_at_50%_0%,rgb(52_211_153/0.22),transparent_60%),linear-gradient(180deg,rgb(11_9_7/0.55),#0b0907)]"
-                : "bg-[radial-gradient(80%_120%_at_50%_0%,rgb(239_68_68/0.22),transparent_60%),linear-gradient(180deg,rgb(11_9_7/0.55),#0b0907)]"
-          }`}
+          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(11_9_7/0.8),rgb(11_9_7/0.6)_45%,rgb(11_9_7/0.92))]"
         />
-        <span
-          aria-hidden
-          className={`relative w-1.5 shrink-0 ${myWin === null ? "bg-amber-500" : myWin ? "bg-emerald-400" : "bg-red-500"}`}
-        />
-        <div className="relative flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-6">
-          <p className="eyebrow text-center text-zinc-300/90">
+        <div className="poster-body mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-14 sm:pb-16">
+          <div className="text-center">
+          <div className="flex flex-col gap-1">
+            <p className="text-sm text-zinc-200">
+              {d.finishedAt && dateTimeBR.format(d.finishedAt)} · {formatLabel[d.format]}
+              {d.serverName && ` · ${d.serverName}`}
+              {d.organizer && ` · por ${d.organizer}`}
+              {d.practice && <PracticeBadge className="ml-2" />}
+            </p>
+            {d.practice && (
+              <p className="text-sm text-zinc-200">
+                Partida de treino: não mexe em RP, ranking, temporada, conquistas nem comprometimento.
+              </p>
+            )}
+          </div>
+          </div>
+          <p className="text-center font-display text-3xl leading-none font-extrabold uppercase text-cream sm:text-5xl">
             {d.maps.map((m) => m.name).join(" · ")} · {formatLabel[d.format]}
           </p>
           <div className="flex items-center justify-between gap-3">
-            <span className={`min-w-0 flex-1 truncate font-display text-lg font-bold uppercase sm:text-2xl ${d.winner === "A" ? "text-amber-400" : "text-zinc-300"}`}>
+            <span className={`min-w-0 flex-1 font-display text-lg leading-none font-extrabold break-words uppercase sm:text-right sm:text-4xl ${d.winner === "A" ? "text-amber-400" : "text-cream"}`}>
               {team.A}
             </span>
-            <span className="shrink-0 font-display text-5xl leading-none font-bold tabular-nums drop-shadow sm:text-6xl">
-              <span className={d.winner === "A" ? "text-cream" : "text-zinc-400"}>{scoreOf("A")}</span>
-              <span className="mx-2 text-zinc-500">:</span>
-              <span className={d.winner === "B" ? "text-cream" : "text-zinc-400"}>{scoreOf("B")}</span>
+            <span className="numeral shrink-0 text-[clamp(5rem,17vw,12rem)]">
+              <span className={d.winner === "A" ? "text-amber-400" : "text-zinc-200"}>{scoreOf("A")}</span>
+              <span className="mx-1 text-zinc-400 sm:mx-3">:</span>
+              <span className={d.winner === "B" ? "text-amber-400" : "text-zinc-200"}>{scoreOf("B")}</span>
             </span>
-            <span className={`min-w-0 flex-1 truncate text-right font-display text-lg font-bold uppercase sm:text-2xl ${d.winner === "B" ? "text-amber-400" : "text-zinc-300"}`}>
+            <span className={`min-w-0 flex-1 text-right font-display text-lg leading-none font-extrabold break-words uppercase sm:text-left sm:text-4xl ${d.winner === "B" ? "text-amber-400" : "text-cream"}`}>
               {team.B}
             </span>
           </div>
@@ -181,26 +170,20 @@ export default async function PartidaPage({
             </p>
           )}
           {d.winner && (
-            <p className="flex flex-wrap items-center justify-center gap-2 text-center text-sm">
+            <div className="flex flex-col items-center gap-4 text-center">
               {myWin !== null && (
-                <span
-                  className={`flex size-6 items-center justify-center rounded font-display font-bold text-zinc-950 ${myWin ? "bg-emerald-400" : "bg-red-500"}`}
-                >
-                  {myWin ? "V" : "D"}
+                <span className={`stamp bg-zinc-950/60 text-4xl sm:text-5xl ${myWin ? "text-emerald-400" : "text-red-400"}`}>
+                  {myWin ? "Vitória" : "Derrota"}
                 </span>
               )}
-              <span>
-                🏆 Vitória do <span className="font-semibold">{team[d.winner]}</span>
-                {myTeam && (
-                  <span className={myWin ? "text-emerald-400" : "text-red-400"}>
-                    {" "}· você {myWin ? "ganhou" : "perdeu"}
-                  </span>
-                )}
-              </span>
-            </p>
+              <p className="text-zinc-100">
+                Vitória do <span className="font-semibold">{team[d.winner]}</span>
+                {myTeam && ` · você ${myWin ? "ganhou" : "perdeu"}`}
+              </p>
+            </div>
           )}
           {d.predictedWinA !== null && (
-            <p className="text-center text-xs text-zinc-400">
+            <p className="text-center text-sm text-zinc-300">
               Previsão do balanceamento: {team.A} {Math.round(d.predictedWinA * 100)}% ·{" "}
               {team.B} {100 - Math.round(d.predictedWinA * 100)}%
             </p>
@@ -210,7 +193,7 @@ export default async function PartidaPage({
 
       {mvp && (
         <section className="flex flex-col gap-3">
-          <h2 className="section-title text-lg">
+          <h2 className="section-title text-2xl">
             Destaques{mapOrder !== null && ` · ${d.maps.find((m) => m.order === mapOrder)?.name}`}
           </h2>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
@@ -225,7 +208,7 @@ export default async function PartidaPage({
       )}
 
       <section className="flex flex-col gap-2">
-        <h2 className="section-title text-lg">Mapas</h2>
+        <h2 className="section-title text-2xl">Mapas</h2>
         <ul className="flex flex-col gap-2">
           {d.maps.map((m) => {
             const w = m.scoreA != null && m.scoreB != null ? (m.scoreA > m.scoreB ? "A" : m.scoreB > m.scoreA ? "B" : null) : null;
@@ -267,7 +250,7 @@ export default async function PartidaPage({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="section-title text-lg">
+        <h2 className="section-title text-2xl">
           {d.veto.length ? "Veto" : "Escolha dos mapas"}
         </h2>
         {d.veto.length ? (
@@ -296,7 +279,7 @@ export default async function PartidaPage({
 
       <section className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="section-title text-lg">Placar dos jogadores</h2>
+          <h2 className="section-title text-2xl">Placar dos jogadores</h2>
           {d.maps.length > 1 && hasStats && (
             <nav className="flex gap-1 text-sm">
               <Tab href={`/partidas/${d.id}`} active={mapOrder === null}>Série</Tab>
@@ -345,7 +328,7 @@ export default async function PartidaPage({
 
       {demoCfg && (
         <section className="flex flex-col gap-2">
-          <h2 className="section-title text-lg">Demos</h2>
+          <h2 className="section-title text-2xl">Demos</h2>
           {demos.length ? (
             <ul className="flex flex-wrap gap-2">
               {demos.map((x) => (
@@ -441,18 +424,17 @@ function MvpCard({
     </div>
   );
   return (
-    <div className="relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-amber-500/40 bg-zinc-900 bg-[radial-gradient(120%_60%_at_50%_0%,rgb(232_159_26/0.2),transparent)] p-5">
-      <span className="flex items-center gap-1.5 font-display text-lg font-bold uppercase tracking-wide text-amber-400">
-        <span aria-hidden>★</span> {estimated ? "MVP estimado" : "MVP da partida"}
+    <div className="relative flex flex-col items-center justify-center gap-3 overflow-hidden border-t-4 border-amber-500 bg-[#1a140d] p-5">
+      <span className="brush origin-center text-3xl text-amber-400"> {estimated ? "MVP estimado" : "MVP da partida"}
       </span>
       {estimated && <p className="text-center text-xs text-zinc-400">{estimated}</p>}
       <Link href={`/jogadores/${line.playerId}`} className="flex flex-col items-center gap-2">
         <PlayerAvatar
           nickname={line.nickname}
           url={line.avatarUrl}
-          className="size-24 bg-zinc-800 text-4xl text-cream ring-2 ring-amber-500/70"
+          className="size-32 rounded-sm! bg-zinc-800 text-6xl text-cream"
         />
-        <span className="max-w-full truncate font-display text-2xl font-bold text-cream hover:underline">
+        <span className="max-w-full truncate font-display text-4xl leading-none font-extrabold uppercase text-cream hover:underline">
           {line.nickname}
         </span>
       </Link>
@@ -491,7 +473,7 @@ function HighlightRow({ h }: { h: Highlight }) {
         className="flex items-center gap-3 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70 py-2 pr-4 hover:border-zinc-600"
       >
         <span aria-hidden className={`w-1 self-stretch ${h.line.team === "A" ? "bg-sky-400" : "bg-amber-500"}`} />
-        <PlayerAvatar nickname={h.line.nickname} url={h.line.avatarUrl} className="size-10 bg-zinc-800 text-base text-cream" />
+        <PlayerAvatar nickname={h.line.nickname} url={h.line.avatarUrl} className="size-10 rounded-sm! bg-zinc-800 text-lg text-cream" />
         <span className="min-w-0 flex-1 truncate font-semibold">{h.line.nickname}</span>
         <span className="flex flex-col items-end leading-tight">
           <span className="font-display text-2xl font-bold tabular-nums text-cream">{h.value}</span>
@@ -586,7 +568,7 @@ function ScoreTable({
                   <td className={`${sticky} max-w-36 px-3 py-2 sm:max-w-48 ${mine ? "bg-[#1c160c]" : ""}`}>
                     <Link href={`/jogadores/${l.playerId}`} className="flex items-center gap-2 hover:underline">
                       <span className="relative">
-                        <PlayerAvatar nickname={l.nickname} url={l.avatarUrl} className="size-7 bg-zinc-800 text-xs text-cream" />
+                        <PlayerAvatar nickname={l.nickname} url={l.avatarUrl} className="size-7 rounded-sm! bg-zinc-800 text-sm text-cream" />
                         {l.playerId === mvpId && (
                           <span title={estimated ? "MVP estimado" : "MVP"} className="absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-sm bg-amber-400 text-[9px] leading-none text-zinc-950">
                             ★

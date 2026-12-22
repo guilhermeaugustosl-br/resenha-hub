@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import { NotificationRow } from "@/components/notification-bell";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
@@ -15,13 +16,10 @@ export default async function AvisosPage() {
   await markReadTx(db, me.id);
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">Avisos</h1>
-        <p className="text-sm text-zinc-400">
-          Lobby aberto, vaga liberada, check-in, partida liberada, resultado, conquistas e faltas (comprometimento).
+      <PageHero map="cache" kicker="Fica ligado" title="Avisos">
+        Lobby aberto, vaga liberada, check-in, partida liberada, resultado, conquistas e faltas (comprometimento).
           Ficam aqui por {KEEP_DAYS} dias.
-        </p>
-      </div>
+      </PageHero>
       {rows.length === 0 ? (
         <p className="surface p-6 text-center text-sm text-zinc-400">
           Nenhum aviso ainda.

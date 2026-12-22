@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import { and, asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { OnlineList } from "@/components/online";
@@ -15,10 +16,9 @@ export default async function OnlinePage() {
     .orderBy(asc(p.nickname));
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">Online agora</h1>
-        <p className="text-sm text-zinc-400">Quem está com o site aberto neste momento.</p>
-      </div>
+      <PageHero map="inferno" kicker="Quem tá on" title="Online agora">
+        Quem está com o site aberto neste momento.
+      </PageHero>
       <OnlineList nicks={nicks} />
     </div>
   );

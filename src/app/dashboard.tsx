@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import bonecoCafe from "@/assets/boneco-cafe.webp";
 import { LobbyCard } from "@/components/lobby-card";
-import { LogoMark } from "@/components/logo";
+import { PosterPhoto } from "@/components/page-hero";
 import { PatenteBadge } from "@/components/patente";
 import { getDb } from "@/db";
 import type { CurrentPlayer } from "@/lib/auth";
@@ -23,8 +26,8 @@ const fmt = (x: number | null | undefined, casas: number, sufixo = "") =>
 function Mini({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
     <div className="flex items-baseline gap-1.5" title={hint}>
-      <span className="eyebrow text-zinc-500">{label}</span>
-      <span className="font-display text-lg leading-none font-bold tabular-nums text-cream">{value}</span>
+      <span className="eyebrow text-zinc-300">{label}</span>
+      <span className="font-display text-xl leading-none font-bold tabular-nums text-cream">{value}</span>
     </div>
   );
 }
@@ -32,8 +35,8 @@ function Mini({ label, value, hint }: { label: string; value: string; hint: stri
 function Big({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
     <div className="flex flex-col">
-      <span className="eyebrow text-zinc-500">{label}</span>
-      <span className={`font-display text-3xl leading-tight font-bold tabular-nums ${accent ? "text-amber-400" : "text-cream"}`}>
+      <span className="eyebrow text-zinc-300">{label}</span>
+      <span className={`numeral ${accent ? "text-7xl text-amber-400 sm:text-8xl" : "text-5xl text-cream sm:text-6xl"}`}>
         {value}
       </span>
     </div>
@@ -41,14 +44,14 @@ function Big({ label, value, accent }: { label: string; value: string; accent?: 
 }
 
 const atalhos = [
-  { href: "/ranking", titulo: "Ranking", texto: "Quem está no topo" },
-  { href: "/partidas", titulo: "Partidas", texto: "Placar e stats" },
-  { href: "/temporadas", titulo: "Temporadas", texto: "Tabela da temporada" },
-  { href: "/conquistas", titulo: "Conquistas", texto: "Medalhas da galera" },
-];
+  { href: "/ranking", titulo: "Ranking", mapa: "nuke", texto: "Quem está no topo" },
+  { href: "/partidas", titulo: "Partidas", mapa: "overpass", texto: "Placar e stats" },
+  { href: "/temporadas", titulo: "Temporadas", mapa: "cobblestone", texto: "Tabela da temporada" },
+  { href: "/conquistas", titulo: "Conquistas", mapa: "vertigo", texto: "Medalhas da galera" },
+] as const;
 
 /** Início logado: quem sou eu na Resenha, o que está rolando agora e minhas últimas. */
-export async function Dashboard({ me }: { me: CurrentPlayer }) {
+export async function Dashboard({ me, children }: { me: CurrentPlayer; children?: ReactNode }) {
   const db = getDb() as AnyDb;
   const agendaDia = defaultDay();
   const [profile, pat, rank, lobbies, awards] = await Promise.all([
@@ -73,58 +76,61 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
   const t = profile && profile.statMatches > 0 ? profile.totals : null;
 
   return (
-    <div className="stagger flex flex-col gap-8">
-      <section className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-[radial-gradient(120%_140%_at_100%_0%,rgb(232_159_26/0.22),transparent_55%),linear-gradient(180deg,#1d1710,#110e0a)] p-5 sm:p-7">
+    <div className="stagger flex flex-col gap-10">
+      <section className="poster bleed">
+        <PosterPhoto map="mirage" />
         {foto ? (
-          // Foto do jogador "sombreada" no fundo do card, sumindo para a esquerda e para baixo.
+          // Foto do jogador no lado direito do cartaz, sumindo para a esquerda e para baixo.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={foto}
             alt=""
             aria-hidden
             referrerPolicy="no-referrer"
-            className="pointer-events-none absolute inset-y-0 right-0 h-full w-2/3 object-cover opacity-30 grayscale-[35%] [mask-image:linear-gradient(to_left,black_15%,transparent_95%)] sm:w-1/2"
+            className="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-3/4 object-cover opacity-55 [mask-image:linear-gradient(to_left,black_20%,transparent_95%)] sm:w-1/2 sm:opacity-75"
           />
         ) : (
-          <LogoMark
-            cup={false}
-            className="pointer-events-none absolute -top-10 -right-10 size-56 text-amber-500 opacity-[0.09] sm:size-72"
+          <Image
+            src={bonecoCafe}
+            alt=""
+            aria-hidden
+            sizes="(min-width: 640px) 440px, 260px"
+            className="pointer-events-none absolute top-2 -right-14 -z-10 h-auto w-[260px] opacity-80 sm:top-auto sm:right-[6vw] sm:bottom-0 sm:w-[440px] sm:opacity-100"
           />
         )}
-        <div className="relative flex flex-col gap-5">
+        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(11_9_7/0.88),rgb(11_9_7/0.35)_70%,transparent)] sm:bg-[linear-gradient(0deg,rgb(11_9_7/0.8),transparent_70%)]" />
+        <div className="poster-body mx-auto flex w-full max-w-6xl flex-col gap-7 px-4 pt-10 pb-14 sm:pt-14 sm:pb-16">
           <div>
-            <p className="eyebrow text-amber-500">{roleLabel[me.role]}</p>
-            <h1 className="text-4xl leading-none font-bold sm:text-5xl">Fala, {me.nickname}!</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <p className="brush text-xl text-amber-400 sm:text-2xl">{roleLabel[me.role]}</p>
+            <h1 className="poster-title mt-2 max-w-[12ch]">Fala, {me.nickname}!</h1>
+            <div className="mt-3 flex flex-wrap items-center gap-2 font-semibold">
               {pat && <PatenteBadge p={pat} mostrarPontos />}
-              {streak >= 2 && <span className="text-emerald-400">🔥 {streak} vitórias seguidas</span>}
-              {streak <= -2 && <span className="text-zinc-400">{-streak} derrotas seguidas, bora virar</span>}
+              {streak >= 2 && <span className="text-emerald-300">🔥 {streak} vitórias seguidas</span>}
+              {streak <= -2 && <span className="text-zinc-200">{-streak} derrotas seguidas, bora virar</span>}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+          <div className="grid grid-cols-2 items-end gap-x-6 gap-y-5 sm:flex sm:flex-wrap sm:gap-x-12">
             <Big label="RP" value={profile && played > 0 ? String(toRp(profile.rating)) : "–"} accent />
-            <div className="flex flex-col">
-              <span className="eyebrow text-zinc-500">Rating</span>
-              <span className="mt-1 flex items-center gap-2">
-                {meuRating ? <RatingBadge value={meuRating.avg} /> : <span className="font-display text-3xl font-bold text-cream">–</span>}
-              </span>
-            </div>
             <Big label="Posição" value={pos >= 0 ? `#${pos + 1}` : "–"} />
             <Big label="Partidas" value={String(played)} />
             <Big label="Vitórias" value={played ? `${Math.round((wins / played) * 100)}%` : "–"} />
           </div>
           <div
             aria-label="Suas estatísticas nas partidas"
-            className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-amber-500/20 pt-3"
+            className="flex flex-wrap items-center gap-x-6 gap-y-2"
           >
+            <div className="flex items-center gap-1.5">
+              <span className="eyebrow text-zinc-300">Rating</span>
+              {meuRating ? <RatingBadge value={meuRating.avg} /> : <span className="font-display text-lg font-bold text-cream">–</span>}
+            </div>
             <Mini label="K/D" value={fmt(t?.kd, 2)} hint="Abates por morte" />
             <Mini label="ADR" value={fmt(t?.adr, 1)} hint="Dano médio por round" />
             <Mini label="HS" value={fmt(t?.hsPct, 1, "%")} hint="Abates com tiro na cabeça" />
-            {!t && <span className="text-xs text-zinc-500">Aparecem depois da primeira partida no servidor.</span>}
+            {!t && <span className="text-sm text-zinc-300">Aparecem depois da primeira partida no servidor.</span>}
           </div>
           {last.length > 0 && (
             <div className="flex items-center gap-2">
-              <span className="eyebrow text-zinc-500">Últimas</span>
+              <span className="eyebrow text-zinc-300">Últimas</span>
               <ol className="flex gap-1">
                 {last.map((m) => (
                   <li key={m.matchId}>
@@ -132,7 +138,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
                       href={`/partidas/${m.matchId}`}
                       title={`${m.won ? "Vitória" : "Derrota"} · ${formatLabel[m.format]}`}
                       className={`flex size-7 items-center justify-center rounded font-display text-sm font-bold ${
-                        m.won ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/15 text-red-300"
+                        m.won ? "bg-emerald-500 text-zinc-950" : "bg-red-600 text-white"
                       }`}
                     >
                       {m.won ? "V" : "D"}
@@ -144,6 +150,8 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
           )}
         </div>
       </section>
+
+      {children}
 
       {!me.steamId64 && (
         <section
@@ -163,46 +171,10 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
         </section>
       )}
 
-      {agendaAbertos.length > 0 && (
-        <section aria-label="Agenda" className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="section-title text-xl">Mix {dayLabel(agendaDia)}</h2>
-            <Link href="/agenda" className="font-display text-sm font-bold uppercase tracking-wider text-amber-400 hover:text-amber-300">
-              Agenda →
-            </Link>
-          </div>
-          <Link href="/agenda" className="surface lift flex flex-col gap-3 p-4 hover:border-amber-500/60">
-            <span className="flex items-end gap-1.5" aria-hidden>
-              {agendaAbertos.map((h) => {
-                const pct = Math.max(6, Math.min(100, (h.count / AGENDA.minPlayers) * 100));
-                const ok = h.count >= AGENDA.minPlayers;
-                return (
-                  <span key={h.hour} className="flex flex-1 flex-col items-center gap-1">
-                    <span className="flex h-12 w-full items-end overflow-hidden rounded bg-zinc-800">
-                      <span
-                        className={`w-full rounded ${ok ? "bg-emerald-500" : h.iVoted ? "bg-amber-400" : "bg-amber-500/60"}`}
-                        style={{ height: `${pct}%` }}
-                      />
-                    </span>
-                    <span className={`font-display text-xs tabular-nums ${h.iVoted ? "font-bold text-amber-300" : "text-zinc-500"}`}>
-                      {h.hour}
-                    </span>
-                  </span>
-                );
-              })}
-            </span>
-            <span className="text-sm text-zinc-300">
-              {meus.length
-                ? `Você marcou ${meus.join(", ")}. Marcar não garante vaga: entre no lobby quando abrir.`
-                : "Que horas você pode jogar? Toque para marcar na agenda."}
-            </span>
-          </Link>
-        </section>
-      )}
-
-      <section className="flex flex-col gap-3">
+      <div className={`grid items-start gap-10 lg:gap-8 ${agendaAbertos.length > 0 ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
+      <section className="flex min-w-0 flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="section-title text-xl">Lobbies agora</h2>
+          <h2 className="section-title text-2xl">Lobbies agora</h2>
           <Link href="/lobbies" className="font-display text-sm font-bold uppercase tracking-wider text-amber-400 hover:text-amber-300">
             Ver todos →
           </Link>
@@ -219,7 +191,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
             )}
           </div>
         ) : (
-          <ul className="stagger grid gap-3 md:grid-cols-2">
+          <ul className="stagger grid gap-4">
             {lobbies.map((r) => (
               <li key={r.id}>
                 <LobbyCard r={r} />
@@ -229,14 +201,50 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
         )}
       </section>
 
+      {agendaAbertos.length > 0 && (
+        <section aria-label="Agenda" className="flex min-w-0 flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="section-title text-2xl">Mix {dayLabel(agendaDia)}</h2>
+            <Link href="/agenda" className="font-display text-sm font-bold uppercase tracking-wider text-amber-400 hover:text-amber-300">
+              Agenda →
+            </Link>
+          </div>
+          <Link href="/agenda" className="surface lift flex flex-col gap-3 p-4 hover:border-amber-500/60">
+            <span className="flex items-end gap-1.5" aria-hidden>
+              {agendaAbertos.map((h) => {
+                const pct = Math.max(6, Math.min(100, (h.count / AGENDA.minPlayers) * 100));
+                const ok = h.count >= AGENDA.minPlayers;
+                return (
+                  <span key={h.hour} className="flex flex-1 flex-col items-center gap-1">
+                    <span className="flex h-32 w-full items-end bg-zinc-800/70">
+                      <span
+                        className={`w-full ${ok ? "bg-emerald-500" : h.iVoted ? "bg-amber-400" : "bg-amber-500/60"}`}
+                        style={{ height: `${pct}%` }}
+                      />
+                    </span>
+                    <span className={`font-display text-base tabular-nums ${h.iVoted ? "font-bold text-amber-300" : "text-zinc-500"}`}>
+                      {h.hour}
+                    </span>
+                  </span>
+                );
+              })}
+            </span>
+            <span className="text-sm text-zinc-300">
+              {meus.length
+                ? `Você marcou ${meus.join(", ")}. Marcar não garante vaga: entre no lobby quando abrir.`
+                : "Que horas você pode jogar? Toque para marcar na agenda."}
+            </span>
+          </Link>
+        </section>
+      )}
+      </div>
+
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {atalhos.map((a) => (
-          <Link key={a.href} href={a.href} className="group surface lift p-4 hover:border-amber-500/60">
-            <span className="block font-display text-lg font-bold uppercase text-cream">{a.titulo}</span>
-            <span className="block text-sm text-zinc-500">{a.texto}</span>
-            <span aria-hidden className="mt-2 block font-display text-amber-400 transition-transform group-hover:translate-x-1">
-              →
-            </span>
+          <Link key={a.href} href={a.href} className="group lift relative isolate flex min-h-36 flex-col justify-end overflow-hidden p-4 sm:min-h-44">
+            <PosterPhoto map={a.mapa} />
+            <span className="block font-display text-2xl leading-none font-extrabold uppercase text-cream sm:text-3xl">{a.titulo}</span>
+            <span className="mt-1 block text-sm text-zinc-200">{a.texto}</span>
           </Link>
         ))}
       </section>

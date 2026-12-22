@@ -20,18 +20,18 @@ export function LobbySteps({ status }: { status: LobbyStatus }) {
           <li
             key={s.label}
             aria-current={now ? "step" : undefined}
-            className={`flex flex-col items-center gap-1 font-display text-[0.7rem] font-semibold uppercase tracking-wider sm:text-xs ${
-              now ? "text-amber-400" : done ? "text-zinc-300" : "text-zinc-600"
+            className={`flex flex-col items-center gap-1 font-display text-sm font-semibold uppercase ${
+              now ? "text-amber-400" : done ? "text-cream" : "text-zinc-300"
             }`}
           >
             <span
               aria-hidden
-              className={`flex size-6 items-center justify-center rounded-full border text-[0.7rem] ${
+              className={`flex size-8 items-center justify-center rounded-sm border text-base ${
                 now
-                  ? "border-amber-500 bg-amber-500 text-zinc-950 shadow-[0_0_12px_rgb(232_159_26/0.6)]"
+                  ? "border-amber-500 bg-amber-500 text-zinc-950"
                   : done
-                    ? "border-amber-500/50 bg-amber-500/10 text-amber-400"
-                    : "border-zinc-700 text-zinc-600"
+                    ? "border-amber-500/70 bg-zinc-950 text-amber-400"
+                    : "border-zinc-600 bg-zinc-950/70 text-zinc-400"
               }`}
             >
               {done ? "✓" : i + 1}

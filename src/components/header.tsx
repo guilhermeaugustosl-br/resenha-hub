@@ -36,8 +36,8 @@ export async function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 md:pb-1">
+      <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 md:pb-1">
           <Link href="/" className="mr-auto" aria-label="RESENHA HUB, página inicial">
             <Logo />
           </Link>
@@ -93,7 +93,7 @@ export async function Header() {
           )}
         </div>
         {me && (
-          <nav aria-label="Menu principal" className="mx-auto hidden max-w-5xl items-center gap-6 px-4 md:flex">
+          <nav aria-label="Menu principal" className="mx-auto hidden max-w-6xl items-center gap-1 px-2 md:flex">
             {MAIN.map((m) => (
               <NavLink key={m.href} href={m.href}>
                 {m.label}

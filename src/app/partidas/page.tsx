@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import Form from "next/form";
 import Link from "next/link";
 import { MatchResultCard } from "@/components/match-result-card";
@@ -27,12 +28,9 @@ export default async function PartidasPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-3xl font-bold">Partidas</h1>
-        <p className="text-sm text-zinc-400">
-          Histórico das partidas encerradas, com placar, times e stats.
-        </p>
-      </div>
+      <PageHero map="overpass" kicker="O que já rolou" title="Partidas">
+        Histórico das partidas encerradas, com placar, times e stats.
+      </PageHero>
 
       <Form
         action="/partidas"

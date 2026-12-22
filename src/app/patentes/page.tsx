@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
@@ -34,13 +35,10 @@ export default async function PatentesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Patentes</h1>
-        <p className="text-sm text-zinc-400">
-          Seu RP vira pontos e os pontos viram patente. Cada divisão tem{" "}
+      <PageHero map="ancient" kicker="Sobe de nível" title="Patentes">
+        Seu RP vira pontos e os pontos viram patente. Cada divisão tem{" "}
           {PONTOS_POR_DIVISAO} pontos.
-        </p>
-      </div>
+      </PageHero>
 
       <section className="surface p-4">
         <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500">

@@ -32,7 +32,7 @@ test("jogador envia, vê e remove a foto de perfil", async ({ browser }) => {
 
     await page.goto(`/jogadores/${(await sql`select id from players where nickname = ${me.nick}`)[0].id}`);
     await expect(page.getByRole("heading", { name: me.nick })).toBeVisible();
-    await expect(page.locator(`main img[src="${url}"]`)).toBeVisible();
+    await expect(page.locator(`main img[src="${url}"]`).last()).toBeVisible();
     if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/jogador-com-foto-celular.png` });
 
     await page.goto("/perfil");

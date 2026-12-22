@@ -34,12 +34,16 @@ então qualquer classe `zinc-*` ou `amber-*` já sai na paleta. Verde e vermelho
 - **Geist** (`font-sans`): textos corridos e formulários.
 - Lema: classe `tagline` ("COMPETITIVIDADE E EVOLUÇÃO").
 
-## Componentes visuais (dez/2026)
-Classes utilitárias em `src/app/globals.css`, para não repetir cor e fonte página a página:
-- `btn` (Saira em caixa alta, toque que afunda) + `btn-glow` (brilho dourado do botão principal).
-- `surface`: cartão padrão com relevo leve. `section-title`: subtítulo com o risco dourado.
-- `eyebrow`: rótulo pequeno em caixa alta (RATING, POSIÇÃO…).
-- Todo `h2` sai em caixa alta; um grão leve de pôster fica por cima do site inteiro.
+## Componentes visuais: o cartaz (22/12/2026)
+A ideia que amarra tudo é o cartaz da comunidade: foto de mapa impressa em preto e dourado, frase a pincel,
+título gigante e papel rasgado. Classes em `src/app/globals.css`, para não repetir cor e fonte página a página:
+- `<PageHero map kicker title>` (`src/components/page-hero.tsx`): topo padrão das páginas. `<PosterPhoto map>` é só a foto em duas cores.
+- `poster` + `bleed`: faixa de borda a borda com a base rasgada. `poster-title`: título gigante. `numeral`: número de placar.
+- `brush`: frase curta a pincel (uma por tela). `stamp`: carimbo (VETADO, VITÓRIA, DERROTA).
+- `btn` + `btn-glow`: botão principal, chapa dourada com dois cantos cortados.
+- `surface`: cartão liso. `section-title`: subtítulo com o risco dourado. `eyebrow`: rótulo pequeno em caixa alta.
+- Cantos quase retos: os raios `md` a `2xl` do Tailwind foram reduzidos no `@theme`.
+- Foto do jogador atrás de texto sempre leva o véu escuro por cima (ver `dashboard.tsx`).
 
 Navegação: no celular, barra fixa embaixo (`src/components/mobile-nav.tsx`) com Início, Lobbies,
 Ranking, Partidas e "Mais" (resto do menu + Sair). No computador, menu no topo com as telas de

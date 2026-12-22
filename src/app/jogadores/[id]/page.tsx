@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PosterPhoto } from "@/components/page-hero";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -31,12 +32,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const n1 = (x: number | null) => (x === null ? "–" : x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 const n2 = (x: number | null) => (x === null ? "–" : x.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value, hint, big }: { label: string; value: string; hint?: string; big?: boolean }) {
   return (
-    <div className="surface px-3 py-2.5">
-      <div className="eyebrow text-zinc-500">{label}</div>
-      <div className="font-display text-2xl leading-tight font-bold tabular-nums text-cream">{value}</div>
-      {hint && <div className="text-xs text-zinc-500">{hint}</div>}
+    <div className={`flex min-w-0 flex-col gap-1 border-t-2 pt-2.5 ${big ? "border-amber-500" : "border-zinc-700"}`}>
+      <div className="text-sm text-zinc-400">{label}</div>
+      <div className={`numeral text-cream ${big ? "text-6xl sm:text-7xl" : "text-3xl"}`}>{value}</div>
+      {hint && <div className="text-xs text-zinc-400">{hint}</div>}
     </div>
   );
 }
@@ -64,16 +65,29 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
   const hasStats = p.statMatches > 0;
 
   return (
-    <div className="flex flex-col gap-5">
-      <section className="relative flex flex-wrap items-center gap-4 overflow-hidden rounded-2xl border border-amber-500/30 bg-[radial-gradient(120%_140%_at_100%_0%,rgb(232_159_26/0.2),transparent_55%),linear-gradient(180deg,#1d1710,#110e0a)] p-4 sm:p-6">
+    <div className="flex min-w-0 flex-col gap-8">
+      <section className="poster bleed">
+        <PosterPhoto map="nuke" />
+        {p.avatarUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={p.avatarUrl}
+            alt=""
+            aria-hidden
+            referrerPolicy="no-referrer"
+            className="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-3/4 object-cover opacity-50 [mask-image:linear-gradient(to_left,black_15%,transparent_95%)] sm:w-1/2"
+          />
+        )}
+        <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgb(11_9_7/0.88),rgb(11_9_7/0.35)_70%,transparent)] sm:bg-[linear-gradient(0deg,rgb(11_9_7/0.8),transparent_70%)]" />
+        <div className="poster-body mx-auto flex w-full max-w-6xl flex-wrap items-end gap-x-6 gap-y-5 px-4 pb-14 sm:pb-16">
         <PlayerAvatar
           nickname={p.nickname}
           url={p.avatarUrl}
-          className="size-16 bg-amber-500 text-3xl text-zinc-950 ring-4 ring-amber-500/25 sm:size-20 sm:text-4xl"
+          className="size-24 rounded-sm! bg-amber-500 text-6xl text-zinc-950 sm:size-40 sm:text-8xl"
         />
-        <div className="min-w-0 flex-1 basis-40">
-          <h1 className="truncate text-3xl font-bold sm:text-4xl">{p.nickname}</h1>
-          <p className="text-sm text-zinc-400">
+        <div className="min-w-0 flex-1 basis-full sm:basis-40">
+          <h1 className="poster-title mb-2">{p.nickname}</h1>
+          <p className="text-zinc-200">
             {roleLabel[p.role]}
             {p.isTest && " · jogador de teste"}
             {p.streak >= 2 && <span className="text-emerald-400"> · {p.streak} vitórias seguidas</span>}
@@ -88,13 +102,13 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
             <RoleTags roles={p.roles} showEmpty className="text-sm" />
           </div>
         </div>
-        <div className="flex w-full items-start justify-between gap-4 border-t border-amber-500/20 pt-3 sm:w-auto sm:justify-end sm:border-0 sm:pt-0">
+        <div className="flex w-full items-start justify-between gap-10 sm:w-auto sm:items-end sm:justify-end">
           {hasStats && (
             <div className="flex flex-col items-start text-left sm:items-center sm:text-center">
               <Dica
                 conteudo={`Média do Rating das partidas válidas (completas, com metade dos rounds ou mais), pesada pelos rounds jogados. ${RATING_EXPLICACAO}`}
               >
-                <span className="eyebrow text-zinc-500 underline decoration-dotted underline-offset-2">
+                <span className="eyebrow text-zinc-300 underline decoration-dotted underline-offset-2">
                   {rating ? "Rating médio" : "Rating"}
                 </span>
               </Dica>
@@ -113,14 +127,15 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
             </div>
           )}
           <div className="text-right">
-            <div className="eyebrow text-zinc-500">RP</div>
-            <div className="font-display text-4xl leading-none font-bold tabular-nums text-amber-400">{toRp(p.rating)}</div>
+            <div className="eyebrow text-zinc-300">RP</div>
+            <div className="numeral text-7xl text-amber-400 sm:text-8xl">{toRp(p.rating)}</div>
             {p.rating !== p.skillRating && (
               <div className="mt-1 text-xs text-zinc-500" title="RP de jogo menos o desconto do comprometimento">
                 {toRp(p.skillRating)} − {toRp(p.skillRating) - toRp(p.rating)} compr.
               </div>
             )}
           </div>
+        </div>
         </div>
       </section>
 
@@ -133,11 +148,13 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         </p>
       )}
 
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Partidas" value={String(p.played)} />
-        <Stat label="Vitórias" value={String(p.wins)} hint={winPct === null ? undefined : `${winPct}% de aproveitamento`} />
-        <Stat label="K/D" value={hasStats ? n2(t.kd) : "–"} hint={hasStats ? `${t.kills} abates · ${t.deaths} mortes` : undefined} />
-        <Stat label="ADR" value={hasStats ? n1(t.adr) : "–"} hint="dano por round" />
+      <section className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
+        <Stat big label="Partidas" value={String(p.played)} />
+        <Stat big label="Vitórias" value={String(p.wins)} hint={winPct === null ? undefined : `${winPct}% de aproveitamento`} />
+        <Stat big label="K/D" value={hasStats ? n2(t.kd) : "–"} hint={hasStats ? `${t.kills} abates · ${t.deaths} mortes` : undefined} />
+        <Stat big label="ADR" value={hasStats ? n1(t.adr) : "–"} hint="dano por round" />
+      </section>
+      <section aria-label="Mais números" className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-5">
         <Stat label="HS%" value={hasStats ? `${n1(t.hsPct)}%` : "–"} hint="abates na cabeça" />
         <Stat label="MVP da partida" value={hasStats ? String(mvpsPartida) : "–"} hint={mvpsEstimados ? `+${mvpsEstimados} estimado${mvpsEstimados > 1 ? "s" : ""} (fora da contagem oficial)` : "vezes com o maior Rating"} />
         <Stat
@@ -162,9 +179,9 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
 
       <section className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="section-title">Partidas recentes</h2>
+          <h2 className="section-title text-2xl">Partidas recentes</h2>
           {p.matches.length > RECENTES && (
-            <Link href={`/jogadores/${p.id}/partidas`} className="text-sm text-zinc-400 hover:text-amber-400">
+            <Link href={`/jogadores/${p.id}/partidas`} className="text-right text-sm text-zinc-400 hover:text-amber-400">
               Histórico completo de partidas ›
             </Link>
           )}
@@ -189,7 +206,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
 
       {!p.isTest && (
         <section className="flex flex-col gap-2">
-          <h2 className="section-title">Faceit e Premier</h2>
+          <h2 className="section-title text-2xl">Faceit e Premier</h2>
           <Suspense fallback={<ExternalRanksSkeleton />}>
             <ExternalRanksSection steamId={p.steamId64} own={p.id === me.id} />
           </Suspense>
@@ -204,7 +221,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
       {!p.isTest && <RivalidadesSection playerId={p.id} />}
 
       <section className="flex flex-col gap-2">
-        <h2 className="section-title">Conquistas</h2>
+        <h2 className="section-title text-2xl">Conquistas</h2>
         <Achievements playerId={id} />
       </section>
 

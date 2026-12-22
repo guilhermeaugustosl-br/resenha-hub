@@ -71,7 +71,8 @@ export function MatchHistoryTable({
   });
   return (
     <>
-      <div className="overflow-x-auto rounded-xl border border-zinc-800">
+      {/* relative: segura o texto só para leitor de tela, que senão alarga a página no celular */}
+      <div className="relative overflow-x-auto rounded-xl border border-zinc-800">
         <table className="w-full min-w-[640px] border-separate border-spacing-y-1 px-1 text-sm">
           <thead>
             <tr className="text-left text-xs text-zinc-500">

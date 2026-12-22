@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getDb } from "@/db";
@@ -147,18 +148,20 @@ export default async function ComunidadePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow text-amber-500">Resenha CS2</p>
-          <h1 className="text-3xl font-bold">Comunidade</h1>
-          <p className="text-sm text-zinc-400">TeamSpeak, servidor e links da galera num lugar só. Toque para copiar ou abrir.</p>
-        </div>
-        {admin && (
-          <Link href="/admin/comunidade" className="btn rounded-md border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:border-amber-500/60">
-            Editar
-          </Link>
-        )}
-      </div>
+      <PageHero
+        map="inferno"
+        kicker="Cola com a gente"
+        title="Comunidade"
+        actions={
+          admin && (
+            <Link href="/admin/comunidade" className="btn rounded-md border border-cream/40 bg-zinc-950/40 px-4 py-2 text-sm text-cream hover:border-amber-400 hover:text-amber-300">
+              Editar
+            </Link>
+          )
+        }
+      >
+        TeamSpeak, servidor e links da galera num lugar só. Toque para copiar ou abrir.
+      </PageHero>
 
       {links === null && (
         <p className="surface p-4 text-sm text-zinc-400">

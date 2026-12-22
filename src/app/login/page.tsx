@@ -1,4 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
+import bonecoCafe from "@/assets/boneco-cafe.webp";
 import { redirect } from "next/navigation";
 import { getCurrentPlayer } from "@/lib/auth";
 import { Alert, Card } from "@/components/ui";
@@ -19,6 +21,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const aviso = AVISOS[(await searchParams).aviso ?? ""];
   return (
     <div className="mx-auto max-w-sm">
+      {/* O mascote espia por cima do cartão. */}
+      <Image src={bonecoCafe} alt="" priority sizes="260px" className="mx-auto -mb-3 h-auto w-[230px] sm:w-[260px]" />
       <Card title="Entrar">
         {aviso && (
           <div className="mb-4">

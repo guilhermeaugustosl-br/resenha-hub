@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/page-hero";
 import Link from "next/link";
 import { InstallAppButton } from "@/components/install-app";
 import { Faq, HelpSection, Steps, SteamIdGuide, Tip } from "@/components/help";
@@ -30,11 +31,10 @@ export default async function HelpPage() {
 
   return (
     <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-bold">Ajuda</h1>
-        <p className="text-zinc-400">
+      <div className="flex flex-col gap-6">
+        <PageHero map="ancient" kicker="Tá perdido?" title="Ajuda">
           Tudo o que você precisa para jogar o mix da Resenha. Leva 3 minutos.
-        </p>
+        </PageHero>
         <nav aria-label="Nesta página" className="flex flex-wrap gap-2">
           {sections.map(([id, label]) => (
             <a
@@ -54,7 +54,7 @@ export default async function HelpPage() {
             </Link>
           )}
         </nav>
-      </header>
+      </div>
 
       <HelpSection id="comecar" title="Primeiros passos">
         <Steps>
