@@ -4,6 +4,7 @@ import bonecoCafe from "@/assets/boneco-cafe.webp";
 import { getCurrentPlayer } from "@/lib/auth";
 import { Alert } from "@/components/ui";
 import { Dashboard } from "./dashboard";
+import { TourInvite } from "@/components/help-menu";
 import { InstallAppBanner } from "@/components/install-app";
 
 const pilares = [
@@ -69,6 +70,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   return (
     <div className="flex flex-col gap-6">
       {erro === "permissao" && <Alert kind="error">Você não tem permissão para acessar aquela página.</Alert>}
+      <TourInvite />
       <InstallAppBanner />
       <Dashboard me={me} />
     </div>

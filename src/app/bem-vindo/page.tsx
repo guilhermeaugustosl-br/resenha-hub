@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { TourInvite } from "@/components/help-menu";
 import { SteamIdGuide } from "@/components/help";
 import { requirePlayer } from "@/lib/auth";
 import { ProfileForm } from "@/app/perfil/profile-form";
@@ -104,6 +105,8 @@ export default async function WelcomePage() {
           </Link>
         </Step>
       </ol>
+
+      <TourInvite always />
 
       <p className="text-sm text-zinc-500">
         Ficou com dúvida? A{" "}
