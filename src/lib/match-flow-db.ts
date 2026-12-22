@@ -85,6 +85,13 @@ export async function releaseMatchTx(
     if (m.releasedAt) return { ok: true, already: true, ...base };
     if (!lobby.serverId) return { ok: false, error: "Este lobby não tem servidor definido." };
 
+    // Trava o servidor: dois lobbies liberando ao mesmo tempo ficam em fila,
+    // senão os dois passariam pela checagem abaixo.
+    await tx
+      .select({ id: schema.gameServers.id })
+      .from(schema.gameServers)
+      .where(eq(schema.gameServers.id, lobby.serverId))
+      .for("update");
     // Um servidor, uma partida: outra liberada e não encerrada ocupa o MatchZy
     // (era o caso do "expulso do servidor": o servidor ficou com a partida
     // anterior carregada e barrou quem não estava nela).

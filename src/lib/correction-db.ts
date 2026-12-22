@@ -166,6 +166,7 @@ export async function correctMatchTx(
       { id: matchId, winner: after },
       ...later.map((x) => ({ id: x.id, winner: x.winner })),
     ];
+    if (!before) await refreshVoidedBeforeTx(tx, matchId, later.map((x) => x.id));
     const rating = await replayRatingsTx(tx, chain, {
       matchId,
       seasonId: target.seasonId,
@@ -193,6 +194,38 @@ export async function correctMatchTx(
       players: rating.size,
     };
   });
+}
+
+/**
+ * Partida anulada que volta a valer: enquanto estava anulada ela ficou fora da
+ * corrente, então o "antes" gravado nela pode estar velho (outra correção ou
+ * mudança de nível no meio tempo). O certo é a nota que cada jogador tinha
+ * naquele ponto: o "antes" da próxima partida válida dele ou, se não houver, a
+ * nota atual.
+ */
+async function refreshVoidedBeforeTx(tx: AnyDb, matchId: string, laterIds: string[]) {
+  const mp = schema.matchPlayers;
+  const p = schema.players;
+  const roster = await tx
+    .select({ playerId: mp.playerId, mu: p.ratingMu, sigma: p.ratingSigma })
+    .from(mp)
+    .innerJoin(p, eq(p.id, mp.playerId))
+    .where(eq(mp.matchId, matchId));
+  const next = laterIds.length
+    ? await tx
+        .select({ matchId: mp.matchId, playerId: mp.playerId, mu: mp.muBefore, sigma: mp.sigmaBefore })
+        .from(mp)
+        .where(inArray(mp.matchId, laterIds))
+    : [];
+  const order = new Map(laterIds.map((id, i) => [id, i]));
+  next.sort((a, b) => order.get(a.matchId)! - order.get(b.matchId)!);
+  for (const r of roster) {
+    const n = next.find((x) => x.playerId === r.playerId) ?? r;
+    await tx
+      .update(mp)
+      .set({ muBefore: n.mu, sigmaBefore: n.sigma })
+      .where(and(eq(mp.matchId, matchId), eq(mp.playerId, r.playerId)));
+  }
 }
 
 /**

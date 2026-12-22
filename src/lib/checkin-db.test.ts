@@ -195,6 +195,16 @@ async function playedMatch(playerId: string, at: Date, practice = false) {
 }
 
 describe("Nível de Comprometimento (sem suspensão)", () => {
+  it("abandono repetido no mesmo lobby não desconta duas vezes", async () => {
+    const falta = { playerId: players[1], reason: "abandon" as const, lobbyId, actorId: players[0] };
+    const first = await registerFaltaTx(db, falta);
+    expect(first).not.toBeNull();
+    expect(await registerFaltaTx(db, falta)).toBeNull();
+    // Anulada, pode ser registrada de novo.
+    await revokePenaltyTx(db, first!.id, players[0], null);
+    expect(await registerFaltaTx(db, falta)).not.toBeNull();
+  });
+
   it("falta tira pontos, ninguém fica impedido de entrar em lobby", async () => {
     const p = players[5];
     await registerFaltaTx(db, { playerId: p, reason: "no_show", actorId: players[0], now: T0 });

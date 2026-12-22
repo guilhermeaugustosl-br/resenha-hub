@@ -102,24 +102,76 @@ export async function setLevelTx(
       finishedAt: first.finishedAt!,
     });
     // Temporada já encerrada tem a classificação congelada: refaz.
-    const seasons = [
-      ...new Set(chain.map((c) => c.seasonId).filter((x): x is string => !!x)),
-    ];
-    if (seasons.length) {
-      const closed = await tx
-        .select({ id: schema.seasons.id })
-        .from(schema.seasons)
-        .where(
-          and(
-            inArray(schema.seasons.id, seasons),
-            eq(schema.seasons.isActive, false),
-          ),
-        )
-        .for("update");
-      for (const c of closed) await refreezeStandingsTx(tx, c.id);
-    }
+    await refreezeClosedTx(tx, chain.map((c) => c.seasonId));
     return { ok: true, count: chain.length };
   });
+}
+
+/** Refaz a classificação congelada das temporadas já encerradas da lista. */
+async function refreezeClosedTx(tx: AnyDb, seasonIds: (string | null)[]) {
+  const ids = [...new Set(seasonIds.filter((x): x is string => !!x))];
+  if (!ids.length) return;
+  const closed = await tx
+    .select({ id: schema.seasons.id })
+    .from(schema.seasons)
+    .where(and(inArray(schema.seasons.id, ids), eq(schema.seasons.isActive, false)))
+    .for("update");
+  for (const c of closed) await refreezeStandingsTx(tx, c.id);
+}
+
+/**
+ * Depois de apagar partidas: cada jogador de `restore` volta ao rating de
+ * antes da primeira partida apagada dele (`at` = quando ela terminou) e as
+ * partidas que continuam valendo dali em diante são refeitas em cima disso.
+ * Sem refazer, quem jogou de verdade depois perderia o que ganhou. Devolve as
+ * temporadas das partidas refeitas.
+ */
+async function replayWithoutTx(
+  tx: AnyDb,
+  restore: Map<string, { mu: number; sigma: number; at: Date }>,
+): Promise<(string | null)[]> {
+  if (!restore.size) return [];
+  const m = schema.matches;
+  const mp = schema.matchPlayers;
+  for (const [id, v] of restore)
+    await tx
+      .update(schema.players)
+      .set({ ratingMu: v.mu, ratingSigma: v.sigma })
+      .where(eq(schema.players.id, id));
+  const from = new Date(Math.min(...[...restore.values()].map((v) => v.at.getTime())));
+  const chain = await tx
+    .select({ id: m.id, winner: m.winner, seasonId: m.seasonId, finishedAt: m.finishedAt })
+    .from(m)
+    .where(
+      and(
+        isNotNull(m.winner),
+        isNotNull(m.finishedAt),
+        eq(m.practice, false),
+        sql`${m.finishedAt} >= ${from.toISOString()}::timestamptz`,
+      ),
+    )
+    .orderBy(asc(m.finishedAt), asc(m.id));
+  if (!chain.length) return [];
+  const rows = await tx
+    .select({ matchId: mp.matchId, playerId: mp.playerId })
+    .from(mp)
+    .where(inArray(mp.matchId, chain.map((c) => c.id)));
+  for (const [playerId, v] of restore) {
+    // A corrente parte do "antes" da primeira partida de cada um. Só acerta se
+    // ela veio depois da apagada; se veio antes, o "antes" dela já está certo.
+    const first = chain.find((c) => rows.some((r) => r.matchId === c.id && r.playerId === playerId));
+    if (first && first.finishedAt! >= v.at)
+      await tx
+        .update(mp)
+        .set({ muBefore: v.mu, sigmaBefore: v.sigma })
+        .where(and(eq(mp.matchId, first.id), eq(mp.playerId, playerId)));
+  }
+  await replayRatingsTx(tx, chain, {
+    matchId: chain[0].id,
+    seasonId: chain[0].seasonId,
+    finishedAt: chain[0].finishedAt!,
+  });
+  return chain.map((c) => c.seasonId);
 }
 
 /** Lê e trava quem age e quem é alterado, para checar a hierarquia na transação. */
@@ -330,6 +382,7 @@ export async function fillWithTestPlayersTx(
 export async function purgeTestDataTx(db: AnyDb): Promise<Result> {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
+    await lockRatings(tx);
     const testIds = (
       await tx
         .select({ id: schema.players.id })
@@ -389,19 +442,17 @@ export async function purgeTestDataTx(db: AnyDb): Promise<Result> {
           ),
         )
         .orderBy(asc(schema.matches.finishedAt));
-      const restore = new Map<string, { mu: number; sigma: number }>();
+      const restore = new Map<string, { mu: number; sigma: number; at: Date }>();
       for (const r of rows)
-        if (!restore.has(r.playerId))
-          restore.set(r.playerId, { mu: r.mu, sigma: r.sigma });
-      for (const [id, v] of restore) {
-        await tx
-          .update(schema.players)
-          .set({ ratingMu: v.mu, ratingSigma: v.sigma })
-          .where(eq(schema.players.id, id));
-      }
-      await tx
-        .delete(schema.matches)
-        .where(inArray(schema.matches.id, uniqueMatches));
+        if (r.at && !restore.has(r.playerId))
+          restore.set(r.playerId, { mu: r.mu, sigma: r.sigma, at: r.at });
+      const m = schema.matches;
+      const seasonIds = (
+        await tx.select({ id: m.seasonId }).from(m).where(inArray(m.id, uniqueMatches))
+      ).map((x) => x.id);
+      await tx.delete(m).where(inArray(m.id, uniqueMatches));
+      seasonIds.push(...(await replayWithoutTx(tx, restore)));
+      await refreezeClosedTx(tx, seasonIds);
     }
     if (lobbyIds.length)
       await tx
