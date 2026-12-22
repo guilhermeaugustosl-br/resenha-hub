@@ -4,7 +4,7 @@
  */
 export const PRIVACY = {
   /** Data da última mudança no texto. Ao mudar a política, atualize aqui. */
-  updatedAt: "15/12/2026",
+  updatedAt: "22/12/2026",
   /**
    * E-mail do encarregado (quem responde pedidos sobre dados). Opcional:
    * cadastre NEXT_PUBLIC_PRIVACY_EMAIL na Vercel. Sem ele, a página manda

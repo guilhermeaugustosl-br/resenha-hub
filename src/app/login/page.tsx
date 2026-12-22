@@ -8,6 +8,11 @@ export const metadata = { title: "Entrar · RESENHA HUB" };
 
 const AVISOS: Record<string, { kind: "ok" | "error"; text: string }> = {
   "email-confirmado": { kind: "ok", text: "E-mail confirmado! Agora é só entrar com seu e-mail e senha." },
+  "conta-excluida": { kind: "ok", text: "Sua conta foi excluída. Valeu por jogar com a gente!" },
+  "conta-excluida-email": {
+    kind: "error",
+    text: "Sua conta foi excluída e não entra mais, mas não conseguimos apagar seu e-mail agora. Fale com um admin para terminar.",
+  },
   "link-vencido": {
     kind: "error",
     text: "Esse link de confirmação venceu ou já foi usado. Entre com seu e-mail e senha: se ainda faltar confirmar, aparece o botão para mandar outro.",

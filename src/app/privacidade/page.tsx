@@ -211,13 +211,14 @@ export default function PrivacyPage() {
       <HelpSection id="tempo" title="7. Por quanto tempo guardamos">
         <List>
           <li>
-            <B>Conta e perfil:</B> enquanto você fizer parte da comunidade. Ao excluir a conta, o e-mail e a senha são
-            apagados e você não entra mais.
+            <B>Conta e perfil:</B> enquanto você fizer parte da comunidade. Você mesmo pode excluir a conta em
+            Meu perfil: e-mail, senha, SteamID64, foto, funções, horários da agenda e avisos são apagados na hora, e
+            você não entra mais.
           </li>
           <li>
             <B>Partidas e estatísticas:</B> ficam no histórico mesmo após a exclusão da conta, porque fazem parte do
-            resultado e do ranking dos outros jogadores. Se quiser, peça para trocarmos seu nick antes de excluir, e o
-            histórico deixa de mostrar quem você é.
+            resultado e do ranking dos outros jogadores. Elas continuam com o seu nick. Se quiser, troque o nick
+            antes de excluir, e o histórico deixa de mostrar quem você é.
           </li>
           <li>
             <B>Tentativas de login:</B> apagadas depois de 1 dia.
@@ -246,7 +247,7 @@ export default function PrivacyPage() {
           <li>a exclusão da sua conta.</li>
         </List>
         <P>
-          Nick e SteamID64 você mesmo corrige em{" "}
+          Nick e SteamID64 você mesmo corrige, e a conta você mesmo exclui, em{" "}
           <Link href="/perfil" className="text-amber-400 underline">
             Meu perfil
           </Link>

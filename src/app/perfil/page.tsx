@@ -11,6 +11,7 @@ import { dateTimeBR } from "@/lib/format";
 import { roleLabel } from "@/lib/permissions";
 import { Alert, Card } from "@/components/ui";
 import { AvatarForm } from "./avatar-form";
+import { DeleteAccount } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 import { RolesForm } from "./roles-form";
 
@@ -73,6 +74,11 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
             <p className="mt-2 text-xs text-zinc-500">Achou injusto? Fale com um organizador: ele pode anular a falta.</p>
           )}
         </CommitmentCard>
+      )}
+      {me.role !== "superadmin" && (
+        <Card title="Excluir conta">
+          <DeleteAccount nickname={me.nickname} />
+        </Card>
       )}
     </div>
   );

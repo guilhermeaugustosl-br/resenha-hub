@@ -2,12 +2,17 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
+import { deleteOwnAccountTx } from "@/lib/admin-db";
 import { requirePlayer } from "@/lib/auth";
 import { MAX_AVATAR_BYTES, sniffImageType } from "@/lib/avatar";
 import { deleteOwnAvatar, fetchSteamAvatar, storeAvatar } from "@/lib/avatar-server";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { csRolesSchema } from "@/lib/cs-roles";
+import type { AnyDb } from "@/lib/lobby-db";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fieldErrors, profileSchema } from "@/lib/validation";
 import type { FormState } from "./types";
 
@@ -137,4 +142,30 @@ export async function removeAvatar(_prev: FormState, _form: FormData): Promise<F
   await deleteOwnAvatar(me.avatarUrl);
   revalidateAvatar(me.id);
   return { ok: "Foto removida." };
+}
+
+/**
+ * "Excluir minha conta": só a de quem está logado (me.id), nunca a de outra
+ * pessoa. O cadastro e o login somem; o histórico de partidas fica.
+ */
+export async function deleteMyAccount(_prev: FormState, _form: FormData): Promise<FormState> {
+  void _form;
+  const me = await requirePlayer();
+  const r = await deleteOwnAccountTx(getDb() as AnyDb, me.id);
+  if (!r.ok) return { error: r.error };
+
+  await deleteOwnAvatar(r.avatarUrl);
+  let loginDeleted = true;
+  if (r.userId) {
+    const { error } = await createSupabaseAdminClient().auth.admin.deleteUser(r.userId);
+    if (error) {
+      // A conta já não entra (status "deleted"), mas o e-mail ficou no login: avisa.
+      console.error("deleteMyAccount auth", error.message);
+      loginDeleted = false;
+    }
+  }
+  // Limpa os cookies deste aparelho; o login já não existe, então erro aqui não importa.
+  await (await createSupabaseServerClient()).auth.signOut().catch(() => null);
+  revalidatePath("/", "layout");
+  redirect(loginDeleted ? "/login?aviso=conta-excluida" : "/login?aviso=conta-excluida-email");
 }
