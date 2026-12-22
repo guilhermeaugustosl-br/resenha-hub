@@ -215,13 +215,61 @@ export async function statsByPlayer(db: AnyDb): Promise<Map<string, LeaderInput>
   );
 }
 
+/** Partidas da média do Rating (as últimas válidas) e da forma recente. */
+export const RATING_WINDOW = 20;
+export const RATING_FORM_WINDOW = 5;
+/** Partidas válidas para entrar no ranking e no card de Rating. */
+export const RATING_MIN_MATCHES = 5;
+
+/**
+ * Rating médio ponderado pelos rounds do próprio jogador, nas últimas
+ * RATING_WINDOW partidas válidas (situação completa, metade dos rounds ou
+ * mais, com vencedor, sem treino). Forma recente: a mesma conta nas últimas
+ * RATING_FORM_WINDOW. Elegível com RATING_MIN_MATCHES válidas ou mais.
+ */
+export type RatingSummary = {
+  avg: number;
+  /** Partidas na média (até RATING_WINDOW). */
+  matches: number;
+  /** Total de partidas válidas (pode passar de RATING_WINDOW). */
+  valid: number;
+  eligible: boolean;
+  form: number;
+  formMatches: number;
+};
+
+/** Média ponderada por rounds, com 2 casas. */
+export function weightedRating(entries: { rating: number; rounds: number }[]): number | null {
+  const rounds = entries.reduce((a, e) => a + e.rounds, 0);
+  if (!rounds) return null;
+  return Math.round((entries.reduce((a, e) => a + e.rating * e.rounds, 0) / rounds) * 100) / 100;
+}
+
+/** Resume as partidas válidas de um jogador (mais novas primeiro). */
+export function summarizeRating(
+  newestFirst: { rating: number; rounds: number }[],
+): RatingSummary | null {
+  const last = newestFirst.slice(0, RATING_WINDOW);
+  const avg = weightedRating(last);
+  if (avg === null) return null;
+  const formEntries = newestFirst.slice(0, RATING_FORM_WINDOW);
+  return {
+    avg,
+    matches: last.length,
+    valid: newestFirst.length,
+    eligible: newestFirst.length >= RATING_MIN_MATCHES,
+    form: weightedRating(formEntries)!,
+    formMatches: formEntries.length,
+  };
+}
+
 export type MatchAwards = {
   /** Vezes que cada jogador foi o MVP oficial da partida (situação completa, Rating no RP). */
   mvps: Map<string, number>;
   /** MVPs estimados (sem multi-kills, incompleta, antecipada): fora da contagem oficial. */
   mvpsEstimated: Map<string, number>;
-  /** Rating médio (média do Rating de cada partida, como na FACEIT) e em quantas partidas. */
-  rating: Map<string, { avg: number; matches: number }>;
+  /** Rating médio e forma recente de cada jogador (ver RatingSummary). */
+  rating: Map<string, RatingSummary>;
   /** Rating de cada jogador em cada partida: matchId -> playerId -> Rating. */
   perMatch: Map<string, Map<string, number>>;
   /** Situação dos dados de cada partida (nula sem stats). */
@@ -258,6 +306,7 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
         muAfter: mp.muAfter,
         sigmaAfter: mp.sigmaAfter,
         perfFactor: mp.perfFactor,
+        finishedAt: m.finishedAt,
       })
       .from(mp)
       .innerJoin(m, eq(m.id, mp.matchId))
@@ -295,19 +344,26 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
       .innerJoin(m, eq(m.id, mm.matchId))
       .where(valid),
   ]);
-  const byMatch = new Map<string, { players: MatchPlayerInfo[]; stats: StatRow[]; maps: MapScore[] }>();
+  const byMatch = new Map<
+    string,
+    { players: MatchPlayerInfo[]; stats: StatRow[]; maps: MapScore[]; finishedAt: number }
+  >();
   const slot = (id: string) => {
     let x = byMatch.get(id);
-    if (!x) byMatch.set(id, (x = { players: [], stats: [], maps: [] }));
+    if (!x) byMatch.set(id, (x = { players: [], stats: [], maps: [], finishedAt: 0 }));
     return x;
   };
-  for (const { matchId, ...pl } of players) slot(matchId).players.push(pl as MatchPlayerInfo);
+  for (const { matchId, finishedAt, ...pl } of players) {
+    const x = slot(matchId);
+    x.players.push(pl as MatchPlayerInfo);
+    if (finishedAt) x.finishedAt = new Date(finishedAt).getTime();
+  }
   for (const { matchId, ...st } of stats) slot(matchId).stats.push(st as StatRow);
   for (const { matchId, ...mp } of maps) slot(matchId).maps.push(mp);
   const mvps = new Map<string, number>();
   const mvpsEstimated = new Map<string, number>();
   const situation = new Map<string, MatchSituation | null>();
-  const sums = new Map<string, { sum: number; matches: number }>();
+  const validByPlayer = new Map<string, { at: number; rating: number; rounds: number }[]>();
   const perMatch = new Map<string, Map<string, number>>();
   for (const [matchId, x] of byMatch) {
     if (!x.stats.length || !x.players.length) continue;
@@ -323,17 +379,20 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
     for (const l of lines) {
       if (l.impact === null) continue;
       ratings.set(l.playerId, l.impact);
-      if (l.fewRounds) continue; // aparece na partida, mas não entra na média
-      const acc = sums.get(l.playerId) ?? { sum: 0, matches: 0 };
-      acc.sum += l.impact;
-      acc.matches += 1;
-      sums.set(l.playerId, acc);
+      // Aparece na partida, mas só entra na média a partida completa, com
+      // metade dos rounds ou mais.
+      if (sit !== "completa" || l.fewRounds || !l.rounds) continue;
+      const list = validByPlayer.get(l.playerId) ?? [];
+      list.push({ at: x.finishedAt, rating: l.impact, rounds: l.rounds });
+      validByPlayer.set(l.playerId, list);
     }
     perMatch.set(matchId, ratings);
   }
-  const rating = new Map(
-    [...sums].map(([id, a]) => [id, { avg: Math.round((a.sum / a.matches) * 100) / 100, matches: a.matches }]),
-  );
+  const rating = new Map<string, RatingSummary>();
+  for (const [id, list] of validByPlayer) {
+    const sum = summarizeRating([...list].sort((a, b) => b.at - a.at));
+    if (sum) rating.set(id, sum);
+  }
   return { mvps, mvpsEstimated, rating, perMatch, situation };
 }
 
