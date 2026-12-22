@@ -59,7 +59,7 @@ export function LobbyCard({ r }: { r: ActiveLobby }) {
           <span className="font-display text-sm leading-none font-bold uppercase">
             {r.scheduledAt ? weekdayBR.format(r.scheduledAt).replace(".", "") : "sem horário"}
           </span>
-          <span className="numeral text-5xl sm:text-6xl">{r.scheduledAt ? timeBR.format(r.scheduledAt) : "Já"}</span>
+          <span className="numeral text-[2.65rem] sm:text-6xl">{r.scheduledAt ? timeBR.format(r.scheduledAt) : "Já"}</span>
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4">
           <div className="flex flex-wrap items-center gap-2">
