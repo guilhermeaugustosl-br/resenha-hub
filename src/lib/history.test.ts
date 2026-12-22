@@ -161,6 +161,30 @@ describe("fim normal do mapa e situação dos dados (PR A)", () => {
   });
 });
 
+describe("playerRating (Rating com dano, assistências e MVPs)", () => {
+  const base = { kills: 16, deaths: 15, rounds: 22, k1: 10, k2: 3, k3: 0, k4: 0, k5: 0 };
+  it("jogador na média da galera fica perto de 1,00", async () => {
+    const { playerRating } = await import("./history");
+    const r = playerRating({ ...base, damage: 22 * 80, assists: 5, mvps: 2 })!;
+    expect(r).toBeGreaterThan(0.9);
+    expect(r).toBeLessThan(1.1);
+  });
+  it("assistências, dano e MVPs sobem o Rating com os mesmos abates", async () => {
+    const { playerRating } = await import("./history");
+    const pouco = playerRating({ ...base, damage: 22 * 60, assists: 1, mvps: 0 })!;
+    const suporte = playerRating({ ...base, damage: 22 * 60, assists: 10, mvps: 0 })!;
+    const dano = playerRating({ ...base, damage: 22 * 100, assists: 1, mvps: 0 })!;
+    const mvp = playerRating({ ...base, damage: 22 * 60, assists: 1, mvps: 4 })!;
+    expect(suporte).toBeGreaterThan(pouco);
+    expect(dano).toBeGreaterThan(pouco);
+    expect(mvp).toBeGreaterThan(pouco);
+  });
+  it("sem rounds não tem Rating", async () => {
+    const { playerRating } = await import("./history");
+    expect(playerRating({ ...base, rounds: 0, damage: 0, assists: 0, mvps: 0 })).toBeNull();
+  });
+});
+
 describe("participação mínima e MVP estimado (PR B)", () => {
   const pl = (id: string, team: "A" | "B" = "A") => ({
     playerId: id, nickname: id, team, muBefore: 25, sigmaBefore: 8, muAfter: 26, sigmaAfter: 7.9, perfFactor: 1,
@@ -209,12 +233,14 @@ describe("participação mínima e MVP estimado (PR B)", () => {
   });
 
   it("B5 caiu e voltou (17 de 20): conta, com o Rating dos 17", async () => {
-    const { scoreboard, impactRating } = await import("./history");
+    const { scoreboard, playerRating } = await import("./history");
     const maps = [{ order: 1, scoreA: 13, scoreB: 7 }];
     const s = st("v", 1, 17, { kills: 14, deaths: 10, k2: 2 });
     const [l] = scoreboard([pl("v")], [s], null, maps);
     expect(l.fewRounds).toBe(false);
-    expect(l.impact).toBe(impactRating({ kills: 14, deaths: 10, rounds: 17, k1: 0, k2: 2, k3: 0, k4: 0, k5: 0 }));
+    expect(l.impact).toBe(
+      playerRating({ kills: 14, deaths: 10, rounds: 17, k1: 0, k2: 2, k3: 0, k4: 0, k5: 0, damage: 17 * 80, assists: 2, mvps: 0 }),
+    );
   });
 
   it("B6/B7 titular substituído fica com poucos rounds; quem nunca entrou fica sem stats", async () => {
@@ -246,7 +272,7 @@ describe("participação mínima e MVP estimado (PR B)", () => {
   });
 
   it("multi-kills estimados (Poisson) só na tela, quando a partida chegou sem nenhum", async () => {
-    const { estimateMultikills, impactRating, scoreboard } = await import("./history");
+    const { estimateMultikills, playerRating, scoreboard } = await import("./history");
     expect(estimateMultikills(0, 20)).toEqual({ k2: 0, k3: 0, k4: 0 });
     const e = estimateMultikills(28, 20); // 1,4 kill por round
     expect(e.k2).toBeCloseTo(20 * Math.exp(-1.4) * 1.4 ** 2 / 2, 6);
@@ -255,7 +281,9 @@ describe("participação mínima e MVP estimado (PR B)", () => {
     const maps = [{ order: 1, scoreA: 13, scoreB: 7 }];
     const old = [st("a", 1, 20, { k2: 0, kills: 28, deaths: 8 }), st("b", 1, 20, { k2: 0, kills: 10, deaths: 15 })];
     const [la] = scoreboard([pl("a"), pl("b")], old, null, maps).filter((l) => l.playerId === "a");
-    const semEstimativa = impactRating({ kills: 28, deaths: 8, rounds: 20, k1: 0, k2: 0, k3: 0, k4: 0, k5: 0 })!;
+    const semEstimativa = playerRating({
+      kills: 28, deaths: 8, rounds: 20, k1: 0, k2: 0, k3: 0, k4: 0, k5: 0, damage: 1600, assists: 2, mvps: 0,
+    })!;
     expect(la.impact!).toBeGreaterThan(semEstimativa); // multi-kills contam
     expect(la.k2).toBe(0); // a tabela mostra o que chegou, sem inventar
     // Com algum multi-kill gravado na partida, nada é estimado.

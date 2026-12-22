@@ -303,7 +303,7 @@ export type MatchAwards = {
 };
 
 /**
- * MVP e Rating (o antigo Impacto, HLTV 1.0) de cada partida, pelo mesmo
+ * MVP e Rating (playerRating) de cada partida, pelo mesmo
  * placar da página da partida. Só partidas valendo, encerradas e com stats.
  */
 export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): Promise<MatchAwards> {

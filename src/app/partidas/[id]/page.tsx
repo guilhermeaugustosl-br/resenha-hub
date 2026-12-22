@@ -321,8 +321,8 @@ export default async function PartidaPage({
         <p className="text-xs text-zinc-400">
           <span className="sm:hidden">Arraste a tabela para o lado para ver tudo. </span>ADR = dano médio por round · HS% = kills com
           headshot · KAST = rounds com kill, assist, sobrevivência ou trade · FK = first kills ·
-          3k+ = rounds com 3 kills ou mais · Rating = desempenho na partida (1,00 = média; fórmula
-          do HLTV 1.0) · RP = 1000 + 50 × (μ − 3σ) do OpenSkill, muda só com a série inteira; o Rating ajusta o ganho ou a perda em até 15%.
+          3k+ = rounds com 3 kills ou mais · Rating = desempenho na partida (1,00 = média): abates,
+          sobrevivência, multi-kills, dano, assistências e MVPs de round · RP = 1000 + 50 × (μ − 3σ) do OpenSkill, muda só com a série inteira; o Rating ajusta o ganho ou a perda em até 15%.
         </p>
       </section>
 

@@ -45,7 +45,7 @@ async function playMatch(scoreA: number, scoreB: number, withStats: boolean) {
         damage: 1600 + i * 100,
         headshotKills: 5,
         roundsPlayed: scoreA + scoreB,
-        mvps: i % 3,
+        mvps: i % 3 === 1 ? 1 : 0,
         k2: 1, // partida com multi-kills gravadas (situação completa)
       })),
     );
