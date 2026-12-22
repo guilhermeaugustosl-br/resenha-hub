@@ -12,6 +12,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { InstallAppButton } from "@/components/install-app";
 import { getDb } from "@/db";
 import type { AnyDb } from "@/lib/lobby-db";
+import { isNewPlayer } from "@/lib/tours";
 import { unreadCount } from "@/lib/notifications-db";
 
 /** Menu principal: no computador fica no topo; no celular, os 4 primeiros vão para a barra de baixo. */
@@ -66,7 +67,7 @@ export async function Header() {
                 desktopOnlyWhenReady
                 className="hidden items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1.5 text-sm font-medium text-amber-300 hover:bg-amber-500/20 md:flex"
               />
-              <HelpMenu role={me.role} />
+              <HelpMenu role={me.role} newPlayerId={isNewPlayer(me.createdAt) ? me.id : undefined} />
               <NotificationBell meId={me.id} initialUnread={unread} />
               <Link
                 href="/perfil"

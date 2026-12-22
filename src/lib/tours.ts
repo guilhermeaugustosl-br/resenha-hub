@@ -375,6 +375,10 @@ export const TOURS: Tour[] = [
   },
 ];
 
+/** Cadastro recente: o tour abre sozinho na primeira entrada. */
+export const isNewPlayer = (createdAt: Date, now = new Date()) =>
+  now.getTime() - createdAt.getTime() < 3 * 24 * 60 * 60_000;
+
 export const tourById = (id: string) => TOURS.find((t) => t.id === id);
 
 export const toursFor = (role: Role) => TOURS.filter((t) => hasRole(role, t.min));

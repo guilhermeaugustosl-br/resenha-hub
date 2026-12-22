@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_SAVED, parseSaved, placeCard, TOURS, toursFor } from "./tours";
+import { EMPTY_SAVED, isNewPlayer, parseSaved, placeCard, TOURS, toursFor } from "./tours";
 
 describe("tours", () => {
   it("jogador não vê o tour de organizador", () => {
@@ -11,6 +11,12 @@ describe("tours", () => {
     for (const t of TOURS) for (const s of t.steps) if (s.click || s.optional) expect(s.target, s.title).toBeTruthy();
     expect(new Set(TOURS.map((t) => t.id)).size).toBe(TOURS.length);
   });
+});
+
+it("tour abre sozinho só para cadastro recente", () => {
+  const now = new Date("2026-12-22T12:00:00Z");
+  expect(isNewPlayer(new Date("2026-12-22T11:59:00Z"), now)).toBe(true);
+  expect(isNewPlayer(new Date("2026-12-10T12:00:00Z"), now)).toBe(false);
 });
 
 describe("parseSaved", () => {

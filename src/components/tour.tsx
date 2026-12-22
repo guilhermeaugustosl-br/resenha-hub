@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { moveTour, pauseTour, skipTour, useTour } from "@/lib/tour-store";
+import { clearBack, moveTour, pauseTour, skipTour, useTour } from "@/lib/tour-store";
 import { placeCard, stepPath, tourById, type Tour } from "@/lib/tours";
 
 /** Espera pelo alvo depois que a página terminou de carregar. */
@@ -43,8 +43,17 @@ function holePath(w: number, h: number, r: { top: number; left: number; width: n
 
 /** Fica no cabeçalho: vive entre as páginas, então o tour atravessa a navegação. */
 export function TourHost() {
-  const { active } = useTour();
+  const { active, back } = useTour();
+  const router = useRouter();
   const tour = active && tourById(active.id);
+
+  // Fechou: volta para onde a pessoa estava (ex.: o Bem-vindo do cadastro).
+  useEffect(() => {
+    if (active || !back) return;
+    clearBack();
+    router.push(back);
+  }, [active, back, router]);
+
   if (!active || !tour) return null;
   // Uma montagem por passo: cada um procura o próprio alvo do zero.
   return <StepOverlay key={`${tour.id}-${active.step}`} tour={tour} index={active.step} dir={active.dir} />;
@@ -70,7 +79,10 @@ function StepOverlay({ tour, index, dir }: { tour: Tour; index: number; dir: 1 |
   // Vai para a página do passo. Se a pessoa sair dela no meio, o tour pausa.
   useEffect(() => {
     if (here) arrived.current = true;
-    else if (arrived.current) pauseTour();
+    else if (arrived.current) {
+      clearBack(); // ela escolheu outra página: não puxa de volta
+      pauseTour();
+    }
     else router.push(path);
   }, [here, path, router]);
 

@@ -59,11 +59,12 @@ export async function resetDatabase(url) {
         if (stmt.trim()) await sql.unsafe(stmt);
       }
     }
+    // Contas antigas: em conta nova o tour abre sozinho (e2e/convite.spec.ts cobre).
     for (const p of PLAYERS) {
       const [u] = await sql`insert into auth.users (id, email) values (gen_random_uuid(), ${p.email}) returning id`;
       await sql`
-        insert into players (user_id, nickname, role, steam_id64)
-        values (${u.id}, ${p.nick}, ${p.role}, ${p.steamId64})`;
+        insert into players (user_id, nickname, role, steam_id64, created_at)
+        values (${u.id}, ${p.nick}, ${p.role}, ${p.steamId64}, now() - interval '30 days')`;
     }
   } finally {
     await sql.end();

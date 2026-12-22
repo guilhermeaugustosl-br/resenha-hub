@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { TourHost } from "@/components/tour";
-import { dismissInvite, startTour, useTour } from "@/lib/tour-store";
+import { autoStartTour, dismissInvite, startTour, useTour } from "@/lib/tour-store";
 import { toursFor } from "@/lib/tours";
 import type { Role } from "@/lib/permissions";
 
@@ -44,12 +44,18 @@ export function TourList({ role, onStart, here }: { role: Role; onStart?: () => 
 }
 
 /** Botão "?" do cabeçalho: tours guiados + página de Ajuda. */
-export function HelpMenu({ role }: { role: Role }) {
+export function HelpMenu({ role, newPlayerId }: { role: Role; newPlayerId?: string }) {
   const { invited, ready } = useTour();
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
+
+  // Cadastro novo: o tour abre sozinho no Bem-vindo (ou no início, se a pessoa
+  // confirmou o e-mail em outro aparelho e entrou pelo login).
+  useEffect(() => {
+    if (newPlayerId && (path === "/bem-vindo" || path === "/")) autoStartTour(newPlayerId, path === "/" ? null : path);
+  }, [newPlayerId, path]);
 
   useEffect(() => {
     if (!open) return;
