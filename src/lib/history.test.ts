@@ -114,8 +114,22 @@ describe("impacto, MVP e destaques", () => {
 describe("fim normal do mapa e situação dos dados (PR A)", () => {
   it("A14 placares de fim normal e antecipado", async () => {
     const { normalMapEnd } = await import("./history");
-    const normal: [number, number][] = [[13, 11], [13, 0], [7, 13], [16, 14], [16, 12], [14, 16], [19, 17], [22, 18]];
-    const early: [number, number][] = [[12, 8], [8, 3], [15, 13], [16, 11], [13, 12], [17, 15], [0, 1]];
+    const normal: [number, number][] = [
+      [13, 11], [13, 0], [7, 13],
+      // 1ª prorrogação (começa em 12 x 12)
+      [16, 12], [16, 13], [16, 14], [14, 16],
+      // prorrogações seguintes (15 x 15, 18 x 18 ...)
+      [19, 15], [19, 16], [19, 17], [17, 19], [22, 18], [22, 20], [25, 23],
+    ];
+    const early: [number, number][] = [
+      [12, 8], [8, 3], [0, 1], [13, 12], [12, 12],
+      // empate ou placar no meio de uma prorrogação: não é fim
+      [15, 15], [18, 18], [15, 13], [17, 15], [14, 12],
+      // impossíveis no MR3: o perdedor não pode estar abaixo do início da prorrogação
+      [16, 11], [19, 14], [22, 17],
+      // nem acima do que a prorrogação permite
+      [16, 15], [19, 18],
+    ];
     for (const [a, b] of normal) expect(normalMapEnd(a, b), `${a}x${b}`).toBe(true);
     for (const [a, b] of early) expect(normalMapEnd(a, b), `${a}x${b}`).toBe(false);
   });
@@ -126,7 +140,17 @@ describe("fim normal do mapa e situação dos dados (PR A)", () => {
       order: 1, scoreA: 13, scoreB: 9, maxRounds: 22, finalApplied: true, ...o,
     });
     expect(matchDataQuality([map()])).toEqual({ hasStats: true, complete: true, early: false });
+    // Rounds gravados: igual ao placar completa; menos ou mais, não.
+    expect(matchDataQuality([map({ maxRounds: 22 })]).complete).toBe(true);
     expect(matchDataQuality([map({ maxRounds: 21 })]).complete).toBe(false);
+    expect(matchDataQuality([map({ maxRounds: 23 })]).complete).toBe(false);
+    // Prorrogação completa (16 x 14 = 30 rounds) não é antecipada.
+    expect(matchDataQuality([map({ scoreA: 16, scoreB: 14, maxRounds: 30 })])).toEqual({
+      hasStats: true,
+      complete: true,
+      early: false,
+    });
+    expect(matchDataQuality([map({ scoreA: 19, scoreB: 17, maxRounds: 36 })]).early).toBe(false);
     expect(matchDataQuality([map({ finalApplied: false })]).complete).toBe(false);
     expect(matchDataQuality([map({ scoreA: 8, scoreB: 3, maxRounds: 11 })]).early).toBe(true);
     expect(matchDataQuality([map({ serverWinner: "B" })]).early).toBe(true); // W.O. contra o placar

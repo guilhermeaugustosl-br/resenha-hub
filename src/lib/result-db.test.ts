@@ -5,7 +5,7 @@ import { createTestDb } from "@/test/pglite";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { checkInAll } from "@/test/checkin";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
-import { finishMatchTx, saveMapScoreTx } from "./result-db";
+import { finishMatchTx, roundResultText, saveMapScoreTx } from "./result-db";
 import { drawMapsTx } from "./veto-db";
 
 let db: AnyDb;
@@ -124,6 +124,20 @@ describe("resultado no banco (PGlite)", () => {
     );
     await saveMapScoreTx(db, lobbyId, 1, 13, 7);
     await saveMapScoreTx(db, lobbyId, 2, 13, 9);
+    // O round_end final de cada mapa chegou e foi aplicado (log do MatchZy).
+    await db.insert(schema.matchzyEvents).values(
+      [
+        [1, 20, 13, 7],
+        [2, 22, 13, 9],
+      ].map(([order, total, x, y]) => ({
+        serverMatchId: m.serverMatchId,
+        event: "round_end",
+        mapNumber: order - 1,
+        roundNumber: total - 1,
+        bodyHash: `final-${order}`,
+        result: roundResultText(total, order, x, y, 4),
+      })),
+    );
     expect((await finishMatchTx(db, lobbyId)).ok).toBe(true);
 
     const after = new Map(

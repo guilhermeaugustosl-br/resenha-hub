@@ -13,7 +13,8 @@ import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
 import { eventMeta, KEEP_PAYLOAD, parseEvent, type MatchzyEvent } from "./matchzy";
 import { applyMatchzyEvent, recordMatchzyEvent, setMatchzyEventResult } from "./matchzy-db";
-import { finishMatchTx } from "./result-db";
+import { finishMatchTx, saveMapScoreTx } from "./result-db";
+import { matchMvpCounts } from "./stats-db";
 import { drawMapsTx } from "./veto-db";
 import type { Team } from "./veto";
 
@@ -197,6 +198,7 @@ describe("fim da partida pelo servidor", () => {
     expect(out.filter((o) => o.includes("partida encerrada"))).toHaveLength(1);
     expect(await historyCount()).toBe(10);
     expect((await factors()).every((f) => f !== null)).toBe(true);
+    expect([...(await matchMvpCounts(db)).values()]).toEqual([1]); // fim normal: um MVP
   });
 
   it("A4b map_result e series_end ao mesmo tempo, com stats completas: encerra uma vez, RP aplicado uma vez", async () => {
@@ -235,6 +237,7 @@ describe("fim da partida pelo servidor", () => {
     const a = ps.filter((p) => p.team === "A");
     expect(a.every((p) => p.muAfter! > p.muBefore)).toBe(true); // o resultado coletivo foi preservado
     expect((await match()).winner).toBe("A");
+    expect((await matchMvpCounts(db)).size).toBe(0); // sem MVP oficial
   });
 
   it("A7 rendição com o último round jogado atrasado: espera o round e fecha como antecipada", async () => {
@@ -300,6 +303,7 @@ describe("fim da partida pelo servidor", () => {
     expect(msg).toMatch(/vitória do time B \(sem Rating no RP: encerramento antecipado\)/);
     expect((await match()).winner).toBe("B");
     expect((await factors()).every((f) => f === null)).toBe(true);
+    expect((await matchMvpCounts(db)).size).toBe(0);
   });
 
   it("A20 cancelamento pelo admin (vencedor none): não encerra nem dá RP", async () => {
@@ -330,6 +334,125 @@ describe("fim da partida pelo servidor", () => {
       .from(schema.matchPlayerMapStats)
       .where(eq(schema.matchPlayerMapStats.playerId, roster[0].playerId));
     expect(mine.roundsPlayed).toBe(10); // ficou com o acumulado de quando saiu
+  });
+});
+
+describe("encerramento pelo organizador: mesmos critérios do automático", () => {
+  const known = (body: object) => (parseEvent(body) as { known: MatchzyEvent }).known;
+
+  it("M1 stats completas e round_end final confirmado: aplica o Rating", async () => {
+    await send(roundEnd(1, 13, 9));
+    await saveMapScoreTx(db, lobbyId, 1, 13, 9); // organizador digita o placar (sem map_result)
+    expect(await finishMatchTx(db, lobbyId)).toMatchObject({ ok: true, winner: "A", noRating: null });
+    expect((await factors()).every((f) => f !== null)).toBe(true);
+  });
+
+  it("M2 stats completas, mas o round_end final não está no log: só o resultado", async () => {
+    await applyMatchzyEvent(db, known(roundEnd(1, 13, 9))); // aplicado fora da rota, sem log
+    await saveMapScoreTx(db, lobbyId, 1, 13, 9);
+    expect(await finishMatchTx(db, lobbyId)).toMatchObject({ ok: true, noRating: "incompleta" });
+    expect((await factors()).every((f) => f === null)).toBe(true);
+  });
+
+  it("M3 round_end final com falha no processamento: só o resultado", async () => {
+    const body = roundEnd(1, 13, 9);
+    const logged = await recordMatchzyEvent(db, {
+      serverMatchId: sid,
+      ...eventMeta(body),
+      bodyHash: "final-com-erro",
+      payload: body,
+    });
+    await applyMatchzyEvent(db, known(body)); // as stats até entraram
+    await setMatchzyEventResult(db, logged!.id, "erro: conexão caiu", true);
+    await saveMapScoreTx(db, lobbyId, 1, 13, 9);
+    expect(await finishMatchTx(db, lobbyId)).toMatchObject({ ok: true, noRating: "incompleta" });
+    expect((await factors()).every((f) => f === null)).toBe(true);
+  });
+
+  it("M4 stats incompletas (último round não chegou): só o resultado", async () => {
+    await send(roundEnd(1, 12, 9));
+    await saveMapScoreTx(db, lobbyId, 1, 13, 9);
+    expect(await finishMatchTx(db, lobbyId)).toMatchObject({ ok: true, noRating: "incompleta" });
+    expect((await factors()).every((f) => f === null)).toBe(true);
+    expect((await players()).every((p) => p.muAfter !== null)).toBe(true); // resultado conta
+  });
+
+  it("M5 rounds gravados acima do placar: inconsistente, nunca completa", async () => {
+    const all = Object.fromEntries(ids.map((_, i) => [i, 24]));
+    await send(roundEnd(1, 13, 9, { rounds: all }));
+    expect(await send(mapResult(1, 13, 9))).toMatch(/mais rounds que o placar/);
+    expect(await lobbyStatus()).toBe("live");
+    expect(await finishMatchTx(db, lobbyId)).toMatchObject({ ok: true, noRating: "incompleta" });
+    expect((await factors()).every((f) => f === null)).toBe(true);
+  });
+
+  it("M6 organizador e servidor encerrando juntos: um encerramento, sem duplicar RP", async () => {
+    await send(roundEnd(1, 13, 9));
+    await saveMapScoreTx(db, lobbyId, 1, 13, 9);
+    const before = await players();
+    const out = await Promise.all([
+      finishMatchTx(db, lobbyId),
+      finishMatchTx(db, lobbyId),
+      send(mapResult(1, 13, 9)),
+    ]);
+    const oks = out.filter((o) =>
+      typeof o === "string" ? o.includes("partida encerrada") : o.ok,
+    );
+    expect(oks).toHaveLength(1);
+    expect(await historyCount()).toBe(10);
+    for (const p of await players()) {
+      expect(p.muBefore).toBe(before.find((b) => b.playerId === p.playerId)!.muBefore);
+      const [pl] = await db.select().from(schema.players).where(eq(schema.players.id, p.playerId));
+      expect(pl.ratingMu).toBe(p.muAfter);
+    }
+  });
+});
+
+describe("prorrogação (MR12 + OT MR3)", () => {
+  for (const [a, b] of [
+    [16, 12],
+    [16, 13],
+    [16, 14],
+    [19, 15],
+    [19, 16],
+    [19, 17],
+    [12, 16], // vitória do time B na 1ª prorrogação
+    [22, 20], // 3ª prorrogação
+  ] as const) {
+    it(`${a} x ${b}: fim normal, todos os rounds contados, Rating no RP`, async () => {
+      await send(roundEnd(1, a - (a > b ? 1 : 0), b - (b > a ? 1 : 0))); // penúltimo round
+      expect(await send(mapResult(1, a, b))).toMatch(/aguardando o último round do mapa 1/);
+      expect(await lobbyStatus()).toBe("live");
+      expect(await send(roundEnd(1, a, b))).toMatch(
+        new RegExp(`^round ${a + b} do mapa 1 .*partida encerrada, vitória do time ${a > b ? "A" : "B"}$`),
+      );
+      const s = await db.select().from(schema.matchPlayerMapStats);
+      expect(Math.max(...s.map((r) => r.roundsPlayed))).toBe(a + b);
+      expect((await factors()).every((f) => f !== null)).toBe(true); // nada de "antecipada"
+      expect(await historyCount()).toBe(10);
+    });
+  }
+
+  it("empate no fim do tempo normal ou de uma prorrogação não encerra (começa outra)", async () => {
+    for (const [a, b] of [
+      [12, 12],
+      [15, 15],
+      [18, 18],
+    ]) {
+      await send(roundEnd(1, a, b));
+      expect(await send(mapResult(1, a, b))).toBe("mapa empatado, placar fica para o organizador");
+      expect(await lobbyStatus()).toBe("live");
+    }
+    // A prorrogação seguinte termina normal: fecha com Rating.
+    await send(roundEnd(1, 22, 18)); // 3ª prorrogação, que começou em 18 x 18
+    expect(await send(mapResult(1, 22, 18))).toMatch(/vitória do time A$/);
+    expect((await factors()).every((f) => f !== null)).toBe(true);
+  });
+
+  it("rendição no meio da prorrogação (17 x 15): resultado vale, sem Rating", async () => {
+    await send(roundEnd(1, 17, 15));
+    expect(await send(mapResult(1, 17, 15))).toMatch(/antecipado/);
+    expect((await factors()).every((f) => f === null)).toBe(true);
   });
 });
 

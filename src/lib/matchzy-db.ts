@@ -12,7 +12,15 @@ import {
 } from "./matchzy";
 import { matchDataQuality } from "./history";
 import { seriesWinnerOf } from "./result";
-import { finishMatchTx, maxRoundsByMapTx, type FinishOpts } from "./result-db";
+import {
+  finalRoundsAppliedTx,
+  finishMatchTx,
+  maxRoundsByMapTx,
+  roundResultText,
+  type FinishOpts,
+} from "./result-db";
+
+export { roundResultText };
 import type { Team } from "./veto";
 
 export async function matchByServerId(db: AnyDb, serverMatchId: number) {
@@ -212,11 +220,6 @@ async function finishFromServer(
   return `partida encerrada, vitória do time ${r.winner}${why}`;
 }
 
-/** Texto do log de um round_end aplicado; a trava de fim de partida procura por ele. */
-export function roundResultText(round: number, mapOrder: number, a: number, b: number, n: number) {
-  return `round ${round} do mapa ${mapOrder} (${a} x ${b}), stats de ${n} jogadores`;
-}
-
 type Row = NonNullable<Awaited<ReturnType<typeof matchByServerId>>>;
 type FinishCtx = {
   /** round_end que acabou de ser aplicado (ainda sem resultado no log). */
@@ -295,43 +298,34 @@ async function tryFinishFromServer(db: AnyDb, row: Row, ctx: FinishCtx): Promise
     .filter((m) => m.scoreA !== null && m.scoreB !== null)
     .map((m) => ({ order: m.order, scoreA: m.scoreA!, scoreB: m.scoreB! }));
   const maxRounds = await maxRoundsByMapTx(db, matchId);
-  // round_end do último round de cada mapa já aplicado (resultado gravado no log).
-  const finals = counted.length
-    ? await db
-        .select({ result: e.result })
-        .from(e)
-        .where(
-          and(
-            eq(e.serverMatchId, sid),
-            eq(e.event, "round_end"),
-            or(...counted.map((m) => sql`${e.result} like ${`round ${m.scoreA + m.scoreB} do mapa ${m.order} (%`}`)),
-          ),
-        )
-    : [];
-  const applied = (order: number, total: number) =>
-    (ctx.appliedRound?.map === order && ctx.appliedRound.round === total) ||
-    finals.some((f) => (f.result ?? "").startsWith(`round ${total} do mapa ${order} (`));
+  // round_end do último round de cada mapa aplicado com sucesso (log).
+  const finals = await finalRoundsAppliedTx(db, sid, counted, ctx.appliedRound);
   const checks = counted.map((m) => ({
     ...m,
     maxRounds: maxRounds.get(m.order) ?? null,
-    finalApplied: applied(m.order, m.scoreA + m.scoreB),
+    finalApplied: finals.has(m.order),
     serverWinner: serverWinner.get(m.order) ?? null,
   }));
   const quality = matchDataQuality(checks);
   // Falta o placar de algum mapa (só o series_end decidiu) ou o último round.
   const incomplete = !decided || (quality.hasStats && !quality.complete);
   if (incomplete && !ctx.force) {
-    const missing = checks.find((c) => (c.maxRounds ?? -1) < c.scoreA + c.scoreB || !c.finalApplied);
+    const missing = checks.find((c) => c.maxRounds !== c.scoreA + c.scoreB || !c.finalApplied);
     return {
       done: false,
       waiting: true,
-      msg: !decided ? "aguardando o placar do mapa" : `aguardando o último round do mapa ${missing?.order ?? "?"}`,
+      msg: !decided
+        ? "aguardando o placar do mapa"
+        : missing && (missing.maxRounds ?? 0) > missing.scoreA + missing.scoreB
+          ? `stats do mapa ${missing.order} com mais rounds que o placar: aguardando o servidor`
+          : `aguardando o último round do mapa ${missing?.order ?? "?"}`,
     };
   }
   const msg = await finishFromServer(db, matchId, row.lobby.id, {
     winner,
     rating: !incomplete,
     early: quality.early,
+    appliedRound: ctx.appliedRound,
   });
   return { done: msg.startsWith("partida encerrada"), waiting: false, msg };
 }

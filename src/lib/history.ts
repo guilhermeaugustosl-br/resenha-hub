@@ -408,7 +408,7 @@ export function matchDataQuality(maps: MapCheck[]): {
   const complete =
     maps.length > 0 &&
     maps.every(
-      (m) => m.maxRounds !== null && m.maxRounds >= m.scoreA + m.scoreB && m.finalApplied,
+      (m) => m.maxRounds !== null && m.maxRounds === m.scoreA + m.scoreB && m.finalApplied,
     );
   const early = maps.some((m) => {
     const leader = m.scoreA > m.scoreB ? "A" : m.scoreB > m.scoreA ? "B" : null;

@@ -1,11 +1,11 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { checkInAll } from "@/test/checkin";
 import { createTestDb } from "@/test/pglite";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
-import { finishMatchTx, saveMapScoreTx } from "./result-db";
+import { finishMatchTx, roundResultText, saveMapScoreTx } from "./result-db";
 import { matchAwards, matchMvpCounts, playerProfile, statsByPlayer } from "./stats-db";
 import { drawMapsTx } from "./veto-db";
 
@@ -34,11 +34,20 @@ async function playMatch(scoreA: number, scoreB: number, withStats: boolean) {
         assists: 2,
         damage: 1600 + i * 100,
         headshotKills: 5,
-        roundsPlayed: 20,
+        roundsPlayed: scoreA + scoreB,
         mvps: i % 3,
       })),
     );
   expect((await saveMapScoreTx(db, l.id, 1, scoreA, scoreB)).ok).toBe(true);
+  if (withStats)
+    // Stats confirmadas: o round_end final está no log (o Rating entra no RP).
+    await db.insert(schema.matchzyEvents).values({
+      serverMatchId: m.serverMatchId,
+      event: "round_end",
+      mapNumber: 0,
+      bodyHash: `final-${m.id}`,
+      result: roundResultText(scoreA + scoreB, 1, scoreA, scoreB, 10),
+    });
   expect((await finishMatchTx(db, l.id)).ok).toBe(true);
   return m.id;
 }
@@ -81,6 +90,19 @@ describe("stats no banco (PGlite)", () => {
   it("MVP de partida: um por partida com stats, para o maior Impacto", async () => {
     const c = await matchMvpCounts(db);
     expect([...c.entries()]).toEqual([[ids[9], 1]]); // mais kills e dano; partida sem stats não conta
+  });
+
+  it("MVP oficial não conta partida encerrada sem Rating (antecipada ou sem stats finais)", async () => {
+    const mp = schema.matchPlayers;
+    const saved = await db.select({ m: mp.matchId, p: mp.playerId, f: mp.perfFactor }).from(mp);
+    await db.update(mp).set({ perfFactor: null }); // como uma rendição ou stats faltando
+    expect([...(await matchMvpCounts(db)).entries()]).toEqual([]);
+    for (const r of saved)
+      await db
+        .update(mp)
+        .set({ perfFactor: r.f })
+        .where(and(eq(mp.matchId, r.m), eq(mp.playerId, r.p)));
+    expect([...(await matchMvpCounts(db)).entries()]).toEqual([[ids[9], 1]]);
   });
 
   it("Rating médio: média do Rating de cada partida com stats", async () => {

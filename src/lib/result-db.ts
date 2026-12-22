@@ -1,5 +1,5 @@
 /** Placar e fechamento da partida no banco, com o lobby travado (FOR UPDATE). */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, notLike, or, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { lockRatings } from "./correction-db";
 import { lockLobby, type AnyDb } from "./lobby-db";
@@ -104,6 +104,8 @@ export type FinishOpts = {
   rating?: boolean;
   /** true: o servidor indicou fim antecipado (W.O., admin); o Rating não entra no RP. */
   early?: boolean;
+  /** round_end que está sendo aplicado agora (o log dele só é anotado depois). */
+  appliedRound?: { map: number; round: number };
 };
 
 /** Por que o Rating não entrou no RP (vazio = entrou ou não havia stats). */
@@ -136,6 +138,50 @@ export async function maxRoundsByMapTx(tx: AnyDb, matchId: string): Promise<Map<
     .where(eq(s.matchId, matchId))
     .groupBy(s.mapOrder);
   return new Map(rows.map((r) => [Number(r.order), Number(r.max)]));
+}
+
+/** Texto do log de um round_end aplicado; a trava de fim de partida procura por ele. */
+export function roundResultText(round: number, mapOrder: number, a: number, b: number, n: number) {
+  return `round ${round} do mapa ${mapOrder} (${a} x ${b}), stats de ${n} jogadores`;
+}
+
+/**
+ * Mapas cujo round_end do último round (placar = total de rounds) foi aplicado
+ * com sucesso pelo log do MatchZy. Evento com erro não conta (o resultado
+ * dele é "erro: ..." e o hash ganha ":falhou:"). `current` é o round_end
+ * sendo aplicado agora, ainda sem resultado no log. Mesma regra para o
+ * encerramento automático e o do organizador.
+ */
+export async function finalRoundsAppliedTx(
+  tx: AnyDb,
+  serverMatchId: number,
+  maps: { order: number; scoreA: number; scoreB: number }[],
+  current?: { map: number; round: number },
+): Promise<Set<number>> {
+  const e = schema.matchzyEvents;
+  const prefix = (m: { order: number; scoreA: number; scoreB: number }) =>
+    `round ${m.scoreA + m.scoreB} do mapa ${m.order} (`;
+  const rows = maps.length
+    ? await tx
+        .select({ result: e.result })
+        .from(e)
+        .where(
+          and(
+            eq(e.serverMatchId, serverMatchId),
+            eq(e.event, "round_end"),
+            notLike(e.bodyHash, "%:falhou:%"),
+            or(...maps.map((m) => sql`${e.result} like ${`${prefix(m)}%`}`)),
+          ),
+        )
+    : [];
+  const done = new Set<number>();
+  for (const m of maps)
+    if (
+      (current?.map === m.order && current.round === m.scoreA + m.scoreB) ||
+      rows.some((r) => (r.result ?? "").startsWith(prefix(m)))
+    )
+      done.add(m.order);
+  return done;
 }
 
 async function finishTx(
@@ -209,17 +255,19 @@ async function finishTx(
       .map((r) => byId.get(r.id)!);
     // O Rating só entra no RP com as stats finais de todos os mapas jogados e
     // um fim normal. Senão vale só o resultado (fator 1), como sem stats.
+    // Mesma conferência do encerramento automático: rounds gravados = placar e
+    // o round_end final aplicado com sucesso no log. Vale para o organizador.
+    const scored = maps
+      .filter((m) => m.scoreA !== null && m.scoreB !== null)
+      .map((m) => ({ order: m.order, scoreA: m.scoreA!, scoreB: m.scoreB! }));
     const maxRounds = await maxRoundsByMapTx(tx, match.id);
+    const finals = await finalRoundsAppliedTx(tx, match.serverMatchId, scored, opts.appliedRound);
     const quality = matchDataQuality(
-      maps
-        .filter((m) => m.scoreA !== null && m.scoreB !== null)
-        .map((m) => ({
-          order: m.order,
-          scoreA: m.scoreA!,
-          scoreB: m.scoreB!,
-          maxRounds: maxRounds.get(m.order) ?? null,
-          finalApplied: true,
-        })),
+      scored.map((m) => ({
+        ...m,
+        maxRounds: maxRounds.get(m.order) ?? null,
+        finalApplied: finals.has(m.order),
+      })),
     );
     const noRating: NoRatingReason = !quality.hasStats && opts.rating !== false
       ? null
