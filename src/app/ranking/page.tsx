@@ -83,7 +83,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
       case "mvp":
         return mvpCounts.get(r.id) ?? 0;
       case "rating": {
-        // Ordem pelo valor, elegível ou provisório (o provisório aparece em cinza com N/5).
+        // Ordem pelo valor, com 5 partidas válidas ou não.
         return awards.rating.get(r.id)?.avg ?? null;
       }
       case "hs":
@@ -186,7 +186,6 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                   {ordem !== "rp" && (
                     <span className="ml-1 text-xs font-normal text-zinc-500">
                       {ORDENS[ordem].label}
-                      {ordem === "rating" && awards.rating.get(r.id)?.eligible === false && " provisório"}
                     </span>
                   )}
                 </span>
@@ -291,20 +290,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                     <td className="px-3 py-2 text-right">
                       {(() => {
                         const x = awards.rating.get(r.id);
-                        if (x?.eligible) return <RatingBadge value={x.avg} />;
-                        if (!x) return <span className="text-zinc-600">–</span>;
-                        return (
-                          <Dica
-                            conteudo={`Rating provisório: ${x.valid} de ${RATING_MIN_MATCHES} partidas válidas. Entra no pódio e nos destaques com ${RATING_MIN_MATCHES}.`}
-                          >
-                            <span className="tabular-nums text-zinc-500">
-                              {n2(x.avg)}
-                              <span className="ml-1 text-[10px] text-zinc-600">
-                                {x.valid}/{RATING_MIN_MATCHES}
-                              </span>
-                            </span>
-                          </Dica>
-                        );
+                        return x ? <RatingBadge value={x.avg} /> : <span className="text-zinc-600">–</span>;
                       })()}
                     </td>
                     <td className={`px-3 py-2 text-right tabular-nums ${col("hs")}`}>
@@ -333,9 +319,9 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         <p className="text-xs text-zinc-500">
           {ORDENS[ordem].average &&
             (ordem === "rating"
-              ? `Em Rating, a ordem é pelo valor; o Rating provisório aparece em cinza, com quantas de ${RATING_MIN_MATCHES} partidas válidas a pessoa já tem. `
+              ? `Em Rating, a ordem é pelo valor. `
               : `Em ${ORDENS[ordem].label}, quem tem menos de ${MIN_MATCHES_FOR_AVERAGES} partidas com stats fica no fim. `)}
-          Rating = média do Rating das últimas 20 partidas válidas, pesada pelos rounds (1,00 é a média); vale para pódio e destaques a partir de 5 partidas válidas; antes disso aparece em cinza como provisório. MVP = vezes que foi o MVP da partida (maior Rating), só nas partidas completas; Rating só conta para quem jogou pelo menos metade dos rounds. A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Rating de cada partida (até 15%
+          Rating = média do Rating das últimas 20 partidas válidas, pesada pelos rounds (1,00 é a média); o destaque “Maior Rating” vale a partir de 5 partidas válidas. MVP = vezes que foi o MVP da partida (maior Rating), só nas partidas completas; Rating só conta para quem jogou pelo menos metade dos rounds. A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Rating de cada partida (até 15%
           a mais ou a menos) e pela força dos times: vencer o time mais forte rende mais, perder para o mais fraco
           custa mais.{" "}
           O RP já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e

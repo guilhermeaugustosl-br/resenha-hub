@@ -14,7 +14,7 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { roleLabel } from "@/lib/permissions";
 import { patenteDe } from "@/lib/patentes-db";
 import { PATENTES_VISIVEIS } from "@/lib/patentes";
-import { matchAwards, playerProfile, RATING_FORM_WINDOW, RATING_MIN_MATCHES, RATING_WINDOW } from "@/lib/stats-db";
+import { matchAwards, playerProfile, RATING_FORM_WINDOW } from "@/lib/stats-db";
 import { Dica, RatingBadge } from "@/components/rating-badge";
 import { RATING_EXPLICACAO } from "@/lib/rating-faixas";
 import { RatingChart } from "./rating-chart";
@@ -92,10 +92,10 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
           {hasStats && (
             <div className="flex flex-col items-start text-left sm:items-center sm:text-center">
               <Dica
-                conteudo={`Média do Rating das partidas válidas (completas, com metade dos rounds ou mais), pesada pelos rounds jogados. Entra no ranking com ${RATING_MIN_MATCHES} partidas válidas. ${RATING_EXPLICACAO}`}
+                conteudo={`Média do Rating das partidas válidas (completas, com metade dos rounds ou mais), pesada pelos rounds jogados. ${RATING_EXPLICACAO}`}
               >
                 <span className="eyebrow text-zinc-500 underline decoration-dotted underline-offset-2">
-                  {!rating ? "Rating" : rating.eligible ? "Rating médio" : "Rating provisório"}
+                  {rating ? "Rating médio" : "Rating"}
                 </span>
               </Dica>
               {!rating ? (
@@ -106,9 +106,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
                     <RatingBadge value={rating.avg} size="lg" />
                   </div>
                   <div className="mt-1 text-xs text-zinc-400">
-                    {rating.eligible
-                      ? `últimas ${rating.matches} partidas (máx. ${RATING_WINDOW}) · Elegível`
-                      : `Partidas consideradas: ${rating.valid} de ${RATING_MIN_MATCHES} · Ainda não elegível para o ranking`}
+                    {rating.matches} partida{rating.matches > 1 ? "s" : ""} válida{rating.matches > 1 ? "s" : ""}
                   </div>
                 </>
               )}

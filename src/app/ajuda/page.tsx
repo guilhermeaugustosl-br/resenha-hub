@@ -235,9 +235,10 @@ export default async function HelpPage() {
         <p className="text-sm text-zinc-400">
           O <strong>Rating médio</strong> do perfil e do ranking é a média das suas últimas 20 partidas válidas,
           pesada pelos rounds que você jogou. Partida válida: completa (todas as stats do servidor e fim normal) e
-          com pelo menos metade dos rounds jogados por você. Com menos de 5 válidas ele aparece como provisório no
-          perfil e fica fora do ranking. A <strong>forma recente</strong> é a mesma conta nas últimas 5. Rendição,
-          W.O. e partidas sem detalhamento completo de multi-kills mostram Rating e MVP estimados, que não contam.
+          com pelo menos metade dos rounds jogados por você. O destaque
+          “Maior Rating” do ranking só considera quem tem 5 ou mais partidas válidas. A <strong>forma recente</strong> é a mesma conta nas últimas 5. Rendição e
+          W.O. mostram Rating e MVP estimados, que não contam. Nas partidas que chegaram sem os multi-kills (13 e 14/12), eles
+          são estimados pelos abates por round e a partida conta.
         </p>
       </HelpSection>
 
