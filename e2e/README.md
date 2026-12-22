@@ -25,6 +25,10 @@ cada uma na sua sessão:
    organizador fecha pelo lobby com ?gerenciar=1. Sem servidor CS2: o servidor
    cadastrado não tem RCON, então a liberação cai no plano B (comando).
 
+8. tour guiado (`e2e/tour.spec.ts`): passa por todos os tours no computador e no
+   celular e confere se cada passo acha o seu alvo. Mudou uma tela e falhou
+   aqui? Acerte o seletor ou o texto em `src/lib/tours.ts`.
+
 ## Como funciona
 
 - **Banco**: um Postgres local de verdade. `e2e/support/db.mjs` zera o banco,

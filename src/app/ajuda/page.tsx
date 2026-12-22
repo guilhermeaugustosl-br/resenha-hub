@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { InstallAppButton } from "@/components/install-app";
+import { TourList } from "@/components/help-menu";
 import { Faq, HelpSection, Steps, SteamIdGuide, Tip } from "@/components/help";
 import { getCurrentPlayer } from "@/lib/auth";
 import { COMMITMENT } from "@/lib/commitment";
@@ -55,6 +56,16 @@ export default async function HelpPage() {
           )}
         </nav>
       </header>
+
+      {me && (
+        <HelpSection id="tour" title="Tour guiado">
+          <p className="text-zinc-300">
+            Prefere ver na prática? Escolha um tour e o site te mostra na própria tela. Ele também fica no botão{" "}
+            <strong>?</strong> do topo.
+          </p>
+          <TourList role={me.role} />
+        </HelpSection>
+      )}
 
       <HelpSection id="comecar" title="Primeiros passos">
         <Steps>
