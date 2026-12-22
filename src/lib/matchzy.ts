@@ -64,6 +64,11 @@ export function buildMatchConfig(c: ConfigInput) {
       mp_maxrounds: String(MAP_RULES.maxRounds),
       mp_overtime_enable: "1",
       mp_overtime_maxrounds: String(MAP_RULES.overtimeMaxRounds),
+      // Entrar direto no time: o CS2 escolhe um time sozinho 1 s depois da tela
+      // de times (o padrão é 15 s, por isso aparecia a escolha de lado) e o
+      // MatchZy move o jogador para o time dele na hora. O lado errado já fica
+      // bloqueado pelo MatchZy (jointeam recusado).
+      mp_force_pick_time: "1",
       // Demo do GOTV vai para o Worker do Cloudflare no fim de cada mapa (demos.ts).
       ...(c.demoUploadUrl
         ? {

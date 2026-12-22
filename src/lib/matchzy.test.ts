@@ -57,6 +57,7 @@ describe("matchzy", () => {
         mp_maxrounds: "24",
         mp_overtime_enable: "1",
         mp_overtime_maxrounds: "6",
+        mp_force_pick_time: "1",
       },
     });
     expect(loadMatchCommand("https://s/c", "tok")).toBe(
