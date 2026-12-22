@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { checkInAll } from "@/test/checkin";
 import { createTestDb } from "@/test/pglite";
-import { setLevelTx } from "./admin-db";
+import { purgeTestDataTx, setLevelTx } from "./admin-db";
 import { correctMatchTx } from "./correction-db";
 import { levelToRating } from "./levels";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
@@ -176,6 +176,37 @@ describe("corrigir e anular resultado (PGlite)", () => {
       .values({ nickname: "novo" })
       .returning({ id: schema.players.id });
     expect(await setLevelTx(db, novo.id, 5)).toEqual({ ok: true, count: 0 });
+  });
+
+  it("restaurar uma partida anulada usa as notas de agora, não as de quando foi anulada", async () => {
+    const m1 = await play(ids.slice(0, 10), "A");
+    const m2 = await play(ids.slice(2, 12), "B");
+    await play(ids.slice(1, 10).concat(ids[0]), "A"); // j10 e j11 não jogam depois da m2
+    await correctMatchTx(db, m2, { kind: "void" }, ids[0], "servidor caiu");
+    // Enquanto a m2 está anulada, a m1 muda de vencedor e o j11 muda de nível.
+    const flip = { kind: "correct" as const, maps: [{ order: 1, scoreA: 9, scoreB: 13 }] };
+    expect((await correctMatchTx(db, m1, flip, ids[0], "invertido")).ok).toBe(true);
+    expect((await setLevelTx(db, ids[11], 8)).ok).toBe(true);
+    start.set(ids[11], levelToRating(8));
+
+    const back = await correctMatchTx(db, m2, { kind: "correct", maps: [], winner: "B" }, ids[0], "valeu sim");
+    expect(back).toMatchObject({ ok: true, before: null, after: "B", replayed: 1 });
+    await expectConsistent();
+  });
+
+  it("limpar dados de teste não apaga o que foi ganho nas partidas reais de depois", async () => {
+    await play(ids.slice(0, 10), "A");
+    const [bot] = await db
+      .insert(schema.players)
+      .values({ nickname: "teste01", isTest: true })
+      .returning({ id: schema.players.id });
+    await play([...ids.slice(2, 11), bot.id], "B"); // partida com jogador de teste
+    await play(ids.slice(1, 11), "A");
+    await play(ids.slice(2, 12), "B");
+
+    expect(await purgeTestDataTx(db)).toEqual({ ok: true, count: 1 });
+    expect(await db.select().from(schema.matches)).toHaveLength(3);
+    await expectConsistent();
   });
 
   it("anular tira a partida das notas, do histórico e da contagem; dá para restaurar", async () => {

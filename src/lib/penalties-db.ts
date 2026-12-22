@@ -76,8 +76,24 @@ export async function recordFaltaTx(tx: AnyDb, v: NovaFalta) {
 export async function registerFaltaTx(db: AnyDb, v: NovaFalta) {
   return db.transaction(async (t) => {
     const tx = t as AnyDb;
-    const [player] = await tx.select({ id: schema.players.id }).from(schema.players).where(eq(schema.players.id, v.playerId));
+    const [player] = await tx
+      .select({ id: schema.players.id })
+      .from(schema.players)
+      .where(eq(schema.players.id, v.playerId))
+      .for("update");
     if (!player) return null;
+    // Um abandono por lobby: toque duplo ou dois organizadores não descontam duas vezes.
+    if (v.reason === "abandon" && v.lobbyId) {
+      const p = schema.penalties;
+      const [dup] = await tx
+        .select({ id: p.id })
+        .from(p)
+        .where(
+          and(eq(p.playerId, v.playerId), eq(p.lobbyId, v.lobbyId), eq(p.reason, "abandon"), isNull(p.revokedAt)),
+        )
+        .limit(1);
+      if (dup) return null;
+    }
     return recordFaltaTx(tx, v);
   });
 }

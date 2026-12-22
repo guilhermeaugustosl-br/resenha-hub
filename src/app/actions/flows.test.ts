@@ -53,6 +53,7 @@ const { checkInAll, checkInFor, extendCheckin, reportAbandon } = await import(".
 const { releaseMatch, resendToServer } = await import("./matchzy");
 const { correctMatchResult, voidMatchResult } = await import("./corrections");
 const { createServer } = await import("./servers");
+const { updateProfile } = await import("./profile");
 const { requirePlayer } = await import("@/lib/auth");
 const { hashInviteCode, newInviteCode } = await import("@/lib/crypto");
 
@@ -565,5 +566,25 @@ describe("lobbies: só organizador gerencia", () => {
     await cancelLobby(form({ id: l.id }));
     const [after] = await db.select().from(schema.lobbies).where(eq(schema.lobbies.id, l.id));
     expect(after.status).toBe("cancelled");
+  });
+});
+
+describe("SteamID no meio da partida", () => {
+  it("quem já tem stats na partida em jogo não troca nem apaga o SteamID; depois pode", async () => {
+    const me = await loggedAs("member", "jogador");
+    const mine = "76561199000000011";
+    await db.update(schema.players).set({ steamId64: mine }).where(eq(schema.players.id, me.id));
+    const [l] = await db.insert(schema.lobbies).values({ createdBy: me.id, status: "live" }).returning();
+    const [m] = await db.insert(schema.matches).values({ lobbyId: l.id, format: "bo1" }).returning();
+    await db.insert(schema.matchPlayerMapStats).values({ matchId: m.id, mapOrder: 1, playerId: me.id });
+
+    const save = (steamId: string, nickname = "jogador") => updateProfile({}, form({ nickname, steamId }));
+    expect((await save("76561199000000022")).fields?.steamId).toMatch(/partida em andamento/);
+    expect((await save("")).fields?.steamId).toBeTruthy();
+    // O nick continua livre.
+    expect((await save(mine, "novo nick")).ok).toBeTruthy();
+
+    await db.update(schema.lobbies).set({ status: "finished" }).where(eq(schema.lobbies.id, l.id));
+    expect((await save("76561199000000022", "novo nick")).ok).toBeTruthy();
   });
 });
