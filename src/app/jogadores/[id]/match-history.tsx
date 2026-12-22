@@ -97,16 +97,26 @@ export function MatchHistoryTable({
               const demo = demoCfg ? (demos.get(m.serverMatchId) ?? []) : [];
               const cor = m.won ? "text-emerald-400" : "text-red-400";
               return (
-                <tr key={m.matchId} className="bg-zinc-900/70">
+                <tr
+                  key={m.matchId}
+                  className="relative cursor-pointer bg-zinc-900/70 transition-colors hover:bg-zinc-800/80"
+                >
                   <td className={`rounded-l-lg border-l-4 px-3 py-2 ${m.won ? "border-emerald-500" : "border-red-500"}`}>
-                    {m.finishedAt ? (
-                      <>
-                        <div className="whitespace-nowrap text-zinc-200">{dataBR.format(m.finishedAt)}</div>
-                        <div className="text-xs text-zinc-500">{timeBR.format(m.finishedAt)}</div>
-                      </>
-                    ) : (
-                      <span className="text-zinc-500">sem data</span>
-                    )}
+                    {/* O link cobre a linha inteira (after:inset-0): tocar em qualquer lugar abre a partida. */}
+                    <Link
+                      href={`/partidas/${m.matchId}`}
+                      aria-label="Abrir a partida"
+                      className="block after:absolute after:inset-0 after:content-['']"
+                    >
+                      {m.finishedAt ? (
+                        <>
+                          <div className="whitespace-nowrap text-zinc-200">{dataBR.format(m.finishedAt)}</div>
+                          <div className="text-xs text-zinc-500">{timeBR.format(m.finishedAt)}</div>
+                        </>
+                      ) : (
+                        <span className="text-zinc-500">sem data</span>
+                      )}
+                    </Link>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap">
                     <span
@@ -139,9 +149,11 @@ export function MatchHistoryTable({
                   <td className="px-3 py-2 whitespace-nowrap">
                     <RatingBadge value={rating} />
                     {rating !== null && why && (
-                      <Dica conteudo={why}>
-                        <span className="ml-0.5 text-zinc-400">*</span>
-                      </Dica>
+                      <span className="relative z-10">
+                        <Dica conteudo={why}>
+                          <span className="ml-0.5 text-zinc-400">*</span>
+                        </Dica>
+                      </span>
                     )}
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap tabular-nums text-zinc-200">
@@ -175,7 +187,7 @@ export function MatchHistoryTable({
                     )}
                   </td>
                   <td className="rounded-r-lg px-3 py-2">
-                    <div className="flex justify-end gap-1.5">
+                    <div className="relative z-10 flex justify-end gap-1.5">
                       {demoCfg &&
                         demo.map((d) => (
                           <a
