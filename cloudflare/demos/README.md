@@ -30,8 +30,11 @@ Quem preferir linha de comando: `npx wrangler deploy` nesta pasta e
 1. Cloudflare: **R2 → Gerenciar tokens de API → Criar token**, permissão
    *Leitura e gravação de objetos* só no bucket `resenha-demos`. Anote o
    *ID da chave de acesso*, a *Chave de acesso secreta* e o *ID da conta*.
-2. Supabase: **Edge Functions → Secrets**, adicionar `R2_ACCOUNT_ID`,
-   `R2_ACCESS_KEY_ID` e `R2_SECRET_ACCESS_KEY`.
+2. Supabase: **Edge Functions → Secrets** com `R2_ACCOUNT_ID`,
+   `R2_ACCESS_KEY_ID` e `R2_SECRET_ACCESS_KEY`, ou no Vault do banco com os
+   nomes `r2_account_id`, `r2_access_key_id` e `r2_secret_access_key`
+   (`select vault.create_secret('<valor>', '<nome>')`). Hoje estão no Vault.
+   A chave secreta do S3 é o SHA-256 do valor do token da API.
 3. A função já está publicada (sem JWT, ver `supabase/config.toml`). O site
    manda o MatchZy para ela sozinho (`NEXT_PUBLIC_SUPABASE_URL`);
    `DEMO_UPLOAD_URL` na Vercel troca o destino se precisar.

@@ -8,11 +8,13 @@
  * acima de 100 MB, e uma partida inteira passa disso.
  *
  * Deploy SEM verificação de JWT (o MatchZy só manda um header próprio).
- * Segredos (Supabase → Edge Functions → Secrets):
- *   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
- *   R2_BUCKET (padrão resenha-demos), SITE_URL (padrão o link oficial).
+ * Chaves do R2: segredos da função (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
+ * R2_SECRET_ACCESS_KEY) ou, sem eles, o Vault do banco (r2_account_id,
+ * r2_access_key_id, r2_secret_access_key), lido com SUPABASE_DB_URL.
+ * R2_BUCKET (padrão resenha-demos) e SITE_URL (padrão o link oficial).
  */
 import { AwsClient } from "npm:aws4fetch@1.0.20";
+import postgres from "npm:postgres@3.4.5";
 
 const TOKEN_HEADER = "X-Resenha-Token";
 // O R2 exige partes do mesmo tamanho (menos a última), com 5 MB no mínimo.
@@ -21,14 +23,37 @@ const PART = 16 * 1024 * 1024;
 const env = (k: string, fallback = "") => Deno.env.get(k)?.trim() || fallback;
 const SITE_URL = env("SITE_URL", "https://resenha-hub.vercel.app");
 const BUCKET = env("R2_BUCKET", "resenha-demos");
-const r2 = new AwsClient({
-  accessKeyId: env("R2_ACCESS_KEY_ID"),
-  secretAccessKey: env("R2_SECRET_ACCESS_KEY"),
-  service: "s3",
-  region: "auto",
-});
-const R2_ENDPOINT = env("R2_ENDPOINT", `https://${env("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`);
-const objectUrl = (key: string) => `${R2_ENDPOINT}/${BUCKET}/${key}`;
+
+type R2 = { client: AwsClient; endpoint: string };
+let cached: R2 | null = null;
+
+async function r2(): Promise<R2> {
+  if (cached) return cached;
+  let account = env("R2_ACCOUNT_ID");
+  let keyId = env("R2_ACCESS_KEY_ID");
+  let secret = env("R2_SECRET_ACCESS_KEY");
+  if (!keyId || !secret || (!account && !env("R2_ENDPOINT"))) {
+    const sql = postgres(env("SUPABASE_DB_URL"), { max: 1, prepare: false });
+    try {
+      const rows = await sql<{ name: string; decrypted_secret: string }[]>`
+        select name, decrypted_secret from vault.decrypted_secrets
+        where name in ('r2_account_id', 'r2_access_key_id', 'r2_secret_access_key')`;
+      const v = Object.fromEntries(rows.map((r) => [r.name, r.decrypted_secret.trim()]));
+      account ||= v.r2_account_id ?? "";
+      keyId ||= v.r2_access_key_id ?? "";
+      secret ||= v.r2_secret_access_key ?? "";
+    } finally {
+      await sql.end();
+    }
+  }
+  if (!keyId || !secret || (!account && !env("R2_ENDPOINT")))
+    throw new Error("chaves do R2 não configuradas");
+  cached = {
+    client: new AwsClient({ accessKeyId: keyId, secretAccessKey: secret, service: "s3", region: "auto" }),
+    endpoint: env("R2_ENDPOINT", `https://${account}.r2.cloudflarestorage.com`),
+  };
+  return cached;
+}
 
 function site(token: string, body: Record<string, unknown>) {
   return fetch(`${SITE_URL}/api/matchzy/demo`, {
@@ -68,9 +93,10 @@ async function* parts(body: ReadableStream<Uint8Array>) {
 }
 
 async function upload(key: string, body: ReadableStream<Uint8Array>): Promise<number> {
-  const url = objectUrl(key);
+  const { client, endpoint } = await r2();
+  const url = `${endpoint}/${BUCKET}/${key}`;
   const created = await ok(
-    await r2.fetch(`${url}?uploads`, {
+    await client.fetch(`${url}?uploads`, {
       method: "POST",
       headers: {
         "Content-Type": "application/octet-stream",
@@ -93,7 +119,7 @@ async function upload(key: string, body: ReadableStream<Uint8Array>): Promise<nu
       const partNumber = ++n;
       size += chunk.length;
       if (pending) await pending;
-      pending = r2
+      pending = client
         .fetch(`${url}?partNumber=${partNumber}&${q}`, { method: "PUT", body: chunk })
         .then((r) => ok(r, `parte ${partNumber}`))
         .then((r) => {
@@ -107,10 +133,10 @@ async function upload(key: string, body: ReadableStream<Uint8Array>): Promise<nu
       "<CompleteMultipartUpload>" +
       etags.map((e, i) => `<Part><PartNumber>${i + 1}</PartNumber><ETag>${e}</ETag></Part>`).join("") +
       "</CompleteMultipartUpload>";
-    await ok(await r2.fetch(`${url}?${q}`, { method: "POST", body: xml }), "fechar upload");
+    await ok(await client.fetch(`${url}?${q}`, { method: "POST", body: xml }), "fechar upload");
     return size;
   } catch (e) {
-    await r2.fetch(`${url}?${q}`, { method: "DELETE" }).catch(() => {});
+    await client.fetch(`${url}?${q}`, { method: "DELETE" }).catch(() => {});
     throw e;
   }
 }
