@@ -427,7 +427,8 @@ export function placeCard(
   const below = target.top + target.height + gap;
   if (below + card.height <= view.height - edge) return { top: Math.max(edge, below), left, arrow: { side: "top", left: arrowLeft } };
   const above = target.top - gap - card.height;
-  if (above >= edge) return { top: above, left, arrow: { side: "bottom", left: arrowLeft } };
+  // Alvo ainda fora da tela (rolando até ele): o balão espera na borda.
+  if (above >= edge) return { top: clamp(above, view.height - card.height - edge), left, arrow: { side: "bottom", left: arrowLeft } };
   const targetIsHigh = target.top + target.height / 2 <= view.height / 2 || target.height > view.height / 2;
   return { top: targetIsHigh ? clamp(view.height - card.height - edge, Infinity) : edge, left, arrow: null };
 }

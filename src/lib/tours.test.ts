@@ -36,6 +36,9 @@ describe("placeCard", () => {
     expect(placeCard({ top: 740, left: 0, width: 80, height: 56 }, card, view)).toMatchObject({ top: 484, left: 12, arrow: { side: "bottom" } });
     expect(placeCard(null, card, view)).toMatchObject({ top: 280, left: 20, arrow: null });
   });
+  it("alvo ainda abaixo da tela: o balão não sai junto", () => {
+    expect(placeCard({ top: 1500, left: 0, width: 390, height: 48 }, card, view)).toMatchObject({ top: 548 });
+  });
   it("alvo maior que a tela: gruda embaixo, sem pontinha", () => {
     expect(placeCard({ top: 60, left: 0, width: 390, height: 736 }, card, view)).toMatchObject({ top: 548, arrow: null });
   });

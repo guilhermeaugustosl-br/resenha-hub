@@ -20,28 +20,27 @@ for (const [nome, viewport] of [
     await p.setViewportSize(viewport);
     for (const tour of TOURS) {
       await open(p, tour.title);
-      for (const [i, step] of tour.steps.entries()) {
-        if (step.optional) continue; // depende do que existe no banco
-        const passo = `${tour.title}: ${step.title}`;
-        await expect(card(p).getByRole("heading"), passo).toHaveText(step.title);
-        // Os opcionais seguintes podem ou não aparecer: passa por eles.
-        await expect(p.getByTestId("tour"), passo).toHaveAttribute("data-phase", step.target ? "alvo" : "centro");
+      // Segue o que aparece na tela: passo opcional depende do que há no banco.
+      const vistos: string[] = [];
+      for (;;) {
+        const passo = `${tour.title}: depois de "${vistos.at(-1) ?? "abrir"}"`;
+        const tela = p.locator('[data-testid="tour"]:not([data-phase="busca"])');
+        await expect(tela, passo).toBeAttached();
+        const titulo = (await card(p).getByRole("heading").textContent())!;
+        const step = tour.steps.find((s) => s.title === titulo)!;
+        await expect(tela, `${tour.title}: ${titulo}`).toHaveAttribute("data-phase", step.target ? "alvo" : "centro");
         const box = (await card(p).boundingBox())!;
-        expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height, passo).toBe(true);
-        const proximo = tour.steps.slice(i + 1).find((s) => !s.optional);
+        expect(
+          box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height,
+          `${tour.title}: ${titulo} cabe na tela`,
+        ).toBe(true);
+        vistos.push(titulo);
         await card(p).getByRole("button", { name: /Próximo|Concluir/ }).click();
-        for (const o of tour.steps.slice(i + 1)) {
-          if (!o.optional) break;
-          const alvo = proximo ? card(p).getByRole("heading", { name: proximo.title, exact: true }) : null;
-          const opcional = card(p).getByRole("heading", { name: o.title, exact: true });
-          const some = p.getByTestId("tour");
-          await expect(alvo ? opcional.or(alvo) : opcional).toBeVisible();
-          if (await opcional.isVisible()) {
-            await expect(some).toHaveAttribute("data-phase", "alvo");
-            await card(p).getByRole("button", { name: /Próximo|Concluir/ }).click();
-          }
-        }
+        if (step === tour.steps.at(-1)) break;
+        await expect(card(p).getByRole("heading", { name: titulo, exact: true })).toHaveCount(0);
       }
+      const esperados = tour.steps.filter((s) => !s.optional || vistos.includes(s.title)).map((s) => s.title);
+      expect(vistos, tour.title).toEqual(esperados);
       await expect(p.getByTestId("tour")).toHaveCount(0);
     }
   });
