@@ -238,6 +238,26 @@ export type RatingSummary = {
   formMatches: number;
 };
 
+/** Quando a partida aconteceu, para ordenar a janela da média. */
+export type MatchWhen = { finishedAt: number | null; createdAt: number; matchId: string };
+
+/**
+ * Ordem cronológica determinística, da mais nova para a mais velha:
+ * finished_at DESC, depois created_at DESC, depois o id (desempate final,
+ * para nunca depender da ordem do banco). Partida sem finished_at (não
+ * deveria existir com vencedor, mas é tratada) vai para o fim, como a
+ * mais antiga, ordenada entre si por created_at e id.
+ */
+export function newestFirst(a: MatchWhen, b: MatchWhen): number {
+  if (a.finishedAt !== b.finishedAt) {
+    if (a.finishedAt === null) return 1;
+    if (b.finishedAt === null) return -1;
+    return b.finishedAt - a.finishedAt;
+  }
+  if (a.createdAt !== b.createdAt) return b.createdAt - a.createdAt;
+  return a.matchId < b.matchId ? 1 : a.matchId > b.matchId ? -1 : 0;
+}
+
 /** Média ponderada por rounds, com 2 casas. */
 export function weightedRating(entries: { rating: number; rounds: number }[]): number | null {
   const rounds = entries.reduce((a, e) => a + e.rounds, 0);
@@ -307,6 +327,7 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
         sigmaAfter: mp.sigmaAfter,
         perfFactor: mp.perfFactor,
         finishedAt: m.finishedAt,
+        createdAt: m.createdAt,
       })
       .from(mp)
       .innerJoin(m, eq(m.id, mp.matchId))
@@ -346,24 +367,29 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
   ]);
   const byMatch = new Map<
     string,
-    { players: MatchPlayerInfo[]; stats: StatRow[]; maps: MapScore[]; finishedAt: number }
+    { players: MatchPlayerInfo[]; stats: StatRow[]; maps: MapScore[]; when: MatchWhen }
   >();
   const slot = (id: string) => {
     let x = byMatch.get(id);
-    if (!x) byMatch.set(id, (x = { players: [], stats: [], maps: [], finishedAt: 0 }));
+    if (!x)
+      byMatch.set(id, (x = { players: [], stats: [], maps: [], when: { finishedAt: null, createdAt: 0, matchId: id } }));
     return x;
   };
-  for (const { matchId, finishedAt, ...pl } of players) {
+  for (const { matchId, finishedAt, createdAt, ...pl } of players) {
     const x = slot(matchId);
     x.players.push(pl as MatchPlayerInfo);
-    if (finishedAt) x.finishedAt = new Date(finishedAt).getTime();
+    x.when = {
+      finishedAt: finishedAt ? new Date(finishedAt).getTime() : null,
+      createdAt: new Date(createdAt).getTime(),
+      matchId,
+    };
   }
   for (const { matchId, ...st } of stats) slot(matchId).stats.push(st as StatRow);
   for (const { matchId, ...mp } of maps) slot(matchId).maps.push(mp);
   const mvps = new Map<string, number>();
   const mvpsEstimated = new Map<string, number>();
   const situation = new Map<string, MatchSituation | null>();
-  const validByPlayer = new Map<string, { at: number; rating: number; rounds: number }[]>();
+  const validByPlayer = new Map<string, (MatchWhen & { rating: number; rounds: number })[]>();
   const perMatch = new Map<string, Map<string, number>>();
   for (const [matchId, x] of byMatch) {
     if (!x.stats.length || !x.players.length) continue;
@@ -383,14 +409,14 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
       // metade dos rounds ou mais.
       if (sit !== "completa" || l.fewRounds || !l.rounds) continue;
       const list = validByPlayer.get(l.playerId) ?? [];
-      list.push({ at: x.finishedAt, rating: l.impact, rounds: l.rounds });
+      list.push({ ...x.when, rating: l.impact, rounds: l.rounds });
       validByPlayer.set(l.playerId, list);
     }
     perMatch.set(matchId, ratings);
   }
   const rating = new Map<string, RatingSummary>();
   for (const [id, list] of validByPlayer) {
-    const sum = summarizeRating([...list].sort((a, b) => b.at - a.at));
+    const sum = summarizeRating([...list].sort(newestFirst));
     if (sum) rating.set(id, sum);
   }
   return { mvps, mvpsEstimated, rating, perMatch, situation };
