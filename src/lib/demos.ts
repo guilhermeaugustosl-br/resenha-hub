@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { and, asc, eq, gt } from "drizzle-orm";
+import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import type { AnyDb } from "./lobby-db";
 
@@ -81,4 +81,23 @@ export async function demosForMatch(db: AnyDb, serverMatchId: number, now = new 
     .from(t)
     .where(and(eq(t.serverMatchId, serverMatchId), gt(t.createdAt, since)))
     .orderBy(asc(t.mapNumber));
+}
+
+/** Demos ainda guardadas de várias partidas de uma vez (histórico do perfil). */
+export async function demosForMatches(db: AnyDb, serverMatchIds: number[], now = new Date()) {
+  const out = new Map<number, { mapNumber: number; objectKey: string }[]>();
+  if (!serverMatchIds.length) return out;
+  const t = schema.matchDemos;
+  const since = new Date(now.getTime() - DEMO_RETENTION_DAYS * 86_400_000);
+  const rows = await db
+    .select({ serverMatchId: t.serverMatchId, mapNumber: t.mapNumber, objectKey: t.objectKey })
+    .from(t)
+    .where(and(inArray(t.serverMatchId, serverMatchIds), gt(t.createdAt, since)))
+    .orderBy(asc(t.serverMatchId), asc(t.mapNumber));
+  for (const r of rows) {
+    const list = out.get(r.serverMatchId) ?? [];
+    list.push({ mapNumber: r.mapNumber, objectKey: r.objectKey });
+    out.set(r.serverMatchId, list);
+  }
+  return out;
 }

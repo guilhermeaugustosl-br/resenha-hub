@@ -13,7 +13,8 @@ import { hasRole, roleLabel } from "@/lib/permissions";
 import { patenteDe } from "@/lib/patentes-db";
 import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { ranking } from "@/lib/ranking-db";
-import { playerProfile } from "@/lib/stats-db";
+import { matchAwards, playerProfile, RATING_MIN_MATCHES } from "@/lib/stats-db";
+import { RatingBadge } from "@/components/rating-badge";
 import { toRp } from "@/lib/balance";
 
 const fmt = (x: number | null | undefined, casas: number, sufixo = "") =>
@@ -50,12 +51,15 @@ const atalhos = [
 export async function Dashboard({ me }: { me: CurrentPlayer }) {
   const db = getDb() as AnyDb;
   const agendaDia = defaultDay();
-  const [profile, pat, rank, lobbies] = await Promise.all([
+  const [profile, pat, rank, lobbies, awards] = await Promise.all([
     playerProfile(db, me.id),
     PATENTES_VISIVEIS ? patenteDe(db, me.id).catch(() => null) : null,
     ranking(db),
     activeLobbies(db, me.id, 4),
+    matchAwards(db, { playerId: me.id }).catch(() => null),
   ]);
+  const meuRating = awards?.rating.get(me.id) ?? null;
+  const foto = profile?.avatarUrl ?? null;
   // Depois das outras (não em paralelo) e numa consulta só: o pool é pequeno.
   const agenda = await agendaSummary(db, agendaDia, me.id).catch(() => []);
   const agendaAbertos = agenda.filter((h) => h.open);
@@ -71,10 +75,22 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
   return (
     <div className="stagger flex flex-col gap-8">
       <section className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-[radial-gradient(120%_140%_at_100%_0%,rgb(232_159_26/0.22),transparent_55%),linear-gradient(180deg,#1d1710,#110e0a)] p-5 sm:p-7">
-        <LogoMark
-          cup={false}
-          className="pointer-events-none absolute -top-10 -right-10 size-56 text-amber-500 opacity-[0.09] sm:size-72"
-        />
+        {foto ? (
+          // Foto do jogador "sombreada" no fundo do card, sumindo para a esquerda e para baixo.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={foto}
+            alt=""
+            aria-hidden
+            referrerPolicy="no-referrer"
+            className="pointer-events-none absolute inset-y-0 right-0 h-full w-2/3 object-cover opacity-30 grayscale-[35%] [mask-image:linear-gradient(to_left,black_15%,transparent_95%)] sm:w-1/2"
+          />
+        ) : (
+          <LogoMark
+            cup={false}
+            className="pointer-events-none absolute -top-10 -right-10 size-56 text-amber-500 opacity-[0.09] sm:size-72"
+          />
+        )}
         <div className="relative flex flex-col gap-5">
           <div>
             <p className="eyebrow text-amber-500">{roleLabel[me.role]}</p>
@@ -85,8 +101,19 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
               {streak <= -2 && <span className="text-zinc-400">{-streak} derrotas seguidas, bora virar</span>}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
             <Big label="RP" value={profile && played > 0 ? String(toRp(profile.rating)) : "–"} accent />
+            <div className="flex flex-col">
+              <span className="eyebrow text-zinc-500">{meuRating && !meuRating.eligible ? "Rating provisório" : "Rating"}</span>
+              <span className="mt-1 flex items-center gap-2">
+                {meuRating ? <RatingBadge value={meuRating.avg} /> : <span className="font-display text-3xl font-bold text-cream">–</span>}
+                {meuRating && !meuRating.eligible && (
+                  <span className="text-xs text-zinc-500">
+                    {meuRating.valid}/{RATING_MIN_MATCHES}
+                  </span>
+                )}
+              </span>
+            </div>
             <Big label="Posição" value={pos >= 0 ? `#${pos + 1}` : "–"} />
             <Big label="Partidas" value={String(played)} />
             <Big label="Vitórias" value={played ? `${Math.round((wins / played) * 100)}%` : "–"} />
