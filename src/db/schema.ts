@@ -11,6 +11,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   check,
   doublePrecision,
@@ -201,10 +202,16 @@ export const lobbies = pgTable(
      * mexe em nota, patente, ranking, temporada, conquistas nem punições.
      */
     practice: boolean("practice").notNull().default(false),
+    /**
+     * "Bora mais uma": lobby de onde vieram os jogadores deste. Eles entram
+     * sem ter clicado, então aqui quem não confirma só perde a vaga (sem falta).
+     */
+    rematchOf: uuid("rematch_of").references((): AnyPgColumn => lobbies.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
   (t) => [
     index("lobbies_status_idx").on(t.status),
+    index("lobbies_rematch_of_idx").on(t.rematchOf),
     check("lobbies_practice_no_season", sql`not ${t.practice} or ${t.seasonId} is null`),
     index("lobbies_created_by_idx").on(t.createdBy),
     index("lobbies_season_idx").on(t.seasonId),

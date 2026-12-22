@@ -33,6 +33,8 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { mapsWon } from "@/lib/result";
 import { sideLabel, type Team } from "@/lib/veto";
 import { Correction } from "./correction";
+import { Rematch } from "@/components/rematch";
+import { rematchState } from "@/lib/rematch-db";
 import { Dica, RatingBadge } from "@/components/rating-badge";
 import { RATING_EXPLICACAO } from "@/lib/rating-faixas";
 import { toRp } from "@/lib/balance";
@@ -89,6 +91,7 @@ export default async function PartidaPage({
     );
   }
 
+  const rematch = await rematchState(getDb() as AnyDb, d.lobbyId);
   const demoCfg = demoConfig();
   const demos = demoCfg ? await demosForMatch(getDb() as AnyDb, d.serverMatchId) : [];
   const timeline = await timelineFor(getDb() as AnyDb, d.id);
@@ -207,6 +210,12 @@ export default async function PartidaPage({
           )}
         </div>
       </section>
+
+      <Rematch
+        lobbyId={d.lobbyId}
+        nextLobbyId={rematch.nextLobbyId}
+        canStart={rematch.canStart && hasRole(me.role, "organizer")}
+      />
 
       {mvp && (
         <section className="flex flex-col gap-3">

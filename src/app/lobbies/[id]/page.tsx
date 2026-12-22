@@ -38,6 +38,8 @@ import { PlayerHoverCard } from "@/components/player-hover-card";
 import { RoleTags } from "@/components/cs-roles";
 import { playerCards } from "@/lib/player-card-db";
 import type { PlayerCardData } from "@/lib/player-card";
+import { Rematch } from "@/components/rematch";
+import { rematchState } from "@/lib/rematch-db";
 import { Result, type RatedPlayer } from "./result";
 
 export const metadata = { title: "Lobby · RESENHA HUB" };
@@ -246,6 +248,9 @@ export default async function LobbyPage({
       ).map((r) => r.playerId)
     : [];
 
+  const rematch =
+    l.status === "finished" ? await rematchState(db as AnyDb, id) : null;
+
   const slots = Array.from(
     { length: l.maxPlayers },
     (_, i) => confirmed.at(i) ?? null,
@@ -294,6 +299,14 @@ export default async function LobbyPage({
         </div>
         {l.status !== "cancelled" && <LobbySteps status={l.status} />}
       </section>
+
+      {rematch && (
+        <Rematch
+          lobbyId={id}
+          nextLobbyId={rematch.nextLobbyId}
+          canStart={rematch.canStart && hasRole(me.role, "organizer")}
+        />
+      )}
 
       {editable && (
         <div className="flex flex-wrap gap-3">
@@ -392,6 +405,7 @@ export default async function LobbyPage({
           windowMinutes={settings.checkinWindowMinutes}
           serverNow={serverNow}
           pausedBy={pausedBy?.id ?? null}
+          rematch={!!l.rematchOf}
         />
       )}
 

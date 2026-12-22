@@ -131,6 +131,11 @@ export default async function OrganizerGuidePage() {
           <strong>Salvar</strong> e depois em <strong>Encerrar partida</strong>. Confira antes: encerrar mexe no RP
           de todo mundo.
         </p>
+        <p className="text-sm text-zinc-300">
+          <strong>Querem jogar outra?</strong> Na página da partida encerrada, toque em <strong>Bora mais uma</strong>{" "}
+          (vale até 3 horas depois do fim). Abre um lobby novo com os mesmos jogadores e a mesma fila, e cada um só
+          confirma presença. Quem não confirmar perde a vaga para o próximo da fila, sem levar falta.
+        </p>
       </HelpSection>
 
       <HelpSection id="duvidas" title="Situações comuns">
