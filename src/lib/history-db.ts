@@ -235,6 +235,7 @@ export async function matchDetail(
         muAfter: schema.matchPlayers.muAfter,
         sigmaAfter: schema.matchPlayers.sigmaAfter,
         avatarUrl: schema.players.avatarUrl,
+        perfFactor: schema.matchPlayers.perfFactor,
       })
       .from(schema.matchPlayers)
       .innerJoin(schema.players, eq(schema.players.id, schema.matchPlayers.playerId))

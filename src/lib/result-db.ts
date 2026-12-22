@@ -5,7 +5,7 @@ import { lockRatings } from "./correction-db";
 import { lockLobby, type AnyDb } from "./lobby-db";
 import { finishedText } from "./notifications";
 import { notifyNewAchievements, notifyTx } from "./notifications-db";
-import { impactRating, matchDataQuality } from "./history";
+import { enoughRounds, impactRating, matchDataQuality } from "./history";
 import { performanceFactor, rateMatch, seriesWinner, validScore } from "./result";
 import type { Team } from "./veto";
 
@@ -18,6 +18,8 @@ type Result = { ok: true } | { ok: false; error: string };
 export async function performanceFactorsTx(
   tx: AnyDb,
   matchId: string,
+  /** Rounds da série pelo placar oficial: abaixo de 50% o fator fica vazio. */
+  totalRounds = 0,
 ): Promise<Map<string, number | null>> {
   const s = schema.matchPlayerMapStats;
   const n = (c: unknown) => sql<number>`coalesce(sum(${c}), 0)::int`;
@@ -48,7 +50,8 @@ export async function performanceFactorsTx(
         k4: Number(r.k4),
         k5: Number(r.k5),
       });
-      return [r.playerId, impact === null ? null : performanceFactor(impact)];
+      if (impact === null || !enoughRounds(Number(r.rounds), totalRounds)) return [r.playerId, null];
+      return [r.playerId, performanceFactor(impact)];
     }),
   );
 }
@@ -278,7 +281,11 @@ async function finishTx(
           : null;
     const factors = noRating
       ? new Map<string, number | null>()
-      : await performanceFactorsTx(tx, match.id);
+      : await performanceFactorsTx(
+          tx,
+          match.id,
+          scored.reduce((a, m) => a + m.scoreA + m.scoreB, 0),
+        );
     const next = rateMatch(teamA, teamB, winner, factors);
     // A partida conta na temporada ativa no momento em que termina.
     const [season] = await tx
