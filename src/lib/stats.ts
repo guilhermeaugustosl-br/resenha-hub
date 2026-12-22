@@ -73,6 +73,9 @@ export type LeaderInput = {
   matchMvps?: number;
   /** Rating médio das partidas com stats (média do Rating de cada partida). */
   avgRating?: number | null;
+  /** Para desempate: RP e Rating (mesmo provisório). */
+  rp?: number;
+  tieRating?: number | null;
 };
 
 export type Highlight = {
@@ -88,7 +91,8 @@ const fmt2 = (x: number) => x.toLocaleString("pt-BR", { minimumFractionDigits: 2
 
 /**
  * Destaques do ranking. Médias só contam quem tem partidas suficientes, para
- * um jogo sortudo não dominar. Empate: quem tem mais partidas, depois o nick.
+ * um jogo sortudo não dominar. Empate: maior RP, depois maior Rating, depois
+ * mais partidas e, por fim, o nick.
  */
 export function pickHighlights(players: LeaderInput[], minMatches = MIN_MATCHES_FOR_AVERAGES): Highlight[] {
   const defs: {
@@ -111,7 +115,12 @@ export function pickHighlights(players: LeaderInput[], minMatches = MIN_MATCHES_
     const pool = players.filter((p) => d.get(p) !== null && (!d.average || p.statMatches >= minMatches));
     if (!pool.length) continue;
     const best = [...pool].sort(
-      (a, b) => d.get(b)! - d.get(a)! || b.statMatches - a.statMatches || a.nickname.localeCompare(b.nickname),
+      (a, b) =>
+        d.get(b)! - d.get(a)! ||
+        (b.rp ?? 0) - (a.rp ?? 0) ||
+        (b.tieRating ?? -1) - (a.tieRating ?? -1) ||
+        b.statMatches - a.statMatches ||
+        a.nickname.localeCompare(b.nickname),
     )[0];
     out.push({ key: d.key, label: d.label, playerId: best.id, nickname: best.nickname, value: d.show(d.get(best)!) });
   }

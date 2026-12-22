@@ -61,6 +61,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         wins: r.wins,
         matchMvps: mvpCounts.get(r.id) ?? 0,
         avgRating: ratingMedio(r.id),
+        rp: r.rating,
+        tieRating: awards.rating.get(r.id)?.avg ?? null,
         statMatches: s?.statMatches ?? 0,
         totals: s?.totals ?? { kills: 0, deaths: 0, assists: 0, damage: 0, headshotKills: 0, rounds: 0, mvps: 0, kd: null, adr: null, hsPct: null },
       };
@@ -94,14 +96,17 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
     }
   };
   // RankRow já vem por RP; a ordem nova desempata por RP (sort estável).
+  // Empate em qualquer coluna: maior RP, depois maior Rating (mesmo provisório).
+  const desempate = (a: (typeof rankRows)[number], b: (typeof rankRows)[number]) =>
+    b.rating - a.rating || (awards.rating.get(b.id)?.avg ?? -1) - (awards.rating.get(a.id)?.avg ?? -1);
   const rows =
     ordem === "rp"
-      ? rankRows
+      ? [...rankRows].sort((a, b) => desempate(a, b) || b.wins - a.wins)
       : [...rankRows].sort((a, b) => {
           const va = valor(a);
           const vb = valor(b);
-          if (va === null || vb === null) return va === vb ? 0 : va === null ? 1 : -1;
-          return vb - va;
+          if (va === null || vb === null) return va === vb ? desempate(a, b) : va === null ? 1 : -1;
+          return vb - va || desempate(a, b);
         });
   const mostrar = (r: (typeof rankRows)[number]): string => {
     const v = valor(r);

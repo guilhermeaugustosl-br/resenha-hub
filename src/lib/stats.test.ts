@@ -49,4 +49,22 @@ describe("stats", () => {
     expect(by.wins.nickname).toBe("regular");
     expect(pickHighlights([sortudo], 3).map((x) => x.key)).toEqual(["mvps", "kills", "wins"]);
   });
+
+  it("destaques: empate desempata por RP, depois Rating, depois partidas e nick", () => {
+    const base = (id: string, o: Partial<LeaderInput>): LeaderInput => ({
+      id,
+      nickname: id,
+      statMatches: 5,
+      wins: 4,
+      totals: sumStats([row(20, 10, 2000, 5, 24, 0)]),
+      ...o,
+    });
+    const slayde = base("slayde", { rp: 975, tieRating: 1.6 });
+    const sadzera = base("sadzera", { rp: 1044, tieRating: 1.2 });
+    const win = (xs: LeaderInput[]) => pickHighlights(xs, 3).find((x) => x.key === "wins")!.nickname;
+    expect(win([slayde, sadzera])).toBe("sadzera"); // mesmas vitórias: maior RP
+    expect(win([base("a", { rp: 1000, tieRating: 1.1 }), base("b", { rp: 1000, tieRating: 1.3 })])).toBe("b"); // RP igual: Rating
+    expect(win([base("a", { rp: 1000 }), base("b", { rp: 1000, statMatches: 6 })])).toBe("b"); // depois partidas
+    expect(win([base("b", { rp: 1000 }), base("a", { rp: 1000 })])).toBe("a"); // por fim o nick
+  });
 });

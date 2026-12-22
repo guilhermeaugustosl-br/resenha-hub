@@ -223,6 +223,8 @@ export async function statsByPlayer(db: AnyDb): Promise<Map<string, LeaderInput>
 export const RATING_WINDOW = 20;
 export const RATING_FORM_WINDOW = 5;
 /** Partidas válidas para entrar no ranking e no card de Rating. */
+/** Partidas sem multi-kills (13 e 14/12) entram na média com os multi-kills estimados. */
+export const COUNT_ESTIMATED_MULTIKILLS = true;
 export const RATING_MIN_MATCHES = 5;
 
 /**
@@ -409,9 +411,9 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
     for (const l of lines) {
       if (l.impact === null) continue;
       ratings.set(l.playerId, l.impact);
-      // Aparece na partida, mas só entra na média a partida completa, com
-      // metade dos rounds ou mais.
-      if (sit !== "completa" || l.fewRounds || !l.rounds) continue;
+      // Entra na média a partida completa (ou a sem multi-kills, com eles
+      // estimados), com metade dos rounds ou mais.
+      if ((sit !== "completa" && !(COUNT_ESTIMATED_MULTIKILLS && sit === "sem-multikills")) || l.fewRounds || !l.rounds) continue;
       const list = validByPlayer.get(l.playerId) ?? [];
       list.push({ ...x.when, rating: l.impact, rounds: l.rounds });
       validByPlayer.set(l.playerId, list);
