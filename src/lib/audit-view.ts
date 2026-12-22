@@ -5,6 +5,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "player.level_set": "Mudou nível inicial",
   "player.edited": "Editou jogador",
   "player.deleted": "Excluiu jogador",
+  "player.self_deleted": "Excluiu a própria conta",
   "player.email_confirmed_by_admin": "Confirmou e-mail à mão",
   "invite.created": "Criou convite",
   "invite.revoked": "Revogou convite",
@@ -129,7 +130,7 @@ export function describeData(
     const who = d.nickname ? `${d.nickname}: ` : "";
     return { text: `${who}${from ? `de ${from} para ${to}` : `entrou como ${to}`}`, direct };
   }
-  if (action === "player.deleted")
+  if (action === "player.deleted" || action === "player.self_deleted")
     return { text: `${d.nickname ?? "?"} (${ROLE_PT[String(d.role)] ?? d.role})`, direct };
   if (action === "player.edited") {
     const parts = Object.entries(d).map(([k, v]) => {

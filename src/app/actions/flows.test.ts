@@ -53,7 +53,7 @@ const { checkInAll, checkInFor, extendCheckin, reportAbandon } = await import(".
 const { releaseMatch, resendToServer } = await import("./matchzy");
 const { correctMatchResult, voidMatchResult } = await import("./corrections");
 const { createServer } = await import("./servers");
-const { updateProfile } = await import("./profile");
+const { updateProfile, deleteMyAccount } = await import("./profile");
 const { requirePlayer } = await import("@/lib/auth");
 const { hashInviteCode, newInviteCode } = await import("@/lib/crypto");
 
@@ -361,6 +361,47 @@ describe("gerenciamento interno: hierarquia admin x superadmin", () => {
     await loggedAs("organizer", "org");
     expect(await redirectOf(updatePlayer({}, form({ playerId: alvo.id, nickname: "x", steamId: "" })))).toBe("/?erro=permissao");
     expect(await redirectOf(deletePlayer({}, form({ playerId: alvo.id })))).toBe("/?erro=permissao");
+  });
+});
+
+describe("excluir a própria conta", () => {
+  const row = async (id: string) => (await db.select().from(schema.players).where(eq(schema.players.id, id)))[0];
+
+  it("apaga o cadastro e o login, desloga e mantém o nick; o convite novo aceita o mesmo e-mail e SteamID", async () => {
+    await redirectOf(redeemInvite(await invite(), {}, signup("Velho", "velho@exemplo.com")));
+    const [me] = await db.select().from(schema.players).where(eq(schema.players.nickname, "Velho"));
+    await updateProfile({}, form({ nickname: "Velho", steamId: "76561198000000001" }));
+    await db.insert(schema.availabilityVotes).values({ day: "2026-12-22", hour: 20, playerId: me.id });
+    await db.insert(schema.notifications).values({ playerId: me.id, kind: "lobby_open", title: "x" });
+
+    expect(await redirectOf(deleteMyAccount({}, form({})))).toBe("/login?aviso=conta-excluida");
+    expect(await row(me.id)).toMatchObject({ nickname: "Velho", status: "deleted", userId: null, steamId64: null, avatarUrl: null });
+    expect(await db.select().from(schema.availabilityVotes)).toHaveLength(0);
+    expect(await db.select().from(schema.notifications)).toHaveLength(0);
+    expect(h.auth.users.has("velho@exemplo.com")).toBe(false);
+    expect(h.auth.state.currentUser).toBeNull();
+    expect((await db.select().from(schema.auditLog)).some((l) => l.action === "player.self_deleted")).toBe(true);
+
+    expect(await redirectOf(redeemInvite(await invite(), {}, signup("Voltei", "velho@exemplo.com")))).toBe("/bem-vindo");
+    expect((await updateProfile({}, form({ nickname: "Voltei", steamId: "76561198000000001" }))).ok).toBeTruthy();
+  });
+
+  it("não exclui a conta de outra pessoa, nem superadmin, nem quem está (ou abriu) lobby em andamento", async () => {
+    const alvo = await loggedAs("member", "alvo");
+    await loggedAs("superadmin", "chefe");
+    expect((await deleteMyAccount({}, form({ playerId: alvo.id }))).error).toMatch(/superadmin/);
+    expect((await row(alvo.id)).status).toBe("active");
+
+    const org = await loggedAs("organizer", "org");
+    const [lobby] = await db.insert(schema.lobbies).values({ createdBy: org.id }).returning();
+    expect((await deleteMyAccount({}, form({}))).error).toMatch(/abriu um lobby/);
+    const joga = await loggedAs("member", "joga");
+    await db.insert(schema.lobbyPlayers).values({ lobbyId: lobby.id, playerId: joga.id });
+    expect((await deleteMyAccount({}, form({}))).error).toMatch(/lobby em andamento/);
+    expect((await row(joga.id)).status).toBe("active");
+
+    await db.update(schema.lobbies).set({ status: "finished" }).where(eq(schema.lobbies.id, lobby.id));
+    expect(await redirectOf(deleteMyAccount({}, form({})))).toMatch(/conta-excluida/);
   });
 });
 

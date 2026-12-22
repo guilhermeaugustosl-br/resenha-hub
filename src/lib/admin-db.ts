@@ -271,6 +271,21 @@ export async function updatePlayerTx(
 /** Lobbies em que o jogador ainda está com o jogo por acontecer. */
 const ACTIVE_LOBBY = ["open", "full", "balancing", "veto", "live"] as const;
 
+async function inActiveLobby(tx: AnyDb, playerId: string): Promise<boolean> {
+  const [busy] = await tx
+    .select({ id: schema.lobbies.id })
+    .from(schema.lobbyPlayers)
+    .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.lobbyPlayers.lobbyId))
+    .where(
+      and(
+        eq(schema.lobbyPlayers.playerId, playerId),
+        inArray(schema.lobbies.status, [...ACTIVE_LOBBY]),
+      ),
+    )
+    .limit(1);
+  return !!busy;
+}
+
 /**
  * Exclui um jogador: a conta deixa de entrar (status "deleted") e o histórico
  * de partidas, ranking antigo e auditoria continuam, com o apelido. Quem está
@@ -288,18 +303,7 @@ export async function deletePlayerTx(
     if (!actor || !target) return { ok: false as const, error: "Jogador não encontrado." };
     if (!canManageUser(actor, target))
       return { ok: false as const, error: "Você não pode excluir este jogador." };
-    const [busy] = await tx
-      .select({ id: schema.lobbies.id })
-      .from(schema.lobbyPlayers)
-      .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.lobbyPlayers.lobbyId))
-      .where(
-        and(
-          eq(schema.lobbyPlayers.playerId, playerId),
-          inArray(schema.lobbies.status, [...ACTIVE_LOBBY]),
-        ),
-      )
-      .limit(1);
-    if (busy)
+    if (await inActiveLobby(tx, playerId))
       return {
         ok: false as const,
         error: "Está num lobby em andamento. Tire do lobby antes de excluir.",
@@ -316,6 +320,68 @@ export async function deletePlayerTx(
       data: { nickname: target.nickname, role: target.role },
     });
     return { ok: true as const, userId: target.userId };
+  });
+}
+
+/**
+ * O próprio jogador exclui a conta (Meu perfil). Além de não entrar mais, o
+ * cadastro é limpo: SteamID64, foto, funções, votos da agenda e avisos somem.
+ * Ficam o apelido e o que é das partidas (placar, stats, notas), porque fazem
+ * parte do resultado dos outros. Devolve o userId e a foto para a ação apagar
+ * o login e o arquivo (fora da transação).
+ */
+export async function deleteOwnAccountTx(
+  db: AnyDb,
+  playerId: string,
+): Promise<
+  { ok: true; userId: string | null; avatarUrl: string | null } | { ok: false; error: string }
+> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    const p = schema.players;
+    const [me] = await tx
+      .select({ role: p.role, status: p.status, nickname: p.nickname, userId: p.userId, avatarUrl: p.avatarUrl })
+      .from(p)
+      .where(eq(p.id, playerId))
+      .for("update");
+    if (!me || me.status === "deleted") return { ok: false as const, error: "Conta não encontrada." };
+    // Superadmin só nasce no banco: se sair pelo site, ninguém mais gerencia os admins.
+    if (me.role === "superadmin")
+      return { ok: false as const, error: "A conta de superadmin não pode ser excluída pelo site." };
+    if (await inActiveLobby(tx, playerId))
+      return {
+        ok: false as const,
+        error: "Você está num lobby em andamento. Saia dele ou espere a partida acabar para excluir a conta.",
+      };
+    const [own] = await tx
+      .select({ id: schema.lobbies.id })
+      .from(schema.lobbies)
+      .where(
+        and(
+          eq(schema.lobbies.createdBy, playerId),
+          inArray(schema.lobbies.status, [...ACTIVE_LOBBY]),
+        ),
+      )
+      .limit(1);
+    if (own)
+      return {
+        ok: false as const,
+        error: "Você abriu um lobby que ainda está em andamento. Encerre ou cancele antes de excluir a conta.",
+      };
+    await tx
+      .update(p)
+      .set({ status: "deleted", steamId64: null, avatarUrl: null, csRoleMain: null, csRoleAlt: null })
+      .where(eq(p.id, playerId));
+    await tx.delete(schema.availabilityVotes).where(eq(schema.availabilityVotes.playerId, playerId));
+    await tx.delete(schema.notifications).where(eq(schema.notifications.playerId, playerId));
+    await auditTx(tx, {
+      actorId: playerId,
+      action: "player.self_deleted",
+      entity: "players",
+      entityId: playerId,
+      data: { nickname: me.nickname, role: me.role },
+    });
+    return { ok: true as const, userId: me.userId, avatarUrl: me.avatarUrl };
   });
 }
 

@@ -32,6 +32,7 @@ Auditoria. Cada aba aparece só para quem pode abrir.
 | Papel: criar/rebaixar Superadmin | não | não | **só direto no banco** | `player.role_set` com `direct: true` |
 | Editar apelido/SteamID64 de alguém (engrenagem) | não | não | de quem está abaixo (admin: jogador e organizador; superadmin: também admin) | `player.edited` |
 | Excluir usuário (X) | não | não | de quem está abaixo; não exclui quem está em lobby em andamento | `player.deleted` |
+| Excluir a própria conta (Meu perfil) | sim | sim | sim (superadmin não); bloqueado com lobby em andamento | `player.self_deleted` |
 | Servidores CS2 e senhas | não | não | sim | `server.*` |
 | Temporadas, corrigir/anular resultado | não | não | sim | `season.*`, `match.corrected`, `match.voided` |
 | Ver a auditoria (`/admin/auditoria`) | não | não | sim | — |
@@ -60,4 +61,5 @@ Auditoria. Cada aba aparece só para quem pode abrir.
   externa (RCON, Supabase Auth): o registro é gravado depois que ela dá certo.
 - Excluir marca o jogador como `deleted` (não entra mais, some das listas) e
   apaga o login no Supabase Auth, liberando o e-mail. Partidas e auditoria
-  continuam com o apelido.
+  continuam com o apelido. Quando é o próprio jogador que exclui, também somem
+  SteamID64, foto, funções, votos da agenda e avisos.

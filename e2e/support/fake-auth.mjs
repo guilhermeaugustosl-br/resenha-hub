@@ -175,6 +175,11 @@ createServer(async (req, res) => {
         return send(res, 200, userJson(u));
       }
       const id = url.pathname.split("/").pop();
+      // O deleteUser da biblioteca busca o usuário antes de apagar.
+      if (req.method === "GET" && /^[0-9a-f-]{36}$/.test(id)) {
+        const [u] = await sql`select id, email from auth.users where id = ${id}`;
+        return u ? send(res, 200, userJson(u)) : fail(res, 404, "user_not_found", "User not found");
+      }
       if (req.method === "DELETE" && /^[0-9a-f-]{36}$/.test(id)) {
         await sql`delete from auth.users where id = ${id}`;
         passwords.delete(id);
