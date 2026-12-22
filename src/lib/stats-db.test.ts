@@ -6,7 +6,17 @@ import { createTestDb } from "@/test/pglite";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
 import { confirmTeamsTx, startBalancingTx } from "./match-db";
 import { finishMatchTx, roundResultText, saveMapScoreTx } from "./result-db";
-import { matchAwards, matchMvpCounts, playerProfile, statsByPlayer } from "./stats-db";
+import {
+  matchAwards,
+  matchMvpCounts,
+  newestFirst,
+  playerProfile,
+  RATING_MIN_MATCHES,
+  statsByPlayer,
+  summarizeRating,
+  weightedRating,
+} from "./stats-db";
+import { pickHighlights } from "./stats";
 import { drawMapsTx } from "./veto-db";
 
 let db: AnyDb;
@@ -106,10 +116,12 @@ describe("stats no banco (PGlite)", () => {
     expect([...(await matchMvpCounts(db)).entries()]).toEqual([[ids[9], 1]]);
   });
 
-  it("B10 partida sem multi-kills: MVP estimado, fora da contagem oficial", async () => {
+  it("B10/C4 partida sem multi-kills: MVP estimado e fora da média do Rating", async () => {
     const s = schema.matchPlayerMapStats;
     await db.update(s).set({ k2: 0 });
     const a = await matchAwards(db);
+    expect(a.rating.size).toBe(0); // a única partida com stats deixou de ser válida
+    expect(a.perMatch.size).toBe(1); // mas o Rating dela continua aparecendo
     expect([...a.mvps.entries()]).toEqual([]);
     expect([...a.mvpsEstimated.entries()]).toEqual([[ids[9], 1]]);
     expect([...a.situation.values()]).toContain("sem-multikills");
@@ -123,7 +135,13 @@ describe("stats no banco (PGlite)", () => {
     const a = await matchAwards(db);
     expect(a.perMatch.size).toBe(1); // a partida sem stats não entra
     const [ratings] = [...a.perMatch.values()];
-    expect(a.rating.get(ids[9])).toEqual({ avg: Math.round(ratings.get(ids[9])! * 100) / 100, matches: 1 });
+    expect(a.rating.get(ids[9])).toMatchObject({
+      avg: Math.round(ratings.get(ids[9])! * 100) / 100,
+      matches: 1,
+      valid: 1,
+      eligible: false, // 1 de 5
+      formMatches: 1,
+    });
     expect(ratings.get(ids[9])!).toBeGreaterThan(ratings.get(ids[0])!); // mais kills, mais Rating
     // Filtrado por jogador (perfil): mesmo resultado para essa pessoa.
     const own = await matchAwards(db, { playerId: ids[9] });
@@ -137,5 +155,110 @@ describe("stats no banco (PGlite)", () => {
     expect(s.size).toBe(9);
     expect(s.get(ids[0])).toMatchObject({ statMatches: 1, totals: { kills: 10, adr: 80 } });
     expect(s.has(ids[9])).toBe(false);
+  });
+});
+
+describe("Rating médio ponderado, últimas 20, mínimo de 5 e forma recente (PR C)", () => {
+  const e = (rating: number, rounds = 20) => ({ rating, rounds });
+
+  it("C1 média ponderada pelos rounds do jogador: 30 rounds a 1,50 e 16 a 0,50 dá 1,15", () => {
+    expect(weightedRating([e(1.5, 30), e(0.5, 16)])).toBe(1.15); // e não 1,00
+    expect(weightedRating([])).toBeNull();
+    // MD3 com participação parcial: o peso é a soma dos rounds dele (44), não os 66 da série.
+    expect(weightedRating([e(1.2, 44), e(0.8, 22)])).toBe(1.07);
+  });
+
+  it("C2 com 21 válidas, a mais antiga sai da média", () => {
+    const list = [...Array.from({ length: 20 }, () => e(1)), e(3)]; // a última é a mais antiga
+    const r = summarizeRating(list)!;
+    expect([r.avg, r.matches, r.valid]).toEqual([1, 20, 21]);
+  });
+
+  it("C3 forma recente: as 5 mais recentes", () => {
+    const r = summarizeRating([e(2), e(2), e(2), e(2), e(2), e(0.5), e(0.5)])!;
+    expect([r.form, r.formMatches]).toEqual([2, 5]);
+    expect(r.avg).toBe(1.57);
+  });
+
+  it("C5/C6 4 válidas: provisório; 5: elegível", () => {
+    expect(RATING_MIN_MATCHES).toBe(5);
+    expect(summarizeRating([e(1), e(1), e(1), e(1)])).toMatchObject({ eligible: false, valid: 4, formMatches: 4 });
+    expect(summarizeRating([e(1), e(1), e(1), e(1), e(1)])).toMatchObject({ eligible: true, valid: 5 });
+  });
+
+  it("C7 ninguém elegível: o card Maior Rating não aparece", () => {
+    const totals = { kills: 50, deaths: 40, assists: 5, damage: 6000, headshotKills: 20, rounds: 60, mvps: 0, kd: 1.25, adr: 100, hsPct: 40 };
+    const base = { id: "a", nickname: "a", statMatches: 4, wins: 2, totals, matchMvps: 0 };
+    expect(pickHighlights([{ ...base, avgRating: null }]).some((h) => h.key === "rating")).toBe(false);
+    expect(pickHighlights([{ ...base, avgRating: 1.3 }]).some((h) => h.key === "rating")).toBe(true);
+    // C9: K/D, ADR e HS% seguem com o mínimo de 3 partidas com stats.
+    expect(pickHighlights([{ ...base, avgRating: null }]).map((h) => h.key)).toEqual(
+      expect.arrayContaining(["kd", "adr", "hsPct"]),
+    );
+  });
+});
+
+describe("ordem cronológica determinística da janela do Rating", () => {
+  const w = (finishedAt: number | null, createdAt: number, matchId: string) => ({ finishedAt, createdAt, matchId });
+
+  it("finished_at DESC, depois created_at DESC, depois o id; sem finished_at vai para o fim", () => {
+    const list = [
+      w(100, 1, "a"),
+      w(200, 1, "b"),
+      w(200, 5, "c"), // mesmo finished_at que b: desempata pelo created_at
+      w(200, 5, "d"), // mesmo finished_at e created_at que c: desempata pelo id
+      w(null, 9, "e"), // sem finished_at: fim da fila, mesmo criada por último
+      w(null, 3, "f"),
+    ];
+    const order = (xs: typeof list) => [...xs].sort(newestFirst).map((x) => x.matchId);
+    expect(order(list)).toEqual(["d", "c", "b", "a", "e", "f"]);
+    // Determinística: qualquer ordem de entrada dá o mesmo resultado.
+    expect(order([...list].reverse())).toEqual(order(list));
+    expect(order([list[3], list[5], list[0], list[2], list[4], list[1]])).toEqual(order(list));
+  });
+
+  describe("no banco (6 partidas válidas do mesmo jogador)", () => {
+    const m = schema.matches;
+    let matchIds: string[] = [];
+    const T = new Date("2026-12-20T22:00:00Z");
+
+    beforeAll(async () => {
+      ({ db } = (await createTestDb()) as unknown as { db: AnyDb });
+      ids.length = 0;
+      for (let i = 0; i < 10; i++) {
+        const [p] = await db.insert(schema.players).values({ nickname: `o${i}` }).returning({ id: schema.players.id });
+        ids.push(p.id);
+      }
+      matchIds = [];
+      for (let i = 0; i < 6; i++) matchIds.push(await playMatch(13, 7, true));
+      // Rating diferente em cada partida para o jogador 9 (mais kills nas mais novas).
+      for (const [i, id] of matchIds.entries())
+        await db
+          .update(schema.matchPlayerMapStats)
+          .set({ kills: 5 + i * 4 })
+          .where(and(eq(schema.matchPlayerMapStats.matchId, id), eq(schema.matchPlayerMapStats.playerId, ids[9])));
+    }, 120_000);
+
+    const form = async () => (await matchAwards(db)).rating.get(ids[9])!;
+    const expected = async (pick: number[]) => {
+      const per = (await matchAwards(db)).perMatch;
+      return weightedRating(pick.map((i) => ({ rating: per.get(matchIds[i])!.get(ids[9])!, rounds: 20 })));
+    };
+
+    it("mesmo finished_at em todas: a forma recente usa as 5 de created_at mais novo", async () => {
+      for (const [i, id] of matchIds.entries())
+        await db.update(m).set({ finishedAt: T, createdAt: new Date(T.getTime() + i * 1000) }).where(eq(m.id, id));
+      const r = await form();
+      expect([r.valid, r.formMatches]).toEqual([6, 5]);
+      expect(r.form).toBe(await expected([1, 2, 3, 4, 5])); // a criada primeiro (0) fica de fora
+    });
+
+    it("partida sem finished_at conta como a mais antiga, sem virar timestamp zero escondido", async () => {
+      await db.update(m).set({ finishedAt: null }).where(eq(m.id, matchIds[5]));
+      const r = await form();
+      expect(r.valid).toBe(6); // continua válida (as regras de validade não mudam)
+      expect(r.form).toBe(await expected([0, 1, 2, 3, 4])); // a sem data sai da janela das 5
+      await db.update(m).set({ finishedAt: T }).where(eq(m.id, matchIds[5]));
+    });
   });
 });

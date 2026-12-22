@@ -232,6 +232,13 @@ export default async function HelpPage() {
           Ok (0,9 a 1,29), <span className="text-emerald-400">Bom</span> (1,3 a 1,79) e{" "}
           <span className="text-orange-400">Alto impacto ★</span> (1,8 ou mais).
         </p>
+        <p className="text-sm text-zinc-400">
+          O <strong>Rating médio</strong> do perfil e do ranking é a média das suas últimas 20 partidas válidas,
+          pesada pelos rounds que você jogou. Partida válida: completa (todas as stats do servidor e fim normal) e
+          com pelo menos metade dos rounds jogados por você. Com menos de 5 válidas ele aparece como provisório no
+          perfil e fica fora do ranking. A <strong>forma recente</strong> é a mesma conta nas últimas 5. Rendição,
+          W.O. e partidas sem detalhamento completo de multi-kills mostram Rating e MVP estimados, que não contam.
+        </p>
       </HelpSection>
 
       <HelpSection id="mais" title="Avisos, treino e temporadas">

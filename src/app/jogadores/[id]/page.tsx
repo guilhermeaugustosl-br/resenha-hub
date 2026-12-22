@@ -17,7 +17,7 @@ import { roleLabel } from "@/lib/permissions";
 import type { StatTotals } from "@/lib/stats";
 import { patenteDe } from "@/lib/patentes-db";
 import { PATENTES_VISIVEIS } from "@/lib/patentes";
-import { matchAwards, playerProfile } from "@/lib/stats-db";
+import { matchAwards, playerProfile, RATING_FORM_WINDOW, RATING_MIN_MATCHES, RATING_WINDOW } from "@/lib/stats-db";
 import { Dica, RatingBadge } from "@/components/rating-badge";
 import { faixaRating, RATING_EXPLICACAO } from "@/lib/rating-faixas";
 import { RatingChart } from "./rating-chart";
@@ -93,14 +93,29 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
             <RoleTags roles={p.roles} showEmpty className="text-sm" />
           </div>
         </div>
-        {rating && (
-          <div className="flex flex-col items-center">
-            <Dica conteudo={`Média do Rating de ${rating.matches} partida(s). ${RATING_EXPLICACAO}`}>
-              <span className="eyebrow text-zinc-500 underline decoration-dotted underline-offset-2">Rating</span>
+        {hasStats && (
+          <div className="flex flex-col items-center text-center">
+            <Dica
+              conteudo={`Média do Rating das últimas ${RATING_WINDOW} partidas válidas (completas, com metade dos rounds ou mais), pesada pelos rounds jogados. Entra no ranking com ${RATING_MIN_MATCHES} partidas válidas. ${RATING_EXPLICACAO}`}
+            >
+              <span className="eyebrow text-zinc-500 underline decoration-dotted underline-offset-2">
+                {!rating ? "Rating" : rating.eligible ? "Rating médio" : "Rating provisório"}
+              </span>
             </Dica>
-            <div className="mt-1">
-              <RatingBadge value={rating.avg} size="lg" />
-            </div>
+            {!rating ? (
+              <div className="mt-1 max-w-40 text-xs text-zinc-400">Rating: sem partidas válidas ainda</div>
+            ) : (
+              <>
+                <div className="mt-1">
+                  <RatingBadge value={rating.avg} size="lg" />
+                </div>
+                <div className="mt-1 text-xs text-zinc-400">
+                  {rating.eligible
+                    ? `últimas ${rating.matches} partidas (máx. ${RATING_WINDOW}) · Elegível`
+                    : `Partidas consideradas: ${rating.valid} de ${RATING_MIN_MATCHES} · Ainda não elegível para o ranking`}
+                </div>
+              </>
+            )}
           </div>
         )}
         <div className="text-right">
@@ -130,6 +145,17 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         <Stat label="ADR" value={hasStats ? n1(t.adr) : "–"} hint="dano por round" />
         <Stat label="HS%" value={hasStats ? `${n1(t.hsPct)}%` : "–"} hint="abates na cabeça" />
         <Stat label="MVP da partida" value={hasStats ? String(mvpsPartida) : "–"} hint={mvpsEstimados ? `+${mvpsEstimados} estimado${mvpsEstimados > 1 ? "s" : ""} (fora da contagem oficial)` : "vezes com o maior Rating"} />
+        <Stat
+          label="Forma recente"
+          value={rating ? rating.form.toFixed(2).replace(".", ",") : "–"}
+          hint={
+            rating
+              ? rating.formMatches < RATING_FORM_WINDOW
+                ? `Rating de ${rating.formMatches} partida${rating.formMatches > 1 ? "s" : ""} válida${rating.formMatches > 1 ? "s" : ""}`
+                : `Rating das últimas ${RATING_FORM_WINDOW} válidas`
+              : "sem partidas válidas"
+          }
+        />
         <Stat label="Assistências" value={hasStats ? String(t.assists) : "–"} />
         <Stat label="Rounds" value={hasStats ? String(t.rounds) : "–"} />
       </section>

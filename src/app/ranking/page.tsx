@@ -9,7 +9,7 @@ import { patentes } from "@/lib/patentes-db";
 import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { ranking } from "@/lib/ranking-db";
 import { MIN_MATCHES_FOR_AVERAGES, pickHighlights } from "@/lib/stats";
-import { matchAwards, statsByPlayer } from "@/lib/stats-db";
+import { matchAwards, RATING_MIN_MATCHES, statsByPlayer } from "@/lib/stats-db";
 import { Dica, RatingBadge } from "@/components/rating-badge";
 import { RATING_EXPLICACAO } from "@/lib/rating-faixas";
 import { toRp } from "@/lib/balance";
@@ -46,10 +46,10 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
     PATENTES_VISIVEIS ? patentes(db) : [],
   ]);
   const mvpCounts = awards.mvps;
-  /** Rating médio de quem tem partidas suficientes com stats (como HS, K/D e ADR). */
+  /** Rating médio só de quem é elegível (RATING_MIN_MATCHES partidas válidas). */
   const ratingMedio = (id: string) => {
     const x = awards.rating.get(id);
-    return x && x.matches >= MIN_MATCHES_FOR_AVERAGES ? x.avg : null;
+    return x?.eligible ? x.avg : null;
   };
   const patById = new Map(pats.map((x) => [x.id, x.patente]));
   const highlights = pickHighlights(
@@ -60,7 +60,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         nickname: r.nickname,
         wins: r.wins,
         matchMvps: mvpCounts.get(r.id) ?? 0,
-        avgRating: awards.rating.get(r.id)?.avg ?? null,
+        avgRating: ratingMedio(r.id),
         statMatches: s?.statMatches ?? 0,
         totals: s?.totals ?? { kills: 0, deaths: 0, assists: 0, damage: 0, headshotKills: 0, rounds: 0, mvps: 0, kd: null, adr: null, hsPct: null },
       };
@@ -201,7 +201,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
             ))}
           </ul>
           <p className="mt-1 text-xs text-zinc-500">
-            K/D, ADR e HS% valem para quem tem {MIN_MATCHES_FOR_AVERAGES}+ partidas com stats do servidor.
+            K/D, ADR e HS% valem para quem tem {MIN_MATCHES_FOR_AVERAGES}+ partidas com stats do servidor; o Rating, para quem tem {RATING_MIN_MATCHES}+ partidas válidas.
           </p>
         </section>
       )}
@@ -278,7 +278,19 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                       {r.played - r.wins}
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <RatingBadge value={awards.rating.get(r.id)?.avg ?? null} />
+                      {(() => {
+                        const x = awards.rating.get(r.id);
+                        if (x?.eligible) return <RatingBadge value={x.avg} />;
+                        if (!x) return <span className="text-zinc-600">–</span>;
+                        return (
+                          <span
+                            className="text-zinc-600"
+                            title={`provisório ${x.avg.toFixed(2).replace(".", ",")} · ${x.valid} de ${RATING_MIN_MATCHES} partidas`}
+                          >
+                            –
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className={`px-3 py-2 text-right tabular-nums ${col("hs")}`}>
                       {s?.totals.hsPct == null ? "–" : `${n1(s.totals.hsPct)}%`}
@@ -305,8 +317,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
       {rows.length > 0 && (
         <p className="text-xs text-zinc-500">
           {ORDENS[ordem].average &&
-            `Em ${ORDENS[ordem].label}, quem tem menos de ${MIN_MATCHES_FOR_AVERAGES} partidas com stats fica no fim. `}
-          Rating = média do Rating das partidas (1,00 é a média). MVP = vezes que foi o MVP da partida (maior Rating), só nas partidas completas; Rating só conta para quem jogou pelo menos metade dos rounds. A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Rating de cada partida (até 15%
+            `Em ${ORDENS[ordem].label}, quem tem menos de ${ordem === "rating" ? `${RATING_MIN_MATCHES} partidas válidas` : `${MIN_MATCHES_FOR_AVERAGES} partidas com stats`} fica no fim. `}
+          Rating = média do Rating das últimas 20 partidas válidas, pesada pelos rounds (1,00 é a média); aparece a partir de 5 partidas válidas. MVP = vezes que foi o MVP da partida (maior Rating), só nas partidas completas; Rating só conta para quem jogou pelo menos metade dos rounds. A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Rating de cada partida (até 15%
           a mais ou a menos) e pela força dos times: vencer o time mais forte rende mais, perder para o mais fraco
           custa mais.{" "}
           O RP já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e
