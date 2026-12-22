@@ -243,6 +243,7 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
         sigmaBefore: mp.sigmaBefore,
         muAfter: mp.muAfter,
         sigmaAfter: mp.sigmaAfter,
+        perfFactor: mp.perfFactor,
       })
       .from(mp)
       .innerJoin(m, eq(m.id, mp.matchId))
@@ -275,13 +276,20 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
       .innerJoin(m, eq(m.id, s.matchId))
       .where(valid),
   ]);
-  const byMatch = new Map<string, { players: MatchPlayerInfo[]; stats: StatRow[] }>();
+  const byMatch = new Map<
+    string,
+    { players: MatchPlayerInfo[]; stats: StatRow[]; ratingApplied: boolean }
+  >();
   const slot = (id: string) => {
     let x = byMatch.get(id);
-    if (!x) byMatch.set(id, (x = { players: [], stats: [] }));
+    if (!x) byMatch.set(id, (x = { players: [], stats: [], ratingApplied: false }));
     return x;
   };
-  for (const { matchId, ...pl } of players) slot(matchId).players.push(pl as MatchPlayerInfo);
+  for (const { matchId, perfFactor, ...pl } of players) {
+    const x = slot(matchId);
+    x.players.push(pl as MatchPlayerInfo);
+    if (perfFactor !== null) x.ratingApplied = true;
+  }
   for (const { matchId, ...st } of stats) slot(matchId).stats.push(st as StatRow);
   const mvps = new Map<string, number>();
   const sums = new Map<string, { sum: number; matches: number }>();
@@ -289,7 +297,9 @@ export async function matchAwards(db: AnyDb, opts: { playerId?: string } = {}): 
   for (const [matchId, x] of byMatch) {
     if (!x.stats.length || !x.players.length) continue;
     const lines = scoreboard(x.players, x.stats, null);
-    const mvp = matchMvp(lines);
+    // MVP oficial só de partida com stats confirmadas e fim normal (o Rating
+    // entrou no RP). Rendição, W.O. ou stats faltando não contam MVP.
+    const mvp = x.ratingApplied ? matchMvp(lines) : null;
     if (mvp) mvps.set(mvp.playerId, (mvps.get(mvp.playerId) ?? 0) + 1);
     const ratings = new Map<string, number>();
     for (const l of lines) {

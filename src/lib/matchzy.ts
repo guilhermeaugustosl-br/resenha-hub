@@ -4,6 +4,7 @@
  * para matchzy_remote_log_url. Funções puras, sem banco.
  */
 import { z } from "zod";
+import { MAP_RULES } from "./history";
 import type { Side, Team } from "./veto";
 
 export const TOKEN_HEADER = "X-Resenha-Token";
@@ -57,6 +58,12 @@ export function buildMatchConfig(c: ConfigInput) {
       // informação). O tv_delay fica no server.cfg: mudar durante a partida
       // estraga a demo, segundo a documentação do MatchZy (ver gotv.ts).
       tv_relayvoice: "0",
+      // Regras de rounds fixas (MR12, prorrogação MR3): o site usa as mesmas
+      // para saber se o mapa terminou do jeito normal (history.ts, MAP_RULES).
+      // Ficam aqui porque o GameModeManager da FireGames pode trocar a config.
+      mp_maxrounds: String(MAP_RULES.maxRounds),
+      mp_overtime_enable: "1",
+      mp_overtime_maxrounds: String(MAP_RULES.overtimeMaxRounds),
       // Demo do GOTV vai para o Worker do Cloudflare no fim de cada mapa (demos.ts).
       ...(c.demoUploadUrl
         ? {

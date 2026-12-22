@@ -114,8 +114,8 @@ describe("MatchZy no banco (PGlite)", () => {
             event: "round_end",
             matchid: m.serverMatchId,
             map_number: 0,
-            team1: { score: 10, players: teamPlayers("A", k) },
-            team2: { score: 8, players: teamPlayers("B", k - 2) },
+            team1: { score: 13, players: teamPlayers("A", k) },
+            team2: { score: 7, players: teamPlayers("B", k - 2) },
           }),
         ),
       ).toMatch(/stats de 10 jogadores/);
@@ -140,7 +140,10 @@ describe("MatchZy no banco (PGlite)", () => {
       .select()
       .from(schema.matches)
       .where(eq(schema.matches.id, m.id));
-    expect([live.liveMap, live.liveRound, live.liveScoreA, live.liveScoreB]).toEqual([1, 18, 10, 8]);
+    expect([live.liveMap, live.liveRound, live.liveScoreA, live.liveScoreB]).toEqual([1, 20, 13, 7]);
+    // Aqui os eventos não passam pelo log da rota, então o map_result não vê o
+    // round_end final como aplicado e espera; o round_end final (re)aplicado fecha.
+    // O caminho completo pela rota está em matchzy-finish.test.ts.
     expect(
       await applyMatchzyEvent(
         db,
@@ -150,10 +153,22 @@ describe("MatchZy no banco (PGlite)", () => {
           map_number: 0,
           winner: { team: "team1" },
           team1: { score: 13, players: [] },
-          team2: { score: 9, players: [] },
+          team2: { score: 7, players: [] },
         }),
       ),
-    ).toMatch(/13 x 9.*encerrada.*A/); // MD1: o map_result já fecha a partida
+    ).toMatch(/13 x 7; aguardando o último round do mapa 1/);
+    expect(
+      await applyMatchzyEvent(
+        db,
+        ev({
+          event: "round_end",
+          matchid: m.serverMatchId,
+          map_number: 0,
+          team1: { score: 13, players: teamPlayers("A", 20) },
+          team2: { score: 7, players: teamPlayers("B", 18) },
+        }),
+      ),
+    ).toMatch(/round 20 do mapa 1 .*; partida encerrada, vitória do time A$/);
 
     const [{ s }] = await db
       .select({ s: schema.lobbies.status })
@@ -225,6 +240,8 @@ describe("MatchZy MD3 (PGlite)", () => {
     expect(await applyMatchzyEvent(db, mapResult(0, 13, 5))).toBe("placar do mapa 1: 13 x 5");
     // O mesmo map_result de novo não muda nada.
     expect(await applyMatchzyEvent(db, mapResult(0, 13, 5))).toBe("placar do mapa 1: 13 x 5");
+    // Sem o placar do 2º mapa: espera (aqui 50 ms) e fecha com o vencedor do
+    // servidor, sem Rating no RP.
     const out = await applyMatchzyEvent(
       db,
       ev({
@@ -234,8 +251,9 @@ describe("MatchZy MD3 (PGlite)", () => {
         team1_series_score: 2,
         team2_series_score: 0,
       }),
+      { totalMs: 50, stepMs: 10 },
     );
-    expect(out).toMatch(/encerrada.*A/);
+    expect(out).toMatch(/aguardando o placar.*tempo esgotado.*encerrada.*A \(sem Rating/);
     const [after] = await db.select().from(schema.matches).where(eq(schema.matches.id, m.id));
     expect(after.winner).toBe("A");
   });
