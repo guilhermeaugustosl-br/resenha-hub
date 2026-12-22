@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { demoConfig, demoDownloadUrl, demoKey, demoUploadUrl, signDemo } from "./demos";
+import { demoConfig, demoDownloadUrl, demoKey, demoUploadUrl, signDemo, validDemoLink } from "./demos";
 import { buildMatchConfig } from "./matchzy";
 
 describe("demos", () => {
@@ -67,5 +67,19 @@ describe("demosForMatches (histórico do perfil)", () => {
     expect(out.has(9)).toBe(false);
     expect(out.has(10)).toBe(false);
     expect((await demosForMatches(db, [])).size).toBe(0);
+  });
+});
+
+describe("validDemoLink", () => {
+  it("aceita o link assinado e recusa o resto", () => {
+    const now = 1_000_000;
+    const key = demoKey(27, 0);
+    const u = new URL(demoDownloadUrl(key, { base: "https://d.example", secret: "s" }, now));
+    const exp = Number(u.searchParams.get("exp"));
+    const sig = u.searchParams.get("sig")!;
+    expect(validDemoLink(key, exp, sig, "s", now)).toBe(true);
+    expect(validDemoLink(key, exp, sig, "outro", now)).toBe(false);
+    expect(validDemoLink(key, exp, sig, "s", (exp + 1) * 1000)).toBe(false);
+    expect(validDemoLink("../x", exp, sig, "s", now)).toBe(false);
   });
 });

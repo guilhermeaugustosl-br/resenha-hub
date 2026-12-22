@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import type { AnyDb } from "./lobby-db";
@@ -47,6 +47,20 @@ export function demoKey(serverMatchId: number, mapNumber: number): string {
 /** Assinatura igual à do Worker: HMAC-SHA256 de "chave:expira", base64url. */
 export function signDemo(key: string, exp: number, secret: string): string {
   return createHmac("sha256", secret).update(`${key}:${exp}`).digest("base64url");
+}
+
+/** Confere um link de download (o Worker pergunta ao site, que tem o segredo). */
+export function validDemoLink(
+  key: string,
+  exp: number,
+  sig: string,
+  secret: string,
+  now = Date.now(),
+): boolean {
+  if (!/^partida-\d+\/mapa-\d\.dem$/.test(key) || !(exp > now / 1000)) return false;
+  const a = Buffer.from(signDemo(key, exp, secret));
+  const b = Buffer.from(sig);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function demoDownloadUrl(

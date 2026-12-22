@@ -5,8 +5,9 @@
  *                 partida com o site, grava a demo no R2 e avisa o site.
  * GET  /d/<chave>?exp=&sig=  → download com link assinado pelo site.
  *
- * Variáveis: SITE_URL (ex.: https://resenha-hub.vercel.app) e o segredo
- * DEMO_LINK_SECRET (igual ao da Vercel). Bucket R2 ligado como DEMOS.
+ * Variáveis: SITE_URL (ex.: https://resenha-hub.vercel.app) e, opcional, o
+ * segredo DEMO_LINK_SECRET; sem ele igual ao da Vercel, o link é conferido
+ * pelo site (/api/matchzy/demo-link). Bucket R2 ligado como DEMOS.
  * O plano grátis recusa envio acima de 100 MB (antes de chegar aqui).
  */
 const TOKEN_HEADER = "X-Resenha-Token";
@@ -60,8 +61,7 @@ async function download(url, env) {
   const sig = url.searchParams.get("sig") ?? "";
   if (!/^partida-\d+\/mapa-\d\.dem$/.test(key) || !(exp > Date.now() / 1000))
     return new Response("link expirado ou inválido", { status: 403 });
-  if (!(await sameSig(`${key}:${exp}`, sig, env.DEMO_LINK_SECRET)))
-    return new Response("link inválido", { status: 403 });
+  if (!(await validLink(env, key, exp, sig))) return new Response("link inválido", { status: 403 });
 
   const obj = await env.DEMOS.get(key);
   if (!obj) return new Response("demo não está mais guardada", { status: 404 });
@@ -70,6 +70,17 @@ async function download(url, env) {
   headers.set("Content-Length", String(obj.size));
   headers.set("Cache-Control", "private, no-store");
   return new Response(obj.body, { headers });
+}
+
+/**
+ * Confere com o segredo daqui e, se não bater, pergunta ao site (que tem o
+ * DEMO_LINK_SECRET da Vercel). Assim os dois segredos não precisam ser iguais.
+ */
+async function validLink(env, key, exp, sig) {
+  if (env.DEMO_LINK_SECRET && (await sameSig(`${key}:${exp}`, sig, env.DEMO_LINK_SECRET))) return true;
+  const q = new URLSearchParams({ key, exp: String(exp), sig });
+  const r = await fetch(`${env.SITE_URL}/api/matchzy/demo-link?${q}`);
+  return r.status === 204;
 }
 
 async function sameSig(data, sig, secret) {
