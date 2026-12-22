@@ -1,5 +1,5 @@
 /**
- * Faixas do Rating da partida (o antigo "Impacto", fórmula HLTV 1.0; 1,00 = média),
+ * Faixas do Rating da partida (base do HLTV 1.0 + dano, assistências e MVPs de round; 1,00 = média),
  * no estilo da FACEIT. Decisão do Gui em 21/12.
  */
 export type FaixaRating = {

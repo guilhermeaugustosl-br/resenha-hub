@@ -5,7 +5,7 @@ import { lockRatings } from "./correction-db";
 import { lockLobby, type AnyDb } from "./lobby-db";
 import { finishedText } from "./notifications";
 import { notifyNewAchievements, notifyTx } from "./notifications-db";
-import { enoughRounds, impactRating, matchDataQuality } from "./history";
+import { enoughRounds, matchDataQuality, playerRating } from "./history";
 import { performanceFactor, rateMatch, seriesWinner, validScore } from "./result";
 import type { Team } from "./veto";
 
@@ -34,13 +34,16 @@ export async function performanceFactorsTx(
       k3: n(s.k3),
       k4: n(s.k4),
       k5: n(s.aces),
+      damage: n(s.damage),
+      assists: n(s.assists),
+      mvps: n(s.mvps),
     })
     .from(s)
     .where(eq(s.matchId, matchId))
     .groupBy(s.playerId);
   return new Map(
     rows.map((r) => {
-      const impact = impactRating({
+      const impact = playerRating({
         kills: Number(r.kills),
         deaths: Number(r.deaths),
         rounds: Number(r.rounds),
@@ -49,6 +52,9 @@ export async function performanceFactorsTx(
         k3: Number(r.k3),
         k4: Number(r.k4),
         k5: Number(r.k5),
+        damage: Number(r.damage),
+        assists: Number(r.assists),
+        mvps: Number(r.mvps),
       });
       if (impact === null || !enoughRounds(Number(r.rounds), totalRounds)) return [r.playerId, null];
       return [r.playerId, performanceFactor(impact)];
