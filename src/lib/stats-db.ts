@@ -22,6 +22,8 @@ import { currentStreak, sumStats, type LeaderInput, type MapStatRow, type StatTo
 export type ProfileMatch = {
   matchId: string;
   lobbyId: string;
+  /** Número da partida no servidor (MatchZy); chave das demos. */
+  serverMatchId: number;
   finishedAt: Date | null;
   format: "bo1" | "bo3";
   team: "A" | "B";
@@ -73,6 +75,7 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
     .select({
       matchId: m.id,
       lobbyId: m.lobbyId,
+      serverMatchId: m.serverMatchId,
       finishedAt: m.finishedAt,
       format: m.format,
       winner: m.winner,
@@ -115,6 +118,7 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
     return {
       matchId: r.matchId,
       lobbyId: r.lobbyId,
+      serverMatchId: r.serverMatchId,
       finishedAt: r.finishedAt,
       format: r.format,
       team: r.team,

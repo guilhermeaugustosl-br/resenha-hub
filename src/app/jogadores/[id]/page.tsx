@@ -1,4 +1,3 @@
-import { estimatedReason } from "@/lib/history";
 import Link from "next/link";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Suspense } from "react";
@@ -11,17 +10,19 @@ import { RoleTags } from "@/components/cs-roles";
 import { RivalidadesSection } from "@/components/rivalidades";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { dateTimeBR, formatLabel } from "@/lib/format";
 import type { AnyDb } from "@/lib/lobby-db";
 import { roleLabel } from "@/lib/permissions";
-import type { StatTotals } from "@/lib/stats";
 import { patenteDe } from "@/lib/patentes-db";
 import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { matchAwards, playerProfile, RATING_FORM_WINDOW, RATING_MIN_MATCHES, RATING_WINDOW } from "@/lib/stats-db";
 import { Dica, RatingBadge } from "@/components/rating-badge";
-import { faixaRating, RATING_EXPLICACAO } from "@/lib/rating-faixas";
+import { RATING_EXPLICACAO } from "@/lib/rating-faixas";
 import { RatingChart } from "./rating-chart";
+import { MatchHistoryTable } from "./match-history";
+import { demoConfig, demosForMatches } from "@/lib/demos";
 import { toRp } from "@/lib/balance";
+
+const RECENTES = 5;
 
 export const metadata = { title: "Jogador · RESENHA HUB" };
 
@@ -40,15 +41,6 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-function MatchLine({ s }: { s: StatTotals }) {
-  return (
-    <span className="tabular-nums">
-      K/D {n2(s.kd)} ({s.kills}/{s.deaths}) · ADR {n1(s.adr)} · HS {n1(s.hsPct)}%
-      {s.mvps > 0 && ` · ${s.mvps} MVP`}
-    </span>
-  );
-}
-
 export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]">) {
   const me = await requirePlayer();
   const { id } = await params;
@@ -60,6 +52,9 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
     matchAwards(db, { playerId: id }),
   ]);
   if (!p) notFound();
+  const recentes = p.matches.slice(0, RECENTES);
+  const demoCfg = demoConfig();
+  const demos = demoCfg ? await demosForMatches(db, recentes.map((m) => m.serverMatchId)) : new Map();
 
   const winPct = p.played ? Math.round((p.wins / p.played) * 100) : null;
   const t = p.totals;
@@ -165,6 +160,31 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         </p>
       )}
 
+      <section className="flex flex-col gap-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="section-title">Partidas recentes</h2>
+          {p.matches.length > RECENTES && (
+            <Link href={`/jogadores/${p.id}/partidas`} className="text-sm text-zinc-400 hover:text-amber-400">
+              Histórico completo de partidas ›
+            </Link>
+          )}
+        </div>
+        {p.matches.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-zinc-500">
+            Nenhuma partida encerrada ainda.
+          </p>
+        ) : (
+          <MatchHistoryTable
+            matches={recentes}
+            playerId={p.id}
+            perMatch={awards.perMatch}
+            situation={awards.situation}
+            demos={demos}
+            demoCfg={demoCfg}
+          />
+        )}
+      </section>
+
       {!p.isTest && <CommitmentCard score={p.commitment.score} faltas={p.commitment.faltas} own={p.id === me.id} />}
 
       {!p.isTest && (
@@ -188,74 +208,6 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         <Achievements playerId={id} />
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="section-title">Últimas partidas</h2>
-        {p.matches.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-zinc-500">
-            Nenhuma partida encerrada ainda.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {p.matches.slice(0, 20).map((m) => {
-              const delta = m.ratingAfter === null ? null : toRp(m.ratingAfter) - toRp(m.ratingBefore);
-              return (
-                <li key={m.matchId}>
-                  <Link
-                    href={`/partidas/${m.matchId}`}
-                    className={`block rounded-lg border-l-4 bg-zinc-900/60 px-3 py-2 hover:bg-zinc-900 ${m.won ? "border-emerald-500" : "border-red-500"}`}
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className={`font-semibold ${m.won ? "text-emerald-400" : "text-red-400"}`}>
-                        {m.won ? "Vitória" : "Derrota"}
-                        <span className="ml-2 text-xs font-normal text-zinc-500">{formatLabel[m.format]}</span>
-                      </span>
-                      {delta !== null && (
-                        <span className={`text-sm tabular-nums ${delta >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                          {delta > 0 ? "+" : delta < 0 ? "−" : "±"}{Math.abs(delta)} RP
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-sm text-zinc-300">
-                      {m.maps.length
-                        ? m.maps.map((x) => `${x.name} ${x.scoreMine ?? "?"}–${x.scoreTheirs ?? "?"}`).join(" · ")
-                        : "Sem placar dos mapas"}
-                    </div>
-                    <div className="text-xs text-zinc-500">
-                      {(() => {
-                        const r = awards.perMatch.get(m.matchId)?.get(p.id);
-                        return r === undefined ? null : (
-                          <>
-                            <span className={`font-semibold tabular-nums ${faixaRating(r).texto}`}>
-                              Rating {r.toFixed(2).replace(".", ",")}
-                              {(() => {
-                                const sit = awards.situation.get(m.matchId) ?? null;
-                                const why = sit && sit !== "completa" ? estimatedReason(sit, false) : null;
-                                return why && <span title={why} className="text-zinc-400">*</span>;
-                              })()}
-                            </span>
-                            {" · "}
-                          </>
-                        );
-                      })()}
-                      {m.stats ? <MatchLine s={m.stats} /> : "Sem stats do servidor"}
-                      {m.finishedAt && <> · {dateTimeBR.format(m.finishedAt)}</>}
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {p.matches.some((m) => {
-          const sit = awards.situation.get(m.matchId);
-          return sit && sit !== "completa";
-        }) && (
-          <p className="text-xs text-zinc-500">
-            * Rating estimado: partida sem detalhamento completo de multi-kills, encerrada antes do fim normal ou
-            sem as stats finais do servidor. Não conta como MVP oficial.
-          </p>
-        )}
-      </section>
     </div>
   );
 }

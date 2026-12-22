@@ -48,3 +48,24 @@ describe("demos", () => {
     });
   });
 });
+
+describe("demosForMatches (histórico do perfil)", () => {
+  it("agrupa por partida, em ordem de mapa, e ignora as vencidas", async () => {
+    const { createTestDb } = await import("@/test/pglite");
+    const { demosForMatches, recordDemo, DEMO_RETENTION_DAYS } = await import("./demos");
+    const schema = await import("@/db/schema");
+    const { db } = (await createTestDb()) as unknown as { db: Parameters<typeof recordDemo>[0] };
+    await recordDemo(db, { serverMatchId: 7, mapNumber: 1, objectKey: demoKey(7, 1), sizeBytes: 10 });
+    await recordDemo(db, { serverMatchId: 7, mapNumber: 0, objectKey: demoKey(7, 0), sizeBytes: 10 });
+    await recordDemo(db, { serverMatchId: 8, mapNumber: 0, objectKey: demoKey(8, 0), sizeBytes: 10 });
+    const velha = new Date(Date.now() - (DEMO_RETENTION_DAYS + 1) * 86_400_000);
+    await db.insert(schema.matchDemos).values({ serverMatchId: 9, mapNumber: 0, objectKey: demoKey(9, 0), sizeBytes: 1, createdAt: velha });
+
+    const out = await demosForMatches(db, [7, 8, 9, 10]);
+    expect(out.get(7)?.map((d) => d.mapNumber)).toEqual([0, 1]);
+    expect(out.get(8)?.map((d) => d.objectKey)).toEqual([demoKey(8, 0)]);
+    expect(out.has(9)).toBe(false);
+    expect(out.has(10)).toBe(false);
+    expect((await demosForMatches(db, [])).size).toBe(0);
+  });
+});
