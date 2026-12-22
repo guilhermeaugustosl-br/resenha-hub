@@ -83,9 +83,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
       case "mvp":
         return mvpCounts.get(r.id) ?? 0;
       case "rating": {
-        // Elegíveis primeiro; depois os provisórios (menos de 5 válidas), também pelo valor.
-        const x = awards.rating.get(r.id);
-        return !x ? null : x.eligible ? 1000 + x.avg : x.avg;
+        // Ordem pelo valor, elegível ou provisório (o provisório aparece em cinza com N/5).
+        return awards.rating.get(r.id)?.avg ?? null;
       }
       case "hs":
         return ok ? (t?.totals.hsPct ?? null) : null;
@@ -334,7 +333,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         <p className="text-xs text-zinc-500">
           {ORDENS[ordem].average &&
             (ordem === "rating"
-              ? `Em Rating, quem tem ${RATING_MIN_MATCHES}+ partidas válidas vem primeiro; depois vem o Rating provisório (em cinza, com quantas de ${RATING_MIN_MATCHES} já tem). `
+              ? `Em Rating, a ordem é pelo valor; o Rating provisório aparece em cinza, com quantas de ${RATING_MIN_MATCHES} partidas válidas a pessoa já tem. `
               : `Em ${ORDENS[ordem].label}, quem tem menos de ${MIN_MATCHES_FOR_AVERAGES} partidas com stats fica no fim. `)}
           Rating = média do Rating das últimas 20 partidas válidas, pesada pelos rounds (1,00 é a média); vale para pódio e destaques a partir de 5 partidas válidas; antes disso aparece em cinza como provisório. MVP = vezes que foi o MVP da partida (maior Rating), só nas partidas completas; Rating só conta para quem jogou pelo menos metade dos rounds. A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Rating de cada partida (até 15%
           a mais ou a menos) e pela força dos times: vencer o time mais forte rende mais, perder para o mais fraco
