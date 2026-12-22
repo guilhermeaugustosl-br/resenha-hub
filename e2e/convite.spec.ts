@@ -39,8 +39,19 @@ test("novato cria a conta pelo convite no celular e cola o SteamID", async ({ br
   await page.getByLabel("Confirmar senha").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Criar conta" }).click();
 
+  // O tour abre sozinho e, ao fechar, devolve a pessoa ao Bem-vindo.
+  const tour = page.getByTestId("tour").getByRole("dialog");
+  await expect(tour.getByRole("heading")).toHaveText("Bem-vindo à Resenha");
+  await tour.getByRole("button", { name: "Próximo" }).click();
+  await expect(tour.getByRole("heading")).toHaveText("Seu resumo");
+  await tour.getByRole("button", { name: "Pular tour" }).click();
   await page.waitForURL((u) => u.pathname === "/bem-vindo");
   await expect(page.getByRole("heading", { name: /Bem-vindo à Resenha, Novato/ })).toBeVisible();
+  // Só na primeira vez.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Começar o tour" })).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(page.getByTestId("tour")).toHaveCount(0);
 
   // Pulou o passo 1: o início lembra do SteamID.
   await page.goto("/");

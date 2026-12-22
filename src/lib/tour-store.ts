@@ -9,9 +9,14 @@ import { EMPTY_SAVED, parseSaved, tourById, type TourSaved } from "./tours";
  */
 const KEY = "resenha:tour";
 
-export type TourState = TourSaved & { active: { id: string; step: number; dir: 1 | -1 } | null; ready: boolean };
+export type TourState = TourSaved & {
+  active: { id: string; step: number; dir: 1 | -1 } | null;
+  /** Página para onde o tour devolve a pessoa quando fecha. */
+  back: string | null;
+  ready: boolean;
+};
 
-const SERVER: TourState = { ...EMPTY_SAVED, active: null, ready: false };
+const SERVER: TourState = { ...EMPTY_SAVED, active: null, back: null, ready: false };
 let state: TourState | null = null;
 const listeners = new Set<() => void>();
 
@@ -24,7 +29,7 @@ function read(): TourSaved {
 }
 
 function get(): TourState {
-  state ??= { ...read(), active: null, ready: true };
+  state ??= { ...read(), active: null, back: null, ready: true };
   return state;
 }
 
@@ -47,8 +52,26 @@ function subscribe(cb: () => void) {
 
 export const useTour = () => useSyncExternalStore(subscribe, get, () => SERVER);
 
+/**
+ * Abre o tour do site sozinho para quem acabou de se cadastrar, uma vez por
+ * conta neste aparelho. A marca é por jogador: o irmão que se cadastra no mesmo
+ * PC também vê, mesmo que alguém já tenha feito o tour ali.
+ */
+export function autoStartTour(playerId: string, back: string | null) {
+  const key = `${KEY}:novo:${playerId}`;
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, "1");
+  } catch {
+    return; // sem armazenamento abriria a cada visita
+  }
+  goTo("geral", 0, 1);
+  set({ back });
+}
+
 /** Começa, ou continua de onde parou. */
 export function startTour(id: string) {
+  set({ back: null });
   const p = get().progress[id];
   goTo(id, p && !p.done ? p.step : 0, 1);
 }
@@ -71,6 +94,8 @@ export function moveTour(dir: 1 | -1) {
 
 /** "Continuar depois": fecha e guarda o passo. */
 export const pauseTour = () => set({ active: null });
+
+export const clearBack = () => set({ back: null });
 
 /** "Pular tour": fecha e esquece o passo. */
 export function skipTour() {
