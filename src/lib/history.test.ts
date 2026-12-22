@@ -239,10 +239,29 @@ describe("participação mínima e MVP estimado (PR B)", () => {
     expect(matchSituation(maps, old)).toBe("sem-multikills");
     expect(officialMatch("sem-multikills", [pl("a")])).toBe(false);
     expect(estimatedReason("sem-multikills", false)).toBe(
-      "Partida sem detalhamento completo de multi-kills: Rating e MVP estimados.",
+      "O servidor não mandou os multi-kills desta partida: o Rating usa multi-kills estimados pelos abates por round, e o MVP é estimado.",
     );
     const one2k = [st("a", 1, 20, { k2: 1 }), st("b", 1, 20, { k2: 0 })];
     expect(matchSituation(maps, one2k)).toBe("completa");
+  });
+
+  it("multi-kills estimados (Poisson) só na tela, quando a partida chegou sem nenhum", async () => {
+    const { estimateMultikills, impactRating, scoreboard } = await import("./history");
+    expect(estimateMultikills(0, 20)).toEqual({ k2: 0, k3: 0, k4: 0 });
+    const e = estimateMultikills(28, 20); // 1,4 kill por round
+    expect(e.k2).toBeCloseTo(20 * Math.exp(-1.4) * 1.4 ** 2 / 2, 6);
+    expect(e.k2).toBeGreaterThan(e.k3);
+    expect(e.k3).toBeGreaterThan(e.k4);
+    const maps = [{ order: 1, scoreA: 13, scoreB: 7 }];
+    const old = [st("a", 1, 20, { k2: 0, kills: 28, deaths: 8 }), st("b", 1, 20, { k2: 0, kills: 10, deaths: 15 })];
+    const [la] = scoreboard([pl("a"), pl("b")], old, null, maps).filter((l) => l.playerId === "a");
+    const semEstimativa = impactRating({ kills: 28, deaths: 8, rounds: 20, k1: 0, k2: 0, k3: 0, k4: 0, k5: 0 })!;
+    expect(la.impact!).toBeGreaterThan(semEstimativa); // multi-kills contam
+    expect(la.k2).toBe(0); // a tabela mostra o que chegou, sem inventar
+    // Com algum multi-kill gravado na partida, nada é estimado.
+    const real = [st("a", 1, 20, { k2: 0, kills: 28, deaths: 8 }), st("b", 1, 20, { k2: 1, kills: 10, deaths: 15 })];
+    const [ra] = scoreboard([pl("a"), pl("b")], real, null, maps).filter((l) => l.playerId === "a");
+    expect(ra.impact).toBe(semEstimativa);
   });
 
   it("B11/B12 completa com fator = oficial; antecipada, incompleta ou sem fator = estimado", async () => {

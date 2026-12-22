@@ -194,6 +194,19 @@ export function enoughRounds(rounds: number, total: number): boolean {
  * Quem não tem stats (ex.: jogador de teste, servidor sem MatchZy) aparece com traço.
  * Ordena por time e depois por kills, ADR e nick.
  */
+/**
+ * Rounds com 2, 3 e 4 kills esperados para quem fez `kills` em `rounds`, se os
+ * abates de cada round seguem uma Poisson com média kills/rounds. Usado só na
+ * tela, nas partidas que chegaram sem multi-kills (13 e 14/12): nas partidas
+ * completas a estimativa fica perto do real (cerca de 3% acima no Rating).
+ */
+export function estimateMultikills(kills: number, rounds: number): { k2: number; k3: number; k4: number } {
+  if (!rounds || !kills) return { k2: 0, k3: 0, k4: 0 };
+  const lam = kills / rounds;
+  const p = (n: number) => (Math.exp(-lam) * lam ** n) / [1, 1, 2, 6, 24][n];
+  return { k2: rounds * p(2), k3: rounds * p(3), k4: rounds * p(4) };
+}
+
 export function scoreboard(
   players: MatchPlayerInfo[],
   stats: StatRow[],
@@ -202,6 +215,8 @@ export function scoreboard(
   maps: MapScore[] = [],
 ): ScoreLine[] {
   const total = seriesRounds(maps, stats, mapOrder);
+  // Partida sem nenhum 2k/3k/4k gravado: o Rating mostrado usa multi-kills estimados.
+  const noMulti = stats.length > 0 && stats.every((s) => !(s.k2 || s.k3 || s.k4));
   const lines = players.map((p): ScoreLine => {
     const rows = stats.filter(
       (s) =>
@@ -268,10 +283,8 @@ export function scoreboard(
         kills: t.kills,
         deaths: t.deaths,
         rounds,
-        k1: sum("k1"),
-        k2: sum("k2"),
-        k3: sum("k3"),
-        k4: sum("k4"),
+        k1: noMulti ? 0 : sum("k1"),
+        ...(noMulti ? estimateMultikills(t.kills, rounds) : { k2: sum("k2"), k3: sum("k3"), k4: sum("k4") }),
         k5: sum("aces"),
       }),
     };
@@ -504,7 +517,7 @@ export function officialMatch(situation: MatchSituation | null, players: MatchPl
 export function estimatedReason(situation: MatchSituation | null, official: boolean): string | null {
   if (official || situation === null) return null;
   if (situation === "sem-multikills")
-    return "Partida sem detalhamento completo de multi-kills: Rating e MVP estimados.";
+    return "O servidor não mandou os multi-kills desta partida: o Rating usa multi-kills estimados pelos abates por round, e o MVP é estimado.";
   if (situation === "antecipada")
     return "Partida encerrada antes do fim normal (rendição ou W.O.): Rating e MVP estimados, sem efeito no RP.";
   if (situation === "incompleta")

@@ -116,12 +116,12 @@ describe("stats no banco (PGlite)", () => {
     expect([...(await matchMvpCounts(db)).entries()]).toEqual([[ids[9], 1]]);
   });
 
-  it("B10/C4 partida sem multi-kills: MVP estimado e fora da média do Rating", async () => {
+  it("B10/C4 partida sem multi-kills: MVP estimado, mas entra na média com multi-kills estimados", async () => {
     const s = schema.matchPlayerMapStats;
     await db.update(s).set({ k2: 0 });
     const a = await matchAwards(db);
-    expect(a.rating.size).toBe(0); // a única partida com stats deixou de ser válida
-    expect(a.perMatch.size).toBe(1); // mas o Rating dela continua aparecendo
+    expect(a.rating.get(ids[9])).toMatchObject({ valid: 1 }); // conta na média (decisão do Gui, 22/12)
+    expect(a.perMatch.size).toBe(1);
     expect([...a.mvps.entries()]).toEqual([]);
     expect([...a.mvpsEstimated.entries()]).toEqual([[ids[9], 1]]);
     expect([...a.situation.values()]).toContain("sem-multikills");
