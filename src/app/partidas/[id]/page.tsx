@@ -27,6 +27,8 @@ import { connectInfo } from "@/lib/server-control";
 import { matchToken } from "@/lib/crypto";
 import { loadMatchCommand } from "@/lib/matchzy";
 import { siteOrigin } from "@/lib/site";
+import { tsJoinUrl } from "@/lib/teamspeak";
+import { tsServer } from "@/lib/teamspeak-db";
 import { LiveMatch } from "./live";
 import { matchDetail } from "@/lib/history-db";
 import { DEMO_RETENTION_DAYS, demoConfig, demoDownloadUrl, demosForMatch } from "@/lib/demos";
@@ -79,6 +81,7 @@ export default async function PartidaPage({
       manager && !d.serverLoadedAt
         ? loadMatchCommand(`${await siteOrigin()}/api/matchzy/match/${d.serverMatchId}`, matchToken(d.serverMatchId))
         : null;
+    const ts = await tsServer(db);
     return (
       <LiveMatch
         d={d}
@@ -88,6 +91,7 @@ export default async function PartidaPage({
         realIds={new Set(withSteam.map((r) => r.id))}
         rcon={!!srv?.rcon}
         pendingCommand={pendingCommand}
+        tsUrl={ts && tsJoinUrl(ts, me.nickname)}
       />
     );
   }

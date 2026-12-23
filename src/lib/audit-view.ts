@@ -38,6 +38,8 @@ export const ACTION_LABELS: Record<string, string> = {
   "server.created": "Cadastrou servidor",
   "server.enabled": "Ativou servidor",
   "server.disabled": "Desativou servidor",
+  "teamspeak.connected": "Ligou o TeamSpeak ao site",
+  "teamspeak.disconnected": "Desligou o TeamSpeak do site",
   "server.secrets_updated": "Trocou senhas do servidor",
   "season.opened": "Abriu temporada",
   "season.closed": "Encerrou temporada",

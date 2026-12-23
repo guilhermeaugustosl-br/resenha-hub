@@ -2,19 +2,19 @@ import "server-only";
 import { after } from "next/server";
 import { getDb } from "@/db";
 import type { AnyDb } from "./lobby-db";
-import { tsCaller, tsConfig } from "./teamspeak";
-import { gatherAll, placeTeams } from "./teamspeak-db";
+import { withTs, type TsCall } from "./teamspeak";
+import { gatherAll, placeTeams, tsConfig } from "./teamspeak-db";
 
 /**
  * Roda depois da resposta: o TS lento ou fora do ar nunca atrasa nem derruba
- * o lobby. Sem TEAMSPEAK_KEY não faz nada.
+ * o lobby. Sem TS cadastrado não faz nada.
  */
-function background(label: string, run: (ts: ReturnType<typeof tsCaller>, db: AnyDb) => Promise<unknown>) {
-  const cfg = tsConfig();
-  if (!cfg) return;
+function background(label: string, run: (ts: TsCall, db: AnyDb) => Promise<unknown>) {
   after(async () => {
     try {
-      await run(tsCaller(cfg), getDb() as AnyDb);
+      const db = getDb() as AnyDb;
+      const cfg = await tsConfig(db);
+      if (cfg) await withTs(cfg, (ts) => run(ts, db));
     } catch (e) {
       console.warn(`[teamspeak] ${label}: ${(e as Error).message}`);
     }

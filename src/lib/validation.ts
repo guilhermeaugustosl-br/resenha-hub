@@ -107,6 +107,23 @@ export const lobbySchema = z.object({
   practice: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
 });
 
+/** "ts.exemplo.net" ou "1.2.3.4:9987", como a hospedagem mostra. Sem porta vale a padrão do TS. */
+export const teamspeakServerSchema = z.object({
+  address: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9.-]{3,253}(:\d{1,5})?$/, { error: "Use o endereço como aparece no painel, ex.: 123.45.67.89:9987." })
+    .transform((v) => {
+      const [host, port] = v.split(":");
+      return { host, voicePort: Number(port ?? 9987) };
+    })
+    .refine((v) => v.voicePort >= 1 && v.voicePort <= 65535, { error: "Porta inválida." }),
+  queryPort: z.coerce.number({ error: "Porta inválida." }).int().min(1, { error: "Porta inválida." }).max(65535, { error: "Porta inválida." }),
+  login: z.string().trim().min(1, { error: "Diga o usuário." }).max(64),
+  // Copiar do painel às vezes traz espaço junto.
+  password: z.string().trim().min(1, { error: "Cole a senha de query." }).max(128),
+});
+
 export const serverSchema = z.object({
   name: z.string().trim().min(2, { error: "Dê um nome ao servidor." }).max(40),
   host: z

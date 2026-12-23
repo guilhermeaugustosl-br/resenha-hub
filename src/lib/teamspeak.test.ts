@@ -1,15 +1,20 @@
-import { createServer } from "node:https";
-import type { AddressInfo } from "node:net";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { createServer, type AddressInfo, type Server } from "node:net";
 import { and, eq, sql } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
 import type { AnyDb } from "./lobby-db";
-import { parseTsKey, pickChannels, tsCaller, TsError, type TsCall } from "./teamspeak";
+import {
+  parseRows,
+  pickChannels,
+  TS_DOWN,
+  TS_NOT_TS3,
+  tsCommand,
+  TsError,
+  withTs,
+  type TsCall,
+  type TsConfig,
+} from "./teamspeak";
 import {
   CODE_TTL_MS,
   confirmTsCode,
@@ -18,7 +23,10 @@ import {
   placeTeams,
   requestTsCode,
   RESEND_MS,
+  saveTsServer,
+  tsConfig,
   tsLinkOf,
+  tsServer,
   unlinkTs,
 } from "./teamspeak-db";
 
@@ -213,29 +221,97 @@ describe("conexão", () => {
     expect(pickChannels([row("1", "Geral", "1"), row("6", "Time Azul"), row("5", "Time B")])).toBeNull();
   });
 
-  it("chave inválida desliga a integração", () => {
-    for (const k of [undefined, "", "ts1|h|1|k", "ts2|h|1|k|QUJD", "ts1|h/x|1|k|QUJD", "ts1|h|1|k|QUJD|x"]) expect(parseTsKey(k)).toBeNull();
-    expect(parseTsKey(" ts1|1.2.3.4|10443|k|QUJD\n")).toMatchObject({ host: "1.2.3.4", port: 10443, apiKey: "k" });
+  it("nenhum valor vira outro comando, e a resposta volta igual", () => {
+    const evil = "a b|c/d\\e\nquit\r\tf";
+    const line = tsCommand("clientpoke", { clid: 5, msg: evil });
+    expect(line).toBe("clientpoke clid=5 msg=a\\sb\\pc\\/d\\\\e\\nquit\\r\\tf");
+    expect(parseRows(line.slice("clientpoke ".length))).toEqual([{ clid: "5", msg: evil }]);
+    expect(tsCommand("clientmove", { clid: [1, 2], cid: 3, "-continueonerror": "" })).toBe(
+      "clientmove cid=3 clid=1|clid=2 -continueonerror",
+    );
   });
 
-  it("só aceita o servidor com o certificado da chave", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "ts-"));
-    const cert = (n: string) => {
-      const [k, c] = [join(dir, `${n}.key`), join(dir, `${n}.crt`)];
-      execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", k, "-out", c, "-days", "2", "-subj", "/CN=resenha-ts"], { stdio: "ignore" });
-      return { key: readFileSync(k), cert: readFileSync(c, "utf8") };
-    };
-    const [real, fake] = [cert("real"), cert("fake")];
-    let hits = 0;
-    const srv = createServer({ key: real.key, cert: real.cert }, (req, res) => {
-      hits++;
-      res.end(JSON.stringify({ body: [{ clid: "1" }], status: { code: 0, message: req.headers["x-api-key"] } }));
-    });
-    await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
-    const base = { host: "127.0.0.1", port: (srv.address() as AddressInfo).port, apiKey: "k" };
-    expect(await tsCaller({ ...base, cert: real.cert })("whoami")).toEqual([{ clid: "1" }]);
-    await expect(tsCaller({ ...base, cert: fake.cert })("whoami")).rejects.toThrow(TsError);
-    expect(hits).toBe(1); // com o certificado errado a chave nem sai
-    srv.close();
+  it("guarda a senha do site criptografada e devolve igual", async () => {
+    vi.stubEnv("SECRETS_KEY", "x".repeat(40));
+    expect(await tsConfig(db)).toBeNull();
+    await saveTsServer(db, CFG);
+    await saveTsServer(db, { ...CFG, host: "outro" }); // trocar de servidor: continua uma linha só
+    const rows = await db.select().from(schema.teamspeakServer);
+    expect(rows).toHaveLength(1);
+    expect(JSON.stringify(rows)).not.toContain(CFG.password);
+    expect(await tsConfig(db)).toEqual({ ...CFG, host: "outro" });
+    expect(await tsServer(db)).toEqual({ host: "outro", voicePort: 9987 });
+    vi.stubEnv("SECRETS_KEY", "y".repeat(40));
+    expect(await tsConfig(db)).toBeNull();
+    vi.unstubAllEnvs();
   });
+});
+
+const CFG: TsConfig = { host: "127.0.0.1", voicePort: 9987, queryPort: 0, login: "resenhahub", password: "s/e n|h+a", sid: 1 };
+
+/** Porta de query de mentira: responde cada linha com o que `answer` devolver. */
+async function queryServer(answer: (line: string, n: number) => string, hello = "TS3\n\rWelcome to the TeamSpeak 3 ServerQuery interface\n\r") {
+  const got: string[] = [];
+  let connections = 0;
+  const srv: Server = createServer((c) => {
+    connections++;
+    c.on("error", () => {});
+    c.write(hello);
+    let buf = "";
+    c.on("data", (d) => {
+      const parts = (buf += d).split("\n");
+      buf = parts.pop()!;
+      for (const line of parts) {
+        if (line === "quit") return c.end();
+        got.push(line);
+        const out = answer(line, got.length);
+        // Quebra no meio, como acontece na rede de verdade.
+        c.write(out.slice(0, 5));
+        setTimeout(() => c.write(out.slice(5)), 2);
+      }
+    });
+  });
+  await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+  open.push(srv);
+  return { cfg: { ...CFG, queryPort: (srv.address() as AddressInfo).port }, got, connections: () => connections };
+}
+const open: Server[] = [];
+afterEach(() => open.splice(0).forEach((s) => s.close()));
+const OK = "error id=0 msg=ok\n\r";
+
+describe("porta de query", () => {
+  it("entra, escolhe o servidor de voz e lê as listas", async () => {
+    const q = await queryServer((l) =>
+      l.startsWith("clientlist") ? `clid=1 client_nickname=Z\\sé|clid=2 client_nickname=b\n\r${OK}` : l === "vazio" ? "error id=1281 msg=database\\sempty\\sresult\\sset\n\r" : OK,
+    );
+    const [people, none] = await withTs(q.cfg, async (ts) => [await ts("clientlist", { "-uid": "" }), await ts("vazio")]);
+    expect(people).toEqual([{ clid: "1", client_nickname: "Z é" }, { clid: "2", client_nickname: "b" }]);
+    expect(none).toEqual([]);
+    expect(q.got).toEqual(["login client_login_name=resenhahub client_login_password=s\\/e\\sn\\ph+a", "use sid=1", "clientlist -uid", "vazio"]);
+    expect(q.connections()).toBe(1);
+  });
+
+  it("sem comando nenhum, nem conecta", async () => {
+    const q = await queryServer(() => OK);
+    expect(await withTs(q.cfg, async () => 7)).toBe(7);
+    expect(q.connections()).toBe(0);
+  });
+
+  it("senha recusada, porta fechada e TeamSpeak 6 (SSH) dão erros diferentes", async () => {
+    const who = (cfg: TsConfig) => withTs(cfg, (ts) => ts("whoami")).then(() => null, (e: TsError) => e.code);
+    const q = await queryServer(() => "error id=520 msg=invalid\\sloginname\\sor\\spassword\n\r");
+    expect(await who(q.cfg)).toBe(520);
+    expect(q.got).toHaveLength(1); // não insiste: insistir dá bloqueio
+    const ssh = await queryServer(() => "", "SSH-2.0-TS3\r\n");
+    expect(await who(ssh.cfg)).toBe(TS_NOT_TS3);
+    expect(ssh.got).toEqual([]); // a senha nem sai
+    expect(await who({ ...CFG, queryPort: 1 })).toBe(TS_DOWN);
+  });
+
+  it("aviso de excesso de comandos: espera e repete", async () => {
+    let refused = false;
+    const q = await queryServer((l) => (l === "whoami" && !refused ? ((refused = true), "error id=524 msg=client\\sis\\sflooding extra_msg=please\\swait\\s3\\sseconds\n\r") : OK));
+    await withTs(q.cfg, (ts) => ts("whoami"));
+    expect(q.got.filter((l) => l === "whoami")).toHaveLength(2);
+  }, 10_000);
 });

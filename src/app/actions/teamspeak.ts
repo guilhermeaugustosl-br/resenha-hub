@@ -5,8 +5,8 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
-import { tsCaller, tsConfig, TsError } from "@/lib/teamspeak";
-import { confirmTsCode, linkCandidates, placeTeams, requestTsCode, unlinkTs } from "@/lib/teamspeak-db";
+import { TS_NO_CHANNELS, TsError, withTs } from "@/lib/teamspeak";
+import { confirmTsCode, linkCandidates, placeTeams, requestTsCode, tsConfig, unlinkTs } from "@/lib/teamspeak-db";
 import { splitTeamsOnTs } from "@/lib/teamspeak-hooks";
 import type { FormState } from "./types";
 
@@ -17,7 +17,7 @@ const DOWN = "Não consegui falar com o TeamSpeak agora. Tente de novo em instan
 function problem(e: unknown): string {
   if (!(e instanceof TsError)) throw e;
   console.warn(`[teamspeak] ${e.message}`);
-  return e.code === -2 ? `${e.message}. Avise um admin.` : DOWN;
+  return e.code === TS_NO_CHANNELS ? `${e.message}. Avise um admin.` : DOWN;
 }
 
 export type TsLinkState = {
@@ -31,16 +31,15 @@ export type TsLinkState = {
 /** "Ligar meu TS": procurar no TS → escolher quem sou eu → digitar o código. */
 export async function linkTeamspeak(prev: TsLinkState, form: FormData): Promise<TsLinkState> {
   const me = await requirePlayer();
-  const cfg = tsConfig();
-  if (!cfg) return { step: "find", error: OFF };
-  const ts = tsCaller(cfg);
   const db = getDb() as AnyDb;
+  const cfg = await tsConfig(db);
+  if (!cfg) return { step: "find", error: OFF };
   const intent = String(form.get("intent") ?? "find");
   try {
     if (intent === "code") {
       const code = String(form.get("code") ?? "").replace(/\D/g, "");
       if (code.length !== 6) return { ...prev, step: "code", error: "O código tem 6 números." };
-      const r = await confirmTsCode(db, ts, me.id, code);
+      const r = await withTs(cfg, (ts) => confirmTsCode(db, ts, me.id, code));
       if (!r.ok) return { ...prev, step: "code", error: r.error };
       // Ligou no meio de uma partida: já vai para o canal do time.
       const [playing] = await db
@@ -58,11 +57,11 @@ export async function linkTeamspeak(prev: TsLinkState, form: FormData): Promise<
     if (intent === "pick") {
       const uid = String(form.get("uid") ?? "").slice(0, 64);
       const nickname = prev.people?.find((p) => p.uid === uid)?.nickname ?? prev.nickname;
-      const r = await requestTsCode(db, ts, me.id, uid);
+      const r = await withTs(cfg, (ts) => requestTsCode(db, ts, me.id, uid));
       if (!r.ok) return { ...prev, error: r.error };
       return { step: "code", people: prev.people, uid, nickname };
     }
-    const people = await linkCandidates(db, ts, me.id);
+    const people = await withTs(cfg, (ts) => linkCandidates(db, ts, me.id));
     return people.length
       ? { step: "pick", people }
       : { step: "find", error: "Não achei ninguém no TeamSpeak. Entre no servidor e procure de novo." };
@@ -84,15 +83,15 @@ export async function moveOnTeamspeak(_prev: FormState, form: FormData): Promise
   const me = await requirePlayer();
   const lobbyId = String(form.get("id") ?? "");
   if (!UUID.test(lobbyId)) return { error: "Lobby inválido. Recarregue a página." };
-  const cfg = tsConfig();
+  const db = getDb() as AnyDb;
+  const cfg = await tsConfig(db);
   if (!cfg) return { error: OFF };
   const everyone = form.get("who") === "all";
   if (everyone && !(await requireLobbyManager(lobbyId)))
     return { error: "Só o organizador deste lobby (ou um admin) pode puxar todo mundo." };
-  const s = await placeTeams(getDb() as AnyDb, tsCaller(cfg), lobbyId, {
-    mode: "all",
-    only: everyone ? undefined : me.id,
-  });
+  const s = await withTs(cfg, (ts) =>
+    placeTeams(db, ts, lobbyId, { mode: "all", only: everyone ? undefined : me.id }),
+  );
   revalidatePath(`/lobbies/${lobbyId}`);
   if (!s) return { error: "Os times desta partida não estão mais valendo." };
   if (s.error) return { error: s.error.startsWith("Não achei") ? `${s.error}. Avise um admin.` : DOWN };

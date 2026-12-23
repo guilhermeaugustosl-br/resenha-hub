@@ -3,8 +3,11 @@ import { toggleServer } from "@/app/actions/servers";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { Card } from "@/components/ui";
+import type { AnyDb } from "@/lib/lobby-db";
+import { tsServer } from "@/lib/teamspeak-db";
 import { SecretsForm } from "./secrets-form";
 import { ServerForm } from "./server-form";
+import { TeamspeakServerForm } from "./teamspeak-server-form";
 
 export const metadata = { title: "Servidores · RESENHA HUB" };
 
@@ -23,6 +26,7 @@ export default async function ServersPage() {
     })
     .from(s)
     .orderBy(asc(s.name));
+  const ts = await tsServer(getDb() as AnyDb);
   return (
     <div className="flex flex-col gap-6">
       <Card title="Cadastrar servidor">
@@ -72,6 +76,9 @@ export default async function ServersPage() {
           os 10 confirmados de cada lobby; a RCON nunca sai do site.
         </p>
       </section>
+      <Card title="TeamSpeak">
+        <TeamspeakServerForm address={ts && `${ts.host}:${ts.voicePort}`} />
+      </Card>
     </div>
   );
 }

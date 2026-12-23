@@ -6,12 +6,22 @@
 import { randomInt } from "node:crypto";
 import { and, eq, gt, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { lookupHash, sameToken } from "./crypto";
+import { decryptSecret, encryptSecret, lookupHash, sameToken } from "./crypto";
 import { isUniqueViolation } from "./db-errors";
 import type { AnyDb } from "./lobby-db";
-import { moveClients, onlineClients, sendCode, teamChannels, type TsCall, type TsClient } from "./teamspeak";
+import {
+  moveClients,
+  onlineClients,
+  sendCode,
+  teamChannels,
+  type TsCall,
+  type TsClient,
+  type TsConfig,
+  type TsServer,
+} from "./teamspeak";
 
 const L = schema.teamspeakLinks;
+const S = schema.teamspeakServer;
 export const CODE_TTL_MS = 10 * 60_000;
 export const RESEND_MS = 45_000;
 const MAX_ATTEMPTS = 5;
@@ -19,6 +29,31 @@ const MAX_ATTEMPTS = 5;
 type Result = { ok: true } | { ok: false; error: string };
 const fail = (error: string) => ({ ok: false as const, error });
 const codeHash = (playerId: string, code: string) => lookupHash(`ts-link:${playerId}:${code}`);
+
+/** Endereço para a galera entrar. Nulo enquanto nenhum TS foi ligado ao site. */
+export async function tsServer(db: AnyDb): Promise<TsServer | null> {
+  const [row] = await db.select({ host: S.host, voicePort: S.voicePort }).from(S).limit(1);
+  return row ?? null;
+}
+
+/** Acesso completo, só para o servidor falar com o TS. */
+export async function tsConfig(db: AnyDb): Promise<TsConfig | null> {
+  const [row] = await db.select().from(S).limit(1);
+  if (!row) return null;
+  try {
+    const { host, voicePort, queryPort, sid, login, passwordEnc } = row;
+    return { host, voicePort, queryPort, sid, login, password: decryptSecret(passwordEnc) };
+  } catch (e) {
+    console.warn(`[teamspeak] senha guardada ilegível: ${(e as Error).message}`);
+    return null;
+  }
+}
+
+export async function saveTsServer(db: AnyDb, cfg: TsConfig, now = new Date()): Promise<void> {
+  const { host, voicePort, queryPort, sid, login } = cfg;
+  const row = { host, voicePort, queryPort, sid, login, passwordEnc: encryptSecret(cfg.password), connectedAt: now };
+  await db.insert(S).values(row).onConflictDoUpdate({ target: S.id, set: row });
+}
 
 export async function tsLinkOf(db: AnyDb, playerId: string) {
   const [row] = await db

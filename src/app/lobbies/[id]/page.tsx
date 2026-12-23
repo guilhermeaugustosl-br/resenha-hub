@@ -40,8 +40,8 @@ import { RoleTags } from "@/components/cs-roles";
 import { playerCards } from "@/lib/player-card-db";
 import type { PlayerCardData } from "@/lib/player-card";
 import { TeamspeakCard } from "@/components/teamspeak-card";
-import { tsConfig, tsJoinUrl } from "@/lib/teamspeak";
-import { tsLinkOf, type TsState } from "@/lib/teamspeak-db";
+import { tsJoinUrl } from "@/lib/teamspeak";
+import { tsLinkOf, tsServer, type TsState } from "@/lib/teamspeak-db";
 import { Rematch } from "@/components/rematch";
 import { rematchState } from "@/lib/rematch-db";
 import { Result, type RatedPlayer } from "./result";
@@ -264,7 +264,7 @@ export default async function LobbyPage({
   const rematch =
     l.status === "finished" ? await rematchState(db as AnyDb, id) : null;
 
-  const ts = tsConfig();
+  const ts = await tsServer(db as AnyDb);
   const needsTs = !!ts && !!mine && editable && !(await tsLinkOf(db as AnyDb, me.id));
 
   const slots = Array.from(

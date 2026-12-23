@@ -1,5 +1,5 @@
 {
-  "id": "226f6a26-3ad7-4479-b7cf-9a983fa21bcc",
+  "id": "422ff5d2-ea1a-4e5e-957c-6d4cd1ac27f1",
   "prevId": "6af9a15f-c4c9-4550-8494-c0ce87d553be",
   "version": "7",
   "dialect": "postgresql",
@@ -3750,6 +3750,74 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.teamspeak_server": {
+      "name": "teamspeak_server",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "host": {
+          "name": "host",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "voice_port": {
+          "name": "voice_port",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "query_port": {
+          "name": "query_port",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sid": {
+          "name": "sid",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "login": {
+          "name": "login",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_enc": {
+          "name": "password_enc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connected_at": {
+          "name": "connected_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "teamspeak_server_single_row": {
+          "name": "teamspeak_server_single_row",
+          "value": "\"teamspeak_server\".\"id\" = 1"
+        }
+      },
       "isRLSEnabled": true
     },
     "public.veto_actions": {

@@ -13,8 +13,8 @@ import { Alert, Card } from "@/components/ui";
 import { AvatarForm } from "./avatar-form";
 import { DeleteAccount } from "./delete-account";
 import { ProfileForm } from "./profile-form";
-import { tsConfig, tsJoinUrl } from "@/lib/teamspeak";
-import { tsLinkOf } from "@/lib/teamspeak-db";
+import { tsJoinUrl } from "@/lib/teamspeak";
+import { tsLinkOf, tsServer } from "@/lib/teamspeak-db";
 import { RolesForm } from "./roles-form";
 import { TeamspeakForm } from "./teamspeak-form";
 
@@ -36,7 +36,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
     .where(eq(p.playerId, me.id))
     .orderBy(desc(p.createdAt))
     .limit(20);
-  const ts = tsConfig();
+  const ts = await tsServer(getDb() as AnyDb);
   const tsLink = ts ? await tsLinkOf(getDb() as AnyDb, me.id) : null;
   const commitment = await commitmentOfOne(getDb() as AnyDb, me.id);
 

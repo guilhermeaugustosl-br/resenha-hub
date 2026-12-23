@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { mapImage } from "@/components/map-art";
 import { TeamspeakCard } from "@/components/teamspeak-card";
-import { tsConfig, tsJoinUrl } from "@/lib/teamspeak";
 import type { TsState } from "@/lib/teamspeak-db";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { PracticeBadge } from "@/components/practice-badge";
@@ -65,6 +64,7 @@ export function LiveMatch({
   realIds,
   rcon,
   pendingCommand,
+  tsUrl,
 }: {
   d: MatchDetail;
   me: CurrentPlayer;
@@ -76,6 +76,8 @@ export function LiveMatch({
   rcon: boolean;
   /** Só para o organizador, enquanto a partida não foi carregada no servidor. */
   pendingCommand: string | null;
+  /** Link para entrar no TeamSpeak. Nulo sem TS ligado ao site. */
+  tsUrl: string | null;
 }) {
   const snap = (d.serverState as ServerSnapshot | null) ?? null;
   const g = snap?.get5?.matchId === d.serverMatchId ? snap.get5 : null;
@@ -128,7 +130,6 @@ export function LiveMatch({
   const scoreB = g?.team2?.score ?? d.live.b ?? 0;
   const heroImg = currentMap ? (mapImage(currentMap.slug) ?? mapImage(currentMap.name)) : null;
   const startedEvent = timeline.find((e) => e.kind === "going_live");
-  const ts = tsConfig();
   const active = d.lobbyStatus === "live" && !!d.releasedAt;
 
   return (
@@ -210,14 +211,14 @@ export function LiveMatch({
         />
       )}
 
-      {ts && active && (
+      {tsUrl && active && (
         <TeamspeakCard
           lobbyId={d.lobbyId}
           state={d.tsState as TsState | null}
           players={real}
           meId={me.id}
           canManage={canManage}
-          joinUrl={tsJoinUrl(ts, me.nickname)}
+          joinUrl={tsUrl}
         />
       )}
 
