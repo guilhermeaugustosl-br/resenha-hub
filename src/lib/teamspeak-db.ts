@@ -11,6 +11,7 @@ import { isUniqueViolation } from "./db-errors";
 import type { AnyDb } from "./lobby-db";
 import {
   moveClients,
+  nameChannels,
   onlineClients,
   sendCode,
   teamChannels,
@@ -192,19 +193,32 @@ export async function placeTeams(
   now = new Date(),
 ): Promise<TsState | null> {
   const [m] = await db
-    .select({ id: schema.matches.id, state: schema.matches.tsState })
+    .select({
+      id: schema.matches.id,
+      state: schema.matches.tsState,
+      captainA: schema.matches.captainA,
+      captainB: schema.matches.captainB,
+    })
     .from(schema.matches)
     .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.matches.lobbyId))
     .where(and(eq(schema.lobbies.id, lobbyId), inArray(schema.lobbies.status, ["veto", "live"])))
     .limit(1);
   if (!m) return null;
   const prev = (m.state as TsState | null) ?? null;
-  const roster = await db
-    .select({ id: schema.players.id, team: schema.matchPlayers.team, uid: L.uid })
+  const everyone = await db
+    .select({
+      id: schema.players.id,
+      nickname: schema.players.nickname,
+      isTest: schema.players.isTest,
+      team: schema.matchPlayers.team,
+      uid: L.uid,
+    })
     .from(schema.matchPlayers)
     .innerJoin(schema.players, eq(schema.players.id, schema.matchPlayers.playerId))
     .leftJoin(L, eq(L.playerId, schema.players.id))
-    .where(and(eq(schema.matchPlayers.matchId, m.id), eq(schema.players.isTest, false)));
+    .where(eq(schema.matchPlayers.matchId, m.id));
+  const roster = everyone.filter((r) => !r.isTest);
+  const nickOf = (id: string | null) => everyone.find((r) => r.id === id)?.nickname;
 
   const before = new Set(prev?.moved ?? []);
   const linked = roster.filter((r) => r.uid);
@@ -240,6 +254,9 @@ export async function placeTeams(
         else if (cid === ch[r.team]) state.placed.push(r.id);
       }
       state.moved = [...new Set([...before, ...state.placed])];
+      // Por último: o nome do canal nunca atrasa quem está sendo movido.
+      if (opts.mode === "all" && !opts.only)
+        await nameChannels(ts, ch, { A: nickOf(m.captainA), B: nickOf(m.captainB) });
     }
   } catch (e) {
     state.error = (e as Error).message.slice(0, 200);
@@ -263,7 +280,7 @@ export async function placeTeams(
 
 /**
  * Partida encerrada ou cancelada: quem ficou nos canais dos times volta para
- * o geral. Não mexe em quem já está em outra partida (ex.: "Bora mais uma").
+ * o geral e os canais voltam a "Time A" e "Time B". Não mexe em quem já está em outra partida (ex.: "Bora mais uma").
  */
 export async function gatherAll(db: AnyDb, ts: TsCall, lobbyId: string): Promise<number> {
   const mp = schema.matchPlayers;
@@ -294,5 +311,13 @@ export async function gatherAll(db: AnyDb, ts: TsCall, lobbyId: string): Promise
     .filter((c) => uids.has(c.uid) && (c.cid === ch.A || c.cid === ch.B))
     .map((c) => c.clid);
   await moveClients(ts, clids, ch.general);
+  // Outra partida rolando pode já ter posto o nome dos capitães dela nos canais.
+  const [other] = await db
+    .select({ id: schema.matches.id })
+    .from(schema.matches)
+    .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.matches.lobbyId))
+    .where(and(isNotNull(schema.matches.tsState), inArray(schema.lobbies.status, ["veto", "live"])))
+    .limit(1);
+  if (!other) await nameChannels(ts, ch);
   return clids.length;
 }

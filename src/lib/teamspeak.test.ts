@@ -33,6 +33,7 @@ import {
 /** TeamSpeak de mentira com as respostas do servidor real 3.13.9. */
 function fakeTs(who: { uid: string; cid?: number }[]) {
   const clients = who.map((w, i) => ({ clid: i + 10, cid: w.cid ?? 1, uid: w.uid }));
+  const names: Record<number, string> = { 2: "Time A", 3: "Time B" };
   const calls: string[] = [];
   const sent: { to: number; msg: string }[] = [];
   const ts: TsCall = async (cmd, p = {}) => {
@@ -50,17 +51,22 @@ function fakeTs(who: { uid: string; cid?: number }[]) {
       ];
     if (cmd === "channellist")
       return [
-        { cid: "1", channel_name: "Resenha", channel_flag_default: "1" },
-        { cid: "2", channel_name: "Time A", channel_flag_default: "0" },
-        { cid: "3", channel_name: "Time B", channel_flag_default: "0" },
+        { cid: "1", channel_name: "Resenha", channel_topic: "", channel_flag_default: "1" },
+        { cid: "2", channel_name: names[2], channel_topic: "Canal do Time A (RESENHA HUB)", channel_flag_default: "0" },
+        { cid: "3", channel_name: names[3], channel_topic: "Canal do Time B (RESENHA HUB)", channel_flag_default: "0" },
       ];
+    if (cmd === "channeledit") {
+      const name = p.channel_name as string;
+      if (Object.values(names).some((n) => n.toLowerCase() === name.toLowerCase())) throw new TsError(771, "channel name is already in use");
+      names[p.cid as number] = name;
+    }
     if (cmd === "clientmove")
       for (const c of clients) if ((p.clid as number[]).includes(c.clid)) c.cid = p.cid as number;
     if (cmd === "clientpoke") sent.push({ to: p.clid as number, msg: p.msg as string });
     return [];
   };
   const at = (uid: string) => clients.find((c) => c.uid === uid)?.cid;
-  return { ts, clients, calls, sent, at };
+  return { ts, clients, calls, sent, at, names };
 }
 
 let db: AnyDb;
@@ -162,6 +168,58 @@ describe("juntar no fim", () => {
   });
 });
 
+describe("nome dos canais", () => {
+  const captains = (a: string, b: string, id = lobbyId) =>
+    db.update(schema.matches).set({ captainA: a, captainB: b }).where(eq(schema.matches.lobbyId, id));
+
+  it("leva o nome do capitão e volta ao normal no fim", async () => {
+    await captains(ids[2], ids[5]); // o capitão B é de teste: vale o nome mesmo assim
+    const f = fakeTs([{ uid: "u0" }]);
+    await placeTeams(db, f.ts, lobbyId);
+    expect(f.names).toEqual({ 2: "Time jogador2", 3: "Time jogador5" });
+    f.calls.length = 0;
+    await placeTeams(db, f.ts, lobbyId);
+    expect(f.calls).not.toContain("channeledit"); // já está certo
+    await setStatus("finished");
+    await gatherAll(db, f.ts, lobbyId);
+    expect(f.names).toEqual({ 2: "Time A", 3: "Time B" });
+  });
+
+  it("capitães que trocaram de lado não travam no nome repetido", async () => {
+    const f = fakeTs([{ uid: "u0" }]);
+    await captains(ids[0], ids[1]);
+    await placeTeams(db, f.ts, lobbyId);
+    await captains(ids[1], ids[0]);
+    await placeTeams(db, f.ts, lobbyId);
+    expect(f.names).toEqual({ 2: "Time jogador1", 3: "Time jogador0" });
+  });
+
+  it("o fim de uma partida não apaga o nome da próxima", async () => {
+    const f = fakeTs([{ uid: "u0" }]);
+    const next = await newMatch([ids[0], ids[1]]);
+    await captains(ids[0], ids[1], next);
+    await placeTeams(db, f.ts, next);
+    await setStatus("finished");
+    await gatherAll(db, f.ts, lobbyId);
+    expect(f.names).toEqual({ 2: "Time jogador0", 3: "Time jogador1" });
+  });
+
+  it("nome recusado pelo TS não atrapalha a separação; sem a marca do site não renomeia", async () => {
+    await captains(ids[0], ids[1]);
+    const f = fakeTs([{ uid: "u0" }]);
+    const refuse: TsCall = async (c, p) => {
+      if (c === "channeledit") throw new TsError(2568, "insufficient client permissions");
+      return f.ts(c, p);
+    };
+    expect(await placeTeams(db, refuse, lobbyId)).toMatchObject({ placed: [ids[0]] });
+    expect((await placeTeams(db, refuse, lobbyId))!.error).toBeUndefined();
+    const unmarked: TsCall = async (c, p) => (await f.ts(c, p)).map((r) => ({ ...r, channel_topic: "" }));
+    f.calls.length = 0;
+    await placeTeams(db, unmarked, lobbyId);
+    expect(f.calls).not.toContain("channeledit");
+  });
+});
+
 describe("ligar meu TS", () => {
   const me = () => ids[4];
   it("lista só quem ainda não tem dono, manda o código e liga", async () => {
@@ -217,7 +275,7 @@ describe("conexão", () => {
   it("canais pelo nome, mesmo enfeitados; faltando um, avisa", () => {
     const row = (cid: string, channel_name: string, def = "0") => ({ cid, channel_name, channel_flag_default: def });
     const base = [row("1", "Geral", "1"), row("4", "🔥 [ TIME A ] 🔥"), row("5", "Time B - Resenha"), row("6", "Time Azul")];
-    expect(pickChannels(base)).toEqual({ general: 1, A: 4, B: 5 });
+    expect(pickChannels(base)).toEqual({ general: 1, A: 4, B: 5, names: null });
     expect(pickChannels([row("1", "Geral", "1"), row("6", "Time Azul"), row("5", "Time B")])).toBeNull();
   });
 
