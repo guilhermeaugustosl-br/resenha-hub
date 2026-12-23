@@ -31,6 +31,8 @@ export type Tour = {
   summary: string;
   path: string;
   min: Role;
+  /** Só aparece com um TeamSpeak ligado ao site: sem ele, a tela não existe. */
+  needsTs?: true;
   steps: TourStep[];
 };
 
@@ -145,7 +147,7 @@ export const TOURS: Tour[] = [
         stage: "pronto",
         target: '[data-tour="sim-times"]',
         title: "Os times",
-        text: "O site divide os 10 em dois times equilibrados pelo RP, ou os capitães escolhem um por vez. Aqui você caiu de capitão.",
+        text: "O site divide os 10 em dois times equilibrados pelo RP, ou os capitães escolhem um por vez. Aqui você caiu de capitão. Com o TeamSpeak ligado no perfil, você já vai para o canal do seu time.",
       },
       {
         stage: "veto",
@@ -240,6 +242,12 @@ export const TOURS: Tour[] = [
         text: "É por esse número público de 17 dígitos que o servidor sabe que é você. Sem ele, não dá para entrar em lobby. O link Onde acho? ensina a encontrar. Nunca pedimos senha da Steam.",
       },
       {
+        target: "#teamspeak",
+        optional: true,
+        title: "Seu TeamSpeak",
+        text: "Ligue uma vez e o site te leva sozinho para o canal do seu time. O tour Ligar meu TeamSpeak mostra cada passo.",
+      },
+      {
         target: "main form:has(#f-alt)",
         title: "Suas funções",
         text: "Diga em que função você prefere jogar. Ajuda os capitães a montar o time e não te prende a nada.",
@@ -254,6 +262,49 @@ export const TOURS: Tour[] = [
         target: 'main a[href^="/jogadores/"]',
         title: "Suas estatísticas",
         text: "Aqui você abre seu perfil público, com K/D, Rating, histórico e evolução. É o que os outros veem.",
+      },
+    ],
+  },
+  {
+    id: "teamspeak",
+    title: "Ligar meu TeamSpeak",
+    summary: "Uma vez só, e o site te põe no canal do time",
+    path: "/perfil",
+    min: "member",
+    needsTs: true,
+    steps: [
+      {
+        target: "#teamspeak",
+        title: "Para que serve",
+        text: "Quando os times fecham, o site te leva para o canal do seu time no TeamSpeak. No fim, te traz de volta. Você só precisa ligar uma vez.",
+      },
+      {
+        target: '[data-tour="ts-entrar"]',
+        optional: true,
+        title: "1. Entre no TeamSpeak",
+        text: "Este botão abre o TeamSpeak já no servidor da Resenha. Use o PC em que você joga. Se não abrir nada, é porque falta instalar: o link para baixar está logo abaixo.",
+      },
+      {
+        target: '[data-tour="ts-ligar"]',
+        optional: true,
+        title: "2. Volte e toque em Ligar meu TS",
+        text: "Deixe o TeamSpeak aberto e volte para esta página. Pode ser pelo celular. O site procura quem está lá dentro agora.",
+      },
+      {
+        target: '[data-tour="ts-nome"]',
+        optional: true,
+        title: "3. Toque no seu nome",
+        text: "Vem uma lista com os nomes. Toque no seu. Não apareceu? Você ainda não está no servidor: entre e procure de novo.",
+      },
+      {
+        target: '[data-tour="ts-codigo"]',
+        optional: true,
+        title: "4. Digite o código",
+        text: "Chega uma mensagem de RESENHA HUB dentro do TeamSpeak, com 6 números. Digite no site e confirme. O código só chega em você, então ninguém liga o seu TS no lugar de outro.",
+      },
+      {
+        title: "É só isso",
+        text: "Depois, basta estar no TeamSpeak quando os times forem confirmados. Chegou atrasado? Na página da partida tem o botão Ir para o canal do meu time.",
       },
     ],
   },
@@ -381,7 +432,7 @@ export const isNewPlayer = (createdAt: Date, now = new Date()) =>
 
 export const tourById = (id: string) => TOURS.find((t) => t.id === id);
 
-export const toursFor = (role: Role) => TOURS.filter((t) => hasRole(role, t.min));
+export const toursFor = (role: Role, ts: boolean) => TOURS.filter((t) => hasRole(role, t.min) && (ts || !t.needsTs));
 
 export const stepPath = (t: Tour, i: number) => t.steps[i]?.path ?? t.path;
 

@@ -1,12 +1,34 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ComponentProps } from "react";
 import { linkTeamspeak, unlinkTeamspeak, type TsLinkState } from "@/app/actions/teamspeak";
 import { SubmitButton } from "@/components/submit-button";
+import { TS_DOWNLOAD, TsCodeExample } from "@/components/teamspeak-guide";
 import { Alert, Field } from "@/components/ui";
+import { startTour } from "@/lib/tour-store";
 
 const primary = "min-h-10 rounded-md bg-amber-500 px-4 py-2 btn text-zinc-950 hover:bg-amber-400";
 const quiet = "min-h-10 text-sm text-zinc-400 hover:text-amber-300";
+
+/** Número do passo, igual ao da Ajuda e das boas-vindas. */
+function StepItem({ n, title, children, ...li }: ComponentProps<"li"> & { n: number; title: string }) {
+  return (
+    <li {...li} className="flex gap-3">
+      <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-500 text-sm font-bold text-zinc-950">
+        {n}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2 pt-0.5">
+        <p className="font-semibold text-zinc-100">{title}</p>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+/** Onde a pessoa está no caminho, depois que começou. */
+const StepCount = ({ n }: { n: number }) => (
+  <p className="text-xs font-semibold tracking-wider text-amber-400 uppercase">Passo {n} de 4</p>
+);
 
 /** "Ligar meu TS": a pessoa prova que é dona da identidade com um código que só chega nela. */
 export function TeamspeakForm({
@@ -61,32 +83,52 @@ export function TeamspeakForm({
   return (
     <div className="flex flex-col gap-4 text-sm">
       {state.step === "find" && (
-        <p className="text-zinc-400">
-          Ligue uma vez só. Depois, o site te leva sozinho para o canal do seu time quando a partida começar.
-        </p>
+        <>
+          <p className="text-zinc-400">
+            Ligue uma vez só. Depois, o site te leva sozinho para o canal do seu time quando os times forem confirmados.
+          </p>
+          <button
+            type="button"
+            onClick={() => startTour("teamspeak")}
+            className="min-h-10 self-start font-semibold text-amber-400 underline hover:text-amber-300"
+          >
+            Me mostra como fazer
+          </button>
+        </>
       )}
       {state.error && <Alert kind="error">{state.error}</Alert>}
 
       {state.step === "find" && (
-        <ol className="flex flex-col gap-4">
-          <li className="flex flex-col items-start gap-2">
-            <span className="text-zinc-200">1. Entre no TeamSpeak da Resenha.</span>
+        <ol className="flex flex-col gap-5">
+          <StepItem n={1} title="Entre no TeamSpeak da Resenha" data-tour="ts-entrar">
             <a
               href={joinUrl}
               className="inline-flex min-h-10 items-center rounded-md border border-zinc-700 px-4 py-2 font-semibold text-zinc-200 hover:border-amber-500"
             >
               Abrir o TeamSpeak
             </a>
-          </li>
-          <li className="flex flex-col items-start gap-2">
-            <span className="text-zinc-200">2. Já entrou? O site procura você lá.</span>
+            <p className="text-xs text-zinc-500">
+              Use o PC em que você joga. Não abriu nada?{" "}
+              <a href={TS_DOWNLOAD} target="_blank" rel="noreferrer" className="text-amber-400 underline">
+                Baixe o TeamSpeak 3
+              </a>{" "}
+              (grátis) e toque de novo.
+            </p>
+          </StepItem>
+          <StepItem n={2} title="Deixe ele aberto e toque aqui" data-tour="ts-ligar">
             <form action={action}>
               <input type="hidden" name="intent" value="find" />
               <SubmitButton pending="Procurando…" className={primary}>
                 Ligar meu TS
               </SubmitButton>
             </form>
-          </li>
+          </StepItem>
+          <StepItem n={3} title="Toque no seu nome" data-tour="ts-nome">
+            <p className="text-zinc-400">Vai aparecer aqui a lista de quem está no TeamSpeak agora.</p>
+          </StepItem>
+          <StepItem n={4} title="Digite o código que chega no TeamSpeak" data-tour="ts-codigo">
+            <TsCodeExample />
+          </StepItem>
         </ol>
       )}
 
@@ -94,7 +136,9 @@ export function TeamspeakForm({
         <>
           <form action={action} className="flex flex-col gap-2">
             <input type="hidden" name="intent" value="pick" />
-            <p className="text-zinc-200">Quem é você no TeamSpeak? O código chega lá.</p>
+            <StepCount n={3} />
+            <p className="text-base font-semibold text-zinc-100">Qual destes é você no TeamSpeak?</p>
+            <p className="text-zinc-400">Toque no seu nome. O código vai chegar lá dentro do TeamSpeak.</p>
             <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto">
               {people.map((p) => (
                 <li key={p.uid}>
@@ -123,9 +167,11 @@ export function TeamspeakForm({
         <>
           <form action={action} className="flex flex-col gap-3">
             <input type="hidden" name="intent" value="code" />
-            <p className="text-zinc-200">
-              Mandei um código para <strong>{state.nickname || "você"}</strong> no TeamSpeak. Digite aqui:
+            <StepCount n={4} />
+            <p className="text-base text-zinc-200">
+              Abra o TeamSpeak: mandei um código para <strong>{state.nickname || "você"}</strong>. Digite ele aqui.
             </p>
+            <TsCodeExample />
             <Field
               label="Código do TeamSpeak"
               name="code"
