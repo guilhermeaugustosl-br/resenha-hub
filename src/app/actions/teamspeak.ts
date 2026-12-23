@@ -6,7 +6,7 @@ import { getDb, schema } from "@/db";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
 import { TS_NO_CHANNELS, TsError, withTs } from "@/lib/teamspeak";
-import { confirmTsCode, linkCandidates, placeTeams, requestTsCode, tsConfig, unlinkTs } from "@/lib/teamspeak-db";
+import { confirmTsCode, linkByNickname, linkCandidates, placeTeams, requestTsCode, tsConfig, unlinkTs } from "@/lib/teamspeak-db";
 import { splitTeamsOnTs } from "@/lib/teamspeak-hooks";
 import type { FormState } from "./types";
 
@@ -28,7 +28,38 @@ export type TsLinkState = {
   error?: string;
 };
 
-/** "Ligar meu TS": procurar no TS → escolher quem sou eu → digitar o código. */
+/** Ligou no meio de uma partida: já vai para o canal do time. */
+async function afterLink(db: AnyDb, playerId: string) {
+  const [playing] = await db
+    .select({ lobbyId: schema.matches.lobbyId })
+    .from(schema.matchPlayers)
+    .innerJoin(schema.matches, eq(schema.matches.id, schema.matchPlayers.matchId))
+    .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.matches.lobbyId))
+    .where(and(eq(schema.matchPlayers.playerId, playerId), inArray(schema.lobbies.status, ["veto", "live"])))
+    .orderBy(desc(schema.matches.createdAt))
+    .limit(1);
+  if (playing) splitTeamsOnTs(playing.lobbyId, "new");
+  revalidatePath("/perfil");
+}
+
+/** O perfil pergunta de tempos em tempos, depois do botão, se a pessoa já entrou no TS. */
+export async function checkTeamspeakEntry(): Promise<{ status: "waiting" | "linked" } | { status: "error"; error: string }> {
+  const me = await requirePlayer();
+  const db = getDb() as AnyDb;
+  const cfg = await tsConfig(db);
+  if (!cfg) return { status: "error", error: OFF };
+  try {
+    const r = await withTs(cfg, (ts) => linkByNickname(db, ts, me));
+    if ("waiting" in r) return { status: "waiting" };
+    if (!r.ok) return { status: "error", error: r.error };
+    await afterLink(db, me.id);
+    return { status: "linked" };
+  } catch (e) {
+    return { status: "error", error: problem(e) };
+  }
+}
+
+/** Reserva, sem o botão: procurar no TS → escolher quem sou eu → digitar o código. */
 export async function linkTeamspeak(prev: TsLinkState, form: FormData): Promise<TsLinkState> {
   const me = await requirePlayer();
   const db = getDb() as AnyDb;
@@ -41,17 +72,7 @@ export async function linkTeamspeak(prev: TsLinkState, form: FormData): Promise<
       if (code.length !== 6) return { ...prev, step: "code", error: "O código tem 6 números." };
       const r = await withTs(cfg, (ts) => confirmTsCode(db, ts, me.id, code));
       if (!r.ok) return { ...prev, step: "code", error: r.error };
-      // Ligou no meio de uma partida: já vai para o canal do time.
-      const [playing] = await db
-        .select({ lobbyId: schema.matches.lobbyId })
-        .from(schema.matchPlayers)
-        .innerJoin(schema.matches, eq(schema.matches.id, schema.matchPlayers.matchId))
-        .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.matches.lobbyId))
-        .where(and(eq(schema.matchPlayers.playerId, me.id), inArray(schema.lobbies.status, ["veto", "live"])))
-        .orderBy(desc(schema.matches.createdAt))
-        .limit(1);
-      if (playing) splitTeamsOnTs(playing.lobbyId, "new");
-      revalidatePath("/perfil");
+      await afterLink(db, me.id);
       return { step: "find" };
     }
     if (intent === "pick") {

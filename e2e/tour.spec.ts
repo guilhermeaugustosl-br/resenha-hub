@@ -1,6 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
 import { TOURS } from "../src/lib/tours";
+import postgres from "postgres";
 import { login, players } from "./support/flow";
+
+// Com um TeamSpeak cadastrado (ninguém conecta nele aqui), o tour dele aparece.
+const withSql = async (run: (sql: postgres.Sql) => Promise<unknown>) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+  await run(sql);
+  await sql.end();
+};
+test.beforeAll(() =>
+  withSql(
+    (sql) => sql`insert into teamspeak_server (host, voice_port, query_port, sid, login, password_enc)
+      values ('ts.exemplo.net', 9987, 10011, 1, 'teste', 'x') on conflict do nothing`,
+  ),
+);
+test.afterAll(() => withSql((sql) => sql`delete from teamspeak_server`));
 
 const card = (p: Page) => p.getByTestId("tour").getByRole("dialog");
 

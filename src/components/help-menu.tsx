@@ -9,10 +9,10 @@ import { toursFor } from "@/lib/tours";
 import type { Role } from "@/lib/permissions";
 
 /** Lista dos tours, com o que já foi feito. Usada no botão "?" e na página de Ajuda. */
-export function TourList({ role, onStart, here }: { role: Role; onStart?: () => void; here?: string }) {
+export function TourList({ role, ts, onStart, here }: { role: Role; ts: boolean; onStart?: () => void; here?: string }) {
   const { progress } = useTour();
   // O tour da página em que a pessoa está vem primeiro.
-  const tours = [...toursFor(role)].sort((a, b) => Number(b.path === here) - Number(a.path === here));
+  const tours = [...toursFor(role, ts)].sort((a, b) => Number(b.path === here) - Number(a.path === here));
   return (
     <ul className="flex flex-col gap-2">
       {tours.map((t) => {
@@ -44,7 +44,7 @@ export function TourList({ role, onStart, here }: { role: Role; onStart?: () => 
 }
 
 /** Botão "?" do cabeçalho: tours guiados + página de Ajuda. */
-export function HelpMenu({ role, newPlayerId }: { role: Role; newPlayerId?: string }) {
+export function HelpMenu({ role, ts, newPlayerId }: { role: Role; ts: boolean; newPlayerId?: string }) {
   const { invited, ready } = useTour();
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -95,7 +95,7 @@ export function HelpMenu({ role, newPlayerId }: { role: Role; newPlayerId?: stri
           className="fixed inset-x-2 top-14 z-30 max-h-[calc(100dvh-8.5rem)] overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 p-3 shadow-2xl sm:absolute sm:inset-x-auto sm:top-11 sm:right-0 sm:w-96"
         >
           <p className="px-1 pb-2 font-display text-lg font-bold uppercase text-cream">Tour guiado</p>
-          <TourList role={role} here={path} onStart={close} />
+          <TourList role={role} ts={ts} here={path} onStart={close} />
           <Link
             href="/ajuda"
             onClick={close}

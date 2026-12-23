@@ -77,6 +77,11 @@ export default async function OrganizerGuidePage() {
           <li>
             Gostou? <strong>Confirmar times</strong>. Aí começa a escolha de mapas.
           </li>
+          <li>
+            <strong>TeamSpeak:</strong> ao confirmar, o site leva cada um para o canal do time, que ganha o nome do
+            capitão. No lobby aparece quem está fora do TS ou não ligou o dele no perfil. Alguém ficou para trás? Toque
+            em <strong>Separar os times de novo</strong>.
+          </li>
         </Steps>
       </HelpSection>
 

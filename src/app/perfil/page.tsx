@@ -14,7 +14,7 @@ import { AvatarForm } from "./avatar-form";
 import { DeleteAccount } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 import { tsJoinUrl } from "@/lib/teamspeak";
-import { tsLinkOf, tsServer } from "@/lib/teamspeak-db";
+import { linkNickname, tsLinkOf, tsServer } from "@/lib/teamspeak-db";
 import { RolesForm } from "./roles-form";
 import { TeamspeakForm } from "./teamspeak-form";
 
@@ -58,7 +58,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
       {ts && (
         <div id="teamspeak" className="scroll-mt-24">
           <Card title="TeamSpeak">
-            <TeamspeakForm linked={tsLink} joinUrl={tsJoinUrl(ts, me.nickname)} myNickname={me.nickname} />
+            <TeamspeakForm linked={tsLink} joinUrl={tsJoinUrl(ts, linkNickname(me.id, me.nickname))} myNickname={me.nickname} />
           </Card>
         </div>
       )}

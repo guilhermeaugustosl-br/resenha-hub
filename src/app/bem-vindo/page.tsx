@@ -2,7 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { TourInvite } from "@/components/help-menu";
 import { SteamIdGuide } from "@/components/help";
+import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
+import type { AnyDb } from "@/lib/lobby-db";
+import { tsLinkOf, tsServer } from "@/lib/teamspeak-db";
 import { ProfileForm } from "@/app/perfil/profile-form";
 
 export const metadata = { title: "Bem-vindo · RESENHA HUB" };
@@ -43,12 +46,15 @@ function Step({
 export default async function WelcomePage() {
   const me = await requirePlayer();
   const hasSteam = !!me.steamId64;
+  const db = getDb() as AnyDb;
+  const ts = await tsServer(db);
+  const tsLink = ts ? await tsLinkOf(db, me.id) : null;
 
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">Bem-vindo à Resenha, {me.nickname}!</h1>
-        <p className="text-zinc-400">Três passos e você está pronto para o próximo mix.</p>
+        <p className="text-zinc-400">{ts ? "Quatro" : "Três"} passos e você está pronto para o próximo mix.</p>
       </header>
 
       <ol className="flex flex-col gap-4">
@@ -79,7 +85,28 @@ export default async function WelcomePage() {
           )}
         </Step>
 
-        <Step n={2} title="Leia as regras">
+        {ts && (
+          <Step n={2} done={!!tsLink} title="Ligue seu TeamSpeak">
+            {tsLink ? (
+              <p className="text-sm text-zinc-300">Pronto. O site já te leva para o canal do seu time.</p>
+            ) : (
+              <>
+                <p className="text-sm text-zinc-300">
+                  É onde a galera conversa durante o jogo. Ligando uma vez, o site te leva sozinho para o canal do seu
+                  time.
+                </p>
+                <Link
+                  href="/perfil#teamspeak"
+                  className="self-start rounded-md border border-zinc-700 px-4 py-2 text-sm btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300"
+                >
+                  Ligar meu TeamSpeak
+                </Link>
+              </>
+            )}
+          </Step>
+        )}
+
+        <Step n={ts ? 3 : 2} title="Leia as regras">
           <p className="text-sm text-zinc-300">
             São 10 regras curtas: respeito, zero trapaça, compromisso com o horário.
           </p>
@@ -91,7 +118,7 @@ export default async function WelcomePage() {
           </Link>
         </Step>
 
-        <Step n={3} title="Entre num lobby">
+        <Step n={ts ? 4 : 3} title="Entre num lobby">
           <p className="text-sm text-zinc-300">
             Abra Lobbies, escolha o jogo e toque em <strong>Entrar no lobby</strong>. Quando o lobby lotar, toque
             em <strong>Estou pronto</strong> em até 5 minutos (o sininho avisa). Na hora, o botão{" "}

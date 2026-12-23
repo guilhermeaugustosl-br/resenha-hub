@@ -19,7 +19,9 @@ import {
   CODE_TTL_MS,
   confirmTsCode,
   gatherAll,
+  linkByNickname,
   linkCandidates,
+  linkNickname,
   placeTeams,
   requestTsCode,
   RESEND_MS,
@@ -31,8 +33,8 @@ import {
 } from "./teamspeak-db";
 
 /** TeamSpeak de mentira com as respostas do servidor real 3.13.9. */
-function fakeTs(who: { uid: string; cid?: number }[]) {
-  const clients = who.map((w, i) => ({ clid: i + 10, cid: w.cid ?? 1, uid: w.uid }));
+function fakeTs(who: { uid: string; cid?: number; nick?: string }[]) {
+  const clients = who.map((w, i) => ({ clid: i + 10, cid: w.cid ?? 1, uid: w.uid, nick: w.nick }));
   const names: Record<number, string> = { 2: "Time A", 3: "Time B" };
   const calls: string[] = [];
   const sent: { to: number; msg: string }[] = [];
@@ -46,7 +48,7 @@ function fakeTs(who: { uid: string; cid?: number }[]) {
           cid: String(c.cid),
           client_type: "0",
           client_unique_identifier: c.uid,
-          client_nickname: `ts-${c.uid}`,
+          client_nickname: c.nick ?? `ts-${c.uid}`,
         })),
       ];
     if (cmd === "channellist")
@@ -114,7 +116,7 @@ describe("separar os times", () => {
     const f = fakeTs([{ uid: "u0" }, { uid: "u1" }, { uid: "u2" }]);
     await placeTeams(db, f.ts, lobbyId);
     f.clients[0].cid = 1;
-    f.clients.push({ clid: 50, cid: 1, uid: "u3" });
+    f.clients.push({ clid: 50, cid: 1, uid: "u3", nick: undefined });
     await placeTeams(db, f.ts, lobbyId, { mode: "new" });
     expect(f.at("u3")).toBe(3);
     expect(f.at("u0")).toBe(1);
@@ -222,6 +224,28 @@ describe("nome dos canais", () => {
 
 describe("ligar meu TS", () => {
   const me = () => ids[4];
+  it("entrou pelo botão: o código no nome liga sozinho, e só o próprio jogador", async () => {
+    const player = { id: me(), nickname: "Slayde" };
+    const nick = linkNickname(player.id, player.nickname, NOW);
+    expect(nick).toMatch(/^Slayde [2-9A-Z]{5}$/);
+    expect(linkNickname(me(), "x".repeat(24), NOW)).toHaveLength(30); // limite do TS
+    const f = fakeTs([{ uid: "outro", nick: "Slayde" }]);
+    expect(await linkByNickname(db, f.ts, player, NOW)).toEqual({ ok: false, waiting: true });
+    f.clients.push({ clid: 50, cid: 1, uid: "novo", nick });
+    // O código de um não serve para a conta de outro.
+    expect(await linkByNickname(db, f.ts, { id: ids[5], nickname: "Slayde" }, NOW)).toEqual({ ok: false, waiting: true });
+    // Página aberta há duas horas: venceu.
+    expect(await linkByNickname(db, f.ts, player, later(2 * 3_600_000))).toEqual({ ok: false, waiting: true });
+    expect(await linkByNickname(db, f.ts, player, later(3_600_000))).toEqual({ ok: true });
+    expect(await tsLinkOf(db, me())).toEqual({ nickname: "Slayde" });
+  });
+
+  it("botão num TS que já é de outro jogador não rouba a ligação", async () => {
+    const f = fakeTs([{ uid: "u0", nick: linkNickname(me(), "Slayde", NOW) }]);
+    expect(await linkByNickname(db, f.ts, { id: me(), nickname: "Slayde" }, NOW)).toMatchObject({ ok: false, error: expect.stringMatching(/outro jogador/) });
+    expect(await tsLinkOf(db, me())).toBeNull();
+  });
+
   it("lista só quem ainda não tem dono, manda o código e liga", async () => {
     const f = fakeTs([{ uid: "u0" }, { uid: "novo" }]);
     expect(await linkCandidates(db, f.ts, me())).toEqual([{ uid: "novo", nickname: "ts-novo" }]);

@@ -3,8 +3,13 @@ import { EMPTY_SAVED, isNewPlayer, parseSaved, placeCard, TOURS, toursFor } from
 
 describe("tours", () => {
   it("jogador não vê o tour de organizador", () => {
-    expect(toursFor("member").map((t) => t.id)).not.toContain("organizador");
-    expect(toursFor("organizer").map((t) => t.id)).toContain("organizador");
+    expect(toursFor("member", true).map((t) => t.id)).not.toContain("organizador");
+    expect(toursFor("organizer", true).map((t) => t.id)).toContain("organizador");
+  });
+
+  it("tour do TeamSpeak só existe com um TS ligado ao site", () => {
+    expect(toursFor("member", false).map((t) => t.id)).not.toContain("teamspeak");
+    expect(toursFor("member", true).map((t) => t.id)).toContain("teamspeak");
   });
 
   it("passo de tocar sempre tem alvo, e os ids não repetem", () => {

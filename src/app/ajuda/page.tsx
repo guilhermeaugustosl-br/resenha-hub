@@ -2,10 +2,14 @@ import Link from "next/link";
 import { InstallAppButton } from "@/components/install-app";
 import { TourList } from "@/components/help-menu";
 import { Faq, HelpSection, Steps, SteamIdGuide, Tip } from "@/components/help";
+import { TeamspeakGuide } from "@/components/teamspeak-guide";
+import { getDb } from "@/db";
 import { getCurrentPlayer } from "@/lib/auth";
 import { COMMITMENT } from "@/lib/commitment";
+import type { AnyDb } from "@/lib/lobby-db";
 import { hasRole } from "@/lib/permissions";
 import { rpDiff } from "@/lib/balance";
+import { tsServer } from "@/lib/teamspeak-db";
 
 export const metadata = { title: "Ajuda · RESENHA HUB" };
 
@@ -14,6 +18,7 @@ const sections = [
   ["comecar", "Primeiros passos"],
   ["app", "Instalar o app"],
   ["steamid", "SteamID64"],
+  ["teamspeak", "TeamSpeak"],
   ["lobby", "Entrar num lobby"],
   ["presenca", "Horário e presença"],
   ["comprometimento", "Nível de Comprometimento"],
@@ -25,8 +30,18 @@ const sections = [
   ["duvidas", "Dúvidas comuns"],
 ] as const;
 
+/** A página é pública e passa pelo build, que não tem banco: qualquer falha só esconde a seção. */
+const hasTeamspeak = async () => {
+  try {
+    return !!(await tsServer(getDb() as AnyDb));
+  } catch {
+    return false;
+  }
+};
+
 export default async function HelpPage() {
   const me = await getCurrentPlayer().catch(() => null);
+  const ts = await hasTeamspeak();
   const organizer = me && hasRole(me.role, "organizer");
 
   return (
@@ -37,7 +52,7 @@ export default async function HelpPage() {
           Tudo o que você precisa para jogar o mix da Resenha. Leva 3 minutos.
         </p>
         <nav aria-label="Nesta página" className="flex flex-wrap gap-2">
-          {sections.map(([id, label]) => (
+          {sections.filter(([id]) => ts || id !== "teamspeak").map(([id, label]) => (
             <a
               key={id}
               href={`#${id}`}
@@ -63,7 +78,7 @@ export default async function HelpPage() {
             Prefere ver na prática? Escolha um tour e o site te mostra na própria tela. Ele também fica no botão{" "}
             <strong>?</strong> do topo.
           </p>
-          <TourList role={me.role} />
+          <TourList role={me.role} ts={ts} />
         </HelpSection>
       )}
 
@@ -77,6 +92,12 @@ export default async function HelpPage() {
             No seu <Link href="/perfil" className="text-amber-400 underline">perfil</Link>, preencha o{" "}
             <a href="#steamid" className="text-amber-400 underline">SteamID64</a>. Sem ele o servidor não te reconhece.
           </li>
+          {ts && (
+            <li>
+              Ligue seu <a href="#teamspeak" className="text-amber-400 underline">TeamSpeak</a>, para o site te levar
+              sozinho ao canal do seu time.
+            </li>
+          )}
           <li>
             Leia as <a href="#regras" className="text-amber-400 underline">regras</a>.
           </li>
@@ -106,6 +127,12 @@ export default async function HelpPage() {
       <HelpSection id="steamid" title="Como achar o SteamID64">
         <SteamIdGuide />
       </HelpSection>
+
+      {ts && (
+        <HelpSection id="teamspeak" title="Ligar o TeamSpeak">
+          <TeamspeakGuide />
+        </HelpSection>
+      )}
 
       <HelpSection id="lobby" title="Entrar num lobby">
         <Steps>

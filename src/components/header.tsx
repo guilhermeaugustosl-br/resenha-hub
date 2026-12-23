@@ -12,6 +12,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { InstallAppButton } from "@/components/install-app";
 import { getDb } from "@/db";
 import type { AnyDb } from "@/lib/lobby-db";
+import { tsServer } from "@/lib/teamspeak-db";
 import { isNewPlayer } from "@/lib/tours";
 import { unreadCount } from "@/lib/notifications-db";
 
@@ -31,7 +32,13 @@ const MAIN: NavItem[] = [
 
 export async function Header() {
   const me = await getCurrentPlayer().catch(() => null);
-  const unread = me ? await unreadCount(getDb() as AnyDb, me.id).catch(() => 0) : 0;
+  // Sem login não abre o banco: as páginas públicas são geradas no build, sem ele.
+  const [unread, ts] = me
+    ? await Promise.all([
+        unreadCount(getDb() as AnyDb, me.id).catch(() => 0),
+        tsServer(getDb() as AnyDb).catch(() => null),
+      ])
+    : [0, null];
   // Tudo de organizador/admin fica no Gerenciamento interno (/admin), com abas.
   const admin: NavItem[] =
     me && hasRole(me.role, "organizer") ? [{ href: "/admin", label: "Gerenciamento interno" }] : [];
@@ -67,7 +74,7 @@ export async function Header() {
                 desktopOnlyWhenReady
                 className="hidden items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1.5 text-sm font-medium text-amber-300 hover:bg-amber-500/20 md:flex"
               />
-              <HelpMenu role={me.role} newPlayerId={isNewPlayer(me.createdAt) ? me.id : undefined} />
+              <HelpMenu role={me.role} ts={!!ts} newPlayerId={isNewPlayer(me.createdAt) ? me.id : undefined} />
               <NotificationBell meId={me.id} initialUnread={unread} />
               <Link
                 href="/perfil"
