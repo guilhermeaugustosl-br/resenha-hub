@@ -62,7 +62,7 @@ export async function configForMatch(
     )
     .where(eq(schema.matchPlayers.matchId, m.id));
   // Jogadores de teste (sem conta Steam) ficam de fora: o servidor só recebe
-  // quem é de verdade, e dá para testar com 1 pessoa (inicia com css_start).
+  // quem é de verdade e a partida começa sozinha quando eles entram.
   const missing = roster
     .filter((r) => !r.steamId && !r.isTest)
     .map((r) => r.nickname);
@@ -95,6 +95,7 @@ export async function configForMatch(
       eventsUrl,
       token,
       demoUploadUrl: demoUploadUrl(),
+      autoStart: roster.some((r) => r.isTest),
     }),
   };
 }
