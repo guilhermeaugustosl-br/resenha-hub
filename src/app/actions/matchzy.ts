@@ -16,6 +16,7 @@ import { rconExecMany, REFUSED_MESSAGE } from "@/lib/rcon";
 import { parseGet5Status } from "@/lib/server-state";
 import { competitiveModeCommands, parsePluginsList, unloadBlockingCommands } from "@/lib/server-plugins";
 import { serverOf, type Srv } from "@/lib/server-control";
+import { logCommands } from "@/lib/server-log";
 import { splitTeamsOnTs } from "@/lib/teamspeak-hooks";
 import { siteOrigin } from "@/lib/site";
 import type { FormState } from "./types";
@@ -38,12 +39,15 @@ async function loadSequence(
   serverMatchId: number,
   command: string,
   force: boolean,
+  logUrl: string,
 ): Promise<{ text: string; skipped: boolean }> {
   const [status, tvEnable, tvDelay, plugins] = await rconExecMany(srv.host, srv.port, srv.password, [
     "get5_status",
     "tv_enable",
     "tv_delay",
     "css_plugins list",
+    // Chat do jogo para o site (.complete). Vale também no Reenviar.
+    ...logCommands(logUrl),
   ]);
   const pluginList = parsePluginsList(plugins ?? "");
   const block = unloadBlockingCommands(pluginList);
@@ -94,7 +98,8 @@ async function prepare(lobbyId: string) {
       error: check.missing?.length ? `Falta SteamID no perfil de: ${check.missing.join(", ")}.` : check.error,
     } as const;
   const command = loadMatchCommand(`${origin}/api/matchzy/match/${row.match.serverMatchId}`, token);
-  return { row, command } as const;
+  const logUrl = `${origin}/api/matchzy/log/${row.match.serverMatchId}/${token}`;
+  return { row, command, logUrl } as const;
 }
 
 /**
@@ -142,7 +147,7 @@ export async function releaseMatch(_prev: FormState, form: FormData): Promise<Fo
     ]);
   } else {
     try {
-      const r = await loadSequence(srv, rel.serverMatchId, p.command, false);
+      const r = await loadSequence(srv, rel.serverMatchId, p.command, false, p.logUrl);
       note = ` ${r.text}`;
       await db
         .update(schema.matches)
@@ -184,7 +189,7 @@ export async function resendToServer(_prev: FormState, form: FormData): Promise<
   if (!srv)
     return { error: "O servidor não tem senha RCON cadastrada. Cole o comando no console do painel.", command: p.command };
   try {
-    const r = await loadSequence(srv, p.row.match.serverMatchId, p.command, true);
+    const r = await loadSequence(srv, p.row.match.serverMatchId, p.command, true, p.logUrl);
     if (r.skipped) return { ok: r.text };
     await db.update(schema.matches).set({ serverLoadedAt: new Date(), serverState: null }).where(eq(schema.matches.id, p.row.match.id));
     await db.insert(schema.auditLog).values({

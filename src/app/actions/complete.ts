@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { fillCompleteTx, requestCompleteTx } from "@/lib/complete-db";
+import { fillCompleteTx, pauseForComplete, requestCompleteTx } from "@/lib/complete-db";
 import type { AnyDb } from "@/lib/lobby-db";
 import { rconExecMany } from "@/lib/rcon";
 import { serverOf } from "@/lib/server-control";
@@ -18,8 +18,18 @@ export async function requestComplete(_: FormState, form: FormData): Promise<For
   const matchId = String(form.get("matchId") ?? "");
   const outPlayerId = String(form.get("playerId") ?? "");
   if (!UUID.test(matchId) || !UUID.test(outPlayerId)) return { error: "Pedido inválido." };
-  const r = await requestCompleteTx(getDb() as AnyDb, matchId, outPlayerId, me);
+  const db = getDb();
+  const r = await requestCompleteTx(db as AnyDb, matchId, outPlayerId, me);
   if (!r.ok) return { error: r.error };
+  // Partida rolando: pausa até o substituto entrar (ou os dois times darem .unpause).
+  const [row] = await db
+    .select({ serverId: schema.lobbies.serverId })
+    .from(schema.matches)
+    .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.matches.lobbyId))
+    .where(eq(schema.matches.id, matchId))
+    .limit(1);
+  const srv = process.env.SECRETS_KEY && row ? await serverOf(row.serverId).catch(() => null) : null;
+  if (srv) await pauseForComplete(db as AnyDb, matchId, (c) => rconExecMany(srv.host, srv.port, srv.password, c));
   revalidatePath(`/partidas/${matchId}`);
   return { ok: "Complete pedido. Quem clicar primeiro em Completar entra." };
 }

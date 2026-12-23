@@ -350,6 +350,9 @@ export const eventText: Record<string, string> = {
   player_kicked: "{p} não entrou em 10 min e saiu da partida",
   complete_requested: "Pedido complete para a vaga de {p}",
   player_completed: "{p} completou o time",
+  complete_paused: "Partida pausada até o substituto entrar",
+  complete_unpaused: "Partida despausada: {d}",
+  complete_unpause_vote: "{p} pediu para seguir sem o complete (.unpause)",
 };
 
 export function eventLine(kind: string, nick: string | null, detail: string | null): string {

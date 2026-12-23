@@ -19,6 +19,7 @@ import { hasRole, type Role } from "./permissions";
 import { arrivalKickText, completeCallText } from "./notifications";
 import { notifyManyTx } from "./notifications-db";
 import { recordFaltaTx } from "./penalties-db";
+import { sayCommand } from "./server-log";
 import type { ServerSnapshot } from "./server-state";
 
 type Fail = { ok: false; error: string };
@@ -146,6 +147,185 @@ export async function applyArrival(
       await notifyManyTx(tx, [playerId], arrivalKickText(matchId));
     });
   }
+
+  await maybeUnpause(db, matchId, snapshot, run, now);
+}
+
+/** Pausa aberta pelo site (complete_paused sem complete_unpaused depois). */
+async function openPause(db: AnyDb, matchId: string): Promise<{ n: number; at: Date } | null> {
+  const ev = await db
+    .select({ kind: schema.matchEvents.kind, key: schema.matchEvents.dedupeKey, at: schema.matchEvents.createdAt })
+    .from(schema.matchEvents)
+    .where(
+      and(
+        eq(schema.matchEvents.matchId, matchId),
+        inArray(schema.matchEvents.kind, ["complete_paused", "complete_unpaused"]),
+      ),
+    );
+  const paused = ev.filter((e) => e.kind === "complete_paused");
+  const n = paused.length;
+  if (!n || ev.some((e) => e.key === `cunpause:${n}`)) return null;
+  return { n, at: paused.find((e) => e.key === `cpause:${n}`)!.at };
+}
+
+/**
+ * Complete pedido com a partida rolando: pausa (pausa de admin, os jogadores
+ * não despausam) até o substituto entrar no servidor ou acabar o tempo.
+ */
+export async function pauseForComplete(
+  db: AnyDb,
+  matchId: string,
+  run: RunMany,
+  now = new Date(),
+): Promise<boolean> {
+  const [m] = await db
+    .select({ state: schema.matches.serverState, sid: schema.matches.serverMatchId })
+    .from(schema.matches)
+    .where(eq(schema.matches.id, matchId))
+    .limit(1);
+  const g = (m?.state as ServerSnapshot | null)?.get5;
+  if (!g || g.matchId !== m.sid || g.gamestate !== "live") return false;
+  if (await openPause(db, matchId)) return true;
+  const n = (
+    await db
+      .select({ id: schema.matchEvents.id })
+      .from(schema.matchEvents)
+      .where(and(eq(schema.matchEvents.matchId, matchId), eq(schema.matchEvents.kind, "complete_paused")))
+  ).length;
+  const added = await recordTimeline(db, matchId, [{ kind: "complete_paused", dedupeKey: `cpause:${n + 1}` }], now);
+  if (added)
+    await run([
+      "css_forcepause",
+      sayCommand("Complete pedido: partida pausada até o substituto entrar. Para seguir sem ele, os dois times digitam .unpause."),
+    ]).catch(() => null);
+  return true;
+}
+
+async function unpauseNow(db: AnyDb, matchId: string, n: number, why: string, run: RunMany, now: Date) {
+  const added = await recordTimeline(
+    db,
+    matchId,
+    [{ kind: "complete_unpaused", detail: why, dedupeKey: `cunpause:${n}` }],
+    now,
+  );
+  if (added) await run(["css_forceunpause", sayCommand(`${why}: partida despausada.`)]).catch(() => null);
+}
+
+/**
+ * A pausa do complete não tem tempo: acaba sozinha quando todos os
+ * substitutos pedidos entram no servidor, ou quando os dois times digitam
+ * .unpause (ninguém veio completar). Pedido do Gui (23/12).
+ */
+async function maybeUnpause(db: AnyDb, matchId: string, snapshot: ServerSnapshot, run: RunMany, now: Date) {
+  const pause = await openPause(db, matchId);
+  if (!pause) return;
+  const pending = (await substitutionsOf(db, matchId)).filter(
+    (s) => s.requestedAt && (!s.inPlayerId || snapshot.presence?.[s.inPlayerId]?.state !== "connected"),
+  );
+  if (!pending.length) await unpauseNow(db, matchId, pause.n, "Substituto no servidor", run, now);
+}
+
+/**
+ * ".unpause" no chat durante a pausa do complete. O MatchZy só deixa admin
+ * tirar essa pausa, então o site faz isso quando os dois times pedirem.
+ */
+export async function unpauseFromChat(
+  db: AnyDb,
+  serverMatchId: number,
+  steamId64: string,
+  run: RunMany,
+  now = new Date(),
+): Promise<string | null> {
+  const [m] = await db
+    .select({ id: schema.matches.id })
+    .from(schema.matches)
+    .where(eq(schema.matches.serverMatchId, serverMatchId))
+    .limit(1);
+  if (!m) return null;
+  const pause = await openPause(db, m.id);
+  if (!pause) return null;
+  const [me] = await db
+    .select({ team: schema.matchPlayers.team, playerId: schema.matchPlayers.playerId })
+    .from(schema.matchPlayers)
+    .innerJoin(schema.players, eq(schema.players.id, schema.matchPlayers.playerId))
+    .where(and(eq(schema.matchPlayers.matchId, m.id), eq(schema.players.steamId64, steamId64)))
+    .limit(1);
+  if (!me) return null;
+  await recordTimeline(
+    db,
+    m.id,
+    [{ kind: "complete_unpause_vote", playerId: me.playerId, dedupeKey: `cup:${pause.n}:${me.team}` }],
+    now,
+  );
+  const votes = await db
+    .select({ key: schema.matchEvents.dedupeKey })
+    .from(schema.matchEvents)
+    .where(and(eq(schema.matchEvents.matchId, m.id), eq(schema.matchEvents.kind, "complete_unpause_vote")));
+  const teams = new Set(votes.map((v) => v.key.split(":")).filter((k) => k[1] === String(pause.n)).map((k) => k[2]));
+  if (teams.has("A") && teams.has("B")) {
+    await unpauseNow(db, m.id, pause.n, "Os dois times pediram para seguir", run, now);
+    return "despausado";
+  }
+  await run([sayCommand("Um time quer seguir sem o complete. Falta o outro time digitar .unpause.")]).catch(() => null);
+  return "voto";
+}
+
+/**
+ * ".complete" no chat do jogo (como na GC). Quem digitou precisa ser capitão
+ * ou admin; vale para o time de quem digitou: abre a vaga de cada um do time
+ * que não está no servidor e pausa a partida. Responde no chat do jogo.
+ */
+export async function completeFromChat(
+  db: AnyDb,
+  serverMatchId: number,
+  steamId64: string,
+  run: RunMany,
+  now = new Date(),
+): Promise<string> {
+  const [m] = await db
+    .select({
+      id: schema.matches.id,
+      captainA: schema.matches.captainA,
+      captainB: schema.matches.captainB,
+      state: schema.matches.serverState,
+    })
+    .from(schema.matches)
+    .where(eq(schema.matches.serverMatchId, serverMatchId))
+    .limit(1);
+  if (!m) return "sem partida";
+  const [who] = await db
+    .select({ id: schema.players.id, role: schema.players.role })
+    .from(schema.players)
+    .where(eq(schema.players.steamId64, steamId64))
+    .limit(1);
+  const say = async (t: string) => {
+    await run([sayCommand(t)]).catch(() => null);
+    return t;
+  };
+  if (!who || !canRequestComplete(who, m)) return say("Só os capitães e os admins podem pedir .complete.");
+  const roster = await db
+    .select({ playerId: schema.matchPlayers.playerId, team: schema.matchPlayers.team, steamId: schema.players.steamId64 })
+    .from(schema.matchPlayers)
+    .innerJoin(schema.players, eq(schema.players.id, schema.matchPlayers.playerId))
+    .where(eq(schema.matchPlayers.matchId, m.id));
+  const team = roster.find((r) => r.playerId === who.id)?.team;
+  if (!team) return say("Admin fora da partida: peça o complete pela página da partida no site.");
+  const presence = (m.state as ServerSnapshot | null)?.presence ?? {};
+  const absent = roster
+    .filter((r) => r.team === team && r.steamId && presence[r.playerId]?.state !== "connected")
+    .map((r) => r.playerId);
+  const kicked = (await substitutionsOf(db, m.id))
+    .filter((s) => s.team === team && !s.filledAt && !s.requestedAt)
+    .map((s) => s.outPlayerId);
+  const slots = [...absent, ...kicked];
+  if (!slots.length) return say("Ninguém do seu time está fora do servidor: não há vaga para completar.");
+  let opened = 0;
+  for (const out of slots) if ((await requestCompleteTx(db, m.id, out, who, now)).ok) opened++;
+  if (!opened) return say("Não deu para abrir o complete agora.");
+  const paused = await pauseForComplete(db, m.id, run, now);
+  return say(
+    `${opened === 1 ? "Vaga aberta" : `${opened} vagas abertas`} para complete no site.${paused ? "" : " Quem entrar joga a partida valendo."}`,
+  );
 }
 
 /** Pode pedir complete: capitão de qualquer time da partida ou admin. */

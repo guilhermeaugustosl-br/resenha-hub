@@ -303,6 +303,12 @@ export function LiveMatch({
               não entrar até {timeBR.format(times.kickAt)} sai da partida e a vaga abre para complete.
             </span>
           )}
+          {active && (
+            <span className="text-xs text-zinc-500">
+              Faltou alguém? O capitão digita .complete no chat do jogo: abre a vaga no site e pausa até o substituto
+              entrar. Para seguir sem ele, os dois times digitam .unpause.
+            </span>
+          )}
         </div>
         <div className="surface flex flex-col gap-1 p-4">
           <span className="eyebrow text-zinc-500">Servidor</span>
