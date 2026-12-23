@@ -30,9 +30,18 @@ const sections = [
   ["duvidas", "Dúvidas comuns"],
 ] as const;
 
+/** A página é pública e passa pelo build, que não tem banco: qualquer falha só esconde a seção. */
+const hasTeamspeak = async () => {
+  try {
+    return !!(await tsServer(getDb() as AnyDb));
+  } catch {
+    return false;
+  }
+};
+
 export default async function HelpPage() {
   const me = await getCurrentPlayer().catch(() => null);
-  const ts = !!(await tsServer(getDb() as AnyDb).catch(() => null));
+  const ts = await hasTeamspeak();
   const organizer = me && hasRole(me.role, "organizer");
 
   return (
