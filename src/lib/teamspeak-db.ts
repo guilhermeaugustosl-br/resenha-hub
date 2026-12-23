@@ -79,6 +79,49 @@ export async function linkCandidates(db: AnyDb, ts: TsCall, playerId: string) {
   return [...seen].map(([uid, nickname]) => ({ uid, nickname })).sort((a, b) => a.nickname.localeCompare(b.nickname, "pt-BR"));
 }
 
+const NICK_CODE_MS = 60 * 60_000;
+const NICK_CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+/** Código que só o site e o próprio jogador conhecem. Muda de hora em hora e não fica no banco. */
+function nickCode(playerId: string, now: Date, back = 0): string {
+  const hash = lookupHash(`ts-nick:${playerId}:${Math.floor(now.getTime() / NICK_CODE_MS) - back}`);
+  return [...Buffer.from(hash, "base64url").subarray(0, 5)].map((b) => NICK_CODE_CHARS[b % 32]).join("");
+}
+
+/** Nome com que a pessoa entra no TS pelo botão do perfil: "Slayde K7P2M" (o TS aceita até 30 letras). */
+export const linkNickname = (playerId: string, nickname: string, now = new Date()) =>
+  `${nickname.slice(0, 24).trim()} ${nickCode(playerId, now)}`;
+
+/**
+ * Liga sozinho quem entrou pelo botão do perfil: o código no nome mostra quem é.
+ * `waiting` = ainda não entrou.
+ */
+export async function linkByNickname(
+  db: AnyDb,
+  ts: TsCall,
+  player: { id: string; nickname: string },
+  now = new Date(),
+): Promise<Result | { ok: false; waiting: true }> {
+  // A hora anterior também vale: a página pode ter ficado aberta.
+  const codes = [nickCode(player.id, now), nickCode(player.id, now, 1)];
+  const found = (await onlineClients(ts)).find((c) => codes.some((code) => c.nickname.endsWith(` ${code}`)));
+  if (!found) return { ok: false, waiting: true };
+  const link = {
+    uid: found.uid,
+    nickname: player.nickname.slice(0, 64),
+    linkedAt: now,
+    pendingUid: null,
+    codeHash: null,
+  };
+  try {
+    await db.insert(L).values({ playerId: player.id, ...link }).onConflictDoUpdate({ target: L.playerId, set: link });
+  } catch (e) {
+    if (isUniqueViolation(e)) return fail("Esse TeamSpeak já está ligado a outro jogador.");
+    throw e;
+  }
+  return { ok: true };
+}
+
 /** Manda um código para a pessoa escolhida no TS: só o dono dela consegue ler. */
 export async function requestTsCode(
   db: AnyDb,

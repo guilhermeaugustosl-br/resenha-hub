@@ -34,35 +34,34 @@ export function TeamspeakGuide() {
           e instale no PC em que você joga. É grátis e não precisa criar conta.
         </li>
         <li>
-          No site, abra <Link href="/perfil#teamspeak" className="text-amber-400 underline">Meu perfil</Link>, desça até{" "}
-          <strong>TeamSpeak</strong> e toque em <strong>Abrir o TeamSpeak</strong>. Ele já entra no servidor da Resenha.
+          Se o TeamSpeak já estiver aberto, <strong>feche</strong>.
         </li>
         <li>
-          Com o TeamSpeak aberto, volte ao site e toque em <strong>Ligar meu TS</strong>.
+          Nesse mesmo PC, abra <Link href="/perfil#teamspeak" className="text-amber-400 underline">Meu perfil</Link>,
+          desça até <strong>TeamSpeak</strong> e toque em <strong>Entrar no TeamSpeak e ligar</strong>.
         </li>
         <li>
-          Aparece a lista de quem está no TeamSpeak agora. Toque no <strong>seu nome</strong>.
-        </li>
-        <li>
-          Chega um código de 6 números dentro do TeamSpeak. Digite no site e toque em <strong>Confirmar código</strong>.
+          O TeamSpeak abre já no servidor da Resenha. Volte ao site e espere aparecer <strong>TS ligado</strong>. Pronto.
         </li>
       </Steps>
-      <TsCodeExample />
       <Tip>
-        Dá para fazer com o site no celular e o TeamSpeak no PC. O que importa é o TeamSpeak estar aberto no PC em que
-        você joga.
+        Você entra com um código no fim do nome, tipo <strong>Slayde K7P2M</strong>. É ele que mostra ao site quem é você.
+        Depois de ligar, saia do servidor e entre de novo com seu nick normal.
       </Tip>
       <div className="flex flex-col gap-2">
-        <Faq q="Meu nome não aparece na lista.">
+        <Faq q="Toquei no botão e não ligou.">
           <p>
-            A lista só mostra quem está no TeamSpeak da Resenha naquele momento. Confira se você está no servidor certo
-            (entre pelo botão <strong>Abrir o TeamSpeak</strong>) e toque em <strong>Não apareci, procurar de novo</strong>.
+            Feche o TeamSpeak e toque no botão de novo. Se não abrir nada, falta instalar o TeamSpeak 3. Continua sem ligar?
+            No mesmo lugar, abra <strong>Não deu certo ou está no celular?</strong> e toque em{" "}
+            <strong>Ligar com código</strong>: você escolhe seu nome na lista e digita o código que chega dentro do
+            TeamSpeak.
           </p>
+          <TsCodeExample />
         </Faq>
-        <Faq q="O código não chegou.">
+        <Faq q="Alguém consegue ligar o meu TeamSpeak no lugar dele?">
           <p>
-            Olhe a parte de baixo do TeamSpeak: a conversa com <strong>RESENHA HUB</strong> abre numa aba nova. O código
-            vale 10 minutos. Se não achar, espere um minuto e toque em <strong>Mandar outro código</strong>.
+            Não. O código do nome é só seu. E, no outro jeito, o código chega só dentro do seu TeamSpeak. Quem toca no nome
+            errado não recebe nada e não liga nada.
           </p>
         </Faq>
         <Faq q="Liguei, mas o site não me levou para o canal.">
