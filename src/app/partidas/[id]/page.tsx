@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { rpAsRating, rpLedger } from "@/lib/rp";
 import { mapArtStyle, mapImage } from "@/components/map-art";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { PracticeBadge } from "@/components/practice-badge";
@@ -99,7 +100,13 @@ export default async function PartidaPage({
   const sp = await searchParams;
   const mapParam = Number(Array.isArray(sp.mapa) ? sp.mapa[0] : sp.mapa);
   const mapOrder = d.maps.some((m) => m.order === mapParam) ? mapParam : null;
-  const lines = scoreboard(d.players, d.stats, mapOrder, d.maps);
+  // RP fixo por partida (rp.ts): antes e depois de cada um nesta partida.
+  const rpMatch = d.practice ? undefined : (await rpLedger(getDb() as AnyDb)).byMatch.get(d.id);
+  const players = d.players.map((p) => {
+    const e = rpMatch?.get(p.playerId);
+    return e ? { ...p, rpBefore: rpAsRating(e.before), rpAfter: rpAsRating(e.after) } : p;
+  });
+  const lines = scoreboard(players, d.stats, mapOrder, d.maps);
   const hasStats = d.stats.length > 0;
   // Situação dos dados: fora de "completa" (ou sem Rating no RP), Rating e MVP são estimados.
   const situation = matchSituation(d.maps, d.stats);
@@ -348,7 +355,7 @@ export default async function PartidaPage({
           <span className="sm:hidden">Arraste a tabela para o lado para ver tudo. </span>ADR = dano médio por round · HS% = kills com
           headshot · KAST = rounds com kill, assist, sobrevivência ou trade · FK = first kills ·
           3k+ = rounds com 3 kills ou mais · Rating = desempenho na partida (1,00 = média): abates,
-          sobrevivência, multi-kills, dano, assistências e MVPs de round · RP = 1000 + 50 × (μ − 3σ) do OpenSkill, muda só com a série inteira; o Rating ajusta o ganho ou a perda em até 15%.
+          sobrevivência, multi-kills, dano, assistências e MVPs de round · RP: vitória +30 e derrota −25, ajustados pelo Rating (vitória de +10 a +50, derrota de −35 a −15).
         </p>
       </section>
 

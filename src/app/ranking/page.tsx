@@ -126,8 +126,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
         <p className="eyebrow text-amber-500">Quem manda na Resenha</p>
         <h1 className="text-4xl font-bold">Ranking</h1>
         <p className="text-sm text-zinc-400">
-          O RP sobe com vitórias (vale mais ganhar de time forte) e fica mais
-          confiável a cada partida. Toque no nick para ver o perfil.
+          Vitória vale +30 RP e derrota −25, ajustados pelo seu Rating na partida. Toque no nick para ver o
+          perfil.
         </p>
       </div>
       {rows.length > 0 && (
@@ -321,9 +321,8 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
             (ordem === "rating"
               ? `Em Rating, a ordem é pelo valor. `
               : `Em ${ORDENS[ordem].label}, quem tem menos de ${MIN_MATCHES_FOR_AVERAGES} partidas com stats fica no fim. `)}
-          Rating = média do Rating das últimas 20 partidas válidas, pesada pelos rounds (1,00 é a média); o destaque “Maior Rating” vale a partir de 5 partidas válidas. MVP = vezes que foi o MVP da partida (maior Rating), só nas partidas completas; Rating só conta para quem jogou pelo menos metade dos rounds. A vitória é o que mais dá RP. Com a mesma campanha, o RP ainda muda pelo Rating de cada partida (até 15%
-          a mais ou a menos) e pela força dos times: vencer o time mais forte rende mais, perder para o mais fraco
-          custa mais.{" "}
+          Rating = média do Rating das últimas 20 partidas válidas, pesada pelos rounds (1,00 é a média); o destaque “Maior Rating” vale a partir de 5 partidas válidas. MVP = vezes que foi o MVP da partida (maior Rating), só nas partidas completas; Rating só conta para quem jogou pelo menos metade dos rounds. RP: todos começam com 1000; vitória +30 e derrota −25, ajustados pelo Rating da partida (vitória de +10 a
+          +50, derrota de −35 a −15).{" "}
           O RP já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e
           cada abandono {COMMITMENT.abandon}; cada partida jogada até o fim devolve {COMMITMENT.recoverPerMatch}.{" "}
           <Link href="/ajuda#comprometimento" className="underline hover:text-zinc-300">

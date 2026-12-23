@@ -1,7 +1,8 @@
 /** Estatísticas e perfil público dos jogadores, lidos do banco. */
 import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { displayRating } from "./balance";
+import { RP_BASE } from "./balance";
+import { rpAsRating, rpLedger } from "./rp";
 import type { Role } from "./permissions";
 import type { PlayerRoles } from "./cs-roles";
 import { finalRating } from "./commitment";
@@ -91,6 +92,8 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
     .orderBy(desc(m.finishedAt), desc(m.createdAt));
 
   const ids = played.map((r) => r.matchId);
+  const ledger = await rpLedger(db);
+  const rpOf = (matchId: string) => ledger.byMatch.get(matchId)?.get(playerId) ?? null;
   const mapRows = ids.length
     ? await db
         .select({
@@ -131,8 +134,9 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
           scoreTheirs: r.team === "A" ? x.scoreB : x.scoreA,
         })),
       stats: mine.length ? sumStats(mine) : null,
-      ratingBefore: displayRating(r.muBefore, r.sigmaBefore),
-      ratingAfter: r.muAfter !== null && r.sigmaAfter !== null ? displayRating(r.muAfter, r.sigmaAfter) : null,
+      // RP fixo por partida (rp.ts), em unidades de rating para o toRp das telas.
+      ratingBefore: rpAsRating(rpOf(r.matchId)?.before ?? RP_BASE),
+      ratingAfter: rpOf(r.matchId) ? rpAsRating(rpOf(r.matchId)!.after) : null,
     };
   });
 
@@ -156,8 +160,8 @@ export async function playerProfile(db: AnyDb, playerId: string): Promise<Player
     steamId64: player.steamId64,
     roles: { main: player.csRoleMain, alt: player.csRoleAlt },
     memberSince: player.createdAt,
-    rating: finalRating(displayRating(player.ratingMu, player.ratingSigma), commitment.score),
-    skillRating: displayRating(player.ratingMu, player.ratingSigma),
+    rating: finalRating(rpAsRating(ledger.total.get(player.id) ?? RP_BASE), commitment.score),
+    skillRating: rpAsRating(ledger.total.get(player.id) ?? RP_BASE),
     commitment,
     played: matches.length,
     wins: matches.filter((x) => x.won).length,

@@ -11,7 +11,8 @@
  */
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { displayRating } from "./balance";
+import { RP_BASE } from "./balance";
+import { rpAsRating, rpLedger } from "./rp";
 import { COMMITMENT, finalRating } from "./commitment";
 import { commitmentOf } from "./commitment-db";
 import { DEFAULT_RATING } from "./levels";
@@ -30,7 +31,7 @@ export async function playerCards(db: AnyDb, playerIds: string[]): Promise<Map<s
   const s = schema.matchPlayerMapStats;
   const valid = and(isNotNull(m.winner), eq(m.practice, false));
 
-  const [people, results, stats, commitment, ranks] = await Promise.all([
+  const [people, results, stats, commitment, ranks, ledger] = await Promise.all([
     db
       .select({
         id: p.id,
@@ -74,6 +75,7 @@ export async function playerCards(db: AnyDb, playerIds: string[]): Promise<Map<s
       .groupBy(s.playerId),
     commitmentOf(db, ids),
     patentes(db),
+    rpLedger(db),
   ]);
 
   const res = new Map(results.map((r) => [r.id, r]));
@@ -90,7 +92,7 @@ export async function playerCards(db: AnyDb, playerIds: string[]): Promise<Map<s
         nickname: x.nickname,
         avatarUrl: x.avatarUrl,
         isTest: x.isTest,
-        rating: finalRating(displayRating(x.mu, x.sigma), commitment.get(x.id)?.score ?? COMMITMENT.max),
+        rating: finalRating(rpAsRating(ledger.total.get(x.id) ?? RP_BASE), commitment.get(x.id)?.score ?? COMMITMENT.max),
         // Mesmo critério do perfil (patenteDe): fora do ranking = calibrando.
         patente: x.isTest ? null : (pat.get(x.id) ?? patente({ ...DEFAULT_RATING, jogadas: 0 })),
         roles: { main: x.main, alt: x.alt },

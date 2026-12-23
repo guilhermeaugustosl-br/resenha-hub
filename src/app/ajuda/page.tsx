@@ -203,7 +203,7 @@ export default async function HelpPage() {
       <HelpSection id="partida" title="Durante a partida">
         <Steps>
           <li>
-            <strong>Times:</strong> o site monta os dois times mais equilibrados pelo RP de cada um, ou os capitães
+            <strong>Times:</strong> o site monta os dois times mais equilibrados pelo nível de cada um (calculado pelas vitórias e derrotas contra cada time), ou os capitães
             escolhem um por vez no <strong>draft</strong> (par ou ímpar decide quem começa).
           </li>
           <li>
@@ -228,18 +228,18 @@ export default async function HelpPage() {
 
       <HelpSection id="ranking" title="RP e ranking">
         <p className="text-sm text-zinc-300">
-          Cada jogador tem RP (Resenha Points), que sobe quando o time ganha e desce quando perde, levando em conta a
-          força dos dois times. Ganhar de time mais forte vale mais. Todo mundo começa perto de 1000. No começo o RP
-          mexe bastante; depois de algumas partidas ele fica estável. O <Link href="/ranking" className="text-amber-400 underline">Ranking</Link> mostra todo mundo
+          Cada jogador tem RP (Resenha Points). Todo mundo começa com 1000. Cada vitória vale <strong>+30</strong> e cada
+          derrota <strong>−25</strong>, ajustados pelo seu Rating na partida: na vitória, de +10 (Rating 0,50 ou menos) a +50
+          (Rating 1,50 ou mais); na derrota, de −35 a −15. Sem Rating que conte (sem stats, menos da metade dos rounds,
+          rendição ou W.O.), vale o fixo. O <Link href="/ranking" className="text-amber-400 underline">Ranking</Link> mostra todo mundo
           que já jogou.
         </p>
         <p className="text-sm text-zinc-400">
           O nível inicial (1 a 10) é só um ponto de partida para os primeiros times não saírem desequilibrados.
         </p>
         <p className="text-sm text-zinc-400">
-          A vitória é o que mais conta. O <strong>Rating</strong> da partida (1,00 é a média) só ajusta um pouco: quem
-          jogou bem ganha até 15% a mais na vitória e perde até 15% a menos na derrota; quem jogou mal, o contrário.
-          Na página da partida o Rating aparece por cor: <span className="text-red-400">Ruim</span> (até 0,89),
+          A vitória é o que mais conta. O <strong>Rating</strong> da partida (1,00 é a média) ajusta até 20 RP na vitória e
+          até 10 na derrota. Na página da partida o Rating aparece por cor: <span className="text-red-400">Ruim</span> (até 0,89),
           Ok (0,9 a 1,29), <span className="text-emerald-400">Bom</span> (1,3 a 1,79) e{" "}
           <span className="text-orange-400">Alto impacto ★</span> (1,8 ou mais). Ele junta abates,
           sobrevivência e rounds com multi-kill (a base do HLTV 1.0) com dano por round, assistências e MVPs de round,

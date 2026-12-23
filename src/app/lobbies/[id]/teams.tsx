@@ -94,7 +94,7 @@ function TeamCard({
               className="text-xs text-zinc-500 tabular-nums"
               title="RP"
             >
-              {toRp(displayRating(p.mu, p.sigma))}
+              {toRp(props.cards?.[p.playerId]?.rating ?? displayRating(p.mu, p.sigma))}
             </span>
             {props.editing && !props.draft && props.canPickCaptains && p.playerId !== captain && (
               <form action={setTeamCaptain}>

@@ -22,6 +22,9 @@ export type RatedPlayer = {
   deaths: number | null;
   assists: number | null;
   adr: string | null;
+  /** RP fixo antes e depois (rp.ts), em unidades de rating. */
+  rpBefore?: number;
+  rpAfter?: number;
 };
 
 type Props = {
@@ -194,11 +197,12 @@ export function Result(p: Props) {
                       : 1,
                 )
                 .map((pl) => {
-                  const before = displayRating(pl.muBefore, pl.sigmaBefore);
+                  const before = pl.rpBefore ?? displayRating(pl.muBefore, pl.sigmaBefore);
                   const after =
-                    pl.muAfter === null || pl.sigmaAfter === null
+                    pl.rpAfter ??
+                    (pl.muAfter === null || pl.sigmaAfter === null
                       ? before
-                      : displayRating(pl.muAfter, pl.sigmaAfter);
+                      : displayRating(pl.muAfter, pl.sigmaAfter));
                   const delta = toRp(after) - toRp(before);
                   return (
                     <tr key={pl.playerId} className="border-t border-zinc-800">
@@ -242,8 +246,8 @@ export function Result(p: Props) {
           </table>
           {!p.practice && (
             <p className="mt-2 text-xs text-zinc-500">
-              RP = 1000 + 50 × (μ − 3σ). No começo todo mundo sobe um pouco, porque a
-              incerteza (σ) cai a cada partida. O Rating da partida ajusta o ganho ou a perda em até 15%.
+              Vitória vale +30 RP e derrota −25, ajustados pelo Rating da partida: vitória de +10 a +50, derrota
+              de −35 a −15.
             </p>
           )}
         </div>
