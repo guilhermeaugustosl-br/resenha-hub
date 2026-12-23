@@ -17,7 +17,7 @@ export function TeamspeakServerForm({ address }: { address: string | null }) {
     <form key={JSON.stringify(v)} action={action} className="flex flex-col gap-4">
       <p className="text-sm text-zinc-400">
         Os dados estão no painel da hospedagem, na aba Inicialização. O site cria os canais Time A e Time B e um
-        usuário só dele, que apenas vê quem está online, manda mensagem e move.
+        usuário só dele, que apenas vê quem está online, manda mensagem, move e muda o nome dos canais.
       </p>
       <div className="grid grid-cols-[1fr_7rem] gap-3">
         <Field

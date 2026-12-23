@@ -1,7 +1,8 @@
 /**
  * Conversa com o TeamSpeak 3 da comunidade pelo ServerQuery (texto puro, TCP).
  * O acesso fica em `teamspeak_server`, cadastrado em /admin/servidores: um
- * usuário criado pelo próprio site que só lista, cutuca, manda mensagem e move.
+ * usuário criado pelo próprio site que só lista, cutuca, manda mensagem, move e
+ * muda nome de canal.
  * A conexão não é criptografada (o TS3 da hospedagem só oferece essa), por
  * isso a senha de administrador é usada uma vez e nunca guardada.
  */
@@ -208,7 +209,7 @@ export async function withTs<T>(cfg: TsConfig, run: (ts: TsCall) => Promise<T>):
 
 const SITE_LOGIN = "resenhahub";
 const SITE_GROUP = "RESENHA HUB";
-/** O mínimo para ver quem está online, cutucar, mandar mensagem e mover. */
+/** O mínimo para ver quem está online, cutucar, mandar mensagem, mover e renomear canal. */
 const SITE_PERMS: Record<string, number> = {
   b_virtualserver_select: 1,
   b_virtualserver_client_list: 1,
@@ -222,6 +223,8 @@ const SITE_PERMS: Record<string, number> = {
   i_client_poke_power: 100,
   i_client_private_textmessage_power: 100,
   i_channel_join_power: 100,
+  b_channel_modify_name: 1,
+  i_channel_modify_power: 100,
 };
 
 export type TsAdmin = TsServer & { queryPort: number; login: string; password: string };
@@ -253,7 +256,7 @@ export async function setupTs(admin: TsAdmin, pace = 350): Promise<{ config: TsC
     const sid = Number(server.virtualserver_id);
     await ts("use", { sid });
 
-    let channels = await ts("channellist", { "-flags": "" });
+    let channels = await ts("channellist", LIST);
     let above = channels.find((c) => c.channel_flag_default === "1")?.cid ?? "0";
     for (const team of ["a", "b"] as const) {
       let channel = channelOf(channels, team);
@@ -261,9 +264,11 @@ export async function setupTs(admin: TsAdmin, pace = 350): Promise<{ config: TsC
         const name = `Time ${team.toUpperCase()}`;
         await ts("channelcreate", { channel_name: name, channel_flag_permanent: 1, channel_order: above });
         created.push(name);
-        channels = await ts("channellist", { "-flags": "" });
+        channels = await ts("channellist", LIST);
         channel = channelOf(channels, team);
       }
+      if (channel && channel.channel_topic !== TOPIC[team])
+        await ts("channeledit", { cid: channel.cid, channel_topic: TOPIC[team] });
       above = channel?.cid ?? above;
     }
 
@@ -333,26 +338,77 @@ export async function onlineClients(ts: TsCall): Promise<TsClient[]> {
     }));
 }
 
-export type TsChannels = { general: number; A: number; B: number };
+export type TsChannels = {
+  general: number;
+  A: number;
+  B: number;
+  /** Nomes de agora. Nulo num canal sem a marca do site: renomear faria perdê-lo de vista. */
+  names: { A: string; B: string } | null;
+};
 
-/**
- * Canais pelo nome: "Time A…" e "Time B…" (dá para enfeitar o nome, ex.:
- * "[ Time A ]"). O canal geral é o padrão do servidor, onde todo mundo cai.
- */
+const LIST = { "-topic": "", "-flags": "" };
+/** Marca no tópico: o nome muda a cada partida, o canal continua o mesmo. */
+const TOPIC = { a: "Canal do Time A (RESENHA HUB)", b: "Canal do Time B (RESENHA HUB)" };
+
+/** Canal pela marca do site; sem ela, pelo nome "Time A…" ou "Time B…" (vale enfeitar: "[ Time A ]"). */
+const channelOf = (rows: Row[], team: "a" | "b") =>
+  rows.find((r) => r.channel_topic === TOPIC[team]) ??
+  rows.find(
+    (r) =>
+      !Object.values(TOPIC).includes(r.channel_topic) &&
+      new RegExp(`(^|[^\\p{L}\\p{N}])time ${team}($|[^\\p{L}\\p{N}])`, "iu").test(r.channel_name ?? ""),
+  );
+
+/** O canal geral é o padrão do servidor, onde todo mundo cai. */
 export function pickChannels(rows: Row[]): TsChannels | null {
   const general = rows.find((r) => r.channel_flag_default === "1");
   const a = channelOf(rows, "a");
   const b = channelOf(rows, "b");
-  return general && a && b ? { general: Number(general.cid), A: Number(a.cid), B: Number(b.cid) } : null;
+  if (!general || !a || !b) return null;
+  const marked = a.channel_topic === TOPIC.a && b.channel_topic === TOPIC.b;
+  return {
+    general: Number(general.cid),
+    A: Number(a.cid),
+    B: Number(b.cid),
+    names: marked ? { A: a.channel_name, B: b.channel_name } : null,
+  };
 }
 
-const channelOf = (rows: Row[], team: "a" | "b") =>
-  rows.find((r) => new RegExp(`(^|[^\\p{L}\\p{N}])time ${team}($|[^\\p{L}\\p{N}])`, "iu").test(r.channel_name ?? ""));
-
 export async function teamChannels(ts: TsCall): Promise<TsChannels> {
-  const c = pickChannels(await ts("channellist", { "-flags": "" }));
+  const c = pickChannels(await ts("channellist", LIST));
   if (!c) throw new TsError(TS_NO_CHANNELS, 'Não achei os canais "Time A" e "Time B" no TeamSpeak');
   return c;
+}
+
+/** Limite do TS para nome de canal. */
+const CHANNEL_NAME_MAX = 40;
+
+/**
+ * "Time <capitão>" nos canais; sem capitães, volta a "Time A" e "Time B".
+ * É enfeite: se o TS recusar (nome já usado, por exemplo), fica como estava.
+ */
+export async function nameChannels(
+  ts: TsCall,
+  ch: TsChannels,
+  captains: { A?: string | null; B?: string | null } = {},
+): Promise<void> {
+  if (!ch.names) return;
+  const now = { ...ch.names };
+  const want = (t: "A" | "B") => [...`Time ${captains[t]?.trim() || t}`].slice(0, CHANNEL_NAME_MAX).join("");
+  const rename = async (t: "A" | "B", name: string) => {
+    if (now[t] === name) return;
+    try {
+      await ts("channeledit", { cid: ch[t], channel_name: name });
+      now[t] = name;
+    } catch (e) {
+      if (!(e instanceof TsError) || e.code < 0) throw e;
+      console.warn(`[teamspeak] nome do canal ${t}: ${e.message}`);
+    }
+  };
+  // Dois canais não podem ter o mesmo nome: se os capitães trocaram de lado, solta um antes.
+  if (now.B.toLowerCase() === want("A").toLowerCase()) await rename("B", "Time B (trocando)");
+  await rename("A", want("A"));
+  await rename("B", want("B"));
 }
 
 /** Move vários de uma vez. Quem saiu ou já está no canal não atrapalha os outros. */
