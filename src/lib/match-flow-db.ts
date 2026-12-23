@@ -18,6 +18,7 @@ import {
   type TimelineEvent,
 } from "./server-state";
 import { teamFromMatchzy, type MatchzyEvent } from "./matchzy";
+import { applyArrival } from "./complete-db";
 
 export const POLL_GAP_MS = 8_000;
 /** Depois de senha recusada, espera isto antes de tentar de novo (evita ban do IP). */
@@ -198,6 +199,8 @@ export async function pollServer(
     .set({ serverState: snapshot })
     .where(eq(schema.matches.id, matchId));
   await recordTimeline(db, matchId, events, now);
+  // Tempo de entrada: pontos de quem atrasou, início automático, saída aos 10 min.
+  if (!read.error) await applyArrival(db, matchId, snapshot, run, now);
   return true;
 }
 

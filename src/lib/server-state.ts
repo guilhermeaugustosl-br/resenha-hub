@@ -345,6 +345,11 @@ export const eventText: Record<string, string> = {
   map_result: "Mapa encerrado: {d}",
   series_end: "Partida encerrada: {d}",
   result_saved: "Resultado registrado",
+  player_late: "{p} não entrou nos 5 min de aquecimento: perdeu pontos de comprometimento",
+  auto_start: "Fim do aquecimento: partida iniciada pelo site",
+  player_kicked: "{p} não entrou em 10 min e saiu da partida",
+  complete_requested: "Pedido complete para a vaga de {p}",
+  player_completed: "{p} completou o time",
 };
 
 export function eventLine(kind: string, nick: string | null, detail: string | null): string {

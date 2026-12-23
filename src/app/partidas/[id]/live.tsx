@@ -20,8 +20,21 @@ import { sideLabel, type Team } from "@/lib/veto";
 import { LiveRefresh } from "@/app/lobbies/[id]/live-refresh";
 import { ServerTools } from "@/app/lobbies/[id]/server-load";
 import { CopyButton, JoinServer, ServerPoller } from "./live-client";
+import { FillCompleteButton, RequestCompleteButton } from "./complete-client";
+import { arrivalTimes } from "@/lib/arrival";
+import { canRequestComplete } from "@/lib/complete-db";
+import { COMMITMENT } from "@/lib/commitment";
 
 type Timeline = { id: number; kind: string; playerId: string | null; detail: string | null; createdAt: Date }[];
+type Sub = {
+  id: string;
+  team: Team;
+  outPlayerId: string;
+  outNick: string;
+  inPlayerId: string | null;
+  requestedAt: Date | null;
+  filledAt: Date | null;
+};
 type Connect = { name: string; address: string; command: string; steamUrl: string } | null;
 
 const gamestateLabel: Record<string, string> = {
@@ -65,6 +78,7 @@ export function LiveMatch({
   rcon,
   pendingCommand,
   tsUrl,
+  subs,
 }: {
   d: MatchDetail;
   me: CurrentPlayer;
@@ -78,6 +92,8 @@ export function LiveMatch({
   pendingCommand: string | null;
   /** Link para entrar no TeamSpeak. Nulo sem TS ligado ao site. */
   tsUrl: string | null;
+  /** Vagas de complete (abertas e completadas). */
+  subs: Sub[];
 }) {
   const snap = (d.serverState as ServerSnapshot | null) ?? null;
   const g = snap?.get5?.matchId === d.serverMatchId ? snap.get5 : null;
@@ -96,7 +112,10 @@ export function LiveMatch({
     serverMatchId: d.serverMatchId,
     realPlayers: real.length,
   });
-  const nick = new Map(d.players.map((p) => [p.playerId, p.nickname]));
+  const nick = new Map([
+    ...subs.map((s) => [s.outPlayerId, s.outNick] as const),
+    ...d.players.map((p) => [p.playerId, p.nickname] as const),
+  ]);
   const team: Record<Team, string> = { A: `Time ${d.captain.A ?? "A"}`, B: `Time ${d.captain.B ?? "B"}` };
   const mine = d.players.find((p) => p.playerId === me.id);
   const canManage = canManageLobby(me, { createdBy: d.organizerId ?? "" });
@@ -131,6 +150,13 @@ export function LiveMatch({
   const heroImg = currentMap ? (mapImage(currentMap.slug) ?? mapImage(currentMap.name)) : null;
   const startedEvent = timeline.find((e) => e.kind === "going_live");
   const active = d.lobbyStatus === "live" && !!d.releasedAt;
+  const times = d.releasedAt ? arrivalTimes(d.releasedAt) : null;
+  const canRequest = active && canRequestComplete(me, { captainA: d.captainId.A ?? null, captainB: d.captainId.B ?? null });
+  const openSubs = subs.filter((s) => !s.filledAt);
+  const requestedFor = new Set(openSubs.filter((s) => s.requestedAt).map((s) => s.outPlayerId));
+  // Quem não está na partida (e não saiu dela) pode completar uma vaga pedida.
+  const canFill = active && !mine && !subs.some((s) => s.outPlayerId === me.id) && !!me.steamId64 && !me.isTest;
+  const fillable = canFill ? openSubs.filter((s) => s.requestedAt) : [];
 
   return (
     <div className="flex flex-col gap-5">
@@ -199,6 +225,22 @@ export function LiveMatch({
         </p>
       )}
 
+      {fillable.length > 0 && (
+        <section className="flex flex-col gap-3 rounded-xl border border-amber-500/60 bg-amber-500/10 p-4 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <h2 className="section-title text-lg">Falta jogador: bora completar?</h2>
+            <p className="text-sm text-zinc-300">
+              Quem clicar primeiro entra no time, no lugar de quem não veio, e joga o resto da partida valendo.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {fillable.map((s) => (
+              <FillCompleteButton key={s.id} substitutionId={s.id} label={`Completar ${team[s.team]}`} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Entrar no servidor */}
       {mine && connect && active && phase !== "pending_result" && (
         <JoinServer
@@ -250,13 +292,16 @@ export function LiveMatch({
           <span className="eyebrow text-zinc-500">Prontidão</span>
           <span className="text-sm text-zinc-300">
             {wentLive
-              ? "Todos deram .ready: partida começou."
-              : g?.gamestate === "warmup"
-                ? "Aquecimento sem contagem. A partida começa quando todos digitarem .ready no chat."
+              ? "Partida começou."
+              : times
+                ? `Aquecimento até ${timeBR.format(times.startAt)}. Aí a partida começa sozinha, ou antes, se todos digitarem .ready.`
                 : "Quando todos estiverem no servidor, digitem .ready no chat."}
           </span>
-          {!wentLive && (
-            <span className="text-xs text-zinc-500">O MatchZy 0.8.15 não informa quem já deu .ready um por um.</span>
+          {times && (
+            <span className="text-xs text-zinc-500">
+              Quem não entrar até {timeBR.format(times.startAt)} perde {d.practice ? "nada (treino)" : `${COMMITMENT.noShow} pontos de comprometimento`}. Quem
+              não entrar até {timeBR.format(times.kickAt)} sai da partida e a vaga abre para complete.
+            </span>
           )}
         </div>
         <div className="surface flex flex-col gap-1 p-4">
@@ -308,9 +353,35 @@ export function LiveMatch({
                         {p.playerId === d.captainId[t] && <span className="ml-1.5 text-xs text-amber-300">capitão</span>}
                       </Link>
                       <span className={`rounded px-1.5 py-0.5 text-[11px] ${pv.cls}`}>{pv.label}</span>
+                      {requestedFor.has(p.playerId) ? (
+                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-300">complete pedido</span>
+                      ) : (
+                        canRequest &&
+                        realIds.has(p.playerId) &&
+                        snap?.clientsKnown &&
+                        snap.presence?.[p.playerId]?.state !== "connected" && (
+                          <RequestCompleteButton matchId={d.id} playerId={p.playerId} />
+                        )
+                      )}
                     </li>
                   );
                 })}
+              {openSubs
+                .filter((s) => s.team === t && !d.players.some((p) => p.playerId === s.outPlayerId))
+                .map((s) => (
+                  <li key={s.id} className="flex items-center gap-2.5 rounded-md border border-dashed border-zinc-700 p-2">
+                    <span className="min-w-0 flex-1 truncate text-sm text-zinc-400">
+                      Vaga aberta <span className="text-zinc-500">(saiu: {s.outNick})</span>
+                    </span>
+                    {s.requestedAt ? (
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] text-amber-300">aguardando complete</span>
+                    ) : canRequest ? (
+                      <RequestCompleteButton matchId={d.id} playerId={s.outPlayerId} />
+                    ) : (
+                      <span className="text-[11px] text-zinc-500">capitão pede o complete</span>
+                    )}
+                  </li>
+                ))}
             </ul>
           </div>
         ))}

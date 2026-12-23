@@ -23,6 +23,7 @@ import {
 } from "@/lib/history";
 import { canManageLobby, hasRole } from "@/lib/permissions";
 import { timelineFor } from "@/lib/match-flow-db";
+import { substitutionsOf } from "@/lib/complete-db";
 import { connectInfo } from "@/lib/server-control";
 import { matchToken } from "@/lib/crypto";
 import { loadMatchCommand } from "@/lib/matchzy";
@@ -82,6 +83,7 @@ export default async function PartidaPage({
         ? loadMatchCommand(`${await siteOrigin()}/api/matchzy/match/${d.serverMatchId}`, matchToken(d.serverMatchId))
         : null;
     const ts = await tsServer(db);
+    const subs = await substitutionsOf(db, d.id);
     return (
       <LiveMatch
         d={d}
@@ -92,6 +94,7 @@ export default async function PartidaPage({
         rcon={!!srv?.rcon}
         pendingCommand={pendingCommand}
         tsUrl={ts && tsJoinUrl(ts, me.nickname)}
+        subs={subs}
       />
     );
   }
