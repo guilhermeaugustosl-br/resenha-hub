@@ -389,6 +389,42 @@ export const matchPlayers = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * Complete: vaga de um jogador que não entrou (ou caiu) na partida. Capitão ou
+ * admin pede (requested_at) e quem clicar primeiro em Completar entra no lugar
+ * (in_player_id), sem cancelar a partida. A vaga também nasce sozinha quando o
+ * jogador sai por não entrar a tempo (ainda espera o pedido).
+ */
+export const matchSubstitutions = pgTable(
+  "match_substitutions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    matchId: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    team: teamSide("team").notNull(),
+    outPlayerId: uuid("out_player_id")
+      .notNull()
+      .references(() => players.id),
+    inPlayerId: uuid("in_player_id").references(() => players.id),
+    requestedBy: uuid("requested_by").references(() => players.id),
+    requestedAt: timestamp("requested_at", { withTimezone: true }),
+    filledAt: timestamp("filled_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("match_substitutions_out_unique").on(t.matchId, t.outPlayerId),
+    index("match_substitutions_in_idx").on(t.inPlayerId),
+    index("match_substitutions_out_idx").on(t.outPlayerId),
+    index("match_substitutions_requested_by_idx").on(t.requestedBy),
+    check(
+      "match_substitutions_filled",
+      sql`(${t.filledAt} is null) = (${t.inPlayerId} is null) and (${t.filledAt} is null or ${t.requestedAt} is not null)`,
+    ),
+    readForMembers("match_substitutions_read"),
+  ],
+).enableRLS();
+
 export const matchMaps = pgTable(
   "match_maps",
   {

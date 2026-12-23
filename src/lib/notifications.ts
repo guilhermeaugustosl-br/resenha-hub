@@ -232,3 +232,23 @@ export function agendaLobbyText(v: { lobbyId: string; slot: Slot; format: "bo1" 
     href: lobbyHref(v.lobbyId),
   };
 }
+
+/** Saiu da partida por não entrar no servidor a tempo (arrival.ts). */
+export function arrivalKickText(matchId: string): NotificationText {
+  return {
+    kind: "lobby_kicked",
+    title: "Você saiu da partida",
+    body: "Você não entrou no servidor em 10 minutos e a vaga foi aberta para outra pessoa completar.",
+    href: `/partidas/${matchId}`,
+  };
+}
+
+/** Capitão ou admin pediu complete: quem clicar primeiro em Completar entra. */
+export function completeCallText(matchId: string): NotificationText {
+  return {
+    kind: "lobby_open",
+    title: "Vaga para completar",
+    body: "Falta um jogador na partida. Quem clicar primeiro em Completar entra no time.",
+    href: `/partidas/${matchId}`,
+  };
+}
