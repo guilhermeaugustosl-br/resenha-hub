@@ -30,6 +30,7 @@ import { agendaLobbyText, kickedText, lobbyOpenText } from "@/lib/notifications"
 import { slotOf } from "@/lib/agenda";
 import { slotVoterIds } from "@/lib/agenda-db";
 import { notifyAllMembersTx, notifyManyTx } from "@/lib/notifications-db";
+import { gatherOnTs, splitTeamsOnTs } from "@/lib/teamspeak-hooks";
 import { startRematchTx } from "@/lib/rematch-db";
 import { finishMatchTx, saveMapScoreTx } from "@/lib/result-db";
 import {
@@ -205,6 +206,7 @@ export async function cancelLobby(form: FormData): Promise<void> {
       console.info(`[matchzy] lobby ${id} cancelado: ${await endOnServer(serverId, released.serverMatchId)}`);
     });
   }
+  if (done) gatherOnTs(id);
   revalidatePath(`/lobbies/${id}`);
   revalidatePath("/lobbies");
 }
@@ -219,6 +221,7 @@ async function teamAction(
   audit?: string,
   data?: Record<string, unknown>,
   onlyOwner = false,
+  onOk?: (id: string) => void,
 ) {
   await requirePlayer("organizer");
   const id = idFrom(form);
@@ -236,6 +239,7 @@ async function teamAction(
     if (!lobby || !canPickCaptains(me, lobby)) return;
   }
   const r = await run(id);
+  if (r.ok) onOk?.(id);
   if (r.ok && audit) {
     await getDb().insert(schema.auditLog).values({
       actorId: me.id,
@@ -313,6 +317,9 @@ export async function confirmTeams(form: FormData): Promise<void> {
     form,
     (id) => confirmTeamsTx(getDb() as AnyDb, id),
     "match.teams_confirmed",
+    undefined,
+    false,
+    splitTeamsOnTs,
   );
 }
 
@@ -393,6 +400,9 @@ export async function finishMatch(form: FormData): Promise<void> {
     form,
     (id) => finishMatchTx(getDb() as AnyDb, id),
     "match.finished",
+    undefined,
+    false,
+    gatherOnTs,
   );
   revalidatePath("/lobbies");
 }

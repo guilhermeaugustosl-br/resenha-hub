@@ -13,7 +13,10 @@ import { Alert, Card } from "@/components/ui";
 import { AvatarForm } from "./avatar-form";
 import { DeleteAccount } from "./delete-account";
 import { ProfileForm } from "./profile-form";
+import { tsJoinUrl } from "@/lib/teamspeak";
+import { tsLinkOf, tsServer } from "@/lib/teamspeak-db";
 import { RolesForm } from "./roles-form";
+import { TeamspeakForm } from "./teamspeak-form";
 
 export const metadata = { title: "Meu perfil · RESENHA HUB" };
 
@@ -33,6 +36,8 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
     .where(eq(p.playerId, me.id))
     .orderBy(desc(p.createdAt))
     .limit(20);
+  const ts = await tsServer(getDb() as AnyDb);
+  const tsLink = ts ? await tsLinkOf(getDb() as AnyDb, me.id) : null;
   const commitment = await commitmentOfOne(getDb() as AnyDb, me.id);
 
   return (
@@ -50,6 +55,13 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
           </Link>
         </p>
       </Card>
+      {ts && (
+        <div id="teamspeak" className="scroll-mt-24">
+          <Card title="TeamSpeak">
+            <TeamspeakForm linked={tsLink} joinUrl={tsJoinUrl(ts, me.nickname)} myNickname={me.nickname} />
+          </Card>
+        </div>
+      )}
       <Card title="Minhas funções">
         <RolesForm roles={{ main: me.csRoleMain, alt: me.csRoleAlt }} />
       </Card>

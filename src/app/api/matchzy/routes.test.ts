@@ -15,6 +15,11 @@ import { createTestDb } from "@/test/pglite";
 
 const h = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("server-only", () => ({}));
+// Fora do Next não existe "depois da resposta": roda na hora (sem TS cadastrado, não faz nada).
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (job: () => unknown) => void job(),
+}));
 vi.mock("@/db", async () => ({
   getDb: () => h.db,
   schema: await import("@/db/schema"),

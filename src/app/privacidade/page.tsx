@@ -108,6 +108,10 @@ export default function PrivacyPage() {
             SteamID64, o número público do seu perfil Steam. É necessário para entrar no servidor da partida.{" "}
             <B>Nunca pedimos nem guardamos seu login, senha ou qualquer código da Steam.</B>
           </li>
+          <li>
+            Identificador e apelido do seu TeamSpeak, se você ligar o seu TS (opcional). Servem para o site te levar ao
+            canal do seu time. Você pode desligar no perfil quando quiser;
+          </li>
           <li>Foto de perfil, se você enviar uma ou escolher usar a foto pública da sua conta Steam (opcional).</li>
         </List>
         <P>

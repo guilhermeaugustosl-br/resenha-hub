@@ -16,6 +16,7 @@ import { rconExecMany, REFUSED_MESSAGE } from "@/lib/rcon";
 import { parseGet5Status } from "@/lib/server-state";
 import { competitiveModeCommands, parsePluginsList, unloadBlockingCommands } from "@/lib/server-plugins";
 import { serverOf, type Srv } from "@/lib/server-control";
+import { splitTeamsOnTs } from "@/lib/teamspeak-hooks";
 import { siteOrigin } from "@/lib/site";
 import type { FormState } from "./types";
 
@@ -123,6 +124,8 @@ export async function releaseMatch(_prev: FormState, form: FormData): Promise<Fo
     .where(eq(schema.matchPlayers.matchId, rel.matchId));
   await notifyManyTx(db as AnyDb, roster.map((r) => r.id).filter((id) => id !== me.id), releasedText(rel.matchId));
 
+  splitTeamsOnTs(lobbyId);
+
   let srv: Srv | null = null;
   try {
     srv = await serverOf(rel.serverId);
@@ -211,7 +214,7 @@ export async function pollMatchServer(matchId: string): Promise<boolean> {
   if (!UUID.test(matchId) || !process.env.SECRETS_KEY) return false;
   const db = getDb();
   const [row] = await db
-    .select({ serverId: schema.lobbies.serverId })
+    .select({ serverId: schema.lobbies.serverId, lobbyId: schema.lobbies.id })
     .from(schema.matches)
     .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.matches.lobbyId))
     .where(and(eq(schema.matches.id, matchId), eq(schema.lobbies.status, "live")))
@@ -219,11 +222,14 @@ export async function pollMatchServer(matchId: string): Promise<boolean> {
   if (!row) return false;
   const srv = await serverOf(row.serverId).catch(() => null);
   if (!srv) return false;
-  return pollServer(
+  const read = await pollServer(
     db as AnyDb,
     matchId,
     (cmds) => rconExecMany(srv.host, srv.port, srv.password, cmds),
     new Date(),
     REFUSED_MESSAGE.slice(0, 20),
   );
+  // Quem entrou no TS atrasado vai para o canal do time (uma vez só por partida).
+  if (read) splitTeamsOnTs(row.lobbyId, "new");
+  return read;
 }

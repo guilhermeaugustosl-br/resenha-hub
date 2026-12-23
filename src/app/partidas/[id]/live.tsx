@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { mapImage } from "@/components/map-art";
+import { TeamspeakCard } from "@/components/teamspeak-card";
+import type { TsState } from "@/lib/teamspeak-db";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { PracticeBadge } from "@/components/practice-badge";
 import type { CurrentPlayer } from "@/lib/auth";
@@ -62,6 +64,7 @@ export function LiveMatch({
   realIds,
   rcon,
   pendingCommand,
+  tsUrl,
 }: {
   d: MatchDetail;
   me: CurrentPlayer;
@@ -73,6 +76,8 @@ export function LiveMatch({
   rcon: boolean;
   /** Só para o organizador, enquanto a partida não foi carregada no servidor. */
   pendingCommand: string | null;
+  /** Link para entrar no TeamSpeak. Nulo sem TS ligado ao site. */
+  tsUrl: string | null;
 }) {
   const snap = (d.serverState as ServerSnapshot | null) ?? null;
   const g = snap?.get5?.matchId === d.serverMatchId ? snap.get5 : null;
@@ -203,6 +208,17 @@ export function LiveMatch({
           mySide={mySide}
           myState={realIds.has(me.id) && snap?.clientsKnown ? (snap.presence?.[me.id]?.state ?? "waiting") : null}
           clientsKnown={!!snap?.clientsKnown}
+        />
+      )}
+
+      {tsUrl && active && (
+        <TeamspeakCard
+          lobbyId={d.lobbyId}
+          state={d.tsState as TsState | null}
+          players={real}
+          meId={me.id}
+          canManage={canManage}
+          joinUrl={tsUrl}
         />
       )}
 
