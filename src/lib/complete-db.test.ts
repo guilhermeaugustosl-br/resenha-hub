@@ -129,3 +129,81 @@ describe("tempo de entrada e complete (PGlite)", () => {
     expect(roster).toHaveLength(10);
   });
 });
+
+describe(".complete no chat do jogo (PGlite)", () => {
+  async function liveWith(absentIdx: number) {
+    const r = await released();
+    const live = JSON.stringify({ gamestate: "live", matchid: r.match.serverMatchId });
+    const inside = players.filter((_, i) => i !== absentIdx).map((p) => ({ steamid64: p.steamId64, bot: false }));
+    const sent: string[] = [];
+    let extraInside = false;
+    const run = async (cmds: string[]) => {
+      sent.push(...cmds);
+      if (cmds[0] === "get5_status")
+        return [
+          live,
+          JSON.stringify({
+            server: { clients: [...inside, ...(extraInside ? [{ steamid64: extra.steamId64, bot: false }] : [])] },
+          }),
+        ];
+      return cmds.map(() => "added successfully");
+    };
+    await pollServer(db, r.match.id, run, new Date(r.t0.getTime() + 30_000));
+    const [m] = await db.select().from(schema.matches).where(eq(schema.matches.id, r.match.id));
+    return { ...r, m, run, sent, letExtraIn: () => (extraInside = true) };
+  }
+
+  it("capitão digita .complete: abre a vaga de quem está fora, pausa e despausa quando o substituto entra", async () => {
+    const { completeFromChat } = await import("./complete-db");
+    const absent = players[9];
+    const s = await liveWith(9);
+    const [mp] = await db
+      .select()
+      .from(schema.matchPlayers)
+      .where(and(eq(schema.matchPlayers.matchId, s.m.id), eq(schema.matchPlayers.playerId, absent.id)));
+    const capId = mp.team === "A" ? s.m.captainA! : s.m.captainB!;
+    const cap = players.find((p) => p.id === capId)!;
+    // Quem não é capitão não pede.
+    const notCap = players.find((p) => p.id !== s.m.captainA && p.id !== s.m.captainB && p.id !== absent.id)!;
+    expect(await completeFromChat(db, s.m.serverMatchId, notCap.steamId64, s.run)).toMatch(/capitães/);
+
+    const t = (sec: number) => new Date(s.t0.getTime() + sec * 1000);
+    expect(await completeFromChat(db, s.m.serverMatchId, cap.steamId64, s.run, t(40))).toMatch(/Vaga aberta/);
+    expect(s.sent).toContain("css_forcepause");
+    const [sub] = await substitutionsOf(db, s.m.id);
+    expect(sub).toMatchObject({ outPlayerId: absent.id, team: mp.team });
+    expect(sub.requestedAt).not.toBeNull();
+
+    expect((await fillCompleteTx(db, sub.id, extra, s.run, t(45))).ok).toBe(true);
+    await pollServer(db, s.m.id, s.run, new Date(s.t0.getTime() + 60_000));
+    expect(s.sent).not.toContain("css_forceunpause");
+    s.letExtraIn();
+    await pollServer(db, s.m.id, s.run, new Date(s.t0.getTime() + 90_000));
+    expect(s.sent.filter((c) => c === "css_forceunpause")).toHaveLength(1);
+  });
+
+  it("ninguém veio: os dois times dão .unpause e a partida segue", async () => {
+    const { completeFromChat, unpauseFromChat } = await import("./complete-db");
+    const s = await liveWith(9);
+    const [mp] = await db
+      .select()
+      .from(schema.matchPlayers)
+      .where(and(eq(schema.matchPlayers.matchId, s.m.id), eq(schema.matchPlayers.playerId, players[9].id)));
+    const capId = mp.team === "A" ? s.m.captainA! : s.m.captainB!;
+    await completeFromChat(db, s.m.serverMatchId, players.find((p) => p.id === capId)!.steamId64, s.run);
+    const team = async (t: "A" | "B") => {
+      const [row] = await db
+        .select()
+        .from(schema.matchPlayers)
+        .where(and(eq(schema.matchPlayers.matchId, s.m.id), eq(schema.matchPlayers.team, t)));
+      return players.find((p) => p.id === row.playerId)!;
+    };
+    expect(await unpauseFromChat(db, s.m.serverMatchId, (await team("A")).steamId64, s.run)).toBe("voto");
+    expect(await unpauseFromChat(db, s.m.serverMatchId, (await team("A")).steamId64, s.run)).toBe("voto");
+    expect(s.sent).not.toContain("css_forceunpause");
+    expect(await unpauseFromChat(db, s.m.serverMatchId, (await team("B")).steamId64, s.run)).toBe("despausado");
+    expect(s.sent.filter((c) => c === "css_forceunpause")).toHaveLength(1);
+    // Sem pausa aberta, .unpause não faz nada.
+    expect(await unpauseFromChat(db, s.m.serverMatchId, (await team("B")).steamId64, s.run)).toBeNull();
+  });
+});
