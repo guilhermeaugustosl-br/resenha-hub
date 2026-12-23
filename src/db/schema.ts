@@ -107,6 +107,25 @@ export const players = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * Identidade do TeamSpeak de cada jogador, confirmada por um código enviado
+ * pelo próprio TS. Sem política: só o servidor lê e escreve.
+ */
+export const teamspeakLinks = pgTable("teamspeak_links", {
+  playerId: uuid("player_id")
+    .primaryKey()
+    .references(() => players.id, { onDelete: "cascade" }),
+  /** ID exclusivo do TS. Nulo enquanto o primeiro código não foi confirmado. */
+  uid: text("uid").unique(),
+  nickname: text("nickname"),
+  linkedAt: timestamp("linked_at", { withTimezone: true }),
+  /** Ligação em andamento. */
+  pendingUid: text("pending_uid"),
+  codeHash: text("code_hash"),
+  codeSentAt: timestamp("code_sent_at", { withTimezone: true }),
+  attempts: smallint("attempts").notNull().default(0),
+}).enableRLS();
+
 export const invites = pgTable(
   "invites",
   {
@@ -293,6 +312,8 @@ export const matches = pgTable(
      */
     serverState: jsonb("server_state"),
     serverPolledAt: timestamp("server_polled_at", { withTimezone: true }),
+    /** Quem já foi levado ao canal do time no TeamSpeak. Ver TsState em src/lib/teamspeak-db.ts. */
+    tsState: jsonb("ts_state"),
     createdAt: createdAt(),
   },
   (t) => [

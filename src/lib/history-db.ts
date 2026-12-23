@@ -197,6 +197,7 @@ export type MatchDetail = {
   captainId: Record<Team, string | null>;
   live: { map: number | null; round: number | null; a: number | null; b: number | null };
   serverState: unknown;
+  tsState: unknown;
   serverEventAt: Date | null;
 };
 
@@ -323,6 +324,7 @@ export async function matchDetail(
     captainId: { A: x.captainA, B: x.captainB },
     live: { map: x.liveMap, round: x.liveRound, a: x.liveScoreA, b: x.liveScoreB },
     serverState: x.serverState,
+    tsState: x.tsState,
     serverEventAt: x.serverEventAt,
   };
 }

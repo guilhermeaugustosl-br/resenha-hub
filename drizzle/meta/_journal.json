@@ -197,6 +197,13 @@
       "when": 1797964918202,
       "tag": "0029_lobby_rematch",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797990098850,
+      "tag": "0030_teamspeak",
+      "breakpoints": true
     }
   ]
 }

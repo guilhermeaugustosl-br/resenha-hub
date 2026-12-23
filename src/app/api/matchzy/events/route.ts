@@ -9,6 +9,7 @@ import {
   recordMatchzyEvent,
   setMatchzyEventResult,
 } from "@/lib/matchzy-db";
+import { gatherOnTs } from "@/lib/teamspeak-hooks";
 import { timelineFromMatchzy } from "@/lib/match-flow-db";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +82,11 @@ export async function POST(request: Request) {
     return Response.json({ error: "falha ao aplicar" }, { status: 500 });
   }
   await setMatchzyEventResult(db, logged.id, result);
+  // Acabou: todo mundo de volta ao canal geral (gatherAll confere se encerrou mesmo).
+  if (result.includes("partida encerrada")) {
+    const m = await matchByServerId(db, matchid).catch(() => null);
+    if (m) gatherOnTs(m.match.lobbyId);
+  }
   console.info(`[matchzy] partida ${matchid} ${parsed.known.event}: ${result}`);
   return Response.json({ ok: true, result });
 }

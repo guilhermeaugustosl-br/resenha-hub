@@ -374,6 +374,7 @@ export async function deleteOwnAccountTx(
       .where(eq(p.id, playerId));
     await tx.delete(schema.availabilityVotes).where(eq(schema.availabilityVotes.playerId, playerId));
     await tx.delete(schema.notifications).where(eq(schema.notifications.playerId, playerId));
+    await tx.delete(schema.teamspeakLinks).where(eq(schema.teamspeakLinks.playerId, playerId));
     await auditTx(tx, {
       actorId: playerId,
       action: "player.self_deleted",

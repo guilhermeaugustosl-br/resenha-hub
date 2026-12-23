@@ -6,7 +6,7 @@ type Row = Record<string, unknown>;
 let query: (sql: string) => Promise<Row[]>;
 
 /** Tabelas que só o servidor acessa: sem política e sem leitura pela API. */
-const SERVER_ONLY = ["audit_log", "community_links", "game_servers", "invites", "login_attempts"];
+const SERVER_ONLY = ["audit_log", "community_links", "game_servers", "invites", "login_attempts", "teamspeak_links"];
 
 beforeAll(async () => {
   const { client } = await createTestDb();

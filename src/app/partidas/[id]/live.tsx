@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { mapImage } from "@/components/map-art";
+import { TeamspeakCard } from "@/components/teamspeak-card";
+import { tsConfig, tsJoinUrl } from "@/lib/teamspeak";
+import type { TsState } from "@/lib/teamspeak-db";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { PracticeBadge } from "@/components/practice-badge";
 import type { CurrentPlayer } from "@/lib/auth";
@@ -125,6 +128,7 @@ export function LiveMatch({
   const scoreB = g?.team2?.score ?? d.live.b ?? 0;
   const heroImg = currentMap ? (mapImage(currentMap.slug) ?? mapImage(currentMap.name)) : null;
   const startedEvent = timeline.find((e) => e.kind === "going_live");
+  const ts = tsConfig();
   const active = d.lobbyStatus === "live" && !!d.releasedAt;
 
   return (
@@ -203,6 +207,17 @@ export function LiveMatch({
           mySide={mySide}
           myState={realIds.has(me.id) && snap?.clientsKnown ? (snap.presence?.[me.id]?.state ?? "waiting") : null}
           clientsKnown={!!snap?.clientsKnown}
+        />
+      )}
+
+      {ts && active && (
+        <TeamspeakCard
+          lobbyId={d.lobbyId}
+          state={d.tsState as TsState | null}
+          players={real}
+          meId={me.id}
+          canManage={canManage}
+          joinUrl={tsJoinUrl(ts, me.nickname)}
         />
       )}
 

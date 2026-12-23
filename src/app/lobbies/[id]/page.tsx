@@ -39,6 +39,9 @@ import { PlayerHoverCard } from "@/components/player-hover-card";
 import { RoleTags } from "@/components/cs-roles";
 import { playerCards } from "@/lib/player-card-db";
 import type { PlayerCardData } from "@/lib/player-card";
+import { TeamspeakCard } from "@/components/teamspeak-card";
+import { tsConfig, tsJoinUrl } from "@/lib/teamspeak";
+import { tsLinkOf, type TsState } from "@/lib/teamspeak-db";
 import { Rematch } from "@/components/rematch";
 import { rematchState } from "@/lib/rematch-db";
 import { Result, type RatedPlayer } from "./result";
@@ -107,7 +110,7 @@ export default async function LobbyPage({
     .from(schema.matches)
     .where(eq(schema.matches.lobbyId, id))
     .limit(1);
-  const teamPlayers: TeamPlayer[] = match
+  const teamPlayers: (TeamPlayer & { isTest: boolean })[] = match
     ? await db
         .select({
           playerId: schema.matchPlayers.playerId,
@@ -115,6 +118,7 @@ export default async function LobbyPage({
           team: schema.matchPlayers.team,
           mu: schema.matchPlayers.muBefore,
           sigma: schema.matchPlayers.sigmaBefore,
+          isTest: schema.players.isTest,
         })
         .from(schema.matchPlayers)
         .innerJoin(
@@ -260,6 +264,9 @@ export default async function LobbyPage({
   const rematch =
     l.status === "finished" ? await rematchState(db as AnyDb, id) : null;
 
+  const ts = tsConfig();
+  const needsTs = !!ts && !!mine && editable && !(await tsLinkOf(db as AnyDb, me.id));
+
   const slots = Array.from(
     { length: l.maxPlayers },
     (_, i) => confirmed.at(i) ?? null,
@@ -373,6 +380,14 @@ export default async function LobbyPage({
           </Link>
         </p>
       )}
+      {needsTs && (
+        <p className="rounded-xl border border-zinc-800 px-3 py-2 text-sm text-zinc-300">
+          <Link href="/perfil#teamspeak" className="font-semibold text-amber-400 underline">
+            Ligue seu TS
+          </Link>{" "}
+          e o site te leva sozinho para o canal do seu time quando a partida começar.
+        </p>
+      )}
       {mine && !mine.waitlist && !l.serverId && !matchOver && (
         <p className="text-sm text-zinc-500">
           O organizador ainda não definiu o servidor deste lobby.
@@ -430,6 +445,17 @@ export default async function LobbyPage({
           Check-in completo. Só quem abriu o lobby escolhe os capitães e monta
           os times.
         </p>
+      )}
+
+      {ts && match && (l.status === "veto" || l.status === "live") && (
+        <TeamspeakCard
+          lobbyId={id}
+          state={match.tsState as TsState | null}
+          players={teamPlayers.filter((p) => !p.isTest)}
+          meId={me.id}
+          canManage={canManage}
+          joinUrl={tsJoinUrl(ts, me.nickname)}
+        />
       )}
 
       {l.status === "live" && match?.liveMap != null && (
