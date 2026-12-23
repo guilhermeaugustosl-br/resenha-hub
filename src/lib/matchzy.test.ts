@@ -60,9 +60,29 @@ describe("matchzy", () => {
         mp_force_pick_time: "1",
       },
     });
+    // Partida normal: continua no .ready.
+    expect(cfg).not.toHaveProperty("min_players_to_ready");
+    expect(cfg.cvars).not.toHaveProperty("matchzy_ready_mode");
     expect(loadMatchCommand("https://s/c", "tok")).toBe(
       'matchzy_loadmatch_url "https://s/c" "X-Resenha-Token" "tok"',
     );
+  });
+
+  it("partida com jogadores de teste começa sozinha quando os reais entram", () => {
+    const cfg = buildMatchConfig({
+      serverMatchId: 7,
+      teamName: { A: "A", B: "B" },
+      players: { A: { "76561190000000001": "Sadzera" }, B: { "76561190000000002": "Fulano" } },
+      maps: [{ slug: "de_dust2", teamAStartSide: "T" }],
+      eventsUrl: "https://site/api/matchzy/events",
+      token: "tok",
+      autoStart: true,
+    });
+    expect(cfg).toMatchObject({
+      players_per_team: 1,
+      min_players_to_ready: 1,
+      cvars: { matchzy_ready_mode: "1", matchzy_join_start_delay: "10" },
+    });
   });
 
   it("lê eventos e ignora os que não usa", () => {

@@ -19,6 +19,11 @@ export type ConfigInput = {
   token: string;
   /** Worker das demos (src/lib/demos.ts); sem ele o servidor não envia a demo. */
   demoUploadUrl?: string | null;
+  /**
+   * Partida com jogadores de teste: o servidor só conhece os jogadores reais,
+   * então ela começa sozinha quando eles entram, sem .ready (ver abaixo).
+   */
+  autoStart?: boolean;
 };
 
 /** Time A do site = team1 do MatchZy; B = team2. Lado nulo = faca. */
@@ -32,6 +37,11 @@ export function buildMatchConfig(c: ConfigInput) {
   );
   // Nomes e valores de cvar não podem ter aspas nem ";" (o plugin executa como comando).
   const clean = (s: string) => s.replace(/["';\r\n]/g, "").slice(0, 32);
+  const perTeam = Math.max(
+    1,
+    Object.keys(c.players.A).length,
+    Object.keys(c.players.B).length,
+  );
   return {
     matchid: c.serverMatchId,
     num_maps: c.maps.length,
@@ -39,11 +49,10 @@ export function buildMatchConfig(c: ConfigInput) {
     map_sides: sides,
     skip_veto: true,
     clinch_series: true,
-    players_per_team: Math.max(
-      1,
-      Object.keys(c.players.A).length,
-      Object.keys(c.players.B).length,
-    ),
+    players_per_team: perTeam,
+    // Teste com 2 pessoas reais: cada time fica pronto quando os jogadores
+    // reais dele entram, e a partida começa 10 s depois (matchzy_ready_mode 1).
+    ...(c.autoStart ? { min_players_to_ready: perTeam } : {}),
     team1: { name: clean(`Time ${c.teamName.A}`), players: c.players.A },
     team2: { name: clean(`Time ${c.teamName.B}`), players: c.players.B },
     cvars: {
@@ -69,6 +78,8 @@ export function buildMatchConfig(c: ConfigInput) {
       // MatchZy move o jogador para o time dele na hora. O lado errado já fica
       // bloqueado pelo MatchZy (jointeam recusado).
       mp_force_pick_time: "1",
+      // O MatchZy volta esses dois ao valor de antes quando a série acaba.
+      ...(c.autoStart ? { matchzy_ready_mode: "1", matchzy_join_start_delay: "10" } : {}),
       // Demo do GOTV vai para o Worker do Cloudflare no fim de cada mapa (demos.ts).
       ...(c.demoUploadUrl
         ? {
