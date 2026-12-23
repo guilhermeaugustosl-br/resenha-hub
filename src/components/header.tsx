@@ -32,9 +32,12 @@ const MAIN: NavItem[] = [
 
 export async function Header() {
   const me = await getCurrentPlayer().catch(() => null);
-  const db = getDb() as AnyDb;
+  // Sem login não abre o banco: as páginas públicas são geradas no build, sem ele.
   const [unread, ts] = me
-    ? await Promise.all([unreadCount(db, me.id).catch(() => 0), tsServer(db).catch(() => null)])
+    ? await Promise.all([
+        unreadCount(getDb() as AnyDb, me.id).catch(() => 0),
+        tsServer(getDb() as AnyDb).catch(() => null),
+      ])
     : [0, null];
   // Tudo de organizador/admin fica no Gerenciamento interno (/admin), com abas.
   const admin: NavItem[] =
