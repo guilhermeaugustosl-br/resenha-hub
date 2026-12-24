@@ -116,10 +116,21 @@ describe("estado do draft", () => {
       turn: "A",
     });
     expect(v.suggestions).toEqual(
-      engine.map(({ playerId, win, newRoles, lowData, reason }) => ({ playerId, win, newRoles, lowData, reason })),
+      engine.map(({ playerId, win, newRoles, lowData, reason }) =>
+        expect.objectContaining({ playerId, win, newRoles, lowData, reason }),
+      ),
     );
     expect(v.suggestions).toHaveLength(3);
     for (const viewerId of ["capB", "sup", "fora"]) expect(room({ viewerId, canManage: true }).suggestions).toBeNull();
+  });
+
+  it("a sugestão diz o que o outro time ganharia, sem contar função que ele já cobre", () => {
+    const rival = (v: ReturnType<typeof room>) => Object.fromEntries(v.suggestions!.map((s) => [s.playerId, s.rivalRoles]));
+    // O time B já tem support: só o AWPer e o Entry acrescentariam algo a ele.
+    const a = rival(room({ draft: draft({ picks: picksOf("nov", "sup"), turn: "A" }) }));
+    expect(a).toEqual({ awp: ["awper"], ent: ["entry"] });
+    // Quem não informou função não promete nada a ninguém.
+    expect(rival(room({ draft: draft({ picks: picksOf("awp", "sup", "ent"), turn: "B" }), viewerId: "capB" }))).toEqual({ nov: [] });
   });
 
   it("fim: previsão final, sem vez e sem sugestões", () => {

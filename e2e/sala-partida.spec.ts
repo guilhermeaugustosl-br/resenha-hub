@@ -115,7 +115,18 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
       await p.goto(lobby);
       await expect(p.getByRole("heading", { name: /^Vez do time / })).toBeVisible();
       await expect(cards(p)).toHaveCount(0);
+      // Sugestão é só do capitão da vez: nem na tela, nem nos dados da página.
+      await expect(p.getByText("Sugestões do motor")).toHaveCount(0);
+      expect(await p.content()).not.toContain("Final previsto");
     }
+    // Tocar na sugestão só seleciona a carta do jogador; quem confirma é a pessoa.
+    const tip = onTurn.getByRole("group").filter({ hasText: "Sugestões do motor" }).getByRole("button");
+    await expect(tip).toHaveCount(3);
+    await expect(tip.first()).toContainText("Final previsto");
+    await tip.first().click();
+    await expect(onTurn.locator('[data-carta] button[aria-pressed="true"]')).toHaveCount(1);
+    await expect(onTurn.getByText("0/8 escolhidos")).toBeVisible();
+    await onTurn.getByRole("button", { name: "Cancelar", exact: true }).click();
 
     // Outra aba do mesmo capitão fica parada na 1ª escolha.
     const stale = await onTurn.context().newPage();

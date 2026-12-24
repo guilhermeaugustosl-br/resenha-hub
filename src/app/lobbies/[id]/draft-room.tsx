@@ -7,7 +7,7 @@ import { Icon } from "@/components/icons";
 import { PlayerHoverCard } from "@/components/player-hover-card";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Button, buttonClass } from "@/components/ui";
-import { CS_ROLES, roleLabel } from "@/lib/cs-roles";
+import { CS_ROLES, roleLabel, type CsRole } from "@/lib/cs-roles";
 import { DRAFT_NUMBERS } from "@/lib/draft";
 import type { BalanceLevel, DraftRoomPlayer, DraftRoomTeam, DraftRoomView } from "@/lib/draft-room";
 import type { PlayerCardData } from "@/lib/player-card";
@@ -20,6 +20,7 @@ type Cards = Record<string, PlayerCardData>;
 
 const other = (t: Team): Team => (t === "A" ? "B" : "A");
 const dec = (v: number, casas: number) => v.toFixed(casas).replace(".", ",");
+const roleNames = (roles: CsRole[]) => new Intl.ListFormat("pt-BR").format(roles.map((r) => roleLabel(r)!));
 const LEVEL: Record<BalanceLevel, string> = {
   balanced: "Equilibrado",
   slight: "Leve vantagem",
@@ -569,6 +570,46 @@ function Pool({
               : "As escolhas aparecem ao vivo."}
         </p>
       </div>
+      {/* Só vem para o capitão da vez. Com um jogador só, não há o que sugerir. */}
+      {can && room.suggestions && room.available.length > 1 && (
+        <details open className="mb-4 rounded-cartao border border-zinc-700 bg-black/30">
+          <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-sm font-semibold text-zinc-100 hover:text-amber-300">
+            Sugestões do motor
+          </summary>
+          <div className="px-3 pb-3">
+            <p className="mb-2.5 text-sm text-zinc-300">
+              Primeiro o equilíbrio previsto, depois as funções do seu time. Você pode escolher qualquer jogador.
+            </p>
+            <ol className="grid gap-2 lg:grid-cols-3">
+              {room.suggestions.map((s, i) => {
+                const on = selected?.id === s.playerId;
+                return (
+                  <li key={s.playerId}>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      onClick={(e) => select(s.playerId, e.detail === 0)}
+                      className={`flex h-full w-full flex-col rounded-controle border px-3 py-2 text-left text-sm text-zinc-300 ${
+                        on ? "border-amber-400 bg-amber-950" : "border-zinc-700 bg-zinc-900 hover:border-amber-500"
+                      }`}
+                    >
+                      <span className="block font-display text-xl leading-tight font-bold text-cream">
+                        <span className="text-amber-300">{i + 1}.</span> {room.players[s.playerId].nickname}
+                      </span>
+                      <span className="mt-0.5 block">{s.reason}</span>
+                      {s.rivalRoles.length > 0 && (
+                        <span className="mt-1 block text-zinc-100">
+                          No time {nameOf(other(room.turn!))}, cobriria {roleNames(s.rivalRoles)}.
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </details>
+      )}
       <ul
         className={`grid gap-2.5 sm:grid-cols-2 sm:gap-4 ${
           // No par ou ímpar não há times dos lados: a lista usa a largura toda.

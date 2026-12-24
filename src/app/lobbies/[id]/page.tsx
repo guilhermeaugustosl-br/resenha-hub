@@ -566,8 +566,7 @@ export default async function LobbyPage({
           key={match.id}
           lobbyId={id}
           meId={me.id}
-          // As sugestões ainda não têm lugar na tela, então não vão para o navegador.
-          room={{ ...room, suggestions: null }}
+          room={room}
           cards={cards}
           vetoStarts={match.vetoStarts}
         />
