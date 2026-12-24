@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { PasswordInput } from "@/components/password-input";
 
@@ -12,38 +12,77 @@ import { PasswordInput } from "@/components/password-input";
 /* ---------------------------------------------------------------- campos */
 
 const CONTROL =
-  "min-h-11 w-full rounded-controle border border-linha-campo bg-zinc-950 px-3 text-base text-zinc-100 focus:border-amber-500 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-ruim";
+  "block min-h-11 w-full rounded-controle border border-linha-campo bg-zinc-950 px-3 text-base text-zinc-100 focus:border-amber-500 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-ruim";
 
 type FieldText = { label: string; name: string; error?: string; hint?: ReactNode };
 
-/** Ids e atributos que ligam o campo à dica e ao erro para o leitor de tela. */
-function controlProps(id: string, error?: string, hint?: ReactNode) {
+type ControlProps = FieldText & {
+  id?: string;
+  className?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: ComponentProps<"input">["aria-invalid"];
+};
+
+/** Atributos do campo: id único, aparência e a ligação com a dica e o erro. Soma o que a tela passar. */
+function useControl({ id, name, error, hint, className = "", ...aria }: ControlProps) {
+  const auto = useId();
+  const controlId = id ?? `${name}-${auto}`;
+  const describedBy = [hint && `${controlId}-hint`, error && `${controlId}-err`, aria["aria-describedby"]];
   return {
-    id,
-    "aria-invalid": error ? true : undefined,
-    "aria-describedby": error ? `${id}-err` : hint ? `${id}-hint` : undefined,
+    id: controlId,
+    name,
+    className: `${CONTROL} ${className}`,
+    "aria-invalid": error ? true : aria["aria-invalid"],
+    "aria-describedby": describedBy.filter(Boolean).join(" ") || undefined,
   };
 }
 
-function FieldShell({ id, label, error, hint, children }: Omit<FieldText, "name"> & { id: string; children: ReactNode }) {
+function FieldShell({
+  id,
+  label,
+  error,
+  hint,
+  required,
+  children,
+}: Omit<FieldText, "name"> & { id: string; required?: boolean; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-sm font-medium text-zinc-100">
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium text-zinc-100">
         {label}
+        {/* O leitor de tela já avisa pelo `required` do campo. */}
+        {required && (
+          <span aria-hidden className="font-normal text-zinc-400">
+            {" "}
+            (obrigatório)
+          </span>
+        )}
       </label>
       {children}
-      {hint && !error && (
-        <p id={`${id}-hint`} className="text-meta text-zinc-400">
+      {hint && (
+        <p id={`${id}-hint`} className="mt-2 text-meta text-zinc-400">
           {hint}
         </p>
       )}
-      {error && (
-        <p id={`${id}-err`} className="flex items-center gap-1.5 text-sm text-ruim">
-          <Icon name="alerta" className="size-4" />
-          {error}
-        </p>
-      )}
+      {/* Fica sempre na página: assim o leitor de tela anuncia o erro quando ele aparece. */}
+      <div aria-live="polite">
+        {error && (
+          <p id={`${id}-err`} className="mt-2 flex items-start gap-1.5 text-sm text-ruim">
+            <Icon name="alerta" className="mt-0.5 size-4" />
+            <span className="min-w-0 wrap-anywhere">{error}</span>
+          </p>
+        )}
+      </div>
     </div>
+  );
+}
+
+function NewField({ label, error, hint, ...input }: ComponentProps<"input"> & FieldText) {
+  const control = useControl({ ...input, label, error, hint });
+  const Input = input.type === "password" ? PasswordInput : "input";
+  return (
+    <FieldShell id={control.id} label={label} error={error} hint={hint} required={input.required}>
+      <Input {...input} {...control} />
+    </FieldShell>
   );
 }
 
@@ -55,15 +94,9 @@ export function Field({
   novo,
   ...input
 }: ComponentProps<"input"> & FieldText & { novo?: boolean }) {
+  if (novo) return <NewField label={label} name={name} error={error} hint={hint} {...input} />;
   const id = input.id ?? `f-${name}`;
   const Input = input.type === "password" ? PasswordInput : "input";
-  if (novo) {
-    return (
-      <FieldShell id={id} label={label} error={error} hint={hint}>
-        <Input name={name} className={CONTROL} {...controlProps(id, error, hint)} {...input} />
-      </FieldShell>
-    );
-  }
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-zinc-300">
@@ -87,64 +120,70 @@ export function Field({
   );
 }
 
-export function Select({ label, name, error, hint, ...select }: ComponentProps<"select"> & FieldText) {
-  const id = select.id ?? `f-${name}`;
+export function Select({ label, error, hint, ...select }: ComponentProps<"select"> & FieldText) {
+  const control = useControl({ ...select, label, error, hint });
   return (
-    <FieldShell id={id} label={label} error={error} hint={hint}>
-      <select name={name} className={CONTROL} {...controlProps(id, error, hint)} {...select} />
+    <FieldShell id={control.id} label={label} error={error} hint={hint} required={select.required}>
+      <select {...select} {...control} />
     </FieldShell>
   );
 }
 
-export function Textarea({ label, name, error, hint, ...textarea }: ComponentProps<"textarea"> & FieldText) {
-  const id = textarea.id ?? `f-${name}`;
+export function Textarea({ label, error, hint, ...textarea }: ComponentProps<"textarea"> & FieldText) {
+  const control = useControl({ ...textarea, label, error, hint });
   return (
-    <FieldShell id={id} label={label} error={error} hint={hint}>
-      <textarea name={name} rows={4} className={`${CONTROL} py-2.5`} {...controlProps(id, error, hint)} {...textarea} />
+    <FieldShell id={control.id} label={label} error={error} hint={hint} required={textarea.required}>
+      <textarea rows={4} {...textarea} {...control} className={`py-2.5 ${control.className}`} />
     </FieldShell>
   );
 }
 
 /* ---------------------------------------------------------------- botões */
 
+/* `not-disabled` e não `enabled`: as mesmas classes vão no ButtonLink, que é um <a>. */
 const VARIANT = {
   /** A ação da tela. Um por bloco. */
   principal:
-    "bg-linear-to-b from-amber-400 to-amber-500 text-zinc-950 shadow-[inset_0_1px_0_rgb(255_226_160/0.4),inset_0_-2px_0_var(--color-amber-700)] hover:from-amber-300 hover:to-amber-400",
-  secundario: "border border-linha-campo bg-zinc-900 text-zinc-100 hover:border-amber-500 hover:text-amber-300",
+    "bg-linear-to-b from-amber-400 to-amber-500 text-zinc-950 shadow-[inset_0_1px_0_rgb(255_226_160/0.4),inset_0_-2px_0_var(--color-amber-700)] not-disabled:hover:from-amber-300 not-disabled:hover:to-amber-400",
+  secundario: "border border-linha-campo bg-zinc-900 text-zinc-100 not-disabled:hover:border-amber-500 not-disabled:hover:text-amber-300",
   /** Sem contorno, para ação de apoio. */
-  leve: "text-zinc-300 hover:bg-superficie-alta hover:text-zinc-100",
-  confirmar: "bg-ok text-zinc-950 hover:bg-ok/90",
-  perigo: "border border-ruim text-ruim hover:bg-ruim/15",
+  leve: "text-zinc-300 not-disabled:hover:bg-superficie-alta not-disabled:hover:text-zinc-100",
+  confirmar: "bg-ok text-zinc-950 not-disabled:hover:bg-ok/90",
+  perigo: "border border-ruim text-ruim not-disabled:hover:bg-ruim/10",
 } as const;
 
 export type ButtonVariant = keyof typeof VARIANT;
 
 /** Classes do botão novo, para usar também no `SubmitButton`. */
 export function buttonClass(variant: ButtonVariant = "principal", size: "md" | "lg" = "md") {
-  const tamanho = size === "lg" ? "min-h-13 px-8 text-[1.375rem]" : "min-h-11 px-4 text-lg";
-  return `btn rounded-controle leading-none whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50 ${tamanho} ${VARIANT[variant]}`;
+  const tamanho = size === "lg" ? "min-h-13 px-8 py-2 text-[1.375rem]" : "min-h-11 px-4 py-2 text-lg";
+  return `btn max-w-full rounded-controle text-center leading-tight motion-reduce:transform-none! disabled:cursor-not-allowed disabled:opacity-50 ${tamanho} ${VARIANT[variant]}`;
 }
 
-export function Button({
-  variant,
-  size,
-  className = "",
-  ...props
-}: ComponentProps<"button"> & { variant?: ButtonVariant; size?: "md" | "lg" }) {
+/** `size` só existe junto de `variant`: o botão de sempre tem um tamanho só. */
+type ButtonLook = { variant: ButtonVariant; size?: "md" | "lg" } | { variant?: undefined; size?: never };
+
+export function Button({ variant, size, className = "", ...props }: ComponentProps<"button"> & ButtonLook) {
   const look = variant
     ? buttonClass(variant, size)
     : "rounded-md bg-amber-500 px-4 py-2 font-display text-base font-bold uppercase tracking-wider text-zinc-950 shadow-[0_0_0_1px_rgb(0_0_0/0.2),0_6px_20px_-8px_rgb(232_159_26/0.6)] hover:bg-amber-400 disabled:opacity-50";
   return <button className={`${look} ${className}`} {...props} />;
 }
 
-/** Link com cara de botão: para navegar, não para executar ação. */
+/**
+ * Link com cara de botão: para navegar, não para executar ação.
+ * Link não trava: quando a ação não está disponível, use `<Button variant disabled>`.
+ */
 export function ButtonLink({
   variant,
   size,
   className = "",
   ...props
-}: ComponentProps<typeof Link> & { variant?: ButtonVariant; size?: "md" | "lg" }) {
+}: Omit<ComponentProps<typeof Link>, "aria-disabled"> & {
+  variant?: ButtonVariant;
+  size?: "md" | "lg";
+  "aria-disabled"?: never;
+}) {
   return <Link className={`${buttonClass(variant, size)} ${className}`} {...props} />;
 }
 
@@ -168,7 +207,7 @@ export function Alert({ kind, novo, children }: AlertProps) {
     return (
       <div role={role} className={`flex items-start gap-3 rounded-controle border bg-zinc-900 px-4 py-3 text-sm text-zinc-100 ${a.border}`}>
         <Icon name={a.icon} className={`size-5 ${a.text}`} />
-        <div className="min-w-0">{children}</div>
+        <div className="min-w-0 wrap-anywhere">{children}</div>
       </div>
     );
   }
@@ -209,9 +248,9 @@ const TONE = {
 /** Selo de estado. O texto sempre diz o estado; a cor só reforça. */
 export function Badge({ tone = "neutro", dot, children }: { tone?: keyof typeof TONE; dot?: boolean; children: ReactNode }) {
   return (
-    <span className={`inline-flex h-6 items-center gap-2 rounded-controle px-2 text-meta font-semibold whitespace-nowrap ${TONE[tone]}`}>
-      {dot && <span aria-hidden className="size-1.5 rounded-full bg-current" />}
-      {children}
+    <span className={`inline-flex min-h-6 max-w-full items-center gap-2 rounded-controle px-2 py-0.5 text-meta font-semibold ${TONE[tone]}`}>
+      {dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />}
+      <span className="min-w-0 wrap-anywhere">{children}</span>
     </span>
   );
 }

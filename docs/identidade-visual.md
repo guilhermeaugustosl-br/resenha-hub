@@ -26,7 +26,8 @@ A mira com a xícara continua como símbolo pequeno (cabeçalho, ícones).
 | Dourado (ação, destaque) | `#e89f1a` | `bg-amber-500` / `text-amber-500` |
 
 As escalas `zinc` e `amber` do Tailwind foram trocadas em `src/app/globals.css` pelas cores da marca,
-então qualquer classe `zinc-*` ou `amber-*` já sai na paleta. Verde e vermelho continuam para vitória/erro.
+então qualquer classe `zinc-*` ou `amber-*` já sai na paleta. O verde e o vermelho
+das telas atuais (`emerald-*`, `red-*`) servem para resultado e para erro; nas telas novas cada um tem a sua cor (abaixo).
 
 ## Tipografia
 - **Permanent Marker** (`font-brush`): só no logo e em destaques grandes, como o "RESENHA" do cartaz.
@@ -57,7 +58,8 @@ Nada novo muda o valor de `zinc`, `amber`, `surface` ou `btn`.
 
 - Quem não jogou a partida não tem "meu time": os dois nomes ficam neutros.
 - A cor nunca vai sozinha: o resultado leva V ou D, o selo leva o nome do estado.
-- `src/components/contrast.test.ts` mede o contraste desses pares (4,5:1 em texto, 3:1 em contorno).
+- `src/components/contrast.test.ts` lê as cores das próprias peças e mede o contraste sobre a página e os
+  painéis, também com o mouse em cima (4,5:1 em texto, 3:1 em contorno).
 
 ### Medidas
 - Texto: `text-meta` (12 px, o mínimo), `text-sm`, `text-base`, `text-titulo` (36 px) e `text-heroi` (48 px).
@@ -74,8 +76,10 @@ Nada novo muda o valor de `zinc`, `amber`, `surface` ou `btn`.
 
 ### Peças (`src/components/ui.tsx`)
 - `<Button variant>` e `<ButtonLink variant>`: `principal` (um por bloco), `secundario`, `leve`, `confirmar`, `perigo`;
-  `size="lg"` para a ação da página. Sem `variant`, o `Button` é o de sempre. No `SubmitButton`, use `buttonClass("principal")`.
-- `<Field novo>`, `<Select>` e `<Textarea>`: rótulo sempre visível, dica e erro ligados ao campo.
+  `size="lg"` para a ação da página. Sem `variant`, o `Button` é o de sempre e não aceita `size`.
+  Link não trava: ação indisponível é `<Button variant disabled>`. No `SubmitButton`, use `buttonClass("principal")`.
+- `<Field novo>`, `<Select>` e `<Textarea>`: rótulo sempre visível; dica e erro aparecem juntos e ligados ao campo;
+  `required` já escreve "(obrigatório)". Migre o formulário inteiro de uma vez, para não misturar os dois visuais.
 - `<Alert novo kind>`: `error`, `ok` ou `info`.
 - `<Badge tone>`: selo de estado, com `dot` para "acontecendo agora".
 - `<PageHeader title actions>` (`page-header.tsx`): topo de página.

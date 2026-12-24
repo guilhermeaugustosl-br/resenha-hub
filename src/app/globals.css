@@ -41,7 +41,7 @@
    * O que cada cor significa está em docs/identidade-visual.md.
    */
   --color-superficie-alta: #221c16; /* selo, item em foco, foto vazia */
-  --color-linha-campo: #7a6a52; /* contorno de campo e botão: >= 3:1 sobre o fundo */
+  --color-linha-campo: #85745a; /* contorno de campo e botão: >= 3:1 sobre o fundo */
   --color-azul: #3f93cf; /* informação (nunca time) */
   --color-azul-hi: #93cdf2;
   --color-vitoria: #00d492; /* só resultado de partida */
@@ -182,7 +182,6 @@
 }
 @utility painel-destaque {
   position: relative;
-  overflow: hidden;
   border: 1px solid #8a5d17;
   border-radius: var(--radius-cartao);
   background: linear-gradient(115deg, #2f210b, #1a140d 55%, #15110d);
