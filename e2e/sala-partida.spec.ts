@@ -14,7 +14,7 @@ let org: Page;
 /** Nenhuma largura pode criar rolagem para os lados (celular, tablet e computador). */
 async function noSideScroll(page: Page) {
   const back = page.viewportSize()!;
-  for (const width of [375, 1024, 1440]) {
+  for (const width of [320, 375, 1024, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   }
@@ -27,6 +27,9 @@ test.beforeAll(async ({ browser }) => {
   org = pageOf(players[0].nick);
 });
 test.afterAll(async () => {
+  const sql = db();
+  await sql`update players set avatar_url = null`;
+  await sql.end();
   for (const p of pages.values()) await p.context().close();
 });
 
@@ -46,6 +49,9 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
       await sql`update lobby_players set checked_in_at = now() where lobby_id = ${lobby.split("/").pop()!}`;
       // Funções declaradas aparecem no draft (apoio visual, não bloqueiam nada).
       await sql`update players set cs_role_main = 'awper', cs_role_alt = 'support' where nickname = ${squad[1].nick}`;
+      // Uma foto que abre e uma que falha (Steam fora do ar): a segunda vira a inicial.
+      await sql`update players set avatar_url = '/icon-192.png' where nickname = ${squad[1].nick}`;
+      await sql`update players set avatar_url = '/nao-existe.webp' where nickname = ${squad[2].nick}`;
     } finally {
       await sql.end();
     }
@@ -96,6 +102,13 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
     await onTurn.getByRole("button", { name: `Ver stats de ${squad[1].nick}` }).click();
     await expect(onTurn.getByRole("dialog", { name: `Stats de ${squad[1].nick}` })).toContainText("Support");
     await onTurn.keyboard.press("Escape");
+
+    // Foto do perfil na carta; a que não carrega dá lugar à inicial do nick.
+    const photo = onTurn.getByRole("button", { name: `Selecionar ${squad[1].nick}` }).locator("img");
+    await expect.poll(() => photo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    const broken = onTurn.getByRole("button", { name: `Selecionar ${squad[2].nick}` });
+    await expect(broken.locator("img")).toHaveCount(0);
+    await expect(broken).toContainText(squad[2].nick[0]);
 
     // Quem espera ou só assiste vê as cartas, mas não tem o que apertar.
     for (const p of [waiting, plain]) {

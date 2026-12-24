@@ -101,7 +101,8 @@ export function DraftRoom({
   return (
     <section
       aria-labelledby="draft-room"
-      className="relative isolate -mx-4 border-y border-zinc-700 px-3 py-5 sm:mx-0 sm:rounded-palco sm:border sm:px-6 sm:py-6 lg:mx-[calc(50%-min(50vw-1rem,40rem))]"
+      // As margens de rolagem deixam o foco do teclado longe do menu do topo e das barras de baixo.
+      className="relative isolate -mx-4 border-y border-zinc-700 px-3 py-5 sm:mx-0 sm:rounded-palco sm:border sm:px-6 sm:py-6 lg:mx-[calc(50%-min(50vw-1rem,40rem))] [&_:is(button,summary)]:scroll-mt-32 [&_:is(button,summary)]:scroll-mb-44"
     >
       <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden bg-zinc-950 sm:rounded-[inherit]">
         <span className="absolute inset-x-0 top-0 h-80 bg-[url(/maps/mirage.webp)] mask-b-from-20% bg-cover bg-center opacity-20" />
@@ -359,12 +360,28 @@ function Duel({
   );
 }
 
-/** Foto do jogador ou a inicial do nick. O tamanho e o canto vêm de `className`. */
+/**
+ * Foto do perfil (upload ou Steam) ou a inicial do nick, também quando a foto
+ * não carrega. O tamanho e o canto vêm de `className`.
+ */
 function Photo({ player, className }: { player: DraftRoomPlayer | undefined; className: string }) {
-  if (player?.avatarUrl)
+  const url = player?.avatarUrl;
+  const [broken, setBroken] = useState<string | null>(null);
+  if (url && broken !== url)
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={player.avatarUrl} alt="" decoding="async" referrerPolicy="no-referrer" className={`shrink-0 object-cover ${className}`} />
+      <img
+        // A foto pode ter falhado antes de o React assumir a página: aí não há onError.
+        ref={(el) => {
+          if (el?.complete && !el.naturalWidth) setBroken(url);
+        }}
+        src={url}
+        onError={() => setBroken(url)}
+        alt=""
+        decoding="async"
+        referrerPolicy="no-referrer"
+        className={`shrink-0 object-cover ${className}`}
+      />
     );
   return (
     <span aria-hidden className={`grid shrink-0 place-items-center font-display font-bold text-zinc-200 ${className}`}>
@@ -552,7 +569,7 @@ function Pool({
                   type="button"
                   aria-pressed={on}
                   onClick={(e) => select(id, e.detail === 0)}
-                  className="block w-full scroll-mb-44 rounded-cartao text-left"
+                  className="block w-full rounded-cartao text-left"
                 >
                   <span className="sr-only">Selecionar </span>
                   <CardFace p={p} />
@@ -574,7 +591,7 @@ function Pool({
 
       {/* Fica preso embaixo da tela; no celular, acima do menu fixo. */}
       {(selected || error) && (
-        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mt-4 md:bottom-4">
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mt-4 md:bottom-4 [&_button]:scroll-m-0!">
           {error && (
             <div className="mb-2 shadow-lg">
               <Alert novo kind="error">
@@ -585,7 +602,7 @@ function Pool({
           {selected && (
             <form
               action={action}
-              className="mx-auto flex max-w-xl items-center gap-2 rounded-cartao border border-amber-500 bg-linear-to-b from-amber-950 to-zinc-950 p-2.5 pl-4 shadow-[0_16px_32px_rgb(0_0_0/0.8)] sm:gap-3"
+              className="mx-auto flex max-w-xl items-center gap-2 rounded-cartao border border-amber-500 bg-linear-to-b from-amber-950 to-zinc-950 p-2.5 min-[360px]:pl-4 shadow-[0_16px_32px_rgb(0_0_0/0.8)] sm:gap-3"
             >
               <input type="hidden" name="id" value={lobbyId} />
               <input type="hidden" name="playerId" value={selected.id} />
@@ -593,7 +610,7 @@ function Pool({
                 <span className="block truncate font-display text-2xl leading-tight font-bold text-cream">{selected.nickname}</span>
                 <span className="block text-sm text-zinc-300">Escolha definitiva</span>
               </span>
-              <Button variant="leve" type="button" onClick={cancel} className="px-3!">
+              <Button variant="leve" type="button" onClick={cancel} className="px-2! min-[360px]:px-3!">
                 Cancelar
               </Button>
               <SubmitButton ref={confirm} pending="Escolhendo…" className={buttonClass("principal")}>
@@ -617,7 +634,7 @@ function CardFace({ p }: { p: DraftRoomPlayer }) {
     <span className="flex min-h-28 gap-3 sm:block sm:min-h-0">
       <Photo
         player={p}
-        className="w-24 self-stretch rounded-l-cartao bg-zinc-800 text-6xl sm:size-24 sm:rounded-none sm:rounded-tl-cartao sm:rounded-br-cartao"
+        className="w-16 self-stretch min-[360px]:w-24 rounded-l-cartao bg-zinc-800 text-5xl min-[360px]:text-6xl sm:size-24 sm:rounded-none sm:rounded-tl-cartao sm:rounded-br-cartao"
       />
       <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] content-between gap-x-2 py-2.5 pr-3 sm:block sm:p-0">
         <span className="min-w-0 sm:block sm:px-3 sm:pt-2">
@@ -639,11 +656,11 @@ function CardFace({ p }: { p: DraftRoomPlayer }) {
         </span>
         {fewData && <span className="absolute top-14 left-27 hidden w-16 text-meta text-zinc-300 sm:block">Poucos dados</span>}
         {p.played === 0 ? (
-          <span className="col-span-2 flex items-center text-sm text-zinc-300 sm:mt-2 sm:min-h-14 sm:border-t sm:border-zinc-700 sm:px-3">
+          <span className="col-span-2 mr-10 flex items-center text-sm text-zinc-300 sm:mt-2 sm:mr-0 sm:min-h-14 sm:border-t sm:border-zinc-700 sm:px-3">
             Ainda sem partidas válidas
           </span>
         ) : (
-          <span className="col-span-2 mr-10 grid grid-cols-[1.5fr_1fr_1fr_0.9fr] gap-x-1 sm:mt-2 sm:mr-0 sm:min-h-14 sm:items-center sm:border-t sm:border-zinc-700 sm:px-3 sm:text-center">
+          <span className="col-span-2 mr-10 grid grid-cols-[repeat(4,auto)] min-[360px]:grid-cols-[1.5fr_1fr_1fr_0.9fr] gap-x-1 sm:mt-2 sm:mr-0 sm:min-h-14 sm:items-center sm:border-t sm:border-zinc-700 sm:px-3 sm:text-center">
             <Stat
               value={p.rating ? `${dec(p.rating.avg, 2)}${p.rating.eligible && faixa?.estrela ? " ★" : ""}` : "–"}
               label={p.rating && !p.rating.eligible ? "Provisório" : "Rating"}
@@ -652,7 +669,7 @@ function CardFace({ p }: { p: DraftRoomPlayer }) {
             />
             <Stat value={p.adr === null ? "–" : dec(p.adr, 1)} label="ADR" />
             <Stat value={p.kd === null ? "–" : dec(p.kd, 2)} label="K/D" />
-            <Stat value={String(p.played)} label="Jogos" />
+            <Stat value={String(p.played)} label={p.played === 1 ? "Jogo" : "Jogos"} />
           </span>
         )}
       </span>
