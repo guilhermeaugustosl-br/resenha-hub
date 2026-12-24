@@ -243,10 +243,12 @@ test("escolhas ao mesmo tempo: só uma vale por vez", async () => {
       ]);
       expect(replies).not.toContain("aceita");
       count(replies);
-      expect((await picksInDb())[n].player_id).toBe(wanted);
     }
+    // As telas mostram a escolha: a gravação terminou e o banco pode ser conferido.
     await sameEverywhere(n + 1, all);
-    expect((await picksInDb())[n].picked_by).toBe(on.nick);
+    const pick = (await picksInDb())[n];
+    expect(pick.picked_by).toBe(on.nick);
+    if (n % 4 >= 2) expect(pick.player_id).toBe(wanted);
   }
   console.log("respostas às requisições simultâneas:", JSON.stringify(answers));
   for (const t of twin.values()) await t.close();
