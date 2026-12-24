@@ -32,8 +32,8 @@ import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
 import { Veto } from "./veto";
 import { ReleaseBox, ServerTools } from "./server-load";
-import { Draft } from "./draft";
-import { draftView } from "@/lib/draft-db";
+import { DraftRoom } from "./draft-room";
+import { draftRoomView } from "@/lib/draft-room-db";
 import { LiveScore } from "./live-score";
 import { PlayerHoverCard } from "@/components/player-hover-card";
 import { RoleTags } from "@/components/cs-roles";
@@ -131,11 +131,10 @@ export default async function LobbyPage({
   // organizador ainda abre o lobby com ?gerenciar=1 (placar à mão, abandono).
   const manageView = canManage && (await searchParams).gerenciar === "1";
   if (match?.releasedAt && l.status === "live" && !manageView) redirect(`/partidas/${match.id}`);
-  const draft =
-    match?.teamMode === "draft"
-      ? await draftView(db as AnyDb, match.id, match.captainA === me.id ? "A" : match.captainB === me.id ? "B" : null)
-      : null;
-  const showDraft = !!draft && l.status === "balancing" && draft.phase !== "done";
+  // Draft Room: do par ou ímpar até o organizador confirmar os times.
+  const drafting = l.status === "balancing" && match?.teamMode === "draft";
+  const ledger = drafting ? rpLedger(db as AnyDb) : undefined;
+  const room = drafting ? await draftRoomView(db as AnyDb, id, me, ledger) : null;
   const showVeto =
     !!match?.vetoStarts && ["veto", "live", "finished"].includes(l.status);
   // Todos os mapas (tabela pequena); o pool do veto é filtrado mais abaixo.
@@ -218,7 +217,7 @@ export default async function LobbyPage({
   // Card de stats + funções de todo mundo do lobby numa leitura agrupada só
   // (o hover não consulta nada). Mesmas regras do perfil e do ranking.
   const cards: Record<string, PlayerCardData> = Object.fromEntries(
-    await playerCards(db as AnyDb, [...roster.map((r) => r.playerId), ...teamPlayers.map((t) => t.playerId)]),
+    await playerCards(db as AnyDb, [...roster.map((r) => r.playerId), ...teamPlayers.map((t) => t.playerId)], ledger),
   );
   const nickOf = (pid: string | null | undefined) =>
     teamPlayers.find((t) => t.playerId === pid)?.nickname;
@@ -561,19 +560,19 @@ export default async function LobbyPage({
         />
       )}
 
-      {showDraft && match && draft && (
-        <Draft
+      {room && match && (
+        <DraftRoom
+          // Draft refeito é outra partida: nada da tela anterior sobra.
+          key={match.id}
           lobbyId={id}
           meId={me.id}
-          view={draft}
-          captain={{ A: match.captainA, B: match.captainB }}
-          teamName={teamName}
-          players={confirmed.map((p) => ({ playerId: p.playerId, nickname: p.nickname, avatarUrl: p.avatarUrl }))}
+          // As sugestões ainda não têm lugar na tela, então não vão para o navegador.
+          room={{ ...room, suggestions: null }}
           cards={cards}
-          canManage={canManage}
+          vetoStarts={match.vetoStarts}
         />
       )}
-      {match && !showDraft && (
+      {match && !room && (
         <Teams
           lobbyId={id}
           meId={me.id}

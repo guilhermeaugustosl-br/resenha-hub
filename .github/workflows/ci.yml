@@ -67,3 +67,33 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Draft com dois capitães de teste em navegadores separados e o Realtime de
+  # verdade do Supabase (Docker, local ao job). Não usa produção.
+  tempo-real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: e2e-anon
+      - run: |
+          vars="$(bash e2e/support/realtime.sh)"
+          eval "$vars"
+          npm run e2e -- draft-dois-capitaes
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-tempo-real
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

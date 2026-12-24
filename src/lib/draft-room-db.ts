@@ -10,7 +10,7 @@ import { buildDraftRoom, type DraftRoomPlayer, type DraftRoomView } from "./draf
 import type { AnyDb } from "./lobby-db";
 import { canManageLobby, type Role } from "./permissions";
 import { playerCards } from "./player-card-db";
-import { rpLedger } from "./rp";
+import { rpLedger, type RpLedger } from "./rp";
 
 /**
  * null quando não há Draft Room para mostrar: lobby que não existe, fora da
@@ -21,6 +21,8 @@ export async function draftRoomView(
   db: AnyDb,
   lobbyId: string,
   viewer: { id: string; role: Role },
+  /** Quem já calculou o RP passa aqui, para a conta não ser feita duas vezes. */
+  knownLedger?: RpLedger | Promise<RpLedger>,
 ): Promise<DraftRoomView | null> {
   const l = schema.lobbies;
   const m = schema.matches;
@@ -57,7 +59,7 @@ export async function draftRoomView(
   // Times desfeitos entre uma leitura e outra.
   if (!draft) return null;
 
-  const ledger = rpLedger(db);
+  const ledger = knownLedger ?? rpLedger(db);
   const [cards, { rating }] = await Promise.all([playerCards(db, roster.map((r) => r.id), ledger), ledger]);
   const players = [...cards.values()].map((c): DraftRoomPlayer => {
     const r = rating.get(c.id);

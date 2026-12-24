@@ -20,7 +20,8 @@ cada uma na sua sessão:
    veto termina sozinho, com a partida em jogo. (O relógio da vez também é
    adiantado no banco.)
 7. sala da partida (`e2e/sala-partida.spec.ts`): draft dos capitães (par ou
-   ímpar secreto, escolhas alternadas), veto, PARTIDA LIBERADA uma vez só, o
+   ímpar secreto, escolha em dois passos no computador e no celular, só com o
+   teclado, duas abas do mesmo capitão, desfazer e refazer), veto, PARTIDA LIBERADA uma vez só, o
    lobby vira /partidas/[id] para todos, recarregar mantém o estado e o
    organizador fecha pelo lobby com ?gerenciar=1. Sem servidor CS2: o servidor
    cadastrado não tem RCON, então a liberação cai no plano B (comando). No
@@ -41,7 +42,22 @@ cada uma na sua sessão:
   roda **sem nenhuma mudança**: o build de teste só aponta
   `NEXT_PUBLIC_SUPABASE_URL` para ele. Nenhum login falso entra no código do app.
 - **App**: `next start` do build de produção.
-- O Realtime não existe no teste; as telas são recarregadas.
+- O Realtime não existe nesses testes; as telas são recarregadas. A exceção é
+  `e2e/draft-dois-capitaes.spec.ts`, abaixo.
+
+## Dois capitães com o Realtime de verdade
+
+`e2e/draft-dois-capitaes.spec.ts` faz o draft com dois usuários de teste, cada um
+no seu navegador, sem recarregar a página: a vez passa sozinha, escolha fora da
+vez é recusada pelo servidor, abas e requisições simultâneas, conexão que cai e
+página aberta no instante da escolha. A cada escolha, compara as telas entre si e
+com o banco. Usa o Postgres e o Realtime oficiais do Supabase em Docker, na sua
+máquina; sem eles, o teste é pulado. No CI é o job `tempo-real`.
+
+```sh
+eval "$(bash e2e/support/realtime.sh)"
+npm run e2e -- draft-dois-capitaes
+```
 
 ## Rodar na sua máquina
 
