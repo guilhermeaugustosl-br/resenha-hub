@@ -4,6 +4,7 @@
 // um JWT HS256 assinado aqui, validado de novo em GET /auth/v1/user.
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
+import { connect } from "node:net";
 import postgres from "postgres";
 import { assertLocal, E2E_PASSWORD } from "./db.mjs";
 
@@ -11,7 +12,9 @@ const PORT = Number(process.env.FAKE_AUTH_PORT ?? 54321);
 const DB = process.env.DATABASE_URL;
 if (!DB) throw new Error("DATABASE_URL não configurada");
 assertLocal(DB);
-const SECRET = randomUUID();
+// Com o Realtime de verdade (e2e/support/realtime.sh) os dois lados usam a mesma chave.
+const SECRET = process.env.E2E_JWT_SECRET ?? randomUUID();
+const REALTIME = process.env.E2E_REALTIME_URL ? new URL(process.env.E2E_REALTIME_URL) : null;
 const sql = postgres(DB, { max: 2 });
 // Senhas de quem se cadastrou por convite durante o teste (os semeados usam E2E_PASSWORD).
 const passwords = new Map();
@@ -121,7 +124,7 @@ async function storage(req, res, url) {
   return fail(res, 404, "not_found", `fake-storage: ${req.method} ${p}`);
 }
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     if (url.pathname === "/health") return send(res, 200, { ok: true });
@@ -190,10 +193,35 @@ createServer(async (req, res) => {
     // Storage (só o bucket de fotos de perfil), em memória.
     if (url.pathname.startsWith("/storage/v1/")) return storage(req, res, url);
 
-    // Realtime e o resto: não existe aqui (a página cai no recarregar manual).
+    // O resto não existe aqui. Sem E2E_REALTIME_URL, o Realtime também não.
     return fail(res, 404, "not_found", `fake-auth: ${req.method} ${url.pathname}`);
   } catch (e) {
     console.error(e);
     return fail(res, 500, "unexpected_failure", String(e));
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`fake-auth em http://127.0.0.1:${PORT}`));
+});
+
+// Faz o papel do gateway do Supabase: leva o WebSocket ao Realtime, trocando a
+// chave pública por um token "anon" assinado. Quem lê o quê segue no token da pessoa.
+server.on("upgrade", (req, socket, head) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`);
+  if (!REALTIME || url.pathname !== "/realtime/v1/websocket") return socket.destroy();
+  const claims = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ role: "anon", exp: Math.floor(Date.now() / 1000) + 3600 })}`;
+  url.searchParams.set("apikey", `${claims}.${sign(claims)}`);
+  const headers = { ...req.headers, host: "realtime-dev.localhost" };
+  const up = connect(Number(REALTIME.port), REALTIME.hostname, () => {
+    up.write(
+      `GET /socket/websocket${url.search} HTTP/1.1\r\n` +
+        Object.entries(headers).map(([k, v]) => `${k}: ${v}\r\n`).join("") +
+        "\r\n",
+    );
+    up.write(head);
+    up.pipe(socket).pipe(up);
+  });
+  up.on("error", () => socket.destroy());
+  socket.on("error", () => up.destroy());
+  up.on("close", () => socket.destroy());
+  socket.on("close", () => up.destroy());
+});
+
+server.listen(PORT, "127.0.0.1", () => console.log(`fake-auth em http://127.0.0.1:${PORT}`));

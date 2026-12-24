@@ -115,6 +115,11 @@ export function LiveRefresh({
             refresh,
           );
         }
+        // O Realtime só avisa do que muda com a assinatura já no ar. Ao ficar
+        // pronta (na abertura e a cada reconexão), busca o que mudou antes disso.
+        channel.on("system", {}, (m) => {
+          if (m.extension === "postgres_changes" && m.status === "ok") refresh();
+        });
         channel.subscribe();
         stop = () => {
           supabase.removeChannel(channel);
