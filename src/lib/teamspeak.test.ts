@@ -19,6 +19,7 @@ import {
   CODE_TTL_MS,
   confirmTsCode,
   gatherAll,
+  isOnTs,
   linkByNickname,
   linkCandidates,
   linkNickname,
@@ -238,6 +239,13 @@ describe("ligar meu TS", () => {
     expect(await linkByNickname(db, f.ts, player, later(2 * 3_600_000))).toEqual({ ok: false, waiting: true });
     expect(await linkByNickname(db, f.ts, player, later(3_600_000))).toEqual({ ok: true });
     expect(await tsLinkOf(db, me())).toEqual({ nickname: "Slayde" });
+  });
+
+  it("conectado só enquanto está no servidor de voz", async () => {
+    const f = fakeTs([{ uid: "u0" }]);
+    expect(await isOnTs(db, f.ts, ids[0])).toBe(true);
+    expect(await isOnTs(db, f.ts, ids[1])).toBe(false); // ligado, mas fora
+    expect(await isOnTs(db, f.ts, me())).toBe(false); // sem TS ligado
   });
 
   it("botão num TS que já é de outro jogador não rouba a ligação", async () => {

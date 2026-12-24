@@ -65,6 +65,12 @@ export async function tsLinkOf(db: AnyDb, playerId: string) {
   return row ? { nickname: row.nickname ?? "" } : null;
 }
 
+/** A pessoa está dentro do servidor de voz agora? */
+export async function isOnTs(db: AnyDb, ts: TsCall, playerId: string): Promise<boolean> {
+  const [row] = await db.select({ uid: L.uid }).from(L).where(eq(L.playerId, playerId)).limit(1);
+  return !!row?.uid && (await onlineClients(ts)).some((c) => c.uid === row.uid);
+}
+
 /** Quem está no TS agora e ainda não foi ligado a outro jogador. */
 export async function linkCandidates(db: AnyDb, ts: TsCall, playerId: string) {
   const online = await onlineClients(ts);

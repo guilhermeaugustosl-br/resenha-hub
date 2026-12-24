@@ -58,7 +58,12 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
       {ts && (
         <div id="teamspeak" className="scroll-mt-24">
           <Card title="TeamSpeak">
-            <TeamspeakForm linked={tsLink} joinUrl={tsJoinUrl(ts, linkNickname(me.id, me.nickname))} myNickname={me.nickname} />
+            <TeamspeakForm
+              linked={tsLink}
+              // O código no nome só serve para ligar; depois, entra com o nick de sempre.
+              joinUrl={tsJoinUrl(ts, tsLink ? me.nickname : linkNickname(me.id, me.nickname))}
+              myNickname={me.nickname}
+            />
           </Card>
         </div>
       )}

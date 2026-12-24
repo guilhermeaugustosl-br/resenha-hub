@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState, type ComponentProps } from "react";
-import { checkTeamspeakEntry, linkTeamspeak, unlinkTeamspeak, type TsLinkState } from "@/app/actions/teamspeak";
+import { amIOnTeamspeak, checkTeamspeakEntry, linkTeamspeak, unlinkTeamspeak, type TsLinkState } from "@/app/actions/teamspeak";
 import { SubmitButton } from "@/components/submit-button";
 import { TS_DOWNLOAD, TsCodeExample } from "@/components/teamspeak-guide";
 import { Alert, Field } from "@/components/ui";
@@ -29,6 +29,51 @@ function StepItem({ n, title, children, ...li }: ComponentProps<"li"> & { n: num
 const StepCount = ({ n }: { n: number }) => (
   <p className="text-xs font-semibold tracking-wider text-amber-400 uppercase">Passo {n} de 2</p>
 );
+
+const PRESENCE_MS = 15_000;
+
+/** Se a pessoa está dentro do TeamSpeak agora. Confere sozinho enquanto a página está à vista. */
+function Presence() {
+  const [online, setOnline] = useState<boolean | null | undefined>(undefined);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    let busy = false;
+    const check = async () => {
+      clearTimeout(timer);
+      if (busy || document.hidden) return; // ao voltar para a página, confere na hora
+      busy = true;
+      const r = await amIOnTeamspeak().catch(() => null);
+      busy = false;
+      if (stopped) return;
+      setOnline(r);
+      timer = setTimeout(check, PRESENCE_MS);
+    };
+    void check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, []);
+  const [dot, text, label] =
+    online === undefined
+      ? ["bg-zinc-600", "text-zinc-400", "Conferindo…"]
+      : online === null
+        ? ["bg-zinc-600", "text-zinc-400", "Não consegui conferir agora"]
+        : online
+          ? ["bg-emerald-400", "text-emerald-300", "Conectado"]
+          : ["bg-red-500", "text-red-300", "Desconectado"];
+  return (
+    <p role="status" className={`flex items-center gap-2 font-semibold ${text}`}>
+      <span aria-hidden className={`size-2.5 rounded-full ${dot}`} />
+      {label}
+    </p>
+  );
+}
 
 const CHECK_MS = 5_000;
 const GIVE_UP_MS = 3 * 60_000;
@@ -76,6 +121,7 @@ export function TeamspeakForm({
   if (linked)
     return (
       <div className="flex flex-col gap-3 text-sm">
+        <Presence />
         <p className="text-zinc-300">
           <span className="font-semibold text-emerald-300">TS ligado</span>
           {linked.nickname && (
@@ -86,11 +132,18 @@ export function TeamspeakForm({
           )}
           . Quando os times forem confirmados, o site te leva para o canal do seu time e, no fim, te traz de volta.
         </p>
+        <p className="text-zinc-400">
+          Isso fica salvo mesmo com o TeamSpeak fechado. Em dia de mix, é só entrar nele antes de os times fecharem.
+        </p>
         {entry.status === "linked" && (
           <p className="text-zinc-400">
-            Seu nome no TeamSpeak ficou com um código no fim. Para tirar, saia do servidor e entre de novo com seu nick.
+            Seu nome no TeamSpeak ficou com um código no fim. Para tirar, feche o TeamSpeak e entre de novo pelo botão
+            abaixo.
           </p>
         )}
+        <a href={joinUrl} className={`${primary} inline-flex items-center self-start`}>
+          Entrar no TeamSpeak
+        </a>
         {!confirming ? (
           <button type="button" onClick={() => setConfirming(true)} className={`${quiet} self-start`}>
             Desligar meu TS

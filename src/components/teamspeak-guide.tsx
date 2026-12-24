@@ -46,7 +46,8 @@ export function TeamspeakGuide() {
       </Steps>
       <Tip>
         Você entra com um código no fim do nome, tipo <strong>Slayde K7P2M</strong>. É ele que mostra ao site quem é você.
-        Depois de ligar, saia do servidor e entre de novo com seu nick normal.
+        Depois de ligar, feche o TeamSpeak e toque em <strong>Entrar no TeamSpeak</strong>, no mesmo lugar: você volta com
+        seu nick normal.
       </Tip>
       <div className="flex flex-col gap-2">
         <Faq q="Toquei no botão e não ligou.">
@@ -62,6 +63,12 @@ export function TeamspeakGuide() {
           <p>
             Não. O código do nome é só seu. E, no outro jeito, o código chega só dentro do seu TeamSpeak. Quem toca no nome
             errado não recebe nada e não liga nada.
+          </p>
+        </Faq>
+        <Faq q="Fechei o TeamSpeak. Como volto?">
+          <p>
+            Em Meu perfil, na parte TeamSpeak, toque em <strong>Entrar no TeamSpeak</strong>. Não precisa ligar de novo.
+            Ali também aparece se você está <strong>Conectado</strong> ou <strong>Desconectado</strong> agora.
           </p>
         </Faq>
         <Faq q="Liguei, mas o site não me levou para o canal.">
