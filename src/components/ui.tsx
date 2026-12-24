@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { PasswordInput } from "@/components/password-input";
 
 export function Field({
   label,
@@ -8,12 +9,13 @@ export function Field({
   ...input
 }: ComponentProps<"input"> & { label: string; name: string; error?: string; hint?: ReactNode }) {
   const id = input.id ?? `f-${name}`;
+  const Input = input.type === "password" ? PasswordInput : "input";
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm font-medium text-zinc-300">
         {label}
       </label>
-      <input
+      <Input
         id={id}
         name={name}
         aria-invalid={error ? true : undefined}
