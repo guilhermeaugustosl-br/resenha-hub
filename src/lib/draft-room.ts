@@ -8,6 +8,7 @@
  * da vez.
  */
 import type { CsRole, PlayerRoles } from "./cs-roles";
+import { other } from "./draft";
 import type { DraftView } from "./draft-db";
 import {
   fitRoles,
@@ -79,6 +80,8 @@ export type DraftRoomSuggestion = {
   /** Chance prevista (0 a 1) do time que escolhe. */
   win: number;
   newRoles: CsRole[];
+  /** Funções-chave que o outro time passaria a cobrir com este jogador. Só informa: não muda a ordem. */
+  rivalRoles: CsRole[];
   lowData: boolean;
   reason: string;
 };
@@ -179,6 +182,19 @@ export function buildDraftRoom({ draft, captains, players, skills, viewerId, can
   const captainOf: Team | null = captains.A === viewerId ? "A" : captains.B === viewerId ? "B" : null;
   const canPick = draft.phase === "picking" && !complete && captainOf !== null && draft.turn === captainOf;
 
+  const suggest = (): DraftRoomSuggestion[] => {
+    const rival = state.teams[other(state.turn)];
+    const has = fitRoles(rival).covered;
+    return recommendPicks(state).map(({ playerId, win, newRoles, lowData, reason }) => ({
+      playerId,
+      win,
+      newRoles,
+      rivalRoles: fitRoles([...rival, engine(playerId)]).covered.filter((r) => !has.includes(r)),
+      lowData,
+      reason,
+    }));
+  };
+
   return {
     phase: draft.phase,
     round: draft.round,
@@ -194,15 +210,7 @@ export function buildDraftRoom({ draft, captains, players, skills, viewerId, can
     teams: { A: team("A"), B: team("B") },
     available: available.map((p) => p.id),
     forecast: winA === null ? null : { winA, level: balanceLevel(winA), final: complete },
-    suggestions: canPick
-      ? recommendPicks(state).map(({ playerId, win, newRoles, lowData, reason }) => ({
-          playerId,
-          win,
-          newRoles,
-          lowData,
-          reason,
-        }))
-      : null,
+    suggestions: canPick ? suggest() : null,
     viewer: {
       team: ids.A.includes(viewerId) ? "A" : ids.B.includes(viewerId) ? "B" : null,
       isCaptain: captainOf !== null,
