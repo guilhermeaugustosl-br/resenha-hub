@@ -11,6 +11,7 @@ import {
 } from "@/lib/matchzy-db";
 import { gatherOnTs } from "@/lib/teamspeak-hooks";
 import { timelineFromMatchzy } from "@/lib/match-flow-db";
+import { pollOnServerPush } from "@/lib/server-poll";
 
 export const dynamic = "force-dynamic";
 // O series_end pode esperar até 30 s pelo último round (SERIES_END_WAIT em
@@ -43,6 +44,9 @@ export async function POST(request: Request) {
   ) {
     return Response.json({ error: "não autorizado" }, { status: 401 });
   }
+
+  // Evento do servidor também vale como batida para ler o estado (tempo de entrada).
+  pollOnServerPush(matchid);
 
   const parsed = parseEvent(body);
   if ("invalid" in parsed) {

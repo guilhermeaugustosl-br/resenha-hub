@@ -69,6 +69,9 @@ describe("tempo de entrada e complete (PGlite)", () => {
     const run = server(match.serverMatchId, () => players.slice(0, 9).map((p) => p.steamId64), sent);
 
     await pollServer(db, match.id, run, new Date(t0.getTime() + 60_000));
+    await pollServer(db, match.id, run, new Date(t0.getTime() + 70_000));
+    // Aviso do tempo no chat do jogo: uma vez por minuto, não a cada leitura.
+    expect(sent.filter((c) => c.startsWith("say [Resenha] Aquecimento: a partida começa sozinha em 4 min"))).toHaveLength(1);
     await pollServer(db, match.id, run, new Date(t0.getTime() + ARRIVAL.warmupMs));
     await pollServer(db, match.id, run, new Date(t0.getTime() + ARRIVAL.warmupMs + 10_000));
     const faltas = await db.select().from(schema.penalties);

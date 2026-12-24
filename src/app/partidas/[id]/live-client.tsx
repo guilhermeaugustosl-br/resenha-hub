@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { pollMatchServer } from "@/app/actions/matchzy";
 
 /**
- * Lê o servidor enquanto a página está aberta e visível. O banco garante uma
+ * Lê o servidor enquanto a página está aberta, também com a aba em segundo
+ * plano (mais devagar): na hora do jogo todo mundo está com o CS2 na frente, e
+ * o tempo de aquecimento só corre com leituras. O banco garante uma
  * leitura de RCON por partida a cada 8 s, então 10 abas abertas não viram 10
  * conexões. Quando muda algo, o Realtime (LiveRefresh) recarrega todo mundo;
  * aqui recarregamos também, para quem está sem Realtime.
@@ -18,19 +20,26 @@ export function ServerPoller({ matchId, active }: { matchId: string; active: boo
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
       if (stop) return;
-      if (document.visibilityState === "visible" && navigator.onLine) {
+      const visible = document.visibilityState === "visible";
+      if (navigator.onLine) {
         try {
-          if (await pollMatchServer(matchId)) router.refresh();
+          if ((await pollMatchServer(matchId)) && visible) router.refresh();
         } catch {
           // sem internet ou sessão caiu: tenta na próxima
         }
       }
-      timer = setTimeout(tick, 10_000 + Math.random() * 3_000);
+      timer = setTimeout(tick, (visible ? 10_000 : 20_000) + Math.random() * 3_000);
     };
     timer = setTimeout(tick, 1_000 + Math.random() * 2_000);
+    // Voltou do jogo: mostra o que mudou enquanto a aba estava escondida.
+    const onShow = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    document.addEventListener("visibilitychange", onShow);
     return () => {
       stop = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onShow);
     };
   }, [matchId, active, router]);
   return null;

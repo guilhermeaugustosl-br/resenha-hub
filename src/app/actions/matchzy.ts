@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb, schema } from "@/db";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
@@ -8,15 +8,16 @@ import { matchToken } from "@/lib/crypto";
 import { checkGotv } from "@/lib/gotv";
 import type { AnyDb } from "@/lib/lobby-db";
 import { loadMatchCommand } from "@/lib/matchzy";
-import { pollServer, recordTimeline, releaseMatchTx } from "@/lib/match-flow-db";
+import { recordTimeline, releaseMatchTx } from "@/lib/match-flow-db";
 import { releasedText } from "@/lib/notifications";
 import { notifyManyTx } from "@/lib/notifications-db";
 import { configForMatch } from "@/lib/matchzy-db";
-import { rconExecMany, REFUSED_MESSAGE } from "@/lib/rcon";
+import { rconExecMany } from "@/lib/rcon";
 import { parseGet5Status } from "@/lib/server-state";
 import { competitiveModeCommands, parsePluginsList, unloadBlockingCommands } from "@/lib/server-plugins";
 import { serverOf, type Srv } from "@/lib/server-control";
 import { logCommands } from "@/lib/server-log";
+import { pollLiveMatch } from "@/lib/server-poll";
 import { splitTeamsOnTs } from "@/lib/teamspeak-hooks";
 import { siteOrigin } from "@/lib/site";
 import type { FormState } from "./types";
@@ -216,25 +217,6 @@ export async function resendToServer(_prev: FormState, form: FormData): Promise<
  */
 export async function pollMatchServer(matchId: string): Promise<boolean> {
   await requirePlayer();
-  if (!UUID.test(matchId) || !process.env.SECRETS_KEY) return false;
-  const db = getDb();
-  const [row] = await db
-    .select({ serverId: schema.lobbies.serverId, lobbyId: schema.lobbies.id })
-    .from(schema.matches)
-    .innerJoin(schema.lobbies, eq(schema.lobbies.id, schema.matches.lobbyId))
-    .where(and(eq(schema.matches.id, matchId), eq(schema.lobbies.status, "live")))
-    .limit(1);
-  if (!row) return false;
-  const srv = await serverOf(row.serverId).catch(() => null);
-  if (!srv) return false;
-  const read = await pollServer(
-    db as AnyDb,
-    matchId,
-    (cmds) => rconExecMany(srv.host, srv.port, srv.password, cmds),
-    new Date(),
-    REFUSED_MESSAGE.slice(0, 20),
-  );
-  // Quem entrou no TS atrasado vai para o canal do time (uma vez só por partida).
-  if (read) splitTeamsOnTs(row.lobbyId, "new");
-  return read;
+  if (!UUID.test(matchId)) return false;
+  return pollLiveMatch({ matchId });
 }

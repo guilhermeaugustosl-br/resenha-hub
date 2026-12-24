@@ -69,3 +69,19 @@ export const arrivalTimes = (releasedAt: Date) => ({
   startAt: new Date(releasedAt.getTime() + ARRIVAL.warmupMs),
   kickAt: new Date(releasedAt.getTime() + ARRIVAL.kickMs),
 });
+
+/**
+ * Aviso no chat do jogo durante o aquecimento (o Gui não via o tempo lá
+ * dentro): um na primeira leitura depois da liberação e um a cada minuto.
+ * Devolve quantos minutos faltam para começar, ou null se não é hora de avisar.
+ * prevAt é a leitura anterior; cada minuto só é avisado uma vez.
+ */
+export function warmupNoticeMinutes(releasedAt: Date, prevAt: Date | null, now: Date): number | null {
+  const total = ARRIVAL.warmupMs / 60_000;
+  let left: number | null = null;
+  for (let k = 0; k < total; k++) {
+    const mark = releasedAt.getTime() + k * 60_000;
+    if (mark <= now.getTime() && (!prevAt || prevAt.getTime() < mark)) left = total - k;
+  }
+  return left;
+}

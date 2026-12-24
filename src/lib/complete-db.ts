@@ -11,7 +11,8 @@
  */
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { arrivalPlan, type ArrivalPlayer } from "./arrival";
+import { arrivalPlan, arrivalTimes, warmupNoticeMinutes, type ArrivalPlayer } from "./arrival";
+import { timeBR } from "./format";
 import type { AnyDb } from "./lobby-db";
 import type { RunMany } from "./match-flow-db";
 import { recordTimeline } from "./match-flow-db";
@@ -75,6 +76,8 @@ export async function applyArrival(
   snapshot: ServerSnapshot,
   run: RunMany,
   now = new Date(),
+  /** Hora da leitura anterior (para avisar cada minuto do aquecimento uma vez). */
+  prevAt: Date | null = null,
 ): Promise<void> {
   const [m] = await db
     .select({
@@ -125,7 +128,18 @@ export async function applyArrival(
 
   if (plan.start) {
     const n = await recordTimeline(db, matchId, [{ kind: "auto_start", dedupeKey: "auto_start" }], now);
-    if (n) await run(["css_start"]).catch(() => null);
+    if (n) await run([sayCommand("Fim do aquecimento: partida começando."), "css_start"]).catch(() => null);
+  } else if (g?.gamestate === "warmup") {
+    // Tempo do aquecimento no chat do jogo, a cada minuto.
+    const left = warmupNoticeMinutes(m.releasedAt, prevAt, now);
+    if (left !== null) {
+      const at = timeBR.format(arrivalTimes(m.releasedAt).startAt);
+      await run([
+        sayCommand(
+          `Aquecimento: a partida começa sozinha em ${left} min (${at}). Quem não entrar até lá perde pontos de comprometimento. Todos dentro? Deem .ready`,
+        ),
+      ]).catch(() => null);
+    }
   }
 
   for (const playerId of plan.kick) {

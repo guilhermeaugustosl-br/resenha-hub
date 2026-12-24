@@ -200,7 +200,7 @@ export async function pollServer(
     .where(eq(schema.matches.id, matchId));
   await recordTimeline(db, matchId, events, now);
   // Tempo de entrada: pontos de quem atrasou, início automático, saída aos 10 min.
-  if (!read.error) await applyArrival(db, matchId, snapshot, run, now);
+  if (!read.error) await applyArrival(db, matchId, snapshot, run, now, prev?.at ? new Date(prev.at) : null);
   return true;
 }
 
