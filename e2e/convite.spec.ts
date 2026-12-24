@@ -85,6 +85,14 @@ test("convite usado não vale de novo e o login errado avisa", async ({ page }) 
   await page.goto("/login");
   await page.getByLabel("E-mail", { exact: true }).fill(NEW_EMAIL);
   await page.getByLabel("Senha", { exact: true }).fill("senha-errada-123");
+  // O olhinho mostra e esconde o que foi digitado, sem enviar o formulário.
+  const senha = page.getByLabel("Senha", { exact: true });
+  await expect(senha).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Mostrar senha" }).click();
+  await expect(senha).toHaveAttribute("type", "text");
+  await expect(senha).toHaveValue("senha-errada-123");
+  await page.getByRole("button", { name: "Ocultar senha" }).click();
+  await expect(senha).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByText("E-mail ou senha incorretos.")).toBeVisible();
   await expect(page.getByLabel("E-mail", { exact: true })).toHaveValue(NEW_EMAIL);

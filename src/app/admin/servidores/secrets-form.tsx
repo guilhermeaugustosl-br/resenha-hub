@@ -3,14 +3,13 @@
 import { useActionState } from "react";
 import { updateServerSecrets } from "@/app/actions/servers";
 import type { FormState } from "@/app/actions/types";
+import { Field } from "@/components/ui";
 
 export function SecretsForm({ id }: { id: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     updateServerSecrets,
     {},
   );
-  const input =
-    "rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-sm";
   return (
     <details className="w-full text-sm">
       <summary className="cursor-pointer text-zinc-400 hover:text-white">
@@ -18,28 +17,22 @@ export function SecretsForm({ id }: { id: string }) {
       </summary>
       <form action={action} className="mt-3 flex flex-col gap-2">
         <input type="hidden" name="id" value={id} />
-        <label className="flex flex-col gap-1">
-          <span className="text-zinc-400">
-            Senha RCON (para o site carregar as partidas)
-          </span>
-          <input
-            name="rcon"
-            type="password"
-            autoComplete="off"
-            className={input}
-            placeholder="em branco = manter"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-zinc-400">Senha do servidor (sv_password)</span>
-          <input
-            name="password"
-            type="password"
-            autoComplete="off"
-            className={input}
-            placeholder="em branco = manter"
-          />
-        </label>
+        <Field
+          label="Senha RCON (para o site carregar as partidas)"
+          id={`rcon-${id}`}
+          name="rcon"
+          type="password"
+          autoComplete="off"
+          placeholder="em branco = manter"
+        />
+        <Field
+          label="Senha do servidor (sv_password)"
+          id={`sv-password-${id}`}
+          name="password"
+          type="password"
+          autoComplete="off"
+          placeholder="em branco = manter"
+        />
         <label className="flex items-center gap-2 text-zinc-400">
           <input type="checkbox" name="clearPassword" /> Remover a senha do
           servidor
