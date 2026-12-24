@@ -2,61 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { logout } from "@/app/actions/auth";
+import { Icon, type IconName } from "@/components/icons";
 import { InstallAppButton } from "@/components/install-app";
 
 export type NavItem = { href: string; label: string };
 
-/** Ícones do menu de baixo (traço simples, herdam a cor do texto). */
-const ICONS: Record<string, ReactNode> = {
-  "/": <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5" />,
-  "/lobbies": (
-    <>
-      <circle cx="9" cy="8" r="3.2" />
-      <path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" />
-      <circle cx="17" cy="9" r="2.4" />
-      <path d="M16.5 14c2.4 0 4 1.4 4.5 4" />
-    </>
-  ),
-  "/agenda": (
-    <>
-      <rect x="3.5" y="5" width="17" height="15" rx="2" />
-      <path d="M3.5 10h17M8 3v4M16 3v4M8 14l2 2 4-4" />
-    </>
-  ),
-  "/ranking": (
-    <>
-      <path d="M8 4h8v5a4 4 0 0 1-8 0z" />
-      <path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7" />
-    </>
-  ),
-  "/partidas": (
-    <>
-      <circle cx="12" cy="12" r="8" />
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-    </>
-  ),
-  mais: <path d="M4 7h16M4 12h16M4 17h16" />,
+/** Ícones do menu de baixo. */
+const ICONS: Record<string, IconName> = {
+  "/": "casa",
+  "/lobbies": "gente",
+  "/agenda": "agenda",
+  "/ranking": "trofeu",
 };
-
-function Icon({ name }: { name: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden
-      className="size-6"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {ICONS[name]}
-    </svg>
-  );
-}
 
 const isActive = (path: string, href: string) =>
   href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
@@ -85,8 +44,8 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
   }, [open]);
 
   const tab = (active: boolean) =>
-    `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 font-display text-[0.7rem] font-semibold uppercase tracking-wider transition-colors ${
-      active ? "text-amber-400" : "text-zinc-400 active:text-zinc-100"
+    `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-meta font-medium transition-colors ${
+      active ? "text-amber-300" : "text-zinc-300 active:text-zinc-100"
     }`;
 
   return (
@@ -138,7 +97,7 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
               <li key={m.href} className="flex flex-1">
                 <Link href={m.href} aria-current={active ? "page" : undefined} className={tab(active)}>
                   {active && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-amber-500" />}
-                  <Icon name={m.href} />
+                  <Icon name={ICONS[m.href] ?? "menu"} className="size-6" />
                   {m.label}
                 </Link>
               </li>
@@ -151,7 +110,7 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
               onClick={() => setOpen((o) => !o)}
               className={tab(open || moreActive)}
             >
-              <Icon name="mais" />
+              <Icon name="menu" className="size-6" />
               Mais
             </button>
           </li>

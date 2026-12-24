@@ -226,7 +226,7 @@ test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
 
   await test.step("organizador cria o lobby marcado como treino", async () => {
     lobby = await createLobby(org, "bo1", { practice: true });
-    await expect(org.getByRole("heading", { level: 1 })).toContainText("Treino");
+    await expect(org.locator("main section:has(h1)").getByText("Treino", { exact: true })).toBeVisible();
     await expect(org.getByText(/não mexe em RP, ranking/).first()).toBeVisible();
     await org.goto("/lobbies");
     await expect(org.locator(`a[href="${lobby}"]`)).toContainText("Treino");

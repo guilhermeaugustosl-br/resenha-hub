@@ -16,6 +16,8 @@ export type ActiveLobby = {
   confirmed: number;
   waiting: number;
   iAmIn: boolean;
+  /** Confirmados na ordem de entrada (a fila fica de fora). */
+  faces: { nickname: string; avatarUrl: string | null }[];
 };
 
 export async function activeLobbies(db: AnyDb, meId: string, limit = 30): Promise<ActiveLobby[]> {
@@ -34,6 +36,7 @@ export async function activeLobbies(db: AnyDb, meId: string, limit = 30): Promis
       confirmed: sql<number>`(select count(*)::int from ${lp} where ${lp.lobbyId} = ${l.id} and not ${lp.waitlist})`,
       waiting: sql<number>`(select count(*)::int from ${lp} where ${lp.lobbyId} = ${l.id} and ${lp.waitlist})`,
       iAmIn: sql<boolean>`exists(select 1 from ${lp} where ${lp.lobbyId} = ${l.id} and ${lp.playerId} = ${meId})`,
+      faces: sql<ActiveLobby["faces"]>`coalesce((select json_agg(json_build_object('nickname', p.nickname, 'avatarUrl', p.avatar_url) order by ${lp.joinedAt}) from ${lp} join players p on p.id = ${lp.playerId} where ${lp.lobbyId} = ${l.id} and not ${lp.waitlist}), '[]'::json)`,
     })
     .from(l)
     .leftJoin(schema.players, eq(schema.players.id, l.createdBy))

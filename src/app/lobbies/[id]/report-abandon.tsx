@@ -15,7 +15,7 @@ export function ReportAbandon({
 }) {
   const options = players.filter((p) => p.playerId !== meId && !reported.includes(p.playerId));
   return (
-    <details className="rounded-xl border border-zinc-800 px-4 py-3 text-sm">
+    <details className="painel px-4 py-3 text-sm">
       <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">Alguém abandonou a partida?</summary>
       {reported.length > 0 && (
         <p className="mt-2 text-xs text-zinc-500">

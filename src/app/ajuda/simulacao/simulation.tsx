@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { LobbySteps } from "@/app/lobbies/[id]/steps";
 import { SlotsBar, StatusPill } from "@/components/lobby-card";
+import { Badge } from "@/components/ui";
 import { mapArtStyle } from "@/components/map-art";
 import type { LobbyStatus } from "@/lib/lobby";
 import { startTour, useTour } from "@/lib/tour-store";
@@ -69,7 +70,7 @@ export function Simulation({ nickname }: { nickname: string }) {
           <div>
             <div className="flex items-center gap-2">
               {status !== "finished" && <StatusPill status={status} />}
-              <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-display text-xs font-bold tracking-wider text-zinc-200">MD1</span>
+              <Badge>MD1</Badge>
             </div>
             <h1 className="mt-1 text-3xl font-bold">Hoje, 21:00</h1>
           </div>

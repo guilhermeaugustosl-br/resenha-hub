@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { checkIn } from "@/app/actions/discipline";
 import type { FormState } from "@/app/actions/types";
 import { SubmitButton } from "@/components/submit-button";
+import { buttonClass } from "@/components/ui";
 
 /** Botão "Estou pronto" com aviso quando o check-in não passa. */
 export function CheckinButton({ lobbyId }: { lobbyId: string }) {
@@ -13,12 +14,12 @@ export function CheckinButton({ lobbyId }: { lobbyId: string }) {
       <input type="hidden" name="id" value={lobbyId} />
       <SubmitButton
         pending="Confirmando…"
-        className="w-full rounded-md bg-emerald-500 px-4 py-3 text-lg font-bold text-zinc-950 hover:bg-emerald-400 sm:w-auto"
+        className={`${buttonClass("confirmar", "lg")} w-full sm:w-auto`}
       >
         Estou pronto
       </SubmitButton>
       {state.error && (
-        <p role="alert" className="mt-2 text-sm text-red-400">
+        <p role="alert" className="mt-2 text-sm text-ruim">
           {state.error}
         </p>
       )}

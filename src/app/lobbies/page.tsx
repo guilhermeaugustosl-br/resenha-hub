@@ -1,5 +1,7 @@
-import Link from "next/link";
-import { LobbyCard } from "@/components/lobby-card";
+import { Icon } from "@/components/icons";
+import { LobbyCard, LobbyFeature, splitLobbies } from "@/components/lobby-card";
+import { PageHeader } from "@/components/page-header";
+import { ButtonLink, Panel } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -10,34 +12,44 @@ export const metadata = { title: "Lobbies · RESENHA HUB" };
 
 export default async function LobbiesPage() {
   const me = await requirePlayer();
-  const rows = await activeLobbies(getDb() as AnyDb, me.id);
+  const { main, others } = splitLobbies(await activeLobbies(getDb() as AnyDb, me.id));
+  const canCreate = hasRole(me.role, "organizer");
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow text-amber-500">Mix da Resenha</p>
-          <h1 className="text-4xl font-bold">Lobbies</h1>
-        </div>
-        {hasRole(me.role, "organizer") && (
-          <Link href="/lobbies/novo" className="btn btn-glow rounded-md bg-amber-500 px-4 py-2 text-zinc-950 hover:bg-amber-400">
-            <span aria-hidden>+</span> Criar lobby
-          </Link>
-        )}
-      </div>
-      {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-800 p-8 text-center text-zinc-500">
-          Nenhum lobby aberto agora.{" "}
-          {hasRole(me.role, "organizer") ? "Crie o primeiro!" : "Os organizadores avisam quando abrir."}
-        </p>
+    <div className="ambiente flex flex-col gap-6 sm:gap-8">
+      <PageHeader
+        title="Lobbies"
+        actions={
+          canCreate && (
+            <ButtonLink href="/lobbies/novo" variant={main ? "secundario" : "principal"}>
+              <Icon name="mais" /> Criar lobby
+            </ButtonLink>
+          )
+        }
+      >
+        Mix da Resenha
+      </PageHeader>
+      {main ? (
+        <LobbyFeature r={main} />
       ) : (
-        <ul className="stagger grid gap-3 md:grid-cols-2">
-          {rows.map((r) => (
-            <li key={r.id}>
-              <LobbyCard r={r} />
-            </li>
-          ))}
-        </ul>
+        <Panel className="py-10 text-center">
+          <p className="font-display text-xl font-bold uppercase text-cream">Nenhum lobby aberto agora</p>
+          <p className="mt-1 text-sm text-zinc-300">
+            {canCreate ? "Crie o primeiro e a galera recebe o aviso." : "Os organizadores avisam quando abrir."}
+          </p>
+        </Panel>
+      )}
+      {others.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="section-title text-xl">Outros lobbies</h2>
+          <ul className="stagger grid gap-4 md:grid-cols-2">
+            {others.map((r) => (
+              <li key={r.id}>
+                <LobbyCard r={r} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

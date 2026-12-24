@@ -78,7 +78,7 @@ export function startTour(id: string) {
 
 function goTo(id: string, step: number, dir: 1 | -1) {
   const wasDone = get().progress[id]?.done ?? false;
-  set({ active: { id, step, dir }, invited: true, progress: { ...get().progress, [id]: { step, done: wasDone } } });
+  set({ active: { id, step, dir }, progress: { ...get().progress, [id]: { step, done: wasDone } } });
 }
 
 /** Anda no tour. Depois do último passo, marca como feito. */

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { makeTeams } from "@/app/actions/lobbies";
 import type { FormState } from "@/app/actions/types";
 import { SubmitButton } from "@/components/submit-button";
+import { buttonClass } from "@/components/ui";
 import { rolesText, type PlayerRoles } from "@/lib/cs-roles";
 
 /**
@@ -21,7 +22,7 @@ export function MakeTeams({
 }) {
   const [state, action] = useActionState<FormState, FormData>(makeTeams, {});
   return (
-    <form action={action} className="rounded-xl border border-amber-700/60 bg-amber-500/5 p-4">
+    <form action={action} className="painel border-amber-700 p-4 sm:p-6">
       <input type="hidden" name="id" value={lobbyId} />
       <p className="mb-3 text-sm text-zinc-300">
         Check-in completo. Escolha os 2 capitães (pode ser você): eles ficam em times opostos e só eles fazem o veto.
@@ -35,7 +36,7 @@ export function MakeTeams({
               name={name}
               required
               defaultValue=""
-              className="min-h-10 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5"
+              className="min-h-11 rounded-controle border border-linha-campo bg-zinc-950 px-3 text-base"
             >
               <option value="" disabled>
                 Escolha…
@@ -53,14 +54,14 @@ export function MakeTeams({
       </div>
       <fieldset className="mb-3 grid gap-2 sm:grid-cols-2">
         <legend className="mb-1 text-sm text-zinc-400">Como montar os times</legend>
-        <label className="flex cursor-pointer gap-2 rounded-lg border border-zinc-700 p-3 text-sm has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">
+        <label className="flex cursor-pointer gap-2 rounded-controle border border-linha-campo p-3 text-sm has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">
           <input type="radio" name="mode" value="balanced" defaultChecked className="mt-0.5 accent-amber-500" />
           <span>
             <strong className="block text-zinc-100">Balanceado</strong>
             <span className="text-zinc-400">O site divide pelo RP, o mais equilibrado possível.</span>
           </span>
         </label>
-        <label className="flex cursor-pointer gap-2 rounded-lg border border-zinc-700 p-3 text-sm has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">
+        <label className="flex cursor-pointer gap-2 rounded-controle border border-linha-campo p-3 text-sm has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10">
           <input type="radio" name="mode" value="draft" className="mt-0.5 accent-amber-500" />
           <span>
             <strong className="block text-zinc-100">Draft dos capitães</strong>
@@ -70,12 +71,12 @@ export function MakeTeams({
       </fieldset>
       <SubmitButton
         pending="Montando…"
-        className="rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400"
+        className={buttonClass()}
       >
         Montar times
       </SubmitButton>
       {state.error && (
-        <p role="alert" className="mt-2 text-sm text-red-400">
+        <p role="alert" className="mt-2 text-sm text-ruim">
           {state.error}
         </p>
       )}

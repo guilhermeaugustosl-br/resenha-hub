@@ -190,6 +190,25 @@
     0 16px 32px -16px rgb(0 0 0 / 0.8);
 }
 
+/*
+ * Foto de mapa atrás da página (lista de lobbies e sala). Basta um elemento da página ter
+ * `ambiente`. Fica no body porque o conteúdo tem transform, que prenderia o `fixed` nele.
+ * É decoração: não indica o mapa do lobby.
+ */
+body:has(.ambiente)::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(11 9 7 / 0.7), rgb(11 9 7 / 0.25) 55%, rgb(11 9 7 / 0.4)),
+    linear-gradient(rgb(11 9 7 / 0.66), rgb(11 9 7 / 0.78) 45%, rgb(11 9 7 / 0.97)),
+    url(/maps/mirage.webp) center / cover;
+  filter: saturate(0.7) sepia(0.25);
+}
+
 /* Título de seção com o risco dourado na frente */
 @utility section-title {
   display: flex;
