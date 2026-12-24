@@ -11,6 +11,15 @@ const pages = new Map<string, Page>();
 const pageOf = (nick: string) => pages.get(nick)!;
 const squad = players.slice(1, 10);
 let org: Page;
+/** Nenhuma largura pode criar rolagem para os lados (celular, tablet e computador). */
+async function noSideScroll(page: Page) {
+  const back = page.viewportSize()!;
+  for (const width of [375, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  }
+  await page.setViewportSize(back);
+}
 const db = () => postgres(process.env.DATABASE_URL!, { max: 1 });
 
 test.beforeAll(async ({ browser }) => {
@@ -49,46 +58,129 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
     await org.getByLabel("Capitão 2").selectOption({ label: capB.nick });
     await org.getByLabel(/Draft dos capitães/).check();
     await org.getByRole("button", { name: "Montar times" }).click();
-    await expect(org.getByRole("heading", { name: "Draft dos capitães" })).toBeVisible();
+    await expect(org.getByRole("heading", { name: "Draft Room" })).toBeVisible();
     await org.getByRole("button", { name: "2", exact: true }).click();
     await expect(org.getByText("Você escolheu 2. Esperando o outro capitão.")).toBeVisible();
     // Quem não é capitão não joga e não vê o número.
     await plain.goto(lobby);
     await expect(plain.getByRole("button", { name: "2", exact: true })).toHaveCount(0);
-    await expect(plain.getByText("✔ já escolheu (número escondido)")).toHaveCount(1);
+    await expect(plain.getByText("Já escolheu", { exact: true })).toHaveCount(1);
     await expect(plain.getByText(/jogou/)).toHaveCount(0);
+    await noSideScroll(plain);
+    // O capitão 2 faz o draft inteiro no celular.
     const b = pageOf(capB.nick);
+    await b.setViewportSize({ width: 390, height: 844 });
     await b.goto(lobby);
     await b.getByRole("button", { name: "3", exact: true }).click();
     await expect(b.getByText(/soma 5 \(ímpar\)/)).toBeVisible();
   });
 
+  const myTurn = (p: Page) => p.getByRole("heading", { name: "Sua vez de escolher" });
+  const cards = (p: Page) => p.getByRole("button", { name: /^Selecionar / });
+  const pickButton = (p: Page) => p.getByRole("button", { name: "Escolher", exact: true });
+  /** Quem está na vez e quem espera, segundo a própria página. */
+  const turns = async () => {
+    const b = pageOf(capB.nick);
+    await org.goto(lobby);
+    await expect(myTurn(org).or(org.getByRole("heading", { name: /^Vez do time / }))).toBeVisible();
+    const onTurn = (await myTurn(org).isVisible()) ? org : b;
+    await onTurn.goto(lobby);
+    await expect(myTurn(onTurn)).toBeVisible();
+    return { onTurn, waiting: onTurn === org ? b : org };
+  };
+
+  await test.step("draft: escolha em dois passos, ao vivo e sem escolha dupla", async () => {
+    const { onTurn, waiting } = await turns();
+    // Funções na carta e card de stats pelo ícone, sem atrapalhar a escolha.
+    await expect(onTurn.getByRole("button", { name: `Selecionar ${squad[1].nick}` })).toContainText("AWPer");
+    await onTurn.getByRole("button", { name: `Ver stats de ${squad[1].nick}` }).click();
+    await expect(onTurn.getByRole("dialog", { name: `Stats de ${squad[1].nick}` })).toContainText("Support");
+    await onTurn.keyboard.press("Escape");
+
+    // Quem espera ou só assiste vê as cartas, mas não tem o que apertar.
+    for (const p of [waiting, plain]) {
+      await p.goto(lobby);
+      await expect(p.getByRole("heading", { name: /^Vez do time / })).toBeVisible();
+      await expect(cards(p)).toHaveCount(0);
+    }
+
+    // Outra aba do mesmo capitão fica parada na 1ª escolha.
+    const stale = await onTurn.context().newPage();
+    await stale.goto(lobby);
+    await cards(stale).nth(1).click();
+
+    // Um toque só seleciona; cancelar e Esc soltam.
+    await cards(onTurn).first().click();
+    await expect(onTurn.getByText("Escolha definitiva")).toBeVisible();
+    await noSideScroll(onTurn);
+    await onTurn.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await expect(pickButton(onTurn)).toHaveCount(0);
+    await expect(onTurn.getByText("0/8 escolhidos")).toBeVisible();
+
+    // Só com o teclado: Enter seleciona, o foco vai para "Escolher", Enter confirma.
+    await cards(onTurn).first().focus();
+    await onTurn.keyboard.press("Enter");
+    await expect(pickButton(onTurn)).toBeFocused();
+    await onTurn.keyboard.press("Escape");
+    await expect(cards(onTurn).first()).toBeFocused();
+    await onTurn.keyboard.press("Enter");
+    await expect(pickButton(onTurn)).toBeFocused();
+    await onTurn.keyboard.press("Enter");
+    await expect(onTurn.getByText("1/8 escolhidos")).toBeVisible();
+
+    // A outra aba tenta escolher de novo: erro na tela e nenhuma escolha a mais.
+    await pickButton(stale).click();
+    await expect(stale.getByRole("alert").filter({ hasText: "Não é a sua vez." })).toBeVisible();
+    await expect(stale.getByText("1/8 escolhidos")).toBeVisible();
+    await expect(pickButton(stale)).toHaveCount(0);
+    await stale.close();
+
+    // O outro capitão recebe a vez sem recarregar a página (volta do app no celular).
+    await expect(waiting.getByText("0/8 escolhidos")).toBeVisible();
+    await waiting.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(myTurn(waiting)).toBeVisible();
+    await expect(waiting.getByText("1/8 escolhidos")).toBeVisible();
+  });
+
+  await test.step("draft: desfazer pede confirmação e o novo draft começa limpo", async () => {
+    const { onTurn } = await turns();
+    await cards(onTurn).first().click();
+    await expect(pickButton(onTurn)).toBeVisible();
+    await expect(plain.getByRole("button", { name: "Desfazer times" })).toHaveCount(0);
+    await org.getByRole("button", { name: "Desfazer times" }).click();
+    await expect(org.getByText("Isso apaga todas as escolhas do draft.")).toBeVisible();
+    await org.getByRole("button", { name: "Apagar e desfazer" }).click();
+    await org.getByLabel("Capitão 1").selectOption({ label: `${capA.nick} (você)` });
+    await org.getByLabel("Capitão 2").selectOption({ label: capB.nick });
+    await org.getByLabel(/Draft dos capitães/).check();
+    await org.getByRole("button", { name: "Montar times" }).click();
+    await org.getByRole("button", { name: "1", exact: true }).click();
+    await expect(org.getByText(/^Você escolheu 1/)).toBeVisible();
+    const b = pageOf(capB.nick);
+    await b.goto(lobby);
+    await b.getByRole("button", { name: "1", exact: true }).click();
+    await expect(b.getByText(/soma 2 \(par\)/)).toBeVisible();
+    for (const p of [org, b]) await expect(pickButton(p)).toHaveCount(0);
+  });
+
   await test.step("draft: escolhas alternadas até fechar 5x5", async () => {
     for (let i = 0; i < 8; i++) {
-      // A página diz de quem é a vez; o capitão da vez escolhe o 1º disponível.
-      await org.goto(lobby);
-      const turn = org.getByText("Sua vez: escolha um jogador.").or(org.getByText(/^Vez do time /));
-      await expect(turn).toBeVisible();
-      const c = (await org.getByText("Sua vez: escolha um jogador.").isVisible()) ? org : pageOf(capB.nick);
-      await c.goto(lobby);
-      await expect(c.getByText("Sua vez: escolha um jogador.")).toBeVisible();
-      await expect(c.getByText(`${i}/8 escolhidos`)).toBeVisible();
-      if (i === 0) {
-        // Funções e card de stats na lista do draft, sem atrapalhar a escolha.
-        const opt = c.locator("div", { has: c.getByRole("button", { name: `Ver stats de ${squad[1].nick}` }) }).last();
-        await expect(opt).toContainText("AWPer");
-        await c.getByRole("button", { name: `Ver stats de ${squad[1].nick}` }).click();
-        await expect(c.getByRole("dialog", { name: `Stats de ${squad[1].nick}` })).toContainText("Support");
-        await c.keyboard.press("Escape");
-      }
-      await c.locator("form button[name=playerId]:enabled").first().click();
-      await expect(c.getByText(`${i}/8 escolhidos`)).toHaveCount(0);
+      const { onTurn } = await turns();
+      await expect(onTurn.getByText(`${i}/8 escolhidos`)).toBeVisible();
+      await cards(onTurn).first().click();
+      await pickButton(onTurn).click();
+      await expect(onTurn.getByText(`${i + 1}/8 escolhidos`)).toBeVisible();
     }
+    // Quem não organiza vê os times, sem o botão de confirmar.
+    await plain.goto(lobby);
+    await expect(plain.getByRole("heading", { name: "Times fechados" })).toBeVisible();
+    await expect(plain.getByRole("button", { name: "Confirmar times" })).toHaveCount(0);
     await org.goto(lobby);
-    await expect(org.getByRole("heading", { name: "Times" })).toBeVisible();
+    await expect(org.getByRole("heading", { name: "Times fechados" })).toBeVisible();
     await expect(org.getByRole("button", { name: "Sortear de novo" })).toHaveCount(0);
     // Composição pelas funções principais no time de quem pegou o AWPer.
-    await expect(org.getByText("AWPer", { exact: true }).first()).toBeVisible();
+    await expect(org.getByRole("listitem").filter({ hasText: "AWP: coberta" })).toBeVisible();
+    await noSideScroll(org);
     await org.getByRole("button", { name: "Confirmar times" }).click();
     await expect(org.getByRole("heading", { name: "Veto de mapas" })).toBeVisible();
     await playVeto(org, pageOf, lobby);
@@ -130,7 +222,7 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
       expect((await sql`select count(*)::int n from matches where lobby_id = ${id}`)[0].n).toBe(1);
       expect((await sql`select count(*)::int n from match_draft_picks p join matches m on m.id = p.match_id where m.lobby_id = ${id}`)[0].n).toBe(8);
       expect((await sql`select count(*)::int n from audit_log where action = 'match.server_released' and entity_id = ${id}`)[0].n).toBe(1);
-      expect((await sql`select count(*)::int n from audit_log where action = 'draft.parity_revealed' and entity_id = ${id}`)[0].n).toBe(1);
+      expect((await sql`select count(*)::int n from audit_log where action = 'draft.parity_revealed' and entity_id = ${id}`)[0].n).toBe(2);
     } finally {
       await sql.end();
     }

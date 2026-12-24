@@ -71,7 +71,8 @@ export default async function OrganizerGuidePage() {
           </li>
           <li>
             <strong>Draft dos capitães</strong> (opção ao montar): cada capitão escolhe 1 a 5 em segredo, a soma par
-            ou ímpar decide quem começa, e eles escolhem um jogador por vez. Errou o par ou ímpar? Dá para reiniciar
+            ou ímpar decide quem começa, e eles escolhem um jogador por vez na
+            Draft Room: tocar na carta seleciona, <strong>Escolher</strong> confirma e não tem volta. Errou o par ou ímpar? Dá para reiniciar
             antes da 1ª escolha (fica registrado).
           </li>
           <li>

@@ -20,7 +20,8 @@ cada uma na sua sessão:
    veto termina sozinho, com a partida em jogo. (O relógio da vez também é
    adiantado no banco.)
 7. sala da partida (`e2e/sala-partida.spec.ts`): draft dos capitães (par ou
-   ímpar secreto, escolhas alternadas), veto, PARTIDA LIBERADA uma vez só, o
+   ímpar secreto, escolha em dois passos no computador e no celular, só com o
+   teclado, duas abas do mesmo capitão, desfazer e refazer), veto, PARTIDA LIBERADA uma vez só, o
    lobby vira /partidas/[id] para todos, recarregar mantém o estado e o
    organizador fecha pelo lobby com ?gerenciar=1. Sem servidor CS2: o servidor
    cadastrado não tem RCON, então a liberação cai no plano B (comando). No
