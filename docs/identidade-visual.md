@@ -26,7 +26,8 @@ A mira com a xícara continua como símbolo pequeno (cabeçalho, ícones).
 | Dourado (ação, destaque) | `#e89f1a` | `bg-amber-500` / `text-amber-500` |
 
 As escalas `zinc` e `amber` do Tailwind foram trocadas em `src/app/globals.css` pelas cores da marca,
-então qualquer classe `zinc-*` ou `amber-*` já sai na paleta. Verde e vermelho continuam para vitória/erro.
+então qualquer classe `zinc-*` ou `amber-*` já sai na paleta. O verde e o vermelho
+das telas atuais (`emerald-*`, `red-*`) servem para resultado e para erro; nas telas novas cada um tem a sua cor (abaixo).
 
 ## Tipografia
 - **Permanent Marker** (`font-brush`): só no logo e em destaques grandes, como o "RESENHA" do cartaz.
@@ -40,6 +41,49 @@ Classes utilitárias em `src/app/globals.css`, para não repetir cor e fonte pá
 - `surface`: cartão padrão com relevo leve. `section-title`: subtítulo com o risco dourado.
 - `eyebrow`: rótulo pequeno em caixa alta (RATING, POSIÇÃO…).
 - Todo `h2` sai em caixa alta; um grão leve de pôster fica por cima do site inteiro.
+
+## Design System (dez/2026)
+A base das telas novas. As telas atuais ainda usam o visual acima; cada uma troca no seu próprio PR.
+Nada novo muda o valor de `zinc`, `amber`, `surface` ou `btn`.
+
+### O que cada cor significa
+| Cor | Token | Uso |
+| --- | --- | --- |
+| Dourado | `amber-*` | Ação e o **meu** time. O adversário fica neutro (`zinc-300`) |
+| Verde e vermelho fortes | `vitoria`, `derrota` | **Só** resultado de partida: lateral, quadro V/D, placar. Em texto pequeno, `derrota-hi` |
+| Verde e vermelho suaves | `ok`, `ruim` | Deu certo, erro, perigo |
+| Azul | `azul`, `azul-hi` | Informação. Nunca identifica um time |
+| Laranja | `impacto` | Rating de alto impacto (1,8 ou mais) |
+| Neutros | `superficie-alta`, `linha-campo` | Fundo de selo e item em foco; contorno de campo e botão |
+
+- Quem não jogou a partida não tem "meu time": os dois nomes ficam neutros.
+- A cor nunca vai sozinha: o resultado leva V ou D, o selo leva o nome do estado.
+- `src/components/contrast.test.ts` lê as cores das próprias peças e mede o contraste sobre a página e os
+  painéis, também com o mouse em cima (4,5:1 em texto, 3:1 em contorno).
+
+### Medidas
+- Texto: `text-meta` (12 px, o mínimo), `text-sm`, `text-base`, `text-titulo` (36 px) e `text-heroi` (48 px).
+- Cantos: `rounded-controle` (8 px), `rounded-cartao` (16 px) e `rounded-palco` (24 px, só na Draft Room).
+- Movimento: `duration-100`, `duration-200` ou `duration-300` com `ease-saida`. Só `transform` e `opacity`,
+  e sempre com saída para quem pede menos movimento.
+- Área de toque: 44 px (`min-h-11`) em tudo que se toca.
+
+### Nível de efeito
+0. Calmo: formulários e gerenciamento interno, sem efeito.
+1. Padrão: `<Panel>`, relevo leve.
+2. Destaque: `<Panel destaque>`, no máximo um por página.
+3. Imersivo: só a Draft Room.
+
+### Peças (`src/components/ui.tsx`)
+- `<Button variant>` e `<ButtonLink variant>`: `principal` (um por bloco), `secundario`, `leve`, `confirmar`, `perigo`;
+  `size="lg"` para a ação da página. Sem `variant`, o `Button` é o de sempre e não aceita `size`.
+  Link não trava: ação indisponível é `<Button variant disabled>`. No `SubmitButton`, use `buttonClass("principal")`.
+- `<Field novo>`, `<Select>` e `<Textarea>`: rótulo sempre visível; dica e erro aparecem juntos e ligados ao campo;
+  `required` já escreve "(obrigatório)". Migre o formulário inteiro de uma vez, para não misturar os dois visuais.
+- `<Alert novo kind>`: `error`, `ok` ou `info`.
+- `<Badge tone>`: selo de estado, com `dot` para "acontecendo agora".
+- `<PageHeader title actions>` (`page-header.tsx`): topo de página.
+- `<Icon name>` (`icons.tsx`): enfeite por padrão; `label` só quando o ícone é a única informação.
 
 Navegação: no celular, barra fixa embaixo (`src/components/mobile-nav.tsx`) com Início, Lobbies,
 Ranking, Partidas e "Mais" (resto do menu + Sair). No computador, menu no topo com as telas de

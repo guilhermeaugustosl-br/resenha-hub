@@ -1,0 +1,79 @@
+import type { ReactNode } from "react";
+
+/** Ícones do site: traço de 1,75 em caixa de 24, herdam a cor do texto. */
+const ICONS = {
+  casa: <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />,
+  gente: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6M16 4.8a3.5 3.5 0 010 6.4M18 14.6c2 .9 3.2 2.7 3.5 5.4" />
+    </>
+  ),
+  agenda: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" />
+    </>
+  ),
+  trofeu: <path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4c0 3 1.5 5 4.2 5M16 6h4c0 3-1.5 5-4.2 5M12 14v4M8 20h8" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  sino: <path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 21h4" />,
+  ajuda: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .8-1.5 1.2-1.5 2.3M12 17v.01" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8v.01" />
+    </>
+  ),
+  alerta: <path d="M12 4l9 16H3zM12 10v4M12 17v.01" />,
+  ok: <path d="M5 12.5l4.5 4.5L19 7" />,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
+  mais: <path d="M12 5v14M5 12h14" />,
+  busca: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4.5 4.5" />
+    </>
+  ),
+  baixa: <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />,
+  externo: <path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" />,
+  seta: <path d="M9 5l7 7-7 7" />,
+  volta: <path d="M15 5l-7 7 7 7" />,
+  barras: <path d="M6 20v-6M12 20V5M18 20v-9" />,
+  ajusta: (
+    <>
+      <path d="M4 8h10M18 8h2M4 16h2M10 16h10" />
+      <circle cx="16" cy="8" r="2" />
+      <circle cx="8" cy="16" r="2" />
+    </>
+  ),
+  bandeira: <path d="M5 21V4M5 5c4-2.5 8 2.5 13 0v9c-5 2.5-9-2.5-13 0" />,
+  estrela: <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" />,
+} satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof ICONS;
+
+/** Enfeite por padrão. Passe `label` só quando o ícone for a única informação. */
+export function Icon({ name, label, className = "size-5" }: { name: IconName; label?: string; className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      className={`shrink-0 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {ICONS[name]}
+    </svg>
+  );
+}
