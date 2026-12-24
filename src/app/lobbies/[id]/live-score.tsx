@@ -22,7 +22,7 @@ export function LiveScore({
   return (
     <section
       aria-live="polite"
-      className="flex flex-col gap-2 rounded-xl border border-emerald-700/60 bg-emerald-500/5 p-4"
+      className="flex flex-col gap-2 painel border-emerald-700/60 p-4"
     >
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-emerald-400">
         <span className="relative flex h-2 w-2">

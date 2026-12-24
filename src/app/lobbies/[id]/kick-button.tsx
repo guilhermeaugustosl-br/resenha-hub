@@ -2,7 +2,9 @@
 
 import { useRef } from "react";
 import { kickFromLobby } from "@/app/actions/lobbies";
+import { Icon } from "@/components/icons";
 import { SubmitButton } from "@/components/submit-button";
+import { buttonClass } from "@/components/ui";
 
 /**
  * "remover" com confirmação: abre uma janela por cima da página (o resto fica
@@ -27,17 +29,17 @@ export function KickButton({
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className="-my-2 -mr-2 ml-1 min-h-10 rounded px-2 text-xs text-zinc-400 hover:text-red-400"
+        className="-my-2 -mr-1 flex size-11 shrink-0 items-center justify-center rounded-controle text-zinc-400 hover:bg-superficie-alta hover:text-ruim"
         aria-label={`Remover ${nickname} ${label}`}
       >
-        remover
+        <Icon name="x" className="size-4" />
       </button>
       <dialog
         ref={dialog}
         aria-labelledby={`kick-${playerId}`}
         // Toque fora da caixa (no fundo escuro) cancela.
         onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
-        className="rh-pop m-auto w-[min(92vw,22rem)] rounded-xl border border-red-900/70 bg-zinc-950 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-[2px]"
+        className="rh-pop m-auto w-[min(92vw,22rem)] rounded-cartao border border-zinc-700 bg-zinc-950 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-[2px]"
       >
         <form action={kickFromLobby} className="flex flex-col gap-4 p-5">
           <input type="hidden" name="id" value={lobbyId} />
@@ -54,13 +56,13 @@ export function KickButton({
               type="button"
               autoFocus
               onClick={() => dialog.current?.close()}
-              className="min-h-11 rounded-md border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-200 hover:border-zinc-500"
+              className={buttonClass("secundario")}
             >
               Cancelar
             </button>
             <SubmitButton
               pending="Removendo…"
-              className="min-h-11 rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500"
+              className={buttonClass("perigo")}
             >
               Sim, remover
             </SubmitButton>

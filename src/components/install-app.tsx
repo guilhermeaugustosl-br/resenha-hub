@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { buttonClass } from "@/components/ui";
 import { detectPlatform, dismissedRecently, installPath, type InstallPath } from "@/lib/install-app";
 
 /**
@@ -262,19 +263,19 @@ export function InstallAppBanner() {
     <>
       <section
         aria-label="Instalar o app"
-        className="flex w-full items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-left sm:p-4"
+        className="flex w-full flex-wrap items-center gap-3 rounded-cartao border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-left sm:flex-nowrap sm:gap-4"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon-192.png" alt="" width={44} height={44} className="size-11 shrink-0 rounded-xl" />
+        <img src="/icon-192.png" alt="" width={44} height={44} className="size-11 shrink-0 rounded-controle" />
         <div className="min-w-0 flex-1">
           <p className="font-display text-lg leading-tight font-bold uppercase text-cream">Instale o app da Resenha</p>
-          <p className="text-sm text-zinc-400">{texto}</p>
+          <p className="text-sm text-zinc-300">{texto}</p>
         </div>
-        <div className="flex shrink-0 flex-col items-stretch gap-1 sm:flex-row sm:items-center">
+        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           <button
             type="button"
             onClick={install}
-            className="btn flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-amber-500 px-3 font-display font-bold uppercase tracking-wider text-zinc-950 hover:bg-amber-400"
+            className={`${buttonClass("principal")} flex-1 sm:flex-none`}
           >
             <DownloadIcon />
             Instalar
@@ -285,7 +286,7 @@ export function InstallAppBanner() {
               localStorage.setItem(DISMISS_KEY, String(Date.now()));
               window.dispatchEvent(new Event("resenha-install"));
             }}
-            className="min-h-9 px-2 text-xs text-zinc-500 hover:text-zinc-200"
+            className="min-h-11 shrink-0 px-3 text-sm text-zinc-300 hover:text-zinc-100"
           >
             Agora não
           </button>

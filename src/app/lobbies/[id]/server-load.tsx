@@ -36,7 +36,7 @@ export function ReleaseBox({ lobbyId }: { lobbyId: string }) {
     if (state.href) router.push(state.href);
   }, [state.href, router]);
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-emerald-700/60 bg-emerald-500/5 p-4">
+    <section className="flex flex-col gap-3 painel border-emerald-700/60 p-4">
       <div>
         <h2 className="section-title">Liberar a partida</h2>
         <p className="text-sm text-zinc-400">
@@ -79,7 +79,7 @@ export function ServerTools({
   const [state, action, pending] = useActionState<FormState, FormData>(resendToServer, {});
   const command = state.command ?? pendingCommand ?? null;
   return (
-    <details open={!!pendingCommand} className="rounded-xl border border-sky-800/70 bg-sky-500/5 p-4 text-sm">
+    <details open={!!pendingCommand} className="painel border-sky-800/70 p-4 text-sm">
       <summary className="cursor-pointer font-semibold text-sky-300">Ferramentas do organizador</summary>
       <div className="mt-3 flex flex-col gap-3">
         <p className="text-zinc-400">

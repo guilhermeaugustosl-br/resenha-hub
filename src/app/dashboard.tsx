@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { LobbyCard } from "@/components/lobby-card";
+import type { ReactNode } from "react";
+import { Icon } from "@/components/icons";
+import { LobbyAside, LobbyCard, splitLobbies } from "@/components/lobby-card";
 import { LogoMark } from "@/components/logo";
 import { PatenteBadge } from "@/components/patente";
+import { ButtonLink, Panel } from "@/components/ui";
 import { getDb } from "@/db";
 import type { CurrentPlayer } from "@/lib/auth";
 import { formatLabel } from "@/lib/format";
@@ -20,25 +23,16 @@ import { toRp } from "@/lib/balance";
 const fmt = (x: number | null | undefined, casas: number, sufixo = "") =>
   x == null ? "–" : `${x.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}${sufixo}`;
 
-function Mini({ label, value, hint }: { label: string; value: string; hint: string }) {
+function Num({ label, value, hint, tone = "text-cream", small }: { label: string; value: ReactNode; hint?: string; tone?: string; small?: boolean }) {
   return (
-    <div className="flex items-baseline gap-1.5" title={hint}>
-      <span className="eyebrow text-zinc-500">{label}</span>
-      <span className="font-display text-lg leading-none font-bold tabular-nums text-cream">{value}</span>
+    <div title={hint} className={small ? "flex items-baseline gap-2" : undefined}>
+      <dt className="text-meta text-zinc-300 sm:text-sm">{label}</dt>
+      <dd className={`font-display font-bold tabular-nums ${small ? "text-xl leading-none" : "text-2xl leading-tight sm:text-[1.75rem]"} ${tone}`}>{value}</dd>
     </div>
   );
 }
 
-function Big({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
-  return (
-    <div className="flex flex-col">
-      <span className="eyebrow text-zinc-500">{label}</span>
-      <span className={`font-display text-3xl leading-tight font-bold tabular-nums ${accent ? "text-amber-400" : "text-cream"}`}>
-        {value}
-      </span>
-    </div>
-  );
-}
+const verMais = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-amber-300 hover:text-amber-200";
 
 const atalhos = [
   { href: "/ranking", titulo: "Ranking", texto: "Quem está no topo" },
@@ -55,7 +49,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
     playerProfile(db, me.id),
     PATENTES_VISIVEIS ? patenteDe(db, me.id).catch(() => null) : null,
     ranking(db),
-    activeLobbies(db, me.id, 4),
+    activeLobbies(db, me.id),
     matchAwards(db, { playerId: me.id }).catch(() => null),
   ]);
   const meuRating = awards?.rating.get(me.id) ?? null;
@@ -72,100 +66,125 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
   // Já vem no playerProfile (mesma consulta): nada novo no pool.
   const t = profile && profile.statMatches > 0 ? profile.totals : null;
 
+  const { main: destaque, others } = splitLobbies(lobbies);
+
   return (
     <div className="stagger flex flex-col gap-8">
-      <section className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-[radial-gradient(120%_140%_at_100%_0%,rgb(232_159_26/0.22),transparent_55%),linear-gradient(180deg,#1d1710,#110e0a)] p-5 sm:p-7">
-        {foto ? (
-          // Foto do jogador "sombreada" no fundo do card, sumindo para a esquerda e para baixo.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={foto}
-            alt=""
-            aria-hidden
-            referrerPolicy="no-referrer"
-            className="pointer-events-none absolute inset-y-0 right-0 h-full w-2/3 object-cover opacity-30 grayscale-[35%] [mask-image:linear-gradient(to_left,black_15%,transparent_95%)] sm:w-1/2"
-          />
-        ) : (
-          <LogoMark
-            cup={false}
-            className="pointer-events-none absolute -top-10 -right-10 size-56 text-amber-500 opacity-[0.09] sm:size-72"
-          />
-        )}
-        <div className="relative flex flex-col gap-5">
-          <div>
-            <p className="eyebrow text-amber-500">{roleLabel[me.role]}</p>
-            <h1 className="text-4xl leading-none font-bold sm:text-5xl">Fala, {me.nickname}!</h1>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-              {pat && <PatenteBadge p={pat} mostrarPontos />}
-              {streak >= 2 && <span className="text-emerald-400">🔥 {streak} vitórias seguidas</span>}
-              {streak <= -2 && <span className="text-zinc-400">{-streak} derrotas seguidas, bora virar</span>}
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-            <Big label="RP" value={profile && played > 0 ? String(toRp(profile.rating)) : "–"} accent />
-            <div className="flex flex-col">
-              <span className="eyebrow text-zinc-500">Rating</span>
-              <span className="mt-1 flex items-center gap-2">
-                {meuRating ? <RatingBadge value={meuRating.avg} /> : <span className="font-display text-3xl font-bold text-cream">–</span>}
-              </span>
-            </div>
-            <Big label="Posição" value={pos >= 0 ? `#${pos + 1}` : "–"} />
-            <Big label="Partidas" value={String(played)} />
-            <Big label="Vitórias" value={played ? `${Math.round((wins / played) * 100)}%` : "–"} />
-          </div>
-          <div
-            aria-label="Suas estatísticas nas partidas"
-            className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-amber-500/20 pt-3"
-          >
-            <Mini label="K/D" value={fmt(t?.kd, 2)} hint="Abates por morte" />
-            <Mini label="ADR" value={fmt(t?.adr, 1)} hint="Dano médio por round" />
-            <Mini label="HS" value={fmt(t?.hsPct, 1, "%")} hint="Abates com tiro na cabeça" />
-            {!t && <span className="text-xs text-zinc-500">Aparecem depois da primeira partida no servidor.</span>}
-          </div>
-          {last.length > 0 && (
-            <div className="flex items-center gap-2">
-              <span className="eyebrow text-zinc-500">Últimas</span>
-              <ol className="flex gap-1">
-                {last.map((m) => (
-                  <li key={m.matchId}>
-                    <Link
-                      href={`/partidas/${m.matchId}`}
-                      title={`${m.won ? "Vitória" : "Derrota"} · ${formatLabel[m.format]}`}
-                      className={`flex size-7 items-center justify-center rounded font-display text-sm font-bold ${
-                        m.won ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/15 text-red-300"
-                      }`}
-                    >
-                      {m.won ? "V" : "D"}
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </div>
+      <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
+        <section className="painel-destaque overflow-hidden bg-[radial-gradient(120%_140%_at_100%_0%,rgb(232_159_26/0.22),transparent_55%),linear-gradient(#1d1710,#110e0a)] p-4 sm:p-6">
+          {foto ? (
+            // Foto do jogador "sombreada" no fundo do card, sumindo para a esquerda.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={foto}
+              alt=""
+              aria-hidden
+              referrerPolicy="no-referrer"
+              className="pointer-events-none absolute inset-y-0 right-0 h-full w-3/4 object-cover opacity-35 grayscale-[35%] [mask-image:linear-gradient(to_left,black_15%,transparent_95%)] sm:w-2/3"
+            />
+          ) : (
+            <LogoMark
+              cup={false}
+              className="pointer-events-none absolute -top-8 -right-8 size-56 text-amber-500 opacity-[0.12] sm:size-72"
+            />
           )}
-          <Link
-            href={`/jogadores/${me.id}`}
-            className="btn self-start rounded-md border border-amber-500/40 px-4 py-2 text-sm font-semibold text-amber-300 hover:border-amber-400 hover:bg-amber-500/10 hover:text-amber-200"
-          >
-            Ver minhas estatísticas e histórico →
-          </Link>
-        </div>
-      </section>
+          <div className="relative flex flex-col gap-5">
+            <div>
+              <p className="text-sm text-amber-300">{roleLabel[me.role]}</p>
+              <h1 className="text-titulo font-bold wrap-break-word sm:text-heroi">Fala, {me.nickname}!</h1>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                {pat && <PatenteBadge p={pat} mostrarPontos />}
+                {streak >= 2 && <span className="text-vitoria">{streak} vitórias seguidas</span>}
+                {streak <= -2 && <span className="text-zinc-300">{-streak} derrotas seguidas, bora virar</span>}
+              </div>
+            </div>
+            <dl className="flex flex-wrap justify-between gap-x-3 gap-y-3 sm:gap-x-6">
+              <Num label="RP" value={profile && played > 0 ? toRp(profile.rating) : "–"} tone="text-amber-300" />
+              <Num label="Rating" value={meuRating ? <RatingBadge value={meuRating.avg} /> : "–"} />
+              <Num label="Posição" value={pos >= 0 ? `${pos + 1}º` : "–"} />
+              <Num label="Partidas" value={played} />
+              <Num label="Vitórias" value={played ? `${Math.round((wins / played) * 100)}%` : "–"} />
+            </dl>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-amber-500/25 pt-4">
+              <dl aria-label="Suas estatísticas nas partidas" className="flex flex-wrap gap-x-6 gap-y-2">
+                <Num small label="K/D" value={fmt(t?.kd, 2)} hint="Abates por morte" />
+                <Num small label="ADR" value={fmt(t?.adr, 1)} hint="Dano médio por round" />
+                <Num small label="HS" value={fmt(t?.hsPct, 1, "%")} hint="Abates com tiro na cabeça" />
+              </dl>
+              {!t && <p className="text-meta text-zinc-300">Aparecem depois da primeira partida no servidor.</p>}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              {last.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-zinc-300">Últimas</span>
+                  <ol className="flex gap-1">
+                    {last.map((m) => (
+                      <li key={m.matchId}>
+                        <Link
+                          href={`/partidas/${m.matchId}`}
+                          title={`${m.won ? "Vitória" : "Derrota"} · ${formatLabel[m.format]}`}
+                          className={`relative flex size-7 items-center justify-center rounded font-display text-sm font-bold text-zinc-950 after:absolute after:-inset-x-0.5 after:-inset-y-2 ${
+                            m.won ? "bg-vitoria" : "bg-derrota-hi"
+                          }`}
+                        >
+                          {m.won ? "V" : "D"}
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+              <Link href={`/jogadores/${me.id}`} className={verMais}>
+                Ver minhas estatísticas e histórico <Icon name="seta" className="size-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {destaque ? (
+          <LobbyAside r={destaque} />
+        ) : (
+          <Panel className="flex flex-col items-center justify-center gap-3 text-center">
+            <p className="font-display text-xl font-bold uppercase text-cream">Nenhum mix aberto agora.</p>
+            {hasRole(me.role, "organizer") ? (
+              <ButtonLink href="/lobbies/novo">Criar lobby</ButtonLink>
+            ) : (
+              <p className="text-sm text-zinc-300">Os organizadores avisam no sininho quando abrir.</p>
+            )}
+          </Panel>
+        )}
+      </div>
 
       {!me.steamId64 && (
         <section
           aria-label="Falta o SteamID64"
-          className="flex flex-col gap-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-cartao border border-amber-500/40 bg-amber-500/10 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div>
             <p className="font-bold text-amber-300">Falta seu SteamID64</p>
             <p className="text-sm text-zinc-300">Sem ele o servidor não te deixa entrar na partida. Leva 1 minuto.</p>
           </div>
-          <Link
-            href="/bem-vindo"
-            className="btn btn-glow self-start rounded-md bg-amber-500 px-4 py-2 text-zinc-950 hover:bg-amber-400 sm:self-auto"
-          >
+          <ButtonLink href="/bem-vindo" className="shrink-0 self-start sm:self-auto">
             Colar meu SteamID
-          </Link>
+          </ButtonLink>
+        </section>
+      )}
+
+      {others.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="section-title text-xl">Lobbies agora</h2>
+            <Link href="/lobbies" className={verMais}>
+              Ver todos <Icon name="seta" className="size-4" />
+            </Link>
+          </div>
+          <ul className="stagger grid gap-4 md:grid-cols-2">
+            {others.slice(0, 4).map((r) => (
+              <li key={r.id}>
+                <LobbyCard r={r} />
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -173,11 +192,11 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
         <section aria-label="Agenda" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className="section-title text-xl">Mix {dayLabel(agendaDia)}</h2>
-            <Link href="/agenda" className="font-display text-sm font-bold uppercase tracking-wider text-amber-400 hover:text-amber-300">
-              Agenda →
+            <Link href="/agenda" className={verMais}>
+              Agenda <Icon name="seta" className="size-4" />
             </Link>
           </div>
-          <Link href="/agenda" className="surface lift flex flex-col gap-3 p-4 hover:border-amber-500/60">
+          <Link href="/agenda" className="painel lift flex flex-col gap-3 p-4 hover:border-amber-500">
             <span className="flex items-end gap-1.5" aria-hidden>
               {agendaAbertos.map((h) => {
                 const pct = Math.max(6, Math.min(100, (h.count / AGENDA.minPlayers) * 100));
@@ -186,12 +205,12 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
                   <span key={h.hour} className="flex flex-1 flex-col items-center gap-1">
                     <span className="flex h-12 w-full items-end overflow-hidden rounded bg-zinc-800">
                       <span
-                        className={`w-full rounded ${ok ? "bg-emerald-500" : h.iVoted ? "bg-amber-400" : "bg-amber-500/60"}`}
+                        className={`w-full rounded ${ok ? "bg-ok" : h.iVoted ? "bg-amber-400" : "bg-amber-500/60"}`}
                         style={{ height: `${pct}%` }}
                       />
                     </span>
-                    <span className={`font-display text-xs tabular-nums ${h.iVoted ? "font-bold text-amber-300" : "text-zinc-500"}`}>
-                      {h.hour}
+                    <span className={`text-sm tabular-nums ${h.iVoted ? "font-bold text-amber-300" : "text-zinc-300"}`}>
+                      {h.hour}h
                     </span>
                   </span>
                 );
@@ -206,46 +225,21 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
         </section>
       )}
 
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="section-title text-xl">Lobbies agora</h2>
-          <Link href="/lobbies" className="font-display text-sm font-bold uppercase tracking-wider text-amber-400 hover:text-amber-300">
-            Ver todos →
-          </Link>
-        </div>
-        {lobbies.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-800 p-6 text-center">
-            <p className="text-zinc-400">Nenhum mix aberto agora.</p>
-            {hasRole(me.role, "organizer") ? (
-              <Link href="/lobbies/novo" className="btn btn-glow rounded-md bg-amber-500 px-4 py-2 text-zinc-950 hover:bg-amber-400">
-                Criar lobby
-              </Link>
-            ) : (
-              <p className="text-sm text-zinc-500">Os organizadores avisam no sininho quando abrir.</p>
-            )}
-          </div>
-        ) : (
-          <ul className="stagger grid gap-3 md:grid-cols-2">
-            {lobbies.map((r) => (
-              <li key={r.id}>
-                <LobbyCard r={r} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <nav aria-label="Atalhos" className="painel grid grid-cols-2 gap-px overflow-hidden bg-zinc-700/60 bg-none sm:grid-cols-4">
         {atalhos.map((a) => (
-          <Link key={a.href} href={a.href} className="group surface lift p-4 hover:border-amber-500/60">
-            <span className="block font-display text-lg font-bold uppercase text-cream">{a.titulo}</span>
-            <span className="block text-sm text-zinc-500">{a.texto}</span>
-            <span aria-hidden className="mt-2 block font-display text-amber-400 transition-transform group-hover:translate-x-1">
-              →
+          <Link
+            key={a.href}
+            href={a.href}
+            className="group flex items-center justify-between gap-2 bg-zinc-900 p-4 -outline-offset-2 transition-colors hover:bg-superficie-alta"
+          >
+            <span className="min-w-0">
+              <span className="block font-display text-lg leading-tight font-bold uppercase text-cream">{a.titulo}</span>
+              <span className="block text-sm text-zinc-300">{a.texto}</span>
             </span>
+            <Icon name="seta" className="size-4 text-amber-400" />
           </Link>
         ))}
-      </section>
+      </nav>
     </div>
   );
 }

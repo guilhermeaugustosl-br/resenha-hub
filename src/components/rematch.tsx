@@ -19,7 +19,7 @@ export function Rematch({
   const [state, action] = useActionState<FormState, FormData>(startRematch, {});
   if (!nextLobbyId && !canStart) return null;
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-amber-700/60 bg-amber-500/5 p-4 sm:flex-row sm:items-center">
+    <section className="flex flex-col gap-3 painel border-amber-700 p-4 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
         <h2 className="section-title text-lg">{nextLobbyId ? "Vai ter mais uma!" : "Bora mais uma?"}</h2>
         <p className="text-sm text-zinc-400">

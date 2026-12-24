@@ -434,6 +434,12 @@ export const tourById = (id: string) => TOURS.find((t) => t.id === id);
 
 export const toursFor = (role: Role, ts: boolean) => TOURS.filter((t) => hasRole(role, t.min) && (ts || !t.needsTs));
 
+/** Tours que a pessoa ainda não terminou, com o que ficou pela metade na frente. */
+export const pendingTours = (role: Role, ts: boolean, progress: TourSaved["progress"]) =>
+  toursFor(role, ts)
+    .filter((t) => !progress[t.id]?.done)
+    .sort((a, b) => Number((progress[b.id]?.step ?? 0) > 0) - Number((progress[a.id]?.step ?? 0) > 0));
+
 export const stepPath = (t: Tour, i: number) => t.steps[i]?.path ?? t.path;
 
 export type TourProgress = { step: number; done: boolean };

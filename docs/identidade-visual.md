@@ -86,8 +86,13 @@ Nada novo muda o valor de `zinc`, `amber`, `surface` ou `btn`.
 - `<Icon name>` (`icons.tsx`): enfeite por padrão; `label` só quando o ícone é a única informação.
 
 Navegação: no celular, barra fixa embaixo (`src/components/mobile-nav.tsx`) com Início, Lobbies,
-Ranking, Partidas e "Mais" (resto do menu + Sair). No computador, menu no topo com as telas de
+Agenda, Ranking e "Mais" (resto do menu + Sair). No computador, menu no topo com as telas de
 organização agrupadas em "Admin". Link novo vai no array `MAIN` de `header.tsx`.
 
-Peças reutilizáveis: `LobbyCard`, `StatusPill` e `SlotsBar` (`src/components/lobby-card.tsx`),
+Lista de lobbies e sala: foto de mapa atrás da página, ligada pela classe `ambiente` em um elemento da
+página (`globals.css`). É decoração, não diz o mapa do lobby. Todo texto corrido sobre ela vai dentro de
+um painel opaco; direto na foto, só título e rótulo a partir de `zinc-300`.
+
+Peças reutilizáveis: `LobbyCard` (listas), `LobbyFeature` (destaque de `/lobbies`), `LobbyAside` (início),
+`MapPhoto`, `StatusPill` e `SlotsBar` (`src/components/lobby-card.tsx`),
 `mapBackground()` (`src/components/map-art.ts`: foto do mapa em `public/maps`, ou fundo só de CSS para mapa sem foto).

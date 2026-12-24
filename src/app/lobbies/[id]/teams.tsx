@@ -60,8 +60,8 @@ function TeamCard({
   );
   const accent =
     side === "A"
-      ? "border-sky-700/80 bg-gradient-to-b from-sky-500/10 to-zinc-900/60"
-      : "border-amber-700/80 bg-gradient-to-b from-amber-500/10 to-zinc-900/60";
+      ? "border-sky-700/80 bg-gradient-to-b from-[#13222b] to-zinc-900"
+      : "border-amber-700/80 bg-gradient-to-b from-[#261b0d] to-zinc-900";
   return (
     <div className={`rounded-xl border ${accent} p-4`}>
       <div className="mb-3 flex items-baseline justify-between">
@@ -160,7 +160,7 @@ export function Teams(props: Props) {
       </div>
 
       {props.editing && (
-        <div className="flex flex-col gap-4 rounded-xl border border-zinc-800 p-4">
+        <div className="flex flex-col gap-4 painel p-4">
           {!props.draft && (
           <form
             action={swapTeamPlayers}

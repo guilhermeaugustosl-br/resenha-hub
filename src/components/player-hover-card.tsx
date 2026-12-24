@@ -184,7 +184,7 @@ export function PlayerHoverCard({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => (open ? hide() : show())}
-        className={`-my-1 flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${open ? "bg-amber-500/20 text-amber-300" : "text-zinc-500 hover:bg-zinc-800 hover:text-amber-300"}`}
+        className={`relative -my-1 flex size-8 after:absolute after:-inset-1.5 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${open ? "bg-amber-500/20 text-amber-300" : "text-zinc-500 hover:bg-zinc-800 hover:text-amber-300"}`}
       >
         <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="currentColor">
           <rect x="2" y="8" width="3" height="6" rx="1" />
