@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARRIVAL, arrivalPlan, type ArrivalPlayer } from "./arrival";
+import { ARRIVAL, arrivalPlan, type ArrivalPlayer, warmupNoticeMinutes } from "./arrival";
 import type { Presence } from "./server-state";
 
 const t0 = new Date("2026-12-23T22:00:00Z");
@@ -42,5 +42,23 @@ describe("tempo de entrada", () => {
   it("não começa sem ninguém de um time, nem fora do aquecimento", () => {
     expect(plan(ARRIVAL.warmupMs, { presence: { a1: on() } }).start).toBe(false);
     expect(plan(ARRIVAL.warmupMs, { gamestate: "live" }).start).toBe(false);
+  });
+});
+
+describe("aviso do aquecimento no jogo", () => {
+  const rel = new Date("2026-12-23T21:46:00Z");
+  const at = (s: number) => new Date(rel.getTime() + s * 1000);
+  it("primeira leitura avisa quanto falta", () => {
+    expect(warmupNoticeMinutes(rel, null, at(5))).toBe(5);
+    expect(warmupNoticeMinutes(rel, null, at(130))).toBe(3);
+  });
+  it("avisa cada minuto uma vez só", () => {
+    expect(warmupNoticeMinutes(rel, at(5), at(15))).toBeNull();
+    expect(warmupNoticeMinutes(rel, at(55), at(65))).toBe(4);
+    expect(warmupNoticeMinutes(rel, at(65), at(75))).toBeNull();
+    expect(warmupNoticeMinutes(rel, at(235), at(245))).toBe(1);
+  });
+  it("depois dos 5 min não avisa mais", () => {
+    expect(warmupNoticeMinutes(rel, at(295), at(305))).toBeNull();
   });
 });
