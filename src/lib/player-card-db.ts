@@ -12,7 +12,7 @@
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { RP_BASE } from "./balance";
-import { rpAsRating, rpLedger } from "./rp";
+import { rpAsRating, rpLedger, type RpLedger } from "./rp";
 import { COMMITMENT, finalRating } from "./commitment";
 import { commitmentOf } from "./commitment-db";
 import { DEFAULT_RATING } from "./levels";
@@ -22,7 +22,12 @@ import { patentes } from "./patentes-db";
 import type { PlayerCardData } from "./player-card";
 import { sumStats } from "./stats";
 
-export async function playerCards(db: AnyDb, playerIds: string[]): Promise<Map<string, PlayerCardData>> {
+export async function playerCards(
+  db: AnyDb,
+  playerIds: string[],
+  /** Quem já calculou o RP passa aqui, para a conta não ser feita duas vezes. */
+  knownLedger?: RpLedger | Promise<RpLedger>,
+): Promise<Map<string, PlayerCardData>> {
   const ids = [...new Set(playerIds)];
   if (!ids.length) return new Map();
   const p = schema.players;
@@ -75,7 +80,7 @@ export async function playerCards(db: AnyDb, playerIds: string[]): Promise<Map<s
       .groupBy(s.playerId),
     commitmentOf(db, ids),
     patentes(db),
-    rpLedger(db),
+    knownLedger ?? rpLedger(db),
   ]);
 
   const res = new Map(results.map((r) => [r.id, r]));
