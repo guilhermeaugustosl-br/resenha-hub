@@ -13,6 +13,7 @@ import type { BalanceLevel, DraftRoomPlayer, DraftRoomTeam, DraftRoomView } from
 import type { PlayerCardData } from "@/lib/player-card";
 import { faixaRating } from "@/lib/rating-faixas";
 import { MIN_MATCHES_FOR_AVERAGES } from "@/lib/stats";
+import { DraftMotion, tilt } from "./draft-motion";
 
 type Team = "A" | "B";
 type Cards = Record<string, PlayerCardData>;
@@ -30,7 +31,7 @@ const LEVEL: Record<BalanceLevel, string> = {
  * em nenhum dos dois (assistindo ou ainda disponível) vê os dois neutros.
  */
 type Tone = "meu" | "neutro" | "apagado";
-const TONE: Record<Tone, { text: string; box: string; turn: string; slot: string; bar: string; chip: string; photo: string }> = {
+const TONE: Record<Tone, { text: string; box: string; turn: string; slot: string; bar: string; chip: string; photo: string; light: string }> = {
   meu: {
     text: "text-amber-300",
     box: "border-amber-700 bg-linear-to-b from-amber-500/20 to-amber-500/5",
@@ -39,6 +40,7 @@ const TONE: Record<Tone, { text: string; box: string; turn: string; slot: string
     bar: "bg-linear-to-b from-amber-300 to-amber-600",
     chip: "bg-amber-500 text-zinc-950",
     photo: "bg-amber-900",
+    light: "from-amber-500/30",
   },
   neutro: {
     text: "text-zinc-200",
@@ -48,6 +50,7 @@ const TONE: Record<Tone, { text: string; box: string; turn: string; slot: string
     bar: "bg-linear-to-b from-zinc-100 to-zinc-400",
     chip: "bg-zinc-300 text-zinc-950",
     photo: "bg-zinc-700",
+    light: "from-zinc-200/20",
   },
   // Segundo time de quem só assiste: o mesmo creme, mais escuro.
   apagado: {
@@ -58,6 +61,7 @@ const TONE: Record<Tone, { text: string; box: string; turn: string; slot: string
     bar: "bg-linear-to-b from-zinc-400 to-zinc-600",
     chip: "bg-zinc-500 text-zinc-950",
     photo: "bg-zinc-800",
+    light: "from-zinc-200/20",
   },
 };
 
@@ -99,13 +103,24 @@ export function DraftRoom({
           : `Vez do time ${room.turn ? nameOf(room.turn) : ""}.`;
 
   return (
-    <section
+    <DraftMotion
+      picks={room.picks}
+      phase={room.phase}
       aria-labelledby="draft-room"
       // As margens de rolagem deixam o foco do teclado longe do menu do topo e das barras de baixo.
       className="relative isolate -mx-4 border-y border-zinc-700 px-3 py-5 sm:mx-0 sm:rounded-palco sm:border sm:px-6 sm:py-6 lg:mx-[calc(50%-min(50vw-1rem,40rem))] [&_:is(button,summary)]:scroll-mt-32 [&_:is(button,summary)]:scroll-mb-44"
     >
       <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden bg-zinc-950 sm:rounded-[inherit]">
         <span className="absolute inset-x-0 top-0 h-80 bg-[url(/maps/mirage.webp)] mask-b-from-20% bg-cover bg-center opacity-20" />
+        {/* Luz do lado de quem está na vez; com os times fechados, dos dois. */}
+        {sides.map((t, i) => (
+          <span
+            key={t}
+            className={`absolute top-0 h-[36rem] w-3/4 to-transparent to-70% transition-opacity duration-500 motion-reduce:transition-none ${
+              i ? "right-0 bg-radial-[at_100%_25%]" : "left-0 bg-radial-[at_0%_25%]"
+            } ${TONE[toneOf(t)].light} ${room.turn === t || room.phase === "done" ? "" : "opacity-0"}`}
+          />
+        ))}
       </span>
       {/* O leitor de tela ouve só a última escolha e de quem é a vez, não a tela inteira. */}
       <p role="status" className="sr-only">
@@ -175,7 +190,7 @@ export function DraftRoom({
           {room.viewer.canUndo && <Undo lobbyId={lobbyId} />}
         </div>
       )}
-    </section>
+    </DraftMotion>
   );
 }
 
@@ -249,10 +264,17 @@ function Header({ room, sides, toneOf, nameOf }: Sides) {
               </div>
             ))}
           </div>
-          <div aria-hidden className="mt-2 flex h-5 -skew-x-12 gap-0.5 rounded-sm bg-black p-1 ring-1 ring-zinc-700">
-            {sides.map((t) => (
-              <span key={t} style={{ flexGrow: winOf(t) }} className={`basis-0 rounded-xs ${TONE[toneOf(t)].bar}`} />
-            ))}
+          <div aria-hidden className="mt-2 h-5 -skew-x-12 rounded-sm bg-black p-1 ring-1 ring-zinc-700">
+            <div className="relative h-full overflow-hidden rounded-xs">
+              {/* As duas metades deslizam juntas até a divisa nova, com 2 px entre elas. */}
+              {sides.map((t, i) => (
+                <span
+                  key={t}
+                  style={{ transform: `translateX(calc(${winOf(sides[0])}% ${i ? "+ 1px" : "- 100% - 1px"}))` }}
+                  className={`absolute inset-0 transition-transform duration-500 ease-saida motion-reduce:transition-none ${TONE[toneOf(t)].bar}`}
+                />
+              ))}
+            </div>
           </div>
           <p className="mt-2 text-center text-sm text-zinc-300">
             <strong className="text-zinc-100">{LEVEL[forecast.level]}</strong>
@@ -345,6 +367,7 @@ function Duel({
       {sides.map((t, i) => (
         <div
           key={t}
+          data-abre={i ? "direita" : "esquerda"}
           className={`flex min-w-0 flex-col items-center gap-3 rounded-cartao border p-3 text-center sm:flex-row sm:p-4 ${TONE[toneOf(t)].box} ${
             i ? "order-3 sm:flex-row-reverse sm:text-right" : "sm:text-left"
           }`}
@@ -353,7 +376,7 @@ function Duel({
           <div className="max-w-full min-w-0">{caption(t)}</div>
         </div>
       ))}
-      <span aria-hidden className="order-2 font-display text-2xl font-bold text-zinc-300 uppercase sm:text-heroi">
+      <span aria-hidden data-abre="meio" className="order-2 font-display text-2xl font-bold text-zinc-300 uppercase sm:text-heroi">
         {middle}
       </span>
     </div>
@@ -375,6 +398,7 @@ function Photo({ player, className }: { player: DraftRoomPlayer | undefined; cla
         ref={(el) => {
           if (el?.complete && !el.naturalWidth) setBroken(url);
         }}
+        data-foto
         src={url}
         onError={() => setBroken(url)}
         alt=""
@@ -384,7 +408,7 @@ function Photo({ player, className }: { player: DraftRoomPlayer | undefined; cla
       />
     );
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center font-display font-bold text-zinc-200 ${className}`}>
+    <span aria-hidden data-foto className={`grid shrink-0 place-items-center font-display font-bold text-zinc-200 ${className}`}>
       {(player?.nickname ?? "?").slice(0, 1).toUpperCase()}
     </span>
   );
@@ -434,7 +458,7 @@ function TeamPanel({
           // Ao lado de "Capitão" só cabe o nome curto da função.
           const role = (id === team.captainId ? CS_ROLES.find((r) => r.key === key)?.short : roleLabel(key)) ?? "Não informada";
           return (
-            <li key={id} className={`relative rounded-controle ${look.slot}`}>
+            <li key={id} data-vaga={id} className={`relative rounded-controle ${look.slot}`}>
               {/* A linha inteira abre o card de stats. */}
               <PlayerHoverCard
                 card={cards[id]}
@@ -555,35 +579,36 @@ function Pool({
           const p = room.players[id];
           const on = selected?.id === id;
           return (
-            <li
-              key={id}
-              className={`group/carta relative rounded-cartao border bg-linear-to-b transition-colors duration-200 motion-reduce:transition-none ${
-                on
-                  ? "border-amber-400 from-amber-900 to-amber-950 ring-1 ring-amber-400"
-                  : `border-zinc-700 from-superficie-alta to-zinc-900 ${can ? "hover:border-amber-500" : ""}`
-              }`}
-            >
-              {can ? (
-                <button
-                  id={`carta-${id}`}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={(e) => select(id, e.detail === 0)}
-                  className="block w-full rounded-cartao text-left"
-                >
-                  <span className="sr-only">Selecionar </span>
-                  <CardFace p={p} />
-                </button>
-              ) : (
-                <CardFace p={p} />
-              )}
-              {/* Só o ícone abre o card de stats: a carta inteira abriria por cima das outras a cada passada do mouse. */}
-              <PlayerHoverCard
-                card={cards[id]}
-                className="absolute right-1 bottom-1 gap-0! sm:top-14 sm:bottom-auto [&>button]:m-0 [&>button]:size-11 [&>button]:text-zinc-300"
+            <li key={id} data-carta={id} className="group/carta rounded-cartao perspective-[50rem]" {...(can ? tilt : {})}>
+              <div
+                className={`relative h-full rounded-cartao border bg-linear-to-b transition-[border-color,transform] duration-200 ease-saida motion-reduce:transform-none! motion-reduce:transition-none ${
+                  on
+                    ? "border-amber-400 from-amber-900 to-amber-950 ring-1 ring-amber-400"
+                    : `border-zinc-700 from-superficie-alta to-zinc-900 ${can ? "hover:border-amber-500" : ""}`
+                } ${can ? "transform-[rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))]" : ""}`}
               >
-                {null}
-              </PlayerHoverCard>
+                {can ? (
+                  <button
+                    id={`carta-${id}`}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={(e) => select(id, e.detail === 0)}
+                    className="block w-full rounded-cartao text-left"
+                  >
+                    <span className="sr-only">Selecionar </span>
+                    <CardFace p={p} />
+                  </button>
+                ) : (
+                  <CardFace p={p} />
+                )}
+                {/* Só o ícone abre o card de stats: a carta inteira abriria por cima das outras a cada passada do mouse. */}
+                <PlayerHoverCard
+                  card={cards[id]}
+                  className="absolute right-1 bottom-1 gap-0! sm:top-14 sm:bottom-auto [&>button]:m-0 [&>button]:size-11 [&>button]:text-zinc-300"
+                >
+                  {null}
+                </PlayerHoverCard>
+              </div>
             </li>
           );
         })}
@@ -703,28 +728,30 @@ function Closed({ lobbyId, room, sides, toneOf, nameOf, vetoStarts }: Sides & { 
           </>
         )}
       />
-      <h3 className="mt-5 font-display text-3xl font-bold text-cream uppercase">Times fechados</h3>
-      {vetoStarts && (
-        <p className="mt-1 text-zinc-200">
-          Começa o veto: <strong>Time {nameOf(vetoStarts)}</strong>
-        </p>
-      )}
-      {room.viewer.canConfirm ? (
-        <>
-          <p className="mt-1 text-sm text-zinc-300">Confira os times e confirme para seguir ao veto de mapas.</p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <form action={confirmTeams}>
-              <input type="hidden" name="id" value={lobbyId} />
-              <SubmitButton pending="Confirmando…" className={buttonClass("principal", "lg")}>
-                Confirmar times
-              </SubmitButton>
-            </form>
-            <Undo lobbyId={lobbyId} />
-          </div>
-        </>
-      ) : (
-        <p className="mt-1 text-sm text-zinc-300">O organizador confere e confirma para seguir ao veto de mapas.</p>
-      )}
+      <div data-abre="texto">
+        <h3 className="mt-5 font-display text-3xl font-bold text-cream uppercase">Times fechados</h3>
+        {vetoStarts && (
+          <p className="mt-1 text-zinc-200">
+            Começa o veto: <strong>Time {nameOf(vetoStarts)}</strong>
+          </p>
+        )}
+        {room.viewer.canConfirm ? (
+          <>
+            <p className="mt-1 text-sm text-zinc-300">Confira os times e confirme para seguir ao veto de mapas.</p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <form action={confirmTeams}>
+                <input type="hidden" name="id" value={lobbyId} />
+                <SubmitButton pending="Confirmando…" className={buttonClass("principal", "lg")}>
+                  Confirmar times
+                </SubmitButton>
+              </form>
+              <Undo lobbyId={lobbyId} />
+            </div>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-zinc-300">O organizador confere e confirma para seguir ao veto de mapas.</p>
+        )}
+      </div>
     </div>
   );
 }

@@ -77,3 +77,16 @@ export async function montarTimes(org: Page, cap1?: string, cap2?: string) {
   await org.getByRole("button", { name: "Montar times" }).click();
   await expect(org.getByRole("heading", { name: "Times" })).toBeVisible();
 }
+
+/** Guarda, desde a abertura da página, os jogadores cuja foto voou na Draft Room. */
+export async function recordFlights(page: Page) {
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { voos: seen });
+    new MutationObserver((changes) => {
+      for (const c of changes)
+        for (const n of c.addedNodes) if (n instanceof HTMLElement && n.dataset.voo) seen.push(n.dataset.voo);
+    }).observe(document, { childList: true, subtree: true });
+  });
+}
+export const flights = (page: Page) => page.evaluate(() => (window as unknown as { voos: string[] }).voos);

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { createLobby, fillLobby, login, players } from "./support/flow";
+import { createLobby, fillLobby, flights, login, players, recordFlights } from "./support/flow";
 
 // Dois capitães de teste, cada um no seu navegador, com o Realtime de verdade do
 // Supabase rodando local (e2e/support/realtime.sh). Depois que o draft começa
@@ -147,6 +147,7 @@ test.beforeAll(async ({ browser }) => {
   for (const p of pages.values()) p.setDefaultTimeout(10_000);
   [org, a, b, watcher] = [orgP, capA, capB, others[0]].map((p) => at(p.nick));
   for (const c of [capA, capB]) sent.set(c.nick, recordPicks(at(c.nick)));
+  for (const p of [org, a, b, watcher]) await recordFlights(p);
   lobby = await createLobby(org, "bo1");
   await fillLobby([a, b, ...others.map((p) => at(p.nick))], lobby);
   await sql`update lobby_players set checked_in_at = now() where lobby_id = ${lobbyId()}`;
@@ -191,6 +192,9 @@ test("draft completo: a vez passa sozinha entre os dois capitães", async ({}, i
     await expect(p.getByRole("heading", { name: "Times fechados" })).toBeVisible();
     expect(await p.evaluate(() => "semRecarregar" in window)).toBe(true);
   }
+  // Quem escolheu e quem assiste viram as mesmas fotos voando, uma vez por escolha.
+  const order = (await picksInDb()).map((p) => p.player_id);
+  for (const p of [org, a, b, watcher]) expect(await flights(p)).toEqual(order);
   // Com o draft fechado, nada mais entra.
   for (const c of [capA, capB]) expect(await resend(c.nick, sent.get(c.nick)!.last!.body.match(/playerId"\r\n\r\n([0-9a-f-]{36})/)![1])).toBe("O draft já terminou.");
   await checkDb(8);
