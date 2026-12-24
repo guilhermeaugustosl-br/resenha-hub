@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { createLobby, fillLobby, login, players, playVeto } from "./support/flow";
+import { createLobby, fillLobby, flights, login, players, playVeto, recordFlights } from "./support/flow";
 
 // Draft dos capitães → veto → PARTIDA LIBERADA → página da partida.
 // Sem servidor CS2 de verdade: o servidor cadastrado não tem RCON, então a
@@ -177,13 +177,25 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
   });
 
   await test.step("draft: escolhas alternadas até fechar 5x5", async () => {
+    const captains = [org, pageOf(capB.nick)];
+    for (const p of captains) await recordFlights(p);
     for (let i = 0; i < 8; i++) {
+      // Metade com "reduzir movimento": tudo funciona igual e nada se move.
+      const still = i >= 4;
+      for (const p of captains) await p.emulateMedia({ reducedMotion: still ? "reduce" : "no-preference" });
       const { onTurn } = await turns();
       await expect(onTurn.getByText(`${i}/8 escolhidos`)).toBeVisible();
       await cards(onTurn).first().click();
+      const id = await onTurn.locator('input[name="playerId"]').inputValue();
+      // Abrir a página não repete a animação das escolhas antigas.
+      expect(await flights(onTurn)).toEqual([]);
       await pickButton(onTurn).click();
       await expect(onTurn.getByText(`${i + 1}/8 escolhidos`)).toBeVisible();
+      expect(await flights(onTurn)).toEqual(still ? [] : [id]);
+      await expect(onTurn.locator("[data-voo]")).toHaveCount(0);
+      await noSideScroll(onTurn);
     }
+    for (const p of captains) await p.emulateMedia({ reducedMotion: null });
     // Quem não organiza vê os times, sem o botão de confirmar.
     await plain.goto(lobby);
     await expect(plain.getByRole("heading", { name: "Times fechados" })).toBeVisible();

@@ -72,7 +72,7 @@ Nada novo muda o valor de `zinc`, `amber`, `surface` ou `btn`.
 0. Calmo: formulários e gerenciamento interno, sem efeito.
 1. Padrão: `<Panel>`, relevo leve.
 2. Destaque: `<Panel destaque>`, no máximo um por página.
-3. Imersivo: só a Draft Room.
+3. Imersivo: só a Draft Room. Nela o movimento pode ir até 600 ms (`draft-motion.tsx`).
 
 ### Peças (`src/components/ui.tsx`)
 - `<Button variant>` e `<ButtonLink variant>`: `principal` (um por bloco), `secundario`, `leve`, `confirmar`, `perigo`;
