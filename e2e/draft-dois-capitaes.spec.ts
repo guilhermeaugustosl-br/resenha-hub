@@ -93,7 +93,7 @@ const screen = (p: Page) =>
       return {
         [na]: list(`section[aria-label="Time ${na}"] li .font-display.text-lg`),
         [nb]: list(`section[aria-label="Time ${nb}"] li .font-display.text-lg`),
-        history: list('section[aria-labelledby="draft-room"] details li'),
+        history: list('section[aria-labelledby="draft-room"] details:not(:has(button)) li'),
         free: list(".group\\/carta .font-display.text-2xl").sort(),
         chance: [chance(na), chance(nb)],
       };
@@ -170,6 +170,8 @@ test("draft completo: a vez passa sozinha entre os dois capitães", async ({}, i
   for (let n = 0; n < 8; n++) {
     const { on, off, onPage, offPage } = await turn();
     await sameEverywhere(n);
+    // Sugestões do motor: só o capitão da vez vê, e com um jogador só não há o que sugerir.
+    for (const p of [a, b, watcher, org]) await expect(p.getByText("Sugestões do motor")).toHaveCount(p === onPage && n < 7 ? 1 : 0);
     // Quem espera não tem o que apertar.
     await expect(cards(offPage)).toHaveCount(0);
     await expect(pickButton(offPage)).toHaveCount(0);
