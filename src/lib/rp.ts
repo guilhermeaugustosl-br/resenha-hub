@@ -10,7 +10,7 @@ import * as schema from "@/db/schema";
 import { RP_BASE } from "./balance";
 import { rpDelta } from "./rp-fixo";
 import type { AnyDb } from "./lobby-db";
-import { matchAwards } from "./stats-db";
+import { matchAwards, type RatingSummary } from "./stats-db";
 
 export { RP_FIXO, rpAsRating, rpDelta } from "./rp-fixo";
 
@@ -23,6 +23,8 @@ export type RpLedger = {
   byMatch: Map<string, Map<string, RpEntry>>;
   /** Partidas de cada jogador, em ordem (para o gráfico do perfil). */
   series: Map<string, { matchId: string; rp: number }[]>;
+  /** Rating médio de cada jogador (o mesmo do perfil e do ranking), que a conta do RP já calcula. */
+  rating: Map<string, RatingSummary>;
 };
 
 /** Refaz o RP de todo mundo, partida por partida, a partir do histórico. */
@@ -61,5 +63,5 @@ export async function rpLedger(db: AnyDb): Promise<RpLedger> {
     s.push({ matchId: r.matchId, rp: after });
     series.set(r.playerId, s);
   }
-  return { total, byMatch, series };
+  return { total, byMatch, series, rating: awards.rating };
 }
