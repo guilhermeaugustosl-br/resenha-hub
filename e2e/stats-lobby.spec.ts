@@ -217,3 +217,25 @@ test("celular: card abre e fecha pelo toque", async ({ browser }) => {
   await expect(card).toBeHidden();
   await ctx.close();
 });
+
+// A tabela de partidas rola dentro do próprio quadro; a página não pode ficar
+// mais larga que a tela (o menu de baixo some e tudo abre encolhido).
+test("celular: perfil com partidas cabe na largura da tela", async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices["Pixel 7"], locale: "pt-BR" });
+  const page = await ctx.newPage();
+  await page.goto("/login");
+  await page.getByLabel("E-mail", { exact: true }).fill(cacau.email);
+  await page.getByLabel("Senha", { exact: true }).fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.waitForURL((u) => u.pathname === "/");
+  const sql = db();
+  const [{ id }] = await sql`select id from players where nickname = ${bala.nick}`;
+  await sql.end();
+  const vw = page.viewportSize()!.width;
+  for (const path of [`/jogadores/${id}`, `/jogadores/${id}/partidas`]) {
+    await page.goto(path);
+    await expect(page.getByRole("columnheader", { name: "Ações" })).toBeAttached();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(vw);
+  }
+  await ctx.close();
+});
