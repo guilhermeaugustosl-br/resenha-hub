@@ -35,6 +35,37 @@
 
   /* Creme dos títulos (o "RESENHA" do cartaz) */
   --color-cream: #f3e6d0;
+
+  /*
+   * Design System (dez/2026). Só soma: nada acima mudou de valor.
+   * O que cada cor significa está em docs/identidade-visual.md.
+   */
+  --color-superficie-alta: #221c16; /* selo, item em foco, foto vazia */
+  --color-linha-campo: #7a6a52; /* contorno de campo e botão: >= 3:1 sobre o fundo */
+  --color-azul: #3f93cf; /* informação (nunca time) */
+  --color-azul-hi: #93cdf2;
+  --color-vitoria: #00d492; /* só resultado de partida */
+  --color-derrota: #fb2c36; /* só resultado: lateral e quadro; em texto, derrota-hi */
+  --color-derrota-hi: #ff6467;
+  --color-ok: #4ec98a; /* deu certo */
+  --color-ruim: #f0716a; /* erro, perigo */
+  --color-impacto: #ff8a3d; /* Rating 1,8 ou mais */
+
+  /* Textos: o mínimo do site é 12 px (meta) */
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.4;
+  --text-titulo: 2.25rem;
+  --text-titulo--line-height: 1.1;
+  --text-heroi: 3rem;
+  --text-heroi--line-height: 1.05;
+
+  /* Cantos: controle (botão, campo, selo), cartão e palco (Draft Room) */
+  --radius-controle: 0.5rem;
+  --radius-cartao: 1rem;
+  --radius-palco: 1.5rem;
+
+  /* Movimento: use com duration-100, duration-200 ou duration-300 */
+  --ease-saida: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
@@ -140,6 +171,24 @@
   box-shadow:
     inset 0 1px 0 rgb(243 230 208 / 0.05),
     0 10px 30px -18px rgb(0 0 0 / 0.9);
+}
+
+/* Design System: cartão novo (nível 1) e o de destaque (nível 2, um por página). */
+@utility painel {
+  border: 1px solid var(--color-zinc-700);
+  border-radius: var(--radius-cartao);
+  background: linear-gradient(#1c1712, #15110d);
+  box-shadow: inset 0 1px 0 rgb(243 230 208 / 0.05);
+}
+@utility painel-destaque {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #8a5d17;
+  border-radius: var(--radius-cartao);
+  background: linear-gradient(115deg, #2f210b, #1a140d 55%, #15110d);
+  box-shadow:
+    inset 0 1px 0 rgb(247 199 94 / 0.22),
+    0 16px 32px -16px rgb(0 0 0 / 0.8);
 }
 
 /* Título de seção com o risco dourado na frente */
