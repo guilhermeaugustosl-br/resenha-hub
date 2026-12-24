@@ -6,7 +6,7 @@ import { getDb, schema } from "@/db";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
 import { TS_NO_CHANNELS, TsError, withTs } from "@/lib/teamspeak";
-import { confirmTsCode, linkByNickname, linkCandidates, placeTeams, requestTsCode, tsConfig, unlinkTs } from "@/lib/teamspeak-db";
+import { confirmTsCode, isOnTs, linkByNickname, linkCandidates, placeTeams, requestTsCode, tsConfig, unlinkTs } from "@/lib/teamspeak-db";
 import { splitTeamsOnTs } from "@/lib/teamspeak-hooks";
 import type { FormState } from "./types";
 
@@ -88,6 +88,20 @@ export async function linkTeamspeak(prev: TsLinkState, form: FormData): Promise<
       : { step: "find", error: "Não achei ninguém no TeamSpeak. Entre no servidor e procure de novo." };
   } catch (e) {
     return { ...prev, error: problem(e) };
+  }
+}
+
+/** "Conectado" ou "Desconectado" no perfil. Nulo quando o TS não respondeu: melhor não dizer nada. */
+export async function amIOnTeamspeak(): Promise<boolean | null> {
+  const me = await requirePlayer();
+  const db = getDb() as AnyDb;
+  const cfg = await tsConfig(db);
+  if (!cfg) return null;
+  try {
+    return await withTs(cfg, (ts) => isOnTs(db, ts, me.id));
+  } catch (e) {
+    problem(e); // só registra: é um aviso na tela, não uma ação
+    return null;
   }
 }
 
