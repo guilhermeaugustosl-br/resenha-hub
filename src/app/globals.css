@@ -263,6 +263,8 @@ body:has(.ambiente-mapas) {
 }
 body:has(.ambiente-mapas)::after {
   z-index: -2;
+  /* O primeiro quadro do clipe já vem no tom do site. */
+  filter: none;
 }
 /* O "Voltar" da sala fica direto sobre o fundo: no cinza de sempre, some nas cenas claras. */
 body:has(.ambiente-mapas) .voltar {
