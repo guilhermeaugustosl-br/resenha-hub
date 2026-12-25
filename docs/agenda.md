@@ -5,7 +5,7 @@ Onde cada um diz em que horário pode jogar. Regras em `src/lib/agenda.ts`, banc
 
 ## Regras
 
-- 15h a 23h. Só hoje e amanhã aceitam marcação, até a hora começar. 30 dias para trás ficam para consulta.
+- 15h a 23h. De hoje até o domingo da semana que vem (`lastOpenDay`) dá para marcar, até a hora começar. 30 dias para trás ficam para consulta.
 - O número de um horário é de **interessados**, não de vagas. Vaga só existe no lobby, e é de quem entra.
 - Todo voto lido passa por `isActiveMember`: contagem, nomes, semana, início, mínimo e avisos usam a mesma regra.
 - Ao bater 10, cada organizador recebe um aviso por horário, uma vez só. O site nunca abre lobby sozinho.

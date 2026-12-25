@@ -547,7 +547,7 @@ describe("agenda: lobby no horário marcado", () => {
     // Mesmo horário nos dois lados, seleção vazia e dia que ainda não abriu.
     expect((await saveAgendaVotes(tomorrow, [18], [18])).error).toBeTruthy();
     expect((await saveAgendaVotes(tomorrow, [], [])).error).toBeTruthy();
-    expect((await saveAgendaVotes(addDays(today, 2), [18], [])).error).toBeTruthy();
+    expect((await saveAgendaVotes(addDays(today, 14), [18], [])).error).toBeTruthy();
     expect(await mine()).toHaveLength(2);
 
     expect(await saveAgendaVotes(tomorrow, [18, 20], [21])).toEqual({});

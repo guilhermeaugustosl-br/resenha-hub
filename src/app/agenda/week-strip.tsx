@@ -12,8 +12,7 @@ export type WeekDayItem = AgendaDaySummary & {
   /** "dezembro" */
   month: string;
   isToday: boolean;
-  /** Fora do período que dá para abrir: "sábado", o dia em que a marcação começa. `null` para dia antigo demais. */
-  opens: string | null;
+  /** `false` = antigo demais, fora do histórico. */
   viewable: boolean;
 };
 
@@ -31,7 +30,7 @@ function Signal({ peak }: { peak: number }) {
 
 /** O que as barras, o ponto e o cadeado dizem, em texto. Completa "sex 25". */
 function dayDetails(d: WeekDayItem): string {
-  if (!d.viewable) return ` de ${d.month}. ${d.opens ? `Abre para marcar no dia anterior, ${d.opens}.` : "Fora do histórico."}`;
+  if (!d.viewable) return ` de ${d.month}. Fora do histórico.`;
   const parts = [` de ${d.month}`, d.peak ? `Horário mais cheio com ${d.peak} de ${AGENDA.minPlayers}` : "Ninguém marcou"];
   if (d.mine) parts.push(`Você marcou ${d.mine} ${d.mine === 1 ? "horário" : "horários"}`);
   return `${parts.join(". ")}.`;

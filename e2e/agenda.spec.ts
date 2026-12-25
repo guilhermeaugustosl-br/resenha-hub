@@ -1,6 +1,6 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { addDays, agendaHref, brNow, weekOf } from "../src/lib/agenda";
+import { addDays, agendaHref, brNow, lastOpenDay, weekOf } from "../src/lib/agenda";
 import { E2E_PASSWORD } from "./support/db.mjs";
 import { login, players } from "./support/flow";
 
@@ -418,16 +418,25 @@ test("semana: escolhe o dia, troca de semana e mostra o movimento de cada dia, n
     await p.goto(`/agenda?dia=${hoje}`);
     await expect(p.getByRole("heading", { name: "Mix hoje" })).toBeVisible();
     await expect(faixa.locator('[aria-current="page"]')).toHaveAccessibleName(/^hoje \d+ de /);
-    // Só dá para abrir até amanhã: o resto da semana aparece trancado.
-    const abertos = weekOf(hoje).filter((d) => d <= amanha).length;
-    await expect(faixa.locator("ul a")).toHaveCount(abertos);
-    await expect(faixa.getByText("Abre para marcar no dia anterior")).toHaveCount(7 - abertos);
+    await expect(faixa.locator("ul a")).toHaveCount(7);
+
+    // Dá para marcar até o domingo da semana que vem, e nada depois dele.
+    const ultimo = lastOpenDay();
+    await faixa.getByRole("link", { name: "Próxima semana" }).click();
+    await expect(faixa.locator("ul a")).toHaveCount(7);
+    await expect(faixa.getByRole("link", { name: "Próxima semana" })).toHaveCount(0);
+    await dia(ultimo).click();
+    await expect(faixa.locator('[aria-current="page"]')).toHaveAttribute("href", `/agenda?dia=${ultimo}`);
+    await cell(p, 20).click();
+    await save(p).click();
+    await expect(p.getByText("Você marcou 1 horário: 20h.")).toBeVisible();
+    await expect.poll(async () => (await sql`select day::text from availability_votes where player_id = ${id(bala.nick)} and day = ${ultimo}`).length).toBe(1);
+    await p.goto(`/agenda?dia=${hoje}`);
 
     // No domingo, amanhã já é a semana seguinte.
     const outraSemana = !weekOf(hoje).includes(amanha);
-    if (outraSemana) await faixa.getByRole("link", { name: "Próxima semana" }).click();
+    if (outraSemana) await p.goto(`/agenda?dia=${amanha}`);
     else {
-      await expect(faixa.getByRole("link", { name: "Próxima semana" })).toHaveCount(0);
       await dia(amanha).focus();
       await p.keyboard.press("Enter");
     }

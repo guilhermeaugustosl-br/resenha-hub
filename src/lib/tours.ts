@@ -198,7 +198,7 @@ export const TOURS: Tour[] = [
       {
         target: 'main nav[aria-label="Semana"]',
         title: "Escolha o dia",
-        text: "Hoje e amanhã aceitam marcação. As barrinhas mostram o movimento, e os dias anteriores guardam quem marcou.",
+        text: "Dá para marcar de hoje até o fim da semana que vem; as setas trocam de semana. As barrinhas mostram o movimento, e os dias que já passaram guardam quem marcou.",
       },
       {
         target: 'main [aria-label="Escolher horários"]',
