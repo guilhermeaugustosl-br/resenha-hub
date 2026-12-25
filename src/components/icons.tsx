@@ -17,13 +17,6 @@ const ICONS = {
   ),
   trofeu: <path d="M8 4h8v6a4 4 0 01-8 0zM8 6H4c0 3 1.5 5 4.2 5M16 6h4c0 3-1.5 5-4.2 5M12 14v4M8 20h8" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
-  sino: <path d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 21h4" />,
-  ajuda: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .8-1.5 1.2-1.5 2.3M12 17v.01" />
-    </>
-  ),
   info: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -44,7 +37,6 @@ const ICONS = {
   externo: <path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" />,
   seta: <path d="M9 5l7 7-7 7" />,
   volta: <path d="M15 5l-7 7 7 7" />,
-  barras: <path d="M6 20v-6M12 20V5M18 20v-9" />,
   ajusta: (
     <>
       <path d="M4 8h10M18 8h2M4 16h2M10 16h10" />
@@ -52,7 +44,6 @@ const ICONS = {
       <circle cx="8" cy="16" r="2" />
     </>
   ),
-  bandeira: <path d="M5 21V4M5 5c4-2.5 8 2.5 13 0v9c-5 2.5-9-2.5-13 0" />,
   estrela: <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" />,
   mira: (
     <>

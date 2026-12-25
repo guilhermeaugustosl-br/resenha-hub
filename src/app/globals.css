@@ -36,10 +36,7 @@
   /* Creme dos títulos (o "RESENHA" do cartaz) */
   --color-cream: #f3e6d0;
 
-  /*
-   * Design System (dez/2026). Só soma: nada acima mudou de valor.
-   * O que cada cor significa está em docs/identidade-visual.md.
-   */
+  /* Cores com significado: a tabela está em docs/identidade-visual.md. */
   --color-superficie-alta: #221c16; /* selo, item em foco, foto vazia */
   --color-linha-campo: #85745a; /* contorno de campo e botão: >= 3:1 sobre o fundo */
   --color-azul: #3f93cf; /* informação (nunca time) */
@@ -156,24 +153,7 @@
   }
 }
 
-/* Brilho dourado embaixo do botão principal */
-@utility btn-glow {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.25),
-    0 6px 20px -8px rgb(232 159 26 / 0.65);
-}
-
-/* Cartão com leve relevo: borda iluminada em cima e degradê quente */
-@utility surface {
-  border: 1px solid var(--color-zinc-800);
-  border-radius: 0.875rem;
-  background: linear-gradient(180deg, rgb(35 29 22 / 0.75), rgb(20 16 12 / 0.75));
-  box-shadow:
-    inset 0 1px 0 rgb(243 230 208 / 0.05),
-    0 10px 30px -18px rgb(0 0 0 / 0.9);
-}
-
-/* Design System: cartão novo (nível 1) e o de destaque (nível 2, um por página). */
+/* Cartão (nível 1) e cartão de destaque (nível 2, um por página). */
 @utility painel {
   border: 1px solid var(--color-zinc-700);
   border-radius: var(--radius-cartao);
@@ -273,7 +253,7 @@ body:has(.ambiente)::after {
   }
 }
 
-/* Rótulo pequeno em caixa alta (STATUS, NOTA, etc.) */
+/* Rótulo pequeno em caixa alta (o "Carregando") */
 @utility eyebrow {
   font-family: var(--font-display);
   font-weight: 600;

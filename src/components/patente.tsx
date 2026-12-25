@@ -43,15 +43,3 @@ export function PatenteBadge({
     </span>
   );
 }
-
-/** "+21" verde ou "−8" vermelho. */
-export function VariacaoPontos({ valor }: { valor: number }) {
-  if (valor === 0) return <span className="tabular-nums text-zinc-500">±0</span>;
-  return (
-    <span
-      className={`tabular-nums font-semibold ${valor > 0 ? "text-emerald-400" : "text-red-400"}`}
-    >
-      {valor > 0 ? `+${valor}` : `−${Math.abs(valor)}`}
-    </span>
-  );
-}
