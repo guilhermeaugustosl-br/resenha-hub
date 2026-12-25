@@ -4,12 +4,23 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { copyAgendaToTomorrow, saveAgendaVotes, toggleAgendaVote } from "@/app/actions/agenda";
+import { Empty } from "@/components/data";
 import { Alert, Button } from "@/components/ui";
-import { hourLabel, hoursText } from "@/lib/agenda";
+import { AGENDA, hourLabel, hoursText, viewHours, type HourFilter } from "@/lib/agenda";
 import type { AgendaHour } from "@/lib/agenda-db";
+import { HourFilters, type View } from "./hour-filters";
 import { HourCard } from "./hour-card";
 import { MyDay } from "./my-day";
 import { OrganizerPanel } from "./organizer-panel";
+
+/** Filtro e ordem escolhidos: valem ao trocar de dia. Só no navegador. */
+let lastView: View = { filter: "todos", popularFirst: false };
+
+const EMPTY: Record<HourFilter, string> = {
+  todos: "",
+  meus: "Você não marcou nenhum horário neste dia.",
+  prontos: `Nenhum horário chegou a ${AGENDA.minPlayers} interessados neste dia.`,
+};
 
 type Change = { mark?: number[]; unmark?: number[] };
 
@@ -39,6 +50,11 @@ export function AgendaList({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | "all" | null>(null);
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [view, setViewState] = useState(lastView);
+  const setView = (v: View) => {
+    lastView = v;
+    setViewState(v);
+  };
   const [, startTransition] = useTransition();
   const [optimistic, setMarks] = useOptimistic(hours, (state, change: Change) =>
     state.map((h) => {
@@ -55,7 +71,9 @@ export function AgendaList({
   useEffect(() => {
     const read = () => {
       const hour = hours.find((h) => `#${hourLabel(h.hour)}` === window.location.hash)?.hour;
-      if (hour !== undefined) setExpanded(hour);
+      if (hour === undefined) return;
+      setView({ filter: "todos", popularFirst: false });
+      setExpanded(hour);
     };
     read();
     window.addEventListener("hashchange", read);
@@ -94,6 +112,7 @@ export function AgendaList({
       });
     });
 
+  const shown = viewHours(optimistic, view.filter, view.popularFirst);
   const toCopy = todayHours.filter((hour) => optimistic.some((h) => h.hour === hour && h.open && !h.iVoted));
 
   return (
@@ -130,8 +149,10 @@ export function AgendaList({
         </section>
       )}
       {canOpenLobby && !past && <OrganizerPanel day={day} hours={optimistic} />}
+      <HourFilters hours={optimistic} view={view} onChange={setView} />
+      {shown.length === 0 && <Empty>{EMPTY[view.filter]}</Empty>}
       <ul className="flex flex-col gap-2 [overflow-anchor:none]">
-        {optimistic.map((h) => (
+        {shown.map((h) => (
           <HourCard
             key={h.hour}
             h={h}

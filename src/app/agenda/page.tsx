@@ -38,7 +38,6 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
   const link = `${base}/agenda${day === today ? "" : `?dia=${day}`}`;
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(shareText(day, hours, link, now))}`;
   const openCount = hours.filter((h) => h.open).length;
-  const best = hours.reduce((a, b) => (b.count > a.count ? b : a), hours[0]);
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
@@ -95,13 +94,6 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
         >
           Mandar a parcial no grupo do WhatsApp
         </a>
-      )}
-
-      {best && best.count > 0 && (
-        <p className="text-center text-sm text-zinc-300">
-          Horário mais pedido: <span className="font-bold text-zinc-100">{best.hour}h</span> ({best.count}{" "}
-          {best.count === 1 ? "pessoa" : "pessoas"})
-        </p>
       )}
 
       {!past && (

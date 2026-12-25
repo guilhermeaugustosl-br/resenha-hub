@@ -169,6 +169,20 @@ export const needsLobby = (h: SlotState): boolean =>
 export const organizerSlots = <T extends SlotState>(hours: T[]): T[] =>
   hours.filter((h) => h.count >= AGENDA.minPlayers && (h.open || (h.lobby && h.lobby.status !== "finished")));
 
+export type HourFilter = "todos" | "meus" | "prontos";
+
+const FILTER: Record<HourFilter, (h: { count: number; iVoted: boolean }) => boolean> = {
+  todos: () => true,
+  meus: (h) => h.iVoted,
+  prontos: (h) => h.count >= AGENDA.minPlayers,
+};
+
+/** Quais horários aparecem na lista e em que ordem. Só muda a vista: a contagem é a mesma. */
+export function viewHours<T extends { hour: number; count: number; iVoted: boolean }>(hours: T[], filter: HourFilter, popularFirst = false): T[] {
+  const shown = hours.filter(FILTER[filter]);
+  return popularFirst ? shown.sort((a, b) => b.count - a.count || a.hour - b.hour) : shown;
+}
+
 const weekdayBR = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "UTC" });
 
 /** "hoje", "amanhã", "ontem" ou "terça-feira, 16/12". */
