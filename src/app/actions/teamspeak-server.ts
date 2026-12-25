@@ -8,6 +8,7 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { setupTs, TS_DOWN, TS_NOT_TS3, TsError } from "@/lib/teamspeak";
 import { saveTsServer } from "@/lib/teamspeak-db";
 import { fieldErrors, teamspeakServerSchema } from "@/lib/validation";
+import { recado } from "@/lib/recado";
 import type { FormState } from "./types";
 
 export type TsServerFormState = FormState & {
@@ -78,5 +79,6 @@ export async function disconnectTeamspeakServer(): Promise<void> {
         data: { host: gone[0].host },
       });
   });
+  await recado("TeamSpeak desligado", { tom: "neutro" });
   revalidatePath("/admin/servidores");
 }

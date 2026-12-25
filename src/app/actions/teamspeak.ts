@@ -8,6 +8,7 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { TS_NO_CHANNELS, TsError, withTs } from "@/lib/teamspeak";
 import { confirmTsCode, isOnTs, linkByNickname, linkCandidates, placeTeams, requestTsCode, tsConfig, unlinkTs } from "@/lib/teamspeak-db";
 import { splitTeamsOnTs } from "@/lib/teamspeak-hooks";
+import { recado } from "@/lib/recado";
 import type { FormState } from "./types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -108,6 +109,7 @@ export async function amIOnTeamspeak(): Promise<boolean | null> {
 export async function unlinkTeamspeak(): Promise<void> {
   const me = await requirePlayer();
   await unlinkTs(getDb() as AnyDb, me.id);
+  await recado("TeamSpeak desligado", { tom: "neutro" });
   revalidatePath("/perfil");
 }
 

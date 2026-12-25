@@ -18,6 +18,7 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { canManageUser, ROLES, roleLabel, type Role } from "@/lib/permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { fieldErrors, profileSchema } from "@/lib/validation";
+import { recado, recadoErro } from "@/lib/recado";
 import type { FormState } from "./types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,7 +39,7 @@ export async function setPlayerLevel(form: FormData): Promise<void> {
     .where(eq(schema.players.id, id))
     .limit(1);
   if (!target || (target.id !== me.id && !canManageUser(me, target))) return;
-  await withAuditTx(
+  const r = await withAuditTx(
     getDb() as AnyDb,
     (tx) => setLevelTx(tx, id, level),
     (r) =>
@@ -50,6 +51,8 @@ export async function setPlayerLevel(form: FormData): Promise<void> {
         data: { level, ...(r.count ? { replayed: r.count } : {}) },
       },
   );
+  if (r.ok) await recado("Nível salvo");
+  else await recadoErro(r.error);
   revalidatePath("/admin/usuarios");
   revalidatePath(`/admin/usuarios/${id}`);
 }
@@ -129,7 +132,7 @@ export async function fillLobbyWithTestPlayers(form: FormData): Promise<void> {
   const me = await requirePlayer("admin");
   const id = idOf(form, "id");
   if (!id) return;
-  await withAuditTx(
+  const r = await withAuditTx(
     getDb() as AnyDb,
     (tx) => fillWithTestPlayersTx(tx, id),
     (r) =>
@@ -142,12 +145,14 @@ export async function fillLobbyWithTestPlayers(form: FormData): Promise<void> {
         data: { count: r.count },
       },
   );
+  if (r.ok) await recado("Lobby completo", { texto: "As vagas têm jogadores de teste." });
+  else await recadoErro(r.error);
   revalidatePath(`/lobbies/${id}`);
 }
 
 export async function purgeTestData(): Promise<void> {
   const me = await requirePlayer("admin");
-  await withAuditTx(
+  const r = await withAuditTx(
     getDb() as AnyDb,
     (tx) => purgeTestDataTx(tx),
     (r) =>
@@ -159,6 +164,8 @@ export async function purgeTestData(): Promise<void> {
         data: { count: r.count },
       },
   );
+  if (r.ok) await recado("Dados de teste apagados", { tom: "neutro" });
+  else await recadoErro(r.error);
   revalidatePath("/admin/usuarios");
   revalidatePath("/lobbies");
   revalidatePath("/ranking");

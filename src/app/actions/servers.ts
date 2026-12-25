@@ -8,6 +8,7 @@ import { requirePlayer } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
 import type { AnyDb } from "@/lib/lobby-db";
 import { fieldErrors, serverSchema } from "@/lib/validation";
+import { recado } from "@/lib/recado";
 import type { FormState } from "./types";
 
 export async function createServer(
@@ -71,6 +72,7 @@ export async function toggleServer(form: FormData): Promise<void> {
       entityId: id,
     });
   });
+  await recado(srv.isActive ? "Servidor desativado" : "Servidor ativado", { tom: srv.isActive ? "neutro" : "ok" });
   revalidatePath("/admin/servidores");
 }
 

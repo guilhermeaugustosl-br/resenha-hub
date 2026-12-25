@@ -26,6 +26,7 @@ import {
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { siteOrigin } from "@/lib/site";
+import { recado } from "@/lib/recado";
 import {
   fieldErrors,
   forgotPasswordSchema,
@@ -79,6 +80,7 @@ export async function login(
 export async function logout(): Promise<void> {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut();
+  await recado("Você saiu da conta", { tom: "neutro" });
   redirect("/login");
 }
 

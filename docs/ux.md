@@ -53,3 +53,17 @@ A abertura com a mira (`splash.tsx`) aparece uma vez por sessão e não bloqueia
 - Só `transform` e `opacity` (e `clip-path` no título): largura, altura e posição travam celular fraco.
 - Todo efeito novo entra no bloco `prefers-reduced-motion` do `globals.css`.
 - Efeito de retorno roda quando o elemento **entra**: para repetir, troque a `key` do que mudou (só do número, não do cartão).
+
+## Card de "realizado"
+
+Toda ação termina com uma resposta. São três jeitos, do mais perto ao mais longe do toque:
+
+1. A mudança já aparece onde a pessoa tocou (horário marcado, ban no veto): não precisa de mais nada.
+2. Formulário que continua na tela: texto de `ok` ao lado do botão, pelo `FormState`.
+3. O botão some, a página muda ou troca: card de "realizado". Na ação do servidor, antes de
+   `revalidatePath` ou `redirect`: `await recado("Você saiu do lobby")`. Se não passou,
+   `await recadoErro(motivo)`, para nunca acabar em silêncio.
+
+Título em até 5 palavras, no passado, dizendo o que aconteceu ("Lobby cancelado"). A segunda linha só
+entra se contar algo novo. Um card por vez; some em 4,5 s (erro em 9 s) e espera com o mouse em cima.
+Tom `ok` para o que a pessoa ganhou ou fez, `neutro` para sair, apagar e cancelar.

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { siteOrigin } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fieldErrors, forgotPasswordSchema, newPasswordSchema } from "@/lib/validation";
+import { recado } from "@/lib/recado";
 import type { FormState } from "./types";
 
 const SENT =
@@ -57,5 +58,6 @@ export async function updatePassword(
   // Quem estiver logado com a senha antiga em outro aparelho sai.
   const { error: outErr } = await supabase.auth.signOut({ scope: "others" });
   if (outErr) console.error("updatePassword signOut", outErr.message);
+  await recado("Senha trocada");
   redirect("/");
 }

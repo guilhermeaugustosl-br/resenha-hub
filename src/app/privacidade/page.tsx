@@ -131,8 +131,8 @@ export default function PrivacyPage() {
           <li>Um registro das ações feitas por admins e organizadores (por exemplo, editar ou excluir um jogador).</li>
         </List>
         <P>
-          <B>No seu aparelho:</B> o site usa cookies apenas para manter você logado, e guarda no navegador duas
-          preferências simples (se você ligou as notificações e se dispensou o aviso de instalar o app). Não usamos
+          <B>No seu aparelho:</B> o site usa cookies apenas para manter você logado e para mostrar a confirmação
+          do que você acabou de fazer (some em até um minuto), e guarda no navegador duas preferências simples (se você ligou as notificações e se dispensou o aviso de instalar o app). Não usamos
           cookies de propaganda, rastreadores nem ferramentas de análise de terceiros.
         </P>
         <P>

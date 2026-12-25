@@ -7,6 +7,7 @@ import { withAuditTx } from "@/lib/audit";
 import { requireLobbyManager, requirePlayer } from "@/lib/auth";
 import { checkInAllTx, checkInTx, extendCheckinTx, type AnyDb } from "@/lib/lobby-db";
 import { registerFaltaTx, revokePenaltyTx, saveSettingsTx } from "@/lib/penalties-db";
+import { recado, recadoErro } from "@/lib/recado";
 import type { FormState } from "./types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,7 +43,9 @@ export async function checkInFor(form: FormData): Promise<void> {
   const me = await requireLobbyManager(id);
   if (!me) return;
   // O audit_log (lobby.checkin_by_organizer) é gravado dentro da transação.
-  await checkInTx(getDb() as AnyDb, id, playerId, new Date(), me.id);
+  const r = await checkInTx(getDb() as AnyDb, id, playerId, new Date(), me.id);
+  if (r.ok) await recado("Presença confirmada");
+  else await recadoErro(r.error);
   revalidatePath(`/lobbies/${id}`);
 }
 
@@ -73,7 +76,7 @@ export async function extendCheckin(form: FormData): Promise<void> {
   if (!id) return;
   const me = await requireLobbyManager(id);
   if (!me) return;
-  await withAuditTx(
+  const r = await withAuditTx(
     getDb() as AnyDb,
     (tx) => extendCheckinTx(tx, id),
     (r) =>
@@ -84,6 +87,8 @@ export async function extendCheckin(form: FormData): Promise<void> {
         entityId: id,
       },
   );
+  if (r.ok) await recado("Prazo renovado", { texto: "Quem falta confirmar ganhou mais tempo." });
+  else await recadoErro(r.error);
   revalidatePath(`/lobbies/${id}`);
 }
 
@@ -130,13 +135,15 @@ export async function reportAbandon(form: FormData): Promise<void> {
     .where(eq(schema.lobbies.id, lobbyId))
     .limit(1);
   if (!lobby || lobby.practice) return;
-  await registerFaltaTx(getDb() as AnyDb, {
+  const falta = await registerFaltaTx(getDb() as AnyDb, {
     playerId,
     reason: "abandon",
     lobbyId,
     note: textOf(form, "note"),
     actorId: me.id,
   });
+  if (falta) await recado("Abandono registrado");
+  else await recadoErro("Confira o jogador e tente de novo.");
   revalidatePath(`/lobbies/${lobbyId}`);
   revalidatePath("/admin/comprometimento");
 }
@@ -146,7 +153,8 @@ export async function revokePenalty(form: FormData): Promise<void> {
   const me = await requirePlayer("organizer");
   const id = idOf(form, "penaltyId");
   if (!id) return;
-  await revokePenaltyTx(getDb() as AnyDb, id, me.id, textOf(form, "note"));
+  if (await revokePenaltyTx(getDb() as AnyDb, id, me.id, textOf(form, "note"))) await recado("Falta anulada");
+  else await recadoErro("Essa falta já tinha sido anulada.");
   revalidatePath("/admin/comprometimento");
 }
 

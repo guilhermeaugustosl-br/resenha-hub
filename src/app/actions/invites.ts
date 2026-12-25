@@ -11,6 +11,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { newInviteCode } from "@/lib/crypto";
 import { siteOrigin } from "@/lib/site";
 import { fieldErrors, inviteSchema } from "@/lib/validation";
+import { recado, recadoErro } from "@/lib/recado";
 import type { FormState } from "./types";
 
 export async function createInvite(
@@ -62,7 +63,7 @@ export async function revokeInvite(form: FormData): Promise<void> {
   const me = await requirePlayer("admin");
   const id = String(form.get("id") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return;
-  await withAuditTx(
+  const updated = await withAuditTx(
     getDb() as AnyDb,
     (tx) =>
       tx
@@ -84,6 +85,8 @@ export async function revokeInvite(form: FormData): Promise<void> {
         entityId: id,
       },
   );
+  if (updated.length) await recado("Convite cancelado", { tom: "neutro" });
+  else await recadoErro("Esse convite já foi usado ou cancelado.");
   revalidatePath("/admin/convites");
 }
 
@@ -107,6 +110,7 @@ export async function confirmEmailManually(form: FormData): Promise<void> {
   });
   if (error) {
     console.error("confirmEmailManually", error.message);
+    await recadoErro("Não foi possível confirmar o e-mail agora. Tente de novo.");
     return;
   }
   await db.insert(schema.auditLog).values({
@@ -115,5 +119,6 @@ export async function confirmEmailManually(form: FormData): Promise<void> {
     entity: "players",
     entityId: playerId,
   });
+  await recado("E-mail confirmado");
   revalidatePath("/admin/convites");
 }

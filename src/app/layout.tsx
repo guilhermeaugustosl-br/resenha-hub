@@ -1,3 +1,4 @@
+import { lerRecado } from "@/lib/recado";
 import { fixedSiteUrl } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
@@ -5,6 +6,7 @@ import { Geist, Geist_Mono, Permanent_Marker, Saira_Condensed } from "next/font/
 import "./globals.css";
 import { BackButton } from "@/components/back-button";
 import { Header } from "@/components/header";
+import { RecadoCard } from "@/components/recado";
 import { RouteProgress } from "@/components/route-progress";
 import { Splash } from "@/components/splash";
 import { INSTALL_CAPTURE_SCRIPT } from "@/components/install-app";
@@ -53,7 +55,7 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
@@ -78,6 +80,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </p>
         </footer>
+        <RecadoCard recado={await lerRecado()} />
       </body>
     </html>
   );

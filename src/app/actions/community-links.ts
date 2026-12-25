@@ -8,6 +8,7 @@ import { requirePlayer } from "@/lib/auth";
 import { communityLinkSchema } from "@/lib/community-links";
 import type { AnyDb } from "@/lib/lobby-db";
 import { fieldErrors } from "@/lib/validation";
+import { recado } from "@/lib/recado";
 import type { FormState } from "./types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,5 +66,6 @@ export async function deleteCommunityLink(form: FormData): Promise<void> {
       data: { section: row.section, label: row.label },
     });
   });
+  await recado("Item apagado", { tom: "neutro" });
   refresh();
 }
