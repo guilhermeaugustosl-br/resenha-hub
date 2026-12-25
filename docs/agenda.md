@@ -14,20 +14,21 @@ Onde cada um diz em que horário pode jogar. Regras em `src/lib/agenda.ts`, banc
 
 | Ação | Função | Observação |
 | --- | --- | --- |
-| Marcar ou desmarcar um horário (cartão) | `toggleVoteTx` | |
-| Salvar a grade | `saveVotesTx` | Marca e desmarca juntos. Se um horário fechou, nada é gravado |
+| Salvar a grade, marcar ou desmarcar num cartão | `saveVotesTx` | Marca e desmarca juntos. Se um horário fechou, nada é gravado |
 | Copiar para amanhã | `copyTodayTx` | Só soma |
 
-As duas últimas terminam em `writeVotesTx`, o único lugar que grava em lote: uma transação, com trava por horário na mesma
-ordem. Ação nova em lote passa por ele.
+As duas terminam em `writeVotesTx`, o único lugar que grava: uma transação, com trava por horário na mesma ordem. Ação nova
+passa por ele. O pedido diz sempre o estado final (marcado ou desmarcado), nunca "troque": assim uma tela atrasada, um toque
+duplo ou uma nova tentativa depois de queda de rede não desfaz o que já foi gravado.
 
 ## Tela
 
 - Faixa da semana (`week-strip.tsx`): uma consulta para os sete dias (`agendaWeek`).
-- Grade (`my-day.tsx`): a seleção fica no navegador até o Salvar.
+- Grade (`my-day.tsx`): a seleção fica na aba (`draft.ts`, sessionStorage) até o Salvar. Só guarda o que difere do salvo.
 - Central (`organizer-panel.tsx`): `organizerBoard` separa o dia em abrir, acompanhar e quase lá. Não decide regra.
 - Lista (`hour-card.tsx`, `hour-filters.tsx`): um cartão aberto por vez. Filtro e ordem não vão ao servidor.
-- Tudo lê o mesmo estado, então um toque atualiza os números juntos. `agenda-live.tsx` traz o que os outros fazem.
+- Tudo lê o mesmo estado, então um toque atualiza os números juntos. `agenda-live.tsx` traz o que os outros
+  fazem e recarrega na hora cheia, quando um horário fecha.
 
 ## Inteligência de disponibilidade (ainda não existe)
 
