@@ -160,6 +160,11 @@ test("quem ainda não entrou vê o vídeo atrás do login, da senha esquecida e 
     // O clipe toca sem sessão: o proxy não pode mandar /maps/fundo para o login.
     await expect(page.locator(".cena[data-entrou] video").first(), rota).toBeAttached();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("img", { name: /RØGUE/ }), rota).toBeVisible();
   }
+  // A página inicial de quem não entrou: o boneco com a tag e o que cada letra quer dizer.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: /RØGUE, Resenha CS2/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "O que é ser RØGUE" }).getByRole("listitem")).toHaveCount(5);
   await page.context().close();
 });

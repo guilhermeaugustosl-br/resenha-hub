@@ -73,7 +73,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         {/* No celular, espaço para o menu fixo de baixo */}
         <footer className="border-t border-zinc-900 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center md:pb-5">
-          <p className="tagline text-meta text-zinc-400">Resenha CS2 · Competitividade e evolução</p>
+          <p className="tagline text-meta text-balance text-zinc-400">RØGUE · Resenha CS2 · Competitividade e evolução</p>
           <p className="mt-1 text-meta text-zinc-400">
             <Link href="/privacidade" className="inline-flex min-h-11 items-center hover:text-zinc-100 hover:underline">
               Política de privacidade
