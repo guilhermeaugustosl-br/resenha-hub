@@ -7,7 +7,7 @@
  */
 import { and, asc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { addDays, AGENDA, agendaHours, brNow, canVote, isAgendaHour, slotOf, slotStart, voteTimeLabel, type Slot } from "./agenda";
+import { addDays, AGENDA, agendaHours, brNow, canVote, hoursText, isAgendaHour, slotOf, slotStart, voteTimeLabel, type Slot } from "./agenda";
 import type { AnyDb } from "./lobby-db";
 import { isActiveMember } from "./members";
 import { agendaFullText, agendaSlotHref } from "./notifications";
@@ -179,7 +179,6 @@ export async function myHours(db: AnyDb, day: string, playerId: string): Promise
   return rows.map((r) => r.hour);
 }
 
-const CLOSED = "Esse horário já fechou.";
 const NOT_ELIGIBLE = "Sua conta não pode marcar horários na agenda.";
 
 /** Um por vez por horário: contagem e aviso de "bateu 10" não se atropelam. */
@@ -219,32 +218,39 @@ async function notifyIfReachedTx(tx: AnyDb, slot: Slot, count: number, now: Date
   );
 }
 
-export type VoteResult = { ok: true; voted: boolean; count: number; reached: boolean } | { ok: false; error: string };
-
-/** Marca ou desmarca um horário. */
-export async function toggleVoteTx(db: AnyDb, playerId: string, slot: Slot, now: Date = new Date()): Promise<VoteResult> {
-  if (!canVote(slot, now)) return { ok: false, error: CLOSED };
-  return db.transaction(async (t) => {
-    const tx = t as AnyDb;
-    await lockSlot(tx, slot);
-    if (!(await canParticipate(tx, playerId))) return { ok: false as const, error: NOT_ELIGIBLE };
-    const where = and(eq(v.day, slot.day), eq(v.hour, slot.hour), eq(v.playerId, playerId));
-    const removed = await tx.delete(v).where(where).returning({ p: v.playerId });
-    const voted = removed.length === 0;
-    if (voted) await tx.insert(v).values({ day: slot.day, hour: slot.hour, playerId });
-    const count = (await slotVoterIds(tx, slot)).length;
-    if (voted) await notifyIfReachedTx(tx, slot, count, now);
-    return { ok: true as const, voted, count, reached: voted && count >= AGENDA.minPlayers };
-  });
-}
-
 export type BatchResult = { ok: true; changed: number[] } | { ok: false; error: string };
 
 /**
- * Deixa vários horários do dia no estado pedido (marcados ou desmarcados), tudo
- * ou nada. Não alterna: horário que já está como pedido fica intacto, com a hora
- * original do voto. Horários fechados são ignorados. `changed` = o que mudou.
+ * Único lugar que grava votos, numa transação só: tudo ou nada. Não
+ * alterna: horário que já está como pedido fica intacto, com a hora original do
+ * voto. Quem chama já conferiu que os horários estão abertos.
  */
+async function writeVotesTx(db: AnyDb, playerId: string, day: string, mark: number[], unmark: number[], now: Date): Promise<BatchResult> {
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    // Sempre na mesma ordem: duas operações em lote não travam uma à outra.
+    for (const hour of [...new Set([...mark, ...unmark])].sort((a, b) => a - b)) await lockSlot(tx, { day, hour });
+    if (!(await canParticipate(tx, playerId))) return { ok: false as const, error: NOT_ELIGIBLE };
+    const removed = unmark.length
+      ? await tx
+          .delete(v)
+          .where(and(eq(v.day, day), eq(v.playerId, playerId), inArray(v.hour, unmark)))
+          .returning({ hour: v.hour })
+      : [];
+    const added = mark.length
+      ? await tx
+          .insert(v)
+          .values(mark.map((hour) => ({ day, hour, playerId })))
+          .onConflictDoNothing()
+          .returning({ hour: v.hour })
+      : [];
+    const byHour = (rows: { hour: number }[]) => rows.map((r) => r.hour).sort((a, b) => a - b);
+    for (const hour of byHour(added)) await notifyIfReachedTx(tx, { day, hour }, (await slotVoterIds(tx, { day, hour })).length, now);
+    return { ok: true as const, changed: byHour([...added, ...removed]) };
+  });
+}
+
+/** Deixa vários horários do dia marcados ou desmarcados. Horários fechados são ignorados. `changed` = o que mudou. */
 export async function setVotesTx(
   db: AnyDb,
   playerId: string,
@@ -253,28 +259,30 @@ export async function setVotesTx(
   marked: boolean,
   now: Date = new Date(),
 ): Promise<BatchResult> {
-  // Sempre na mesma ordem: duas operações em lote não travam uma à outra.
-  const open = [...new Set(hours)].filter((hour) => canVote({ day, hour }, now)).sort((a, b) => a - b);
+  const open = [...new Set(hours)].filter((hour) => canVote({ day, hour }, now));
   if (!open.length) return { ok: false, error: "Esses horários já fecharam." };
-  return db.transaction(async (t) => {
-    const tx = t as AnyDb;
-    for (const hour of open) await lockSlot(tx, { day, hour });
-    if (!(await canParticipate(tx, playerId))) return { ok: false as const, error: NOT_ELIGIBLE };
-    const rows = marked
-      ? await tx
-          .insert(v)
-          .values(open.map((hour) => ({ day, hour, playerId })))
-          .onConflictDoNothing()
-          .returning({ hour: v.hour })
-      : await tx
-          .delete(v)
-          .where(and(eq(v.day, day), eq(v.playerId, playerId), inArray(v.hour, open)))
-          .returning({ hour: v.hour });
-    const changed = rows.map((r) => r.hour).sort((a, b) => a - b);
-    if (marked)
-      for (const hour of changed) await notifyIfReachedTx(tx, { day, hour }, (await slotVoterIds(tx, { day, hour })).length, now);
-    return { ok: true as const, changed };
-  });
+  return writeVotesTx(db, playerId, day, marked ? open : [], marked ? [] : open, now);
+}
+
+/**
+ * Salva a seleção da grade: marca uns e desmarca outros na mesma transação. Se
+ * algum horário fechou enquanto a pessoa escolhia, nada é gravado.
+ */
+export async function saveVotesTx(
+  db: AnyDb,
+  playerId: string,
+  day: string,
+  { mark, unmark }: { mark: number[]; unmark: number[] },
+  now: Date = new Date(),
+): Promise<BatchResult> {
+  const hours = [...mark, ...unmark];
+  if (!hours.length || new Set(hours).size !== hours.length) return { ok: false, error: "Seleção inválida." };
+  const closed = hours.filter((hour) => !canVote({ day, hour }, now)).sort((a, b) => a - b);
+  if (closed.length) {
+    const again = closed.length < hours.length ? ": confira e salve de novo" : "";
+    return { ok: false, error: `${hoursText(closed)} já ${closed.length === 1 ? "fechou" : "fecharam"}. Nada foi salvo${again}.` };
+  }
+  return writeVotesTx(db, playerId, day, mark, unmark, now);
 }
 
 /**

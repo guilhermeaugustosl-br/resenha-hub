@@ -24,19 +24,22 @@ test("agenda ao vivo: voto, lote e lobby chegam sozinhos para quem está olhando
     await expect.poll(() => reloads, { timeout: 30_000 }).toBeGreaterThan(0);
     await o.waitForTimeout(2000);
 
-    await p.getByRole("button", { name: "Marcar 20h" }).click();
+    const grade = p.getByRole("group", { name: "Escolher horários" });
+    const save = () => p.getByRole("region", { name: "Mudanças não salvas" }).getByRole("button", { name: "Salvar" }).click();
+    await grade.getByRole("button", { name: /^20h/ }).click();
+    await save();
     await expect(row(20).getByText("Faltam 9 pessoas")).toBeVisible();
 
     reloads = 0;
-    await p.getByRole("button", { name: "Marcar todos", exact: true }).click();
-    await p.getByRole("button", { name: "Sim, marcar" }).click();
+    await p.getByRole("button", { name: "Todos", exact: true }).click();
+    await save();
     await expect(row(23).getByText("Faltam 9 pessoas")).toBeVisible();
     await o.waitForTimeout(3000);
     // Oito votos de uma vez não viram oito recargas.
     expect(reloads).toBeLessThanOrEqual(3);
 
-    await p.getByRole("button", { name: "Desmarcar todos" }).click();
-    await p.getByRole("button", { name: "Sim, desmarcar" }).click();
+    await p.getByRole("button", { name: "Limpar" }).click();
+    await save();
     await expect(row(20).getByText("Ninguém marcou")).toBeVisible();
 
     // Lobby aberto por outra pessoa também aparece.

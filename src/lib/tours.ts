@@ -201,10 +201,10 @@ export const TOURS: Tour[] = [
         text: "Hoje e amanhã aceitam marcação. As barrinhas mostram o movimento, e os dias anteriores guardam quem marcou.",
       },
       {
-        target: "main ul button[aria-pressed]:not([disabled])",
+        target: 'main [aria-label="Escolher horários"]',
         optional: true,
         title: "Marque seus horários",
-        text: "Depois do tour, toque no quadrado de cada hora em que você pode jogar. Para desmarcar, toque de novo.",
+        text: "Depois do tour, toque em todas as horas em que você pode jogar e em Salvar. Dourado é o que você escolheu.",
       },
       {
         target: "main ul button[aria-expanded]",
