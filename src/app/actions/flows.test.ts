@@ -54,7 +54,7 @@ const { releaseMatch, resendToServer } = await import("./matchzy");
 const { correctMatchResult, voidMatchResult } = await import("./corrections");
 const { createServer } = await import("./servers");
 const { updateProfile, deleteMyAccount } = await import("./profile");
-const { copyAgendaToTomorrow, saveAgendaVotes, toggleAgendaVote } = await import("./agenda");
+const { copyAgendaToTomorrow, saveAgendaVotes } = await import("./agenda");
 const { requirePlayer } = await import("@/lib/auth");
 const { hashInviteCode, newInviteCode } = await import("@/lib/crypto");
 
@@ -559,7 +559,6 @@ describe("agenda: lobby no horário marcado", () => {
 
     h.auth.state.currentUser = null;
     expect(await redirectOf(saveAgendaVotes(tomorrow, [20], []))).toBe("/login");
-    expect(await redirectOf(toggleAgendaVote(tomorrow, 20))).toBe("/login");
     expect(await redirectOf(copyAgendaToTomorrow(tomorrow, [20]))).toBe("/login");
   });
 });

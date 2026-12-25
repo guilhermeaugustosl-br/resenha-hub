@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  agendaHref,
   activityLevel,
   addDays,
   agendaHours,
@@ -71,6 +72,14 @@ describe("agenda", () => {
     expect(isViewableDay("2026-12-15", manha)).toBe(true);
     expect(isViewableDay("2026-12-16", manha)).toBe(false);
     expect(isViewableDay("lixo", manha)).toBe(false);
+  });
+
+  it("endereço do dia: hoje fica sem data, menos depois das 23h, quando a Agenda abre em amanhã", () => {
+    expect(agendaHref("2026-12-14", manha)).toBe("/agenda");
+    expect(agendaHref("2026-12-15", manha)).toBe("/agenda?dia=2026-12-15");
+    const tarde = new Date("2026-12-15T02:10:00Z"); // 23h10 do dia 14
+    expect(defaultDay(tarde)).toBe("2026-12-15");
+    expect(agendaHref("2026-12-14", tarde)).toBe("/agenda?dia=2026-12-14");
   });
 
   it("horário do voto em Brasília, com segundos", () => {

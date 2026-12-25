@@ -1,13 +1,14 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useEffect, useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
-import { copyAgendaToTomorrow, saveAgendaVotes, toggleAgendaVote } from "@/app/actions/agenda";
+import { copyAgendaToTomorrow, saveAgendaVotes } from "@/app/actions/agenda";
 import { Empty } from "@/components/data";
 import { Alert, Button } from "@/components/ui";
 import { AGENDA, hourLabel, hoursText, viewHours, type HourFilter } from "@/lib/agenda";
 import type { AgendaHour } from "@/lib/agenda-db";
+import { draftKey, forgetHours } from "./draft";
 import { HourFilters, type View } from "./hour-filters";
 import { HourCard } from "./hour-card";
 import { MyDay } from "./my-day";
@@ -89,18 +90,23 @@ export function AgendaList({
     window.scrollBy({ top: button.getBoundingClientRect().top - before, behavior: "instant" });
   };
 
-  /** Mostra a mudança na hora e grava. Devolve se gravou. */
+  // O aviso de erro fica no alto e o toque pode ter sido lá embaixo: leva a pessoa até ele.
+  const alert = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) alert.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
+
+  /** Mostra a mudança na hora e grava. Termina quando o servidor respondeu. */
   const run = (what: number | "all", change: Change, action: () => Promise<{ error?: string }>) =>
-    new Promise<boolean>((resolve) => {
+    new Promise<void>((resolve) => {
       setError(null);
       setBusy(what);
       startTransition(async () => {
-        let saved = false;
         setMarks(change);
         try {
           const r = await action();
           if (r.error) setError(r.error);
-          else saved = true;
+          else forgetHours(draftKey(meId, day), [...(change.mark ?? []), ...(change.unmark ?? [])]);
         } catch (e) {
           // Sessão caiu: deixa o Next levar para o login.
           unstable_rethrow(e);
@@ -108,7 +114,7 @@ export function AgendaList({
           setError("Não deu para falar com o site. Confira a internet e tente de novo.");
         }
         setBusy(null);
-        resolve(saved);
+        resolve();
       });
     });
 
@@ -118,7 +124,9 @@ export function AgendaList({
   return (
     <div className="flex flex-col gap-4">
       {error && (
-        <Alert kind="error">{error}</Alert>
+        <div ref={alert} className="scroll-mt-24">
+          <Alert kind="error">{error}</Alert>
+        </div>
       )}
       <MyDay
         day={day}
@@ -162,7 +170,11 @@ export function AgendaList({
             openHref={canOpenLobby ? openLobbyHref(day, h.hour) : null}
             onExpand={(button) => expand(h.hour, button)}
             pending={busy === "all" || busy === h.hour}
-            onToggle={() => run(h.hour, h.iVoted ? { unmark: [h.hour] } : { mark: [h.hour] }, () => toggleAgendaVote(day, h.hour))}
+            onToggle={() => {
+              // Diz o estado pedido em vez de alternar: numa tela atrasada, "Marcar" nunca desmarca.
+              const [mark, unmark] = h.iVoted ? [[], [h.hour]] : [[h.hour], []];
+              void run(h.hour, { mark, unmark }, () => saveAgendaVotes(day, mark, unmark));
+            }}
           />
         ))}
       </ul>

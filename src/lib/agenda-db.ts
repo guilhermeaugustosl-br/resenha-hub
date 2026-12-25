@@ -179,7 +179,6 @@ export async function myHours(db: AnyDb, day: string, playerId: string): Promise
   return rows.map((r) => r.hour);
 }
 
-const CLOSED = "Esse horário já fechou.";
 const NOT_ELIGIBLE = "Sua conta não pode marcar horários na agenda.";
 
 /** Um por vez por horário: contagem e aviso de "bateu 10" não se atropelam. */
@@ -219,29 +218,10 @@ async function notifyIfReachedTx(tx: AnyDb, slot: Slot, count: number, now: Date
   );
 }
 
-export type VoteResult = { ok: true; voted: boolean; count: number; reached: boolean } | { ok: false; error: string };
-
-/** Marca ou desmarca um horário. */
-export async function toggleVoteTx(db: AnyDb, playerId: string, slot: Slot, now: Date = new Date()): Promise<VoteResult> {
-  if (!canVote(slot, now)) return { ok: false, error: CLOSED };
-  return db.transaction(async (t) => {
-    const tx = t as AnyDb;
-    await lockSlot(tx, slot);
-    if (!(await canParticipate(tx, playerId))) return { ok: false as const, error: NOT_ELIGIBLE };
-    const where = and(eq(v.day, slot.day), eq(v.hour, slot.hour), eq(v.playerId, playerId));
-    const removed = await tx.delete(v).where(where).returning({ p: v.playerId });
-    const voted = removed.length === 0;
-    if (voted) await tx.insert(v).values({ day: slot.day, hour: slot.hour, playerId });
-    const count = (await slotVoterIds(tx, slot)).length;
-    if (voted) await notifyIfReachedTx(tx, slot, count, now);
-    return { ok: true as const, voted, count, reached: voted && count >= AGENDA.minPlayers };
-  });
-}
-
 export type BatchResult = { ok: true; changed: number[] } | { ok: false; error: string };
 
 /**
- * Único lugar que grava votos em lote, numa transação só: tudo ou nada. Não
+ * Único lugar que grava votos, numa transação só: tudo ou nada. Não
  * alterna: horário que já está como pedido fica intacto, com a hora original do
  * voto. Quem chama já conferiu que os horários estão abertos.
  */
@@ -298,8 +278,10 @@ export async function saveVotesTx(
   const hours = [...mark, ...unmark];
   if (!hours.length || new Set(hours).size !== hours.length) return { ok: false, error: "Seleção inválida." };
   const closed = hours.filter((hour) => !canVote({ day, hour }, now)).sort((a, b) => a - b);
-  if (closed.length)
-    return { ok: false, error: `${hoursText(closed)} já ${closed.length === 1 ? "fechou" : "fecharam"}. Nada foi salvo: confira e salve de novo.` };
+  if (closed.length) {
+    const again = closed.length < hours.length ? ": confira e salve de novo" : "";
+    return { ok: false, error: `${hoursText(closed)} já ${closed.length === 1 ? "fechou" : "fecharam"}. Nada foi salvo${again}.` };
+  }
   return writeVotesTx(db, playerId, day, mark, unmark, now);
 }
 
