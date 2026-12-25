@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCurrentPlayer } from "@/lib/auth";
+import { LINK } from "@/components/data";
 import { CartazRogue, ValoresRogue } from "@/components/rogue";
 import { Alert } from "@/components/ui";
 import { getDb } from "@/db";
@@ -40,7 +41,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <Link href="/login" className={botao}>
               Entrar
             </Link>
-            <p className="text-sm text-zinc-500">Acesso só por convite.</p>
+            <Link href="/pedir-acesso" className={`inline-flex min-h-11 items-center text-sm ${LINK}`}>
+              Ainda não tem conta? Pedir acesso
+            </Link>
           </div>
         </section>
 

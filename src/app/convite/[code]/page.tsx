@@ -1,5 +1,6 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { requestForInvite } from "@/lib/access-requests";
 import { hashInviteCode } from "@/lib/crypto";
 import { emailConfirmationRequired, maskEmail, pendingAccountForInvite } from "@/lib/email-confirmation";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -16,7 +17,7 @@ export default async function InvitePage({ params }: PageProps<"/convite/[code]"
   const i = schema.invites;
   const [invite] = code.length <= 64
     ? await getDb()
-        .select({ role: i.role, expiresAt: i.expiresAt })
+        .select({ id: i.id, role: i.role, expiresAt: i.expiresAt })
         .from(i)
         .where(and(eq(i.codeHash, hashInviteCode(code)), isNull(i.usedAt), isNull(i.revokedAt), gt(i.expiresAt, sql`now()`)))
         .limit(1)
@@ -27,16 +28,25 @@ export default async function InvitePage({ params }: PageProps<"/convite/[code]"
       ? await pendingAccountForInvite(getDb() as AnyDb, hashInviteCode(code))
       : null;
 
+  // Convite que nasceu de um pedido de acesso: já sabemos o nick e o e-mail.
+  const request = invite ? await requestForInvite(getDb() as AnyDb, invite.id) : null;
+
   return (
     <Entrada chamada="Te chamaram pro mix">
       <Card as="h1" title="Entrar na Resenha">
         {invite ? (
           <>
             <p className="mb-4 text-sm text-zinc-300">
-              Você foi convidado como <strong className="text-zinc-100">{roleLabel[invite.role]}</strong>. Crie sua conta
-              com e-mail e senha.
+              {request ? (
+                <>Seu pedido foi aprovado! Confira o nick e crie sua senha.</>
+              ) : (
+                <>
+                  Você foi convidado como <strong className="text-zinc-100">{roleLabel[invite.role]}</strong>. Crie sua
+                  conta com e-mail e senha.
+                </>
+              )}
             </p>
-            <SignupForm code={code} />
+            <SignupForm code={code} request={request} />
           </>
         ) : pending ? (
           <>

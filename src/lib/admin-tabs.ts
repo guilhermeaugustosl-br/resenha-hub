@@ -3,6 +3,7 @@ import { hasRole, type Role } from "./permissions";
 /** Telas do Gerenciamento interno e o papel mínimo de cada uma. */
 const TABS: { href: string; label: string; min: Role }[] = [
   { href: "/admin/usuarios", label: "Usuários", min: "admin" },
+  { href: "/admin/pedidos", label: "Pedidos de acesso", min: "admin" },
   { href: "/admin/convites", label: "Convites", min: "admin" },
   { href: "/admin/comprometimento", label: "Comprometimento", min: "organizer" },
   { href: "/admin/comunidade", label: "Links da comunidade", min: "admin" },

@@ -38,6 +38,9 @@ export function fakeAuth(client: () => PGlite) {
     afterCreate: null as null | (() => Promise<void>),
     /** E-mails de confirmação "enviados" (resend type=signup). */
     sentConfirmations: [] as { email: string; redirectTo?: string }[],
+    /** E-mails de convite "enviados" (pedido de acesso aprovado). */
+    sentInvites: [] as { email: string; redirectTo?: string }[],
+    failInvite: null as null | { status: number; message: string },
     failResend: null as null | { status: number; message: string },
   };
   return {
@@ -82,6 +85,20 @@ export function fakeAuth(client: () => PGlite) {
               u.confirmed = true;
               await client().query("update auth.users set email_confirmed_at = now() where id = $1", [id]);
             }
+            return { data: { user: { id } }, error: null };
+          },
+          /** Como o Supabase: cria a conta sem senha; se o e-mail não sai, desfaz. */
+          async inviteUserByEmail(email: string, options?: { redirectTo?: string }) {
+            if (state.failInvite) return { data: { user: null }, error: state.failInvite };
+            if (users.get(email)?.confirmed)
+              return { data: { user: null }, error: { message: "already been registered", status: 422 } };
+            const id = users.get(email)?.id ?? randomUUID();
+            users.set(email, { id, password: "", confirmed: false });
+            await client().query(
+              "insert into auth.users (id, email, invited_at) values ($1, $2, now()) on conflict (id) do nothing",
+              [id, email],
+            );
+            state.sentInvites.push({ email, redirectTo: options?.redirectTo });
             return { data: { user: { id } }, error: null };
           },
           async deleteUser(id: string) {

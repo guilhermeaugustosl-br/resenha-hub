@@ -11,7 +11,7 @@ export const E2E_PASSWORD = "senha-de-teste-e2e";
 // (o mesmo de src/test/pglite.ts, mais a coluna de senha do auth falso).
 const SUPABASE_STUBS = `
   create schema if not exists auth;
-  create table if not exists auth.users (id uuid primary key, email varchar);
+  create table if not exists auth.users (id uuid primary key, email varchar, email_confirmed_at timestamptz, invited_at timestamptz);
   create or replace function auth.uid() returns uuid language sql stable as $$
     select nullif(coalesce(
       nullif(current_setting('request.jwt.claim.sub', true), ''),

@@ -20,7 +20,8 @@ export type NotificationKind =
   | "achievement"
   | "penalty"
   | "penalty_revoked"
-  | "agenda_full";
+  | "agenda_full"
+  | "access_request";
 
 export type NewNotification = {
   playerId: string;
@@ -49,6 +50,7 @@ export const kindIcon: Record<NotificationKind, string> = {
   penalty: "⚠️",
   penalty_revoked: "🤝",
   agenda_full: "📅",
+  access_request: "🙋",
 };
 
 const timeBR = new Intl.DateTimeFormat("pt-BR", {
@@ -196,6 +198,16 @@ export function faltaAnuladaText(score: number): NotificationText {
     title: "Falta anulada",
     body: `Um organizador anulou uma falta sua. Seu Nível de Comprometimento agora é ${score}.`,
     href: "/perfil",
+  };
+}
+
+/** Para admins: alguém usou o "Pedir acesso". O recado e o e-mail só aparecem na página. */
+export function accessRequestText(nickname: string): NotificationText {
+  return {
+    kind: "access_request",
+    title: cut(`${nickname} pediu acesso`, 120),
+    body: "Veja o pedido e aprove ou recuse.",
+    href: "/admin/pedidos",
   };
 }
 

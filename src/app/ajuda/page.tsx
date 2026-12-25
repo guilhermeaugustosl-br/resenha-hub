@@ -73,8 +73,9 @@ export default async function HelpPage() {
       <HelpSection id="comecar" title="Primeiros passos">
         <Steps>
           <li>
-            Crie sua conta pelo <strong>link de convite</strong> que você recebeu no grupo. Sem convite não tem como
-            entrar: é assim que a Resenha fica só entre a gente.
+            Crie sua conta pelo <strong>link de convite</strong> que um admin te mandou. Não tem? Use{" "}
+            <Link href="/pedir-acesso" className={LINK}>Pedir acesso</Link>: se um admin aprovar, o link chega no seu
+            e-mail.
           </li>
           <li>
             No seu <Link href="/perfil" className={LINK}>perfil</Link>, preencha o{" "}

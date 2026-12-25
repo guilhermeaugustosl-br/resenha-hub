@@ -5,6 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC = [
   /^\/$/,
   /^\/login$/,
+  /^\/pedir-acesso$/,
   /^\/convite\/[^/]+$/,
   /^\/ajuda$/,
   /^\/privacidade$/,

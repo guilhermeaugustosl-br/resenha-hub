@@ -6,7 +6,7 @@
  *   o que as políticas abaixo permitem; nenhuma tabela aceita escrita direta.
  * - Toda escrita passa pelas rotas de servidor do Next.js, que se conectam com
  *   DATABASE_URL (papel dono das tabelas) e checam papel/permissão antes.
- * - Tabelas sensíveis (invites, game_servers, audit_log) não têm política de
+ * - Tabelas sensíveis (invites, access_requests, game_servers, audit_log) não têm política de
  *   leitura: só o servidor enxerga.
  */
 import { sql } from "drizzle-orm";
@@ -164,6 +164,43 @@ export const invites = pgTable(
   (t) => [
     index("invites_created_by_idx").on(t.createdBy),
     index("invites_used_by_idx").on(t.usedBy),
+  ],
+  // Sem política: só o servidor lê e escreve.
+).enableRLS();
+
+/**
+ * "Pedir acesso": quem ainda não tem conta deixa nick e e-mail e um admin
+ * aprova ou recusa em /admin/pedidos. Aprovar cria um convite (invite_id) já
+ * amarrado a este e-mail. Decididos há mais de 90 dias são apagados.
+ */
+export const accessRequests = pgTable(
+  "access_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nickname: text("nickname").notNull(),
+    /** Sempre em minúsculas (emailSchema). */
+    email: text("email").notNull(),
+    /** Recado opcional, ex.: "amigo do Fulano". */
+    message: text("message"),
+    status: text("status").notNull().default("pending"),
+    decidedBy: uuid("decided_by").references(() => players.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    inviteId: uuid("invite_id").references(() => invites.id, { onDelete: "set null" }),
+    /** Quando o e-mail com o link saiu. Nulo = não saiu, o admin manda o link. */
+    emailedAt: timestamp("emailed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // Um pedido em aberto por e-mail.
+    uniqueIndex("access_requests_pending_email_idx").on(t.email).where(sql`${t.status} = 'pending'`),
+    index("access_requests_status_idx").on(t.status, t.createdAt),
+    index("access_requests_invite_idx").on(t.inviteId),
+    index("access_requests_decided_by_idx").on(t.decidedBy),
+    check("access_requests_status", sql`${t.status} in ('pending', 'approved', 'rejected')`),
+    check("access_requests_decided", sql`(${t.status} = 'pending') = (${t.decidedAt} is null)`),
+    check("access_requests_nickname_len", sql`char_length(${t.nickname}) between 2 and 24`),
+    check("access_requests_email_len", sql`char_length(${t.email}) <= 254`),
+    check("access_requests_message_len", sql`char_length(coalesce(${t.message}, '')) <= 200`),
   ],
   // Sem política: só o servidor lê e escreve.
 ).enableRLS();
@@ -721,6 +758,7 @@ export const notificationKind = pgEnum("notification_kind", [
   "penalty",
   "penalty_revoked",
   "agenda_full",
+  "access_request",
 ]);
 
 /**

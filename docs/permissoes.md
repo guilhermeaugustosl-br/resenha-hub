@@ -11,7 +11,7 @@ regras de hierarquia ficam em `assignableRoles`, `canManageUser` e
 `canChangeRole` (`src/lib/permissions.ts`).
 
 Tudo de organizador/admin fica no **Gerenciamento interno** (`/admin`), com
-abas: Usuários, Convites, Comprometimento, Links da comunidade, Servidores e
+abas: Usuários, Pedidos de acesso, Convites, Comprometimento, Links da comunidade, Servidores e
 Auditoria. Cada aba aparece só para quem pode abrir.
 
 ## Matriz
@@ -27,6 +27,7 @@ Auditoria. Cada aba aparece só para quem pode abrir.
 | Registrar/anular falta (Comprometimento) | não | sim, qualquer jogador | sim | `falta.*` |
 | Regras do check-in | não | não | sim | `settings.checkin_saved` |
 | Convites, confirmar e-mail à mão | não | não | sim (convite de admin: só superadmin) | `invite.*`, `player.email_confirmed_by_admin` |
+| Pedidos de acesso: aprovar, recusar, mandar outro link | não | não | sim (sempre entra como jogador) | `access_request.*` |
 | Nível inicial do jogador | não | não | sim | `player.level_set` |
 | Papel: Jogador ⇄ Organizador | não | não | sim (não muda o próprio nem mexe em admin) | `player.role_set` (gatilho do banco) |
 | Papel: promover/rebaixar Admin | não | não | **só superadmin** | `player.role_set` (gatilho do banco) |

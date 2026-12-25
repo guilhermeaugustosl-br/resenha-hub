@@ -76,7 +76,7 @@ export default function PrivacyPage() {
 
       <HelpSection id="uso" title="2. Quem pode usar">
         <P>
-          O site é fechado: só entra quem recebeu um convite de um admin. Não há idade mínima. Se você tem{" "}
+          O site é fechado: só entra quem recebeu um convite ou teve o pedido de acesso aprovado por um admin. Não há idade mínima. Se você tem{" "}
           <B>menos de 18 anos</B>, seu pai, mãe ou responsável precisa saber e concordar com o uso do site. Para{" "}
           <B>menores de 12 anos</B>, a LGPD (art. 14) exige o consentimento específico de um dos pais ou do
           responsável, que deve ser dado a um admin antes do convite. Dados de crianças e adolescentes são tratados
@@ -93,6 +93,11 @@ export default function PrivacyPage() {
           <li>E-mail, usado só para login, recuperação de senha e confirmação de conta;</li>
           <li>Senha. Ela é guardada cifrada pelo serviço de login e ninguém da administração consegue vê-la.</li>
         </List>
+        <P>
+          <B>Se você pedir acesso</B> pelo site, guardamos o nick, o e-mail e o recado (opcional) do pedido, para um
+          admin decidir e o link de cadastro chegar até você. Para frear robôs, contamos os pedidos de cada endereço IP
+          só com um código embaralhado (hash).
+        </P>
         <P>
           <B>O que você informa no perfil:</B>
         </P>
@@ -168,11 +173,11 @@ export default function PrivacyPage() {
             informação que já circulava no grupo do WhatsApp.
           </li>
           <li>
-            <B>Admins</B> veem também seu e-mail, para gerenciar contas e convites.
+            <B>Admins</B> veem também seu e-mail, para gerenciar contas, convites e pedidos de acesso.
           </li>
           <li>
-            <B>Quem não está logado</B> não vê dados de jogadores. As páginas abertas são só o início, o login, a
-            Ajuda e esta política.
+            <B>Quem não está logado</B> não vê dados de jogadores. As páginas abertas são só o início, o login, o
+            pedido de acesso, a Ajuda e esta política.
           </li>
           <li>Seus avisos do sininho são só seus.</li>
         </List>
@@ -219,6 +224,10 @@ export default function PrivacyPage() {
           </li>
           <li>
             <B>Tentativas de login:</B> apagadas depois de 1 dia.
+          </li>
+          <li>
+            <B>Pedidos de acesso:</B> apagados 90 dias depois da resposta do admin, ou junto com a conta se você a
+            excluir. Quer que apague antes? É só pedir.
           </li>
           <li>
             <B>Avisos do sininho:</B> apagados depois de 30 dias.

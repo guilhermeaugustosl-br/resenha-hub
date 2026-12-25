@@ -375,6 +375,13 @@ export async function deleteOwnAccountTx(
     await tx.delete(schema.availabilityVotes).where(eq(schema.availabilityVotes.playerId, playerId));
     await tx.delete(schema.notifications).where(eq(schema.notifications.playerId, playerId));
     await tx.delete(schema.teamspeakLinks).where(eq(schema.teamspeakLinks.playerId, playerId));
+    // O pedido de acesso guarda o e-mail: sai junto.
+    await tx.delete(schema.accessRequests).where(
+      inArray(
+        schema.accessRequests.inviteId,
+        tx.select({ id: schema.invites.id }).from(schema.invites).where(eq(schema.invites.usedBy, playerId)),
+      ),
+    );
     await auditTx(tx, {
       actorId: playerId,
       action: "player.self_deleted",
