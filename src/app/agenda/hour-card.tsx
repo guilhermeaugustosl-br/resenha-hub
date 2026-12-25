@@ -90,6 +90,7 @@ export function HourCard({
   min,
   pending,
   expanded,
+  openHref,
   onExpand,
   onToggle,
 }: {
@@ -98,6 +99,8 @@ export function HourCard({
   min: number;
   pending: boolean;
   expanded: boolean;
+  /** Onde abrir o lobby deste horário. Só vem para organizador. */
+  openHref: string | null;
   /** Recebe o botão tocado, para a lista não pular. */
   onExpand: (button: HTMLElement) => void;
   onToggle: () => void;
@@ -148,9 +151,14 @@ export function HourCard({
       {expanded && (
         <div id={`${label}-detalhes`} className="rh-pop flex flex-col gap-4 px-4 pt-1 pb-5">
           {h.lobby && <LobbyBox lobby={h.lobby} label={label} />}
-          {needsLobby(h) && (
-            <p className="text-sm text-zinc-300">O mínimo foi atingido. Agora um organizador pode abrir o lobby.</p>
-          )}
+          {needsLobby(h) &&
+            (openHref ? (
+              <Link href={openHref} className={buttonClass()}>
+                Abrir lobby das {label}
+              </Link>
+            ) : (
+              <p className="text-sm text-zinc-300">O mínimo foi atingido. Agora um organizador pode abrir o lobby.</p>
+            ))}
           <Voters h={h} me={me} label={label} />
           {h.open && (
             <Button type="button" variant="secundario" disabled={pending} onClick={onToggle}>

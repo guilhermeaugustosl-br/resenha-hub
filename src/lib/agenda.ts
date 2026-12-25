@@ -165,9 +165,31 @@ type SlotState = { count: number; open: boolean; lobby: { status: string } | nul
 export const needsLobby = (h: SlotState): boolean =>
   h.open && h.count >= AGENDA.minPlayers && (!h.lobby || h.lobby.status === "finished");
 
-/** Horários do painel do organizador: bateram o mínimo e ainda importam (abertos ou com lobby rolando). */
-export const organizerSlots = <T extends SlotState>(hours: T[]): T[] =>
-  hours.filter((h) => h.count >= AGENDA.minPlayers && (h.open || (h.lobby && h.lobby.status !== "finished")));
+type BoardSlot = SlotState & { hour: number; lobby: { status: string; players: number; maxPlayers: number; waiting: number } | null };
+
+/** Horário aberto, sem lobby e a até 3 pessoas do mínimo: o próximo com chance de virar mix. */
+const NEAR = 3;
+
+/**
+ * O dia visto por quem organiza, separado pelo que cada horário pede:
+ * abrir lobby (`toOpen`), acompanhar o que já abriu (`lobbies`) ou esperar mais
+ * um pouco (`almost`, do mais perto para o mais longe). Só lê, não decide nada.
+ */
+export function organizerBoard<T extends BoardSlot>(hours: T[]) {
+  const lobbies = hours.filter((h) => h.lobby && h.lobby.status !== "finished");
+  const count = (test: (l: NonNullable<T["lobby"]>) => boolean) => lobbies.filter((h) => h.lobby && test(h.lobby)).length;
+  return {
+    toOpen: hours.filter(needsLobby),
+    lobbies,
+    almost: hours
+      .filter((h) => h.open && !h.lobby && h.count < AGENDA.minPlayers && h.count >= AGENDA.minPlayers - NEAR)
+      .sort((a, b) => b.count - a.count || a.hour - b.hour),
+    /** Lobbies em que ainda dá para entrar direto, e os que já encheram e ainda não começaram. */
+    withRoom: count((l) => l.status === "open" && l.players < l.maxPlayers),
+    full: count((l) => l.status === "full" || (l.status === "open" && l.players >= l.maxPlayers)),
+    waiting: lobbies.reduce((n, h) => n + (h.lobby?.waiting ?? 0), 0),
+  };
+}
 
 export type HourFilter = "todos" | "meus" | "prontos";
 

@@ -10,8 +10,7 @@ import {
   interestText,
   isViewableDay,
   mySummary,
-  needsLobby,
-  organizerSlots,
+  organizerBoard,
   slotLocalValue,
   slotOf,
   slotStart,
@@ -108,19 +107,32 @@ describe("textos e painel do organizador", () => {
     ]);
   });
 
-  it("organizador vê só quem bateu o mínimo e o que precisa de lobby", () => {
-    const h = (hour: number, count: number, open = true, status?: string) => ({ hour, count, open, lobby: status ? { status } : null });
-    const hours = [
+  it("central do organizador: o que abrir, os lobbies do dia e quem está quase lá", () => {
+    type L = [status: string, players?: number, waiting?: number];
+    const h = (hour: number, count: number, open = true, l?: L) => ({
+      hour,
+      count,
+      open,
+      lobby: l ? { status: l[0], players: l[1] ?? 0, maxPlayers: 10, waiting: l[2] ?? 0 } : null,
+    });
+    const b = organizerBoard([
       h(15, 12, false), // passou sem lobby
-      h(16, 10, false, "live"),
-      h(17, 10, false, "finished"),
-      h(18, 9),
+      h(16, 10, false, ["live", 10]),
+      h(17, 10, false, ["finished", 10]),
+      h(18, 7),
       h(19, 10),
-      h(20, 11, true, "open"),
-      h(21, 3, true, "open"),
-    ];
-    expect(organizerSlots(hours).map((x) => x.hour)).toEqual([16, 19, 20]);
-    expect(hours.filter(needsLobby).map((x) => x.hour)).toEqual([19]);
+      h(20, 11, true, ["open", 4]),
+      h(21, 3, true, ["open", 2]), // aberto antes do mínimo: também aparece
+      h(22, 12, true, ["full", 10, 2]),
+      h(23, 9),
+    ]);
+    const horas = (l: { hour: number }[]) => l.map((x) => x.hour);
+    expect(horas(b.toOpen)).toEqual([19]);
+    expect(horas(b.lobbies)).toEqual([16, 20, 21, 22]);
+    expect(horas(b.almost)).toEqual([23, 18]);
+    expect(b).toMatchObject({ withRoom: 2, full: 1, waiting: 2 });
+    // Lobby encerrado num horário que ainda não começou: dá para abrir outro.
+    expect(horas(organizerBoard([h(20, 10, true, ["finished", 10])]).toOpen)).toEqual([20]);
   });
 });
 
