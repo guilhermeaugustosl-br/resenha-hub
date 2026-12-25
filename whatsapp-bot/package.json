@@ -1,0 +1,17 @@
+{
+  "name": "resenha-hub-whatsapp-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.2.4",
+    "qrcode-terminal": "0.12.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
