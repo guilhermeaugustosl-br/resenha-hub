@@ -66,7 +66,7 @@ export function Veto(p: Props) {
   const autoSides = p.actions.filter((a) => a.actorId === null && a.kind === "side");
 
   return (
-    <section className="flex flex-col gap-4">
+    <section data-sem-surgir className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="section-title text-xl">
           {drawn ? "Mapas sorteados" : "Veto de mapas"}

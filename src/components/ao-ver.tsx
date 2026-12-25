@@ -27,5 +27,5 @@ export function AoVer(props: ComponentProps<"div">) {
       delete el.dataset.espera;
     };
   }, []);
-  return <div ref={ref} {...props} />;
+  return <div ref={ref} data-ao-ver {...props} />;
 }
