@@ -153,3 +153,29 @@ test("agenda: marcar todos, desmarcar todos e copiar para amanhã, no celular", 
     await sql.end();
   }
 });
+
+test("sem internet: a Agenda e o sininho avisam e a página continua no lugar", async ({ browser }) => {
+  const p = await login(browser, players[1]);
+  await p.goto("/agenda");
+  await p.getByRole("link", { name: "Amanhã" }).click();
+  await expect(p.getByRole("heading", { name: "Mix amanhã" })).toBeVisible();
+  await p.context().setOffline(true);
+  await p.getByRole("button", { name: "Marcar 20h" }).click();
+  await expect(p.getByText("Não deu para falar com o site.")).toBeVisible();
+  // A marcação que não foi gravada não fica na tela.
+  await expect(p.getByRole("button", { name: "Marcar 20h" })).toBeEnabled();
+  await p.getByRole("button", { name: /^Avisos/ }).click();
+  const avisos = p.getByRole("dialog", { name: "Avisos" });
+  await expect(avisos.getByText("Não deu para carregar os avisos.")).toBeVisible();
+  await expect(avisos.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+
+  await p.context().setOffline(false);
+  // Voltou a internet: o sininho carrega sozinho.
+  await expect(avisos.getByText("Não deu para carregar os avisos.")).toHaveCount(0);
+  await p.keyboard.press("Escape");
+  await p.getByRole("button", { name: "Marcar 20h" }).click();
+  await expect(p.getByRole("button", { name: "Desmarcar 20h" })).toBeEnabled();
+  await p.getByRole("button", { name: "Desmarcar 20h" }).click();
+  await expect(p.getByRole("button", { name: "Marcar 20h" })).toBeEnabled();
+  await p.context().close();
+});
