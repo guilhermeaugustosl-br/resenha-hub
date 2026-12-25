@@ -98,3 +98,14 @@ Toda ação termina com uma resposta. São três jeitos, do mais perto ao mais l
 Título em até 5 palavras, no passado, dizendo o que aconteceu ("Lobby cancelado"). A segunda linha só
 entra se contar algo novo. Um card por vez; some em 4,5 s (erro em 9 s) e espera com o mouse em cima.
 Tom `ok` para o que a pessoa ganhou ou fez, `neutro` para sair, apagar e cancelar.
+
+## Página de chegada
+
+É a página inicial de quem não entrou (`src/app/chegada/`) e funciona como página de venda: promessa, demonstração,
+diferença, detalhes, comunidade, passos, dúvidas e convite. Tudo leva a uma ação só, **Pedir acesso**; "Entrar" fica no topo.
+
+- A demonstração (`noite-de-mix.tsx`) usa as contas de verdade (`balance.ts`, `rp-fixo.ts`) com jogadores inventados, e
+  diz isso na tela. Mudou a regra no site, muda ali sozinho.
+- Nada de número, depoimento ou nome de jogador inventado como se fosse real.
+- O vídeo só anda enquanto a abertura está na tela (`enquanto`, em `fundo-mapas.tsx`): lendo o resto, não baixa mais clipes.
+- No celular, o botão acompanha a leitura e some onde a página já mostra um botão dourado (`barra-acesso.tsx`).

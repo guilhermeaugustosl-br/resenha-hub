@@ -13,7 +13,7 @@ RØGUE é a tag da comunidade: **R**esenha, zer**Ø** toxicidade, **G**ood game,
 O boneco de máscara de gás tomando café está com a gente desde o primeiro cartaz e nunca sai: a tag entra junto dele.
 - `<CartazRogue />` (`src/components/rogue.tsx`): boneco, mira, RØGUE e "Resenha CS2". Na página inicial de quem não
   entrou, no login, na senha esquecida e no convite.
-- `<ValoresRogue />`: as cinco letras com o significado, na página inicial de quem não entrou.
+- `<Valores />` (`src/app/chegada/valores.tsx`): as cinco letras com o significado, na página inicial de quem não entrou.
 - Slogan no rodapé de todas as páginas: Resenha • Zero Toxicidade • Good Game • União • Entretenimento.
 - Arquivos em `src/assets/rogue/`, tirados da arte do Gui (dez/2026): `mascote.webp` (740x412, fundo transparente, no
   tamanho original) e o letreiro em SVG, que não perde nitidez em tela nenhuma.

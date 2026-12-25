@@ -315,6 +315,26 @@ body:has(.ambiente-mapas) .voltar {
   transition: transform 7s ease-in-out;
 }
 
+/*
+ * Página de chegada (chegada/chegada.tsx): mais larga que o resto do site. O vídeo fica só na abertura; dali para
+ * baixo, `chegada-corpo` cobre a tela de lado a lado (a sombra passa da coluna sem criar rolagem).
+ */
+body:has(.chegada) > main,
+body:has(.chegada) > header > div {
+  max-width: 76rem;
+}
+body:has(.chegada) > main {
+  padding-bottom: 0;
+}
+body:has(.chegada) > footer,
+.chegada-corpo {
+  background-color: var(--color-zinc-950);
+}
+.chegada-corpo {
+  box-shadow: 0 0 0 100vmax var(--color-zinc-950);
+  clip-path: inset(0 -100vmax);
+}
+
 /* Título de seção com o risco dourado na frente */
 @utility section-title {
   display: flex;
