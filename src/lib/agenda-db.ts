@@ -7,7 +7,7 @@
  */
 import { and, asc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { addDays, AGENDA, agendaHours, brNow, canVote, slotOf, slotStart, voteTimeLabel, type Slot } from "./agenda";
+import { addDays, AGENDA, agendaHours, brNow, canVote, isAgendaHour, slotOf, slotStart, voteTimeLabel, type Slot } from "./agenda";
 import type { AnyDb } from "./lobby-db";
 import { isActiveMember } from "./members";
 import { agendaFullText, agendaSlotHref } from "./notifications";
@@ -115,21 +115,47 @@ export async function agendaDay(db: AnyDb, day: string, meId: string, now: Date 
 
 export type AgendaSummaryHour = { hour: number; count: number; iVoted: boolean; open: boolean };
 
-/** Resumo leve para o início: uma consulta só (contagem por horário e se eu marquei). */
-export async function agendaSummary(db: AnyDb, day: string, meId: string, now: Date = new Date()): Promise<AgendaSummaryHour[]> {
-  const rows = await db
+/** Contagem por dia e horário, e se eu marquei, numa consulta só. */
+const hourCounts = (db: AnyDb, days: string[], meId: string) =>
+  db
     .select({
+      day: v.day,
       hour: v.hour,
       count: sql<number>`count(*)::int`,
       mine: sql<boolean>`bool_or(${v.playerId} = ${meId})`,
     })
     .from(v)
     .innerJoin(schema.players, eq(schema.players.id, v.playerId))
-    .where(and(eq(v.day, day), isActiveMember()))
-    .groupBy(v.hour);
+    .where(and(inArray(v.day, days), isActiveMember()))
+    .groupBy(v.day, v.hour);
+
+/** Resumo leve de um dia, para o início. */
+export async function agendaSummary(db: AnyDb, day: string, meId: string, now: Date = new Date()): Promise<AgendaSummaryHour[]> {
+  const rows = await hourCounts(db, [day], meId);
   return agendaHours().map((hour) => {
     const r = rows.find((x) => x.hour === hour);
     return { hour, count: Number(r?.count ?? 0), iVoted: !!r?.mine, open: canVote({ day, hour }, now) };
+  });
+}
+
+export type AgendaDaySummary = {
+  day: string;
+  /** Interessados no horário mais cheio do dia. */
+  peak: number;
+  /** Quantos horários eu marquei. */
+  mine: number;
+};
+
+/** Resumo leve de vários dias (a faixa da semana), na ordem pedida. */
+export async function agendaWeek(db: AnyDb, days: string[], meId: string): Promise<AgendaDaySummary[]> {
+  const rows = (await hourCounts(db, days, meId)).filter((r) => isAgendaHour(r.hour));
+  return days.map((day) => {
+    const slots = rows.filter((r) => r.day === day);
+    return {
+      day,
+      peak: Math.max(0, ...slots.map((r) => Number(r.count))),
+      mine: slots.filter((r) => r.mine).length,
+    };
   });
 }
 

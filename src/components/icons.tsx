@@ -75,6 +75,12 @@ const ICONS = {
     </>
   ),
   escudo: <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4" />,
+  cadeado: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 018 0v3" />
+    </>
+  ),
   avanca: <path d="M5 6l6 6-6 6M13 6l6 6-6 6" />,
   divisa: <path d="M5 10l7-5 7 5M5 15l7-5 7 5M5 20l7-5 7 5" />,
   podio: <path d="M3 20v-6h6v6M9 20V8h6v12M15 20v-8h6v8zM3 20h18" />,

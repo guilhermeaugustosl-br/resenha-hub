@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
 import { addDays, agendaHours, slotStart } from "./agenda";
-import { agendaDay, agendaSummary, copyTodayTx, setVotesTx, slotVoterIds, toggleVoteTx } from "./agenda-db";
+import { agendaDay, agendaSummary, agendaWeek, copyTodayTx, setVotesTx, slotVoterIds, toggleVoteTx } from "./agenda-db";
 import type { AnyDb } from "./lobby-db";
 
 // 14/12/2026 10:00 em Brasília.
@@ -38,6 +38,20 @@ const orgNotices = () =>
     .where(and(eq(schema.notifications.playerId, org), eq(schema.notifications.kind, "agenda_full")));
 
 describe("agenda no banco", () => {
+  it("resumo da semana: pico e meus horários por dia, com a mesma regra da contagem", async () => {
+    const amanha = addDays(slot.day, 1);
+    for (const p of ids.slice(0, 3)) await toggleVoteTx(db, p, slot, now);
+    await toggleVoteTx(db, ids[0], { ...slot, hour: 21 }, now);
+    await toggleVoteTx(db, ids[1], { day: amanha, hour: 18 }, now);
+    // Quem saiu da comunidade não conta aqui, como não conta no dia.
+    await db.update(schema.players).set({ isTest: true }).where(eq(schema.players.id, ids[2]));
+    expect(await agendaWeek(db, [slot.day, amanha, addDays(amanha, 1)], ids[0])).toEqual([
+      { day: slot.day, peak: 2, mine: 2 },
+      { day: amanha, peak: 1, mine: 0 },
+      { day: addDays(amanha, 1), peak: 0, mine: 0 },
+    ]);
+  });
+
   it("marca e desmarca", async () => {
     const r1 = await toggleVoteTx(db, ids[0], slot, now);
     expect(r1).toMatchObject({ ok: true, voted: true, count: 1 });
