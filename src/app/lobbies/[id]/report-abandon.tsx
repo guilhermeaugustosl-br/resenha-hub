@@ -1,4 +1,6 @@
 import { reportAbandon } from "@/app/actions/discipline";
+import { Disclosure } from "@/components/data";
+import { Button, Field, Select } from "@/components/ui";
 
 /** Organizador registra quem abandonou a partida (segue a escada de punições). */
 export function ReportAbandon({
@@ -15,43 +17,33 @@ export function ReportAbandon({
 }) {
   const options = players.filter((p) => p.playerId !== meId && !reported.includes(p.playerId));
   return (
-    <details className="painel px-4 py-3 text-sm">
-      <summary className="cursor-pointer text-zinc-400 hover:text-zinc-200">Alguém abandonou a partida?</summary>
-      {reported.length > 0 && (
-        <p className="mt-2 text-xs text-zinc-500">
-          Já registrado: {players.filter((p) => reported.includes(p.playerId)).map((p) => p.nickname).join(", ")}.
+    <Disclosure title="Alguém abandonou a partida?">
+      <div className="flex flex-col gap-4">
+        {reported.length > 0 && (
+          <p>Já registrado: {players.filter((p) => reported.includes(p.playerId)).map((p) => p.nickname).join(", ")}.</p>
+        )}
+        {options.length > 0 && (
+          <form action={reportAbandon} className="flex flex-col gap-4">
+            <input type="hidden" name="id" value={lobbyId} />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select label="Jogador" name="playerId" required>
+                {options.map((p) => (
+                  <option key={p.playerId} value={p.playerId}>
+                    {p.nickname}
+                  </option>
+                ))}
+              </Select>
+              <Field label="Observação (opcional)" name="note" maxLength={300} placeholder="Saiu no 2º mapa e não voltou" />
+            </div>
+            <Button variant="perigo" className="self-start">
+              Registrar abandono
+            </Button>
+          </form>
+        )}
+        <p className="text-zinc-300">
+          Tira 20 pontos do Nível de Comprometimento (desconta no RP). Dá para anular em Comprometimento.
         </p>
-      )}
-      {options.length > 0 && (
-        <form action={reportAbandon} className="mt-3 flex flex-wrap items-end gap-3">
-          <input type="hidden" name="id" value={lobbyId} />
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-zinc-400">Jogador</span>
-            <select name="playerId" required className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5">
-              {options.map((p) => (
-                <option key={p.playerId} value={p.playerId}>
-                  {p.nickname}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-w-40 flex-1 flex-col gap-1">
-            <span className="text-xs text-zinc-400">Observação (opcional)</span>
-            <input
-              name="note"
-              maxLength={300}
-              placeholder="Saiu no 2º mapa e não voltou"
-              className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5"
-            />
-          </label>
-          <button className="rounded-md border border-red-800 px-3 py-1.5 font-semibold text-red-300 hover:bg-red-500/10">
-            Registrar abandono
-          </button>
-        </form>
-      )}
-      <p className="mt-2 text-xs text-zinc-500">
-        Tira 20 pontos do Nível de Comprometimento (desconta no RP). Dá para anular em Comprometimento.
-      </p>
-    </details>
+      </div>
+    </Disclosure>
   );
 }

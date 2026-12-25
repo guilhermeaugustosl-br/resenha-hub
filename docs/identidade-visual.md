@@ -37,14 +37,13 @@ das telas atuais (`emerald-*`, `red-*`) servem para resultado e para erro; nas t
 
 ## Componentes visuais (dez/2026)
 Classes utilitárias em `src/app/globals.css`, para não repetir cor e fonte página a página:
-- `btn` (Saira em caixa alta, toque que afunda) + `btn-glow` (brilho dourado do botão principal).
-- `surface`: cartão padrão com relevo leve. `section-title`: subtítulo com o risco dourado.
+- `btn` (Saira em caixa alta, toque que afunda). `btn-glow` e `surface` são do visual antigo: não use em tela nova.
+- `section-title`: subtítulo com o risco dourado.
 - `eyebrow`: rótulo pequeno em caixa alta (RATING, POSIÇÃO…).
 - Todo `h2` sai em caixa alta; um grão leve de pôster fica por cima do site inteiro.
 
 ## Design System (dez/2026)
-A base das telas novas. As telas atuais ainda usam o visual acima; cada uma troca no seu próprio PR.
-Nada novo muda o valor de `zinc`, `amber`, `surface` ou `btn`.
+A base de todas as telas. Só a página de patentes, que está escondida, segue no visual antigo.
 
 ### O que cada cor significa
 | Cor | Token | Uso |
@@ -56,6 +55,8 @@ Nada novo muda o valor de `zinc`, `amber`, `surface` ou `btn`.
 | Laranja | `impacto` | Rating de alto impacto (1,8 ou mais) |
 | Neutros | `superficie-alta`, `linha-campo` | Fundo de selo e item em foco; contorno de campo e botão |
 
+- Na partida ao vivo, no veto e nos times da sala vale o mesmo: meu time em dourado e primeiro (na partida), o outro neutro.
+- No veto, mapa que entra na partida tem contorno dourado; banido fica cinza e riscado, com o nome de quem baniu.
 - Quem não jogou a partida não tem "meu time": os dois nomes ficam neutros.
 - A cor nunca vai sozinha: o resultado leva V ou D, o selo leva o nome do estado.
 - `src/components/contrast.test.ts` lê as cores das próprias peças e mede o contraste sobre a página e os

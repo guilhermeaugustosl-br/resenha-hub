@@ -18,6 +18,7 @@ import {
   markNotificationsRead,
   type BellItem,
 } from "@/app/actions/notifications";
+import { MoreLink } from "@/components/data";
 import { kindIcon, timeAgo, type NotificationKind } from "@/lib/notifications";
 
 const PREF_KEY = "resenha:avisos-navegador";
@@ -178,14 +179,14 @@ export function NotificationBell({ meId, initialUnread }: { meId: string; initia
         aria-label={label}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="relative flex size-9 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white"
+        className="relative flex size-9 items-center justify-center rounded-full text-zinc-300 after:absolute after:-inset-1 hover:bg-zinc-800 hover:text-zinc-100"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2}>
           <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" strokeLinecap="round" strokeLinejoin="round" />
           <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" strokeLinecap="round" />
         </svg>
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] rounded-full bg-amber-500 px-1 text-center text-[0.7rem] font-bold leading-[1.1rem] text-zinc-950 tabular-nums">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] rounded-full bg-amber-500 px-1 text-center text-meta font-bold leading-[1.1rem] text-zinc-950 tabular-nums">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
@@ -196,12 +197,12 @@ export function NotificationBell({ meId, initialUnread }: { meId: string; initia
           type="button"
           onClick={toggle}
           role="status"
-          className="absolute right-0 top-11 z-30 w-72 rounded-lg border border-amber-500/50 bg-zinc-900 p-3 text-left text-sm shadow-xl"
+          className="absolute right-0 top-11 z-30 w-72 rounded-cartao border border-amber-700 bg-zinc-900 p-4 text-left text-sm shadow-xl"
         >
           <span className="font-medium text-zinc-100">
             {kindIcon[toast.kind as NotificationKind] ?? "🔔"} {toast.title}
           </span>
-          {toast.body && <span className="mt-0.5 block text-zinc-400">{toast.body}</span>}
+          {toast.body && <span className="mt-1 block text-zinc-300">{toast.body}</span>}
         </button>
       )}
 
@@ -209,38 +210,38 @@ export function NotificationBell({ meId, initialUnread }: { meId: string; initia
         <div
           role="dialog"
           aria-label="Avisos"
-          className="fixed inset-x-2 top-14 z-30 max-h-[75vh] overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-96"
+          className="fixed inset-x-2 top-14 z-30 max-h-[75vh] overflow-y-auto rounded-cartao border border-zinc-700 bg-zinc-950 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-96"
         >
-          <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2.5">
-            <span className="font-display text-sm font-bold uppercase tracking-wider">Avisos</span>
-            <Link href="/avisos" onClick={() => setOpen(false)} className="text-xs text-amber-400 hover:text-amber-300">
+          <div className="flex items-center justify-between border-b border-zinc-700 py-1 pr-2 pl-4">
+            <span className="font-display text-lg font-bold text-zinc-100 uppercase">Avisos</span>
+            <MoreLink href="/avisos" onClick={() => setOpen(false)} className="px-2">
               Ver todos
-            </Link>
+            </MoreLink>
           </div>
           {items === null ? (
-            <p className="px-4 py-6 text-center text-sm text-zinc-500">Carregando…</p>
+            <p className="px-4 py-6 text-center text-sm text-zinc-300">Carregando…</p>
           ) : items.length === 0 ? (
-            <p className="px-4 py-6 text-center text-sm text-zinc-500">
+            <p className="px-4 py-6 text-center text-sm text-zinc-300">
               Nada por aqui ainda. Avisamos quando abrir lobby, chegar sua vez no check-in, a partida for
               liberada e mais.
             </p>
           ) : (
-            <ul className="divide-y divide-zinc-800/80">
+            <ul className="divide-y divide-zinc-800">
               {items.map((n) => (
                 <NotificationRow key={n.id} n={n} onClick={() => setOpen(false)} />
               ))}
             </ul>
           )}
-          <div className="border-t border-zinc-800 px-4 py-2.5 text-xs text-zinc-400">
+          <div className="border-t border-zinc-700 px-4 py-2 text-sm text-zinc-300">
             {browser === "off" && (
-              <button type="button" onClick={enableBrowser} className="text-amber-400 hover:text-amber-300">
+              <button type="button" onClick={enableBrowser} className="min-h-11 text-left font-medium text-amber-300 hover:text-amber-200">
                 Receber avisos do navegador com o site minimizado
               </button>
             )}
             {browser === "on" && (
               <span>
                 Avisos do navegador ligados.{" "}
-                <button type="button" onClick={disableBrowser} className="text-zinc-300 underline hover:text-white">
+                <button type="button" onClick={disableBrowser} className="min-h-11 px-1 text-zinc-100 underline underline-offset-4 hover:text-amber-300">
                   Desligar
                 </button>
               </span>

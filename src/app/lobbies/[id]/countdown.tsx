@@ -20,7 +20,7 @@ export function Countdown({
 }: {
   until: string;
   serverNow?: number;
-  /** Fica vermelho abaixo desses segundos. */
+  /** Fica na cor de alerta abaixo desses segundos. */
   warnBelow?: number;
 }) {
   const router = useRouter();
@@ -44,7 +44,7 @@ export function Countdown({
   const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   return (
     <span
-      className={`font-bold tabular-nums ${s <= warnBelow ? "text-red-400" : "text-amber-300"}`}
+      className={`font-bold tabular-nums ${s <= warnBelow ? "text-ruim" : "text-amber-300"}`}
       role="timer"
       aria-live={s <= 10 ? "polite" : "off"}
       suppressHydrationWarning

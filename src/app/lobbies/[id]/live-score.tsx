@@ -1,3 +1,5 @@
+import { Badge } from "@/components/ui";
+
 /**
  * Placar ao vivo vindo do servidor (MatchZy manda a cada round). A página
  * recarrega sozinha quando ele muda (LiveRefresh escuta a tabela matches).
@@ -22,28 +24,29 @@ export function LiveScore({
   return (
     <section
       aria-live="polite"
-      className="flex flex-col gap-2 painel border-emerald-700/60 p-4"
+      className="painel flex flex-col items-center gap-3 p-4 text-center sm:p-6"
     >
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-emerald-400">
-        <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:hidden" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-        </span>
-        Ao vivo no servidor
-        <span className="font-normal normal-case tracking-normal text-zinc-400">
-          {mapCount > 1 ? `Mapa ${mapOrder} de ${mapCount} · ` : ""}
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-zinc-300">
+        <Badge tone="ouro">
+          <span aria-hidden className="mr-2 inline-block size-2 animate-pulse rounded-full bg-current align-middle motion-reduce:animate-none" />
+          Ao vivo no servidor
+        </Badge>
+        <span>
+          {mapCount > 1 ? `Mapa ${mapOrder} de ${mapCount}, ` : ""}
           {mapName}
-          {round ? ` · round ${round}` : ""}
+          {round ? `, round ${round}` : ""}
         </span>
       </div>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <span className="truncate text-right font-semibold text-zinc-200">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 font-display font-bold text-zinc-100 sm:gap-6">
+        <span className="text-right text-base leading-tight wrap-break-word uppercase sm:text-xl">
           Time {teamName.A}
         </span>
-        <span className="font-mono text-3xl font-bold tabular-nums text-zinc-50">
-          {scoreA} <span className="text-zinc-500">x</span> {scoreB}
+        <span className="text-4xl leading-none whitespace-nowrap tabular-nums">
+          {scoreA}
+          <span className="mx-[0.2em] text-zinc-400">:</span>
+          {scoreB}
         </span>
-        <span className="truncate font-semibold text-zinc-200">
+        <span className="text-left text-base leading-tight wrap-break-word uppercase sm:text-xl">
           Time {teamName.B}
         </span>
       </div>

@@ -16,16 +16,16 @@ export function RoleTags({
   const main = roleLabel(roles.main);
   const alt = roleLabel(roles.alt);
   if (!main)
-    return showEmpty ? <span className={`text-xs text-zinc-400 ${className}`}>funções não informadas</span> : null;
+    return showEmpty ? <span className={`text-meta text-zinc-400 ${className}`}>funções não informadas</span> : null;
   return (
     <span
-      className={`inline-flex min-w-0 items-center gap-1 text-xs ${className}`}
+      className={`inline-flex min-w-0 items-center gap-1 text-meta ${className}`}
       title={`Função principal: ${main}${alt ? ` · secundária: ${alt}` : ""} (preferência do jogador)`}
     >
-      <span className="truncate font-semibold text-amber-300/90">{main}</span>
+      <span className="truncate font-medium text-zinc-100">{main}</span>
       {alt && (
         <>
-          <span aria-hidden className="text-zinc-600">/</span>
+          <span aria-hidden className="text-zinc-400">/</span>
           <span className="truncate text-zinc-400">{alt}</span>
         </>
       )}
@@ -42,18 +42,18 @@ export function RoleComposition({ players, className = "" }: { players: PlayerRo
   const missing = players.filter((p) => !p.main).length;
   if (!comp.length) return null;
   return (
-    <p className={`flex flex-wrap items-center gap-1 text-[11px] text-zinc-400 ${className}`}>
+    <p className={`flex flex-wrap items-center gap-1 text-meta text-zinc-400 ${className}`}>
       <span className="sr-only">Funções principais declaradas:</span>
       {comp.map((c) => (
         <span
           key={c.key}
-          className={`rounded border px-1.5 py-0.5 ${c.count >= 2 ? "border-amber-600/60 text-amber-300" : "border-zinc-700 text-zinc-300"}`}
+          className={`rounded-controle border px-2 py-0.5 ${c.count >= 2 ? "border-amber-700 text-amber-300" : "border-zinc-700 text-zinc-300"}`}
         >
           {c.label}
           {c.count >= 2 && <span className="tabular-nums"> ×{c.count}</span>}
         </span>
       ))}
-      {missing > 0 && <span className="text-zinc-600">+{missing} sem função</span>}
+      {missing > 0 && <span className="text-zinc-400">+{missing} sem função</span>}
     </p>
   );
 }

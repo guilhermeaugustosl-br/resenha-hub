@@ -5,6 +5,7 @@ import { getCurrentPlayer } from "@/lib/auth";
 import { hasRole } from "@/lib/permissions";
 import { Logo } from "@/components/logo";
 import { MobileNav, type NavItem } from "@/components/mobile-nav";
+import { ButtonLink } from "@/components/ui";
 import { NavLink } from "@/components/nav-link";
 import { OnlineBadge } from "@/components/online";
 import { HelpMenu } from "@/components/help-menu";
@@ -85,20 +86,15 @@ export async function Header() {
                 <span className="hidden max-w-[9rem] truncate sm:inline">{me.nickname}</span>
               </Link>
               <form action={logout} className="hidden md:block">
-                <button className="text-sm text-zinc-500 hover:text-zinc-100">Sair</button>
+                <button className="min-h-11 text-sm text-zinc-300 hover:text-zinc-100">Sair</button>
               </form>
             </>
           ) : (
             <>
-              <Link href="/ajuda" className="text-sm text-zinc-400 hover:text-zinc-100">
+              <Link href="/ajuda" className="inline-flex min-h-11 items-center text-sm text-zinc-300 hover:text-zinc-100">
                 Ajuda
               </Link>
-              <Link
-                href="/login"
-                className="btn btn-glow rounded-md bg-amber-500 px-3 py-1.5 text-sm text-zinc-950 hover:bg-amber-400"
-              >
-                Entrar
-              </Link>
+              <ButtonLink href="/login">Entrar</ButtonLink>
             </>
           )}
         </div>
