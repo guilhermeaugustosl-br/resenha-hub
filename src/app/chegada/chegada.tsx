@@ -8,6 +8,7 @@ import { InstallAppButton } from "@/components/install-app";
 import { CartazRogue } from "@/components/rogue";
 import { ButtonLink, buttonClass } from "@/components/ui";
 import { ACHIEVEMENTS } from "@/lib/achievements";
+import { LEMA } from "@/lib/marca";
 import { BarraAcesso } from "./barra-acesso";
 import { CartaoAgenda, CartaoMedalhas, CartaoRp } from "./cartoes";
 import { NoiteDeMix } from "./noite-de-mix";
@@ -38,6 +39,26 @@ const NO_BOLSO: [IconName, string][] = [
   ["raio", "O sininho avisa quando o lobby abre e quando a partida é liberada"],
   ["compartilha", "O resultado vira imagem pronta para mandar no grupo"],
   ["baixa", "Instala no celular e no computador, sem loja de aplicativos"],
+];
+
+/** As duas metades do lema, e o que cada uma quer dizer aqui dentro. */
+const LADOS: { metade: string; itens: [IconName, string][] }[] = [
+  {
+    metade: "Onde a competitividade",
+    itens: [
+      ["mira", "Partida organizada, com times equilibrados"],
+      ["trofeu", "Ranking, Rating e estatísticas de cada jogo"],
+      ["raio", "Evolução sua e do time, partida a partida"],
+    ],
+  },
+  {
+    metade: "encontra a comunidade",
+    itens: [
+      ["gente", "Respeito com quem está dos dois lados"],
+      ["ok", "Amizade que continua depois do gg"],
+      ["ingresso", "Lugar para quem está começando"],
+    ],
+  },
 ];
 
 const MEDALHAS = ["estreia", "em-chamas", "zebra", "mvp", "ace", "campeao"].map((code) => {
@@ -73,8 +94,9 @@ export function Chegada() {
           <h1 className="text-[2.75rem] leading-[0.95] font-extrabold text-balance sm:text-6xl lg:text-8xl">
             Chega de mix bagunçado
           </h1>
-          <p className="mt-4 max-w-lg text-base text-pretty text-zinc-100 drop-shadow-[0_1px_8px_rgb(0_0_0/0.9)] sm:text-lg">
-            A Resenha junta os 10, equilibra os times, abre o veto de mapas e guarda cada placar. Você entra e joga.
+          <p className="mt-4 max-w-lg text-base text-balance text-zinc-100 drop-shadow-[0_1px_8px_rgb(0_0_0/0.9)] sm:text-lg">
+            Aqui a competitividade encontra a comunidade: times equilibrados, veto de mapas ao vivo e cada placar guardado. Você só
+            entra e joga.
           </p>
           <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <ButtonLink href="/pedir-acesso" size="lg">
@@ -154,9 +176,37 @@ export function Chegada() {
           </div>
         </section>
 
-        <section aria-labelledby="rogue-valores" className="flex flex-col gap-6 sm:gap-8">
-          <Titulo id="rogue-valores" titulo="O que é ser RØGUE">Tecnologia organiza. Quem faz o mix valer a pena é a galera. Toque em cada letra.</Titulo>
-          <Valores />
+        <section aria-labelledby="t-lema" className="flex flex-col gap-6 sm:gap-8">
+          <h2 id="t-lema" className="sr-only">
+            {LEMA}
+          </h2>
+          <div className="grid gap-10 md:grid-cols-2 md:gap-0 md:divide-x md:divide-amber-500/50">
+            {LADOS.map(({ metade, itens }, i) => (
+              <div key={metade} className={i ? "md:pl-10" : "md:pr-10"}>
+                {/* O lema é lido inteiro no título escondido; aqui ele aparece em duas metades. */}
+                <p aria-hidden className={`font-display text-[2rem] leading-[1.05] font-bold text-balance uppercase sm:text-heroi ${i ? "text-amber-400" : "text-cream"}`}>
+                  {metade}
+                </p>
+                <ul className="mt-5 flex flex-col gap-3 text-base text-zinc-300 sm:text-lg">
+                  {itens.map(([icone, texto]) => (
+                    <li key={texto} className="flex items-start gap-3">
+                      <Icon name={icone} className="mt-0.5 size-5 text-amber-400 sm:mt-1" />
+                      {texto}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <p className="max-w-3xl text-lg text-pretty text-zinc-100 sm:text-xl">
+            Queira vencer, subir no ranking e jogar cada vez melhor. Ninguém precisa abrir mão do respeito, das amizades e da
+            diversão para isso.
+          </p>
+          <section aria-labelledby="t-rogue" className="flex flex-col gap-4">
+            <h3 id="t-rogue" className="font-display text-2xl leading-tight font-bold text-cream uppercase">O que é ser RØGUE</h3>
+            <p className="-mt-2 text-base text-zinc-300">Toque em cada letra.</p>
+            <Valores />
+          </section>
         </section>
 
         <section aria-labelledby="t-passos" className="flex flex-col gap-6 sm:gap-8">
