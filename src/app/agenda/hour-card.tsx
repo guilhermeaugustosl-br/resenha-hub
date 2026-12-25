@@ -121,7 +121,15 @@ export function HourCard({
         <span className={`w-10 shrink-0 font-display text-2xl leading-none font-bold tabular-nums ${h.open || h.lobby ? "text-cream" : "text-zinc-400"}`}>
           {label}
         </span>{" "}
-        <span className={`min-w-0 flex-1 text-sm leading-tight ${tone}`}>{text}</span>
+        <span className={`min-w-0 flex-1 text-sm leading-tight ${tone}`}>
+          {text}
+          {h.lobby && (
+            <span className="mt-0.5 block text-meta font-normal text-zinc-300 tabular-nums">
+              {" "}
+              {h.lobby.players}/{h.lobby.maxPlayers} no lobby
+            </span>
+          )}
+        </span>
         {h.iVoted && (
           <span className="chega flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-500 text-zinc-950">
             <Icon name="ok" className="size-3.5" />
@@ -135,10 +143,17 @@ export function HourCard({
             ))}
           </span>
         )}
-        <span className={`font-display text-lg leading-none font-bold tabular-nums ${reached ? "text-ok" : h.count ? "text-zinc-100" : "text-zinc-400"}`}>
+        <span className={`text-right font-display text-lg leading-none font-bold tabular-nums ${reached ? "text-ok" : h.count ? "text-zinc-100" : "text-zinc-400"}`}>
           {h.count}
-          <span className="text-sm text-zinc-400">/{min}</span>
-          <span className="sr-only"> marcaram</span>
+          {/* Com lobby, "3/10" ao lado de "Lobby aberto" pareceria gente dentro dele. */}
+          {h.lobby ? (
+            <span className="mt-0.5 block font-sans text-meta leading-tight font-normal text-zinc-400"> marcaram</span>
+          ) : (
+            <>
+              <span className="text-sm text-zinc-400">/{min}</span>
+              <span className="sr-only"> marcaram</span>
+            </>
+          )}
         </span>
         <Icon
           name="seta"
