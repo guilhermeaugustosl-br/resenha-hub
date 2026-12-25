@@ -18,6 +18,9 @@ async function open(browser: Browser, opts: Parameters<Browser["newContext"]>[0]
   return page;
 }
 
+/** O que ainda não surgiu, ou surgiu pela metade. */
+const ESCONDIDO = "[data-surgir=espera], [data-surgir=vindo]";
+
 /** Rola até o fim para tudo surgir (`surgir.tsx`), como a pessoa faz, e volta ao topo. */
 async function rolaTudo(page: Page) {
   await page.evaluate(async () => {
@@ -26,7 +29,7 @@ async function rolaTudo(page: Page) {
       await new Promise((r) => setTimeout(r, 50));
     }
   });
-  await expect(page.locator("[data-surgir=espera]")).toHaveCount(0);
+  await expect(page.locator(ESCONDIDO)).toHaveCount(0);
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
 }
 
@@ -144,17 +147,56 @@ test("gaveta do celular: abre, fecha pelo fundo, pelo Esc e puxando para baixo",
   await page.context().close();
 });
 
-test("rolar: o que está abaixo surge uma vez, e quem volta encontra a página pronta", async ({ browser }) => {
+test("rolar: o que está abaixo surge junto com a rolagem, uma vez, e quem volta encontra a página pronta", async ({ browser }) => {
   const page = await open(browser, devices["Pixel 7"]);
-  const espera = page.locator("[data-surgir=espera]");
+  const espera = page.locator(ESCONDIDO);
   for (const path of ["/privacidade", "/ajuda", "/agenda", "/mapas", "/perfil"]) {
     await page.goto(path);
     await expect(espera.first(), path).toHaveCSS("opacity", "0");
     // Nada some do que a pessoa já está vendo.
     expect(await espera.evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().top < innerHeight - 60).length), path).toBe(0);
     await rolaTudo(page);
-    await expect(page.locator("[data-surgir=ja]").last(), path).toHaveCSS("opacity", "1");
+    await expect(page.locator("[data-surgir=pronto]").last(), path).toHaveCSS("opacity", "1");
   }
+
+  // Parou no meio, o card para no meio; subiu tudo, fica inteiro; descer de novo não apaga.
+  await page.goto("/mapas");
+  await expect(espera.first()).toBeAttached();
+  const card = await espera.first().elementHandle();
+  const rola = (dy: number) => page.evaluate((y) => scrollBy({ top: y, behavior: "instant" }), dy);
+  const opacidade = async () => {
+    await page.waitForTimeout(900);
+    return card!.evaluate((el) => Number(getComputedStyle(el).opacity));
+  };
+  await rola(await card!.evaluate((el) => el.getBoundingClientRect().top - innerHeight + 90));
+  const metade = await opacidade();
+  expect(metade).toBeGreaterThan(0.1);
+  expect(metade).toBeLessThan(0.9);
+  expect(await opacidade()).toBe(metade);
+  await rola(400);
+  expect(await opacidade()).toBe(1);
+  await rola(-400);
+  expect(await opacidade()).toBe(1);
+
+  // Botão de um cartão que ainda está surgindo: o clique vale. Pelo teclado, o cartão fica inteiro.
+  await page.goto("/agenda");
+  const horario = page.locator("[data-surgir=espera] button[aria-expanded]").first();
+  await expect(horario).toBeAttached();
+  const botao = (await horario.elementHandle())!;
+  await rola(await botao.evaluate((el) => el.getBoundingClientRect().top - innerHeight + 150));
+  await page.waitForTimeout(900);
+  expect(await botao.evaluate((el) => el.closest("[data-surgir]")!.getAttribute("data-surgir"))).toBe("vindo");
+  const caixa = (await botao.boundingBox())!;
+  await page.mouse.move(caixa.x + 60, caixa.y + 8);
+  await page.mouse.down();
+  await page.waitForTimeout(80);
+  await page.mouse.up();
+  expect(await botao.getAttribute("aria-expanded")).toBe("true");
+  await page.waitForTimeout(500);
+  await botao.evaluate((el) => el.blur());
+  await botao.focus();
+  expect(await botao.evaluate((el) => el.closest("[data-surgir]")!.getAttribute("data-surgir"))).toBe("pronto");
+
   await page.goto("/privacidade");
   await expect(espera.first()).toBeAttached();
   // Pulo direto para o fim não deixa buraco no meio.
@@ -191,7 +233,7 @@ test("troca de tela: avança, volta com a rolagem e não repete a entrada depois
   };
   await page.goto("/privacidade");
   // Com o esqueleto ainda na tela não há o que rolar, e o toque antes de a página ligar recarrega tudo.
-  await expect(page.locator("[data-surgir=espera]").first()).toBeAttached();
+  await expect(page.locator(ESCONDIDO).first()).toBeAttached();
   await page.evaluate(() => scrollTo(0, 500));
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(500);
   // Pelo menu de baixo, que continua na tela.

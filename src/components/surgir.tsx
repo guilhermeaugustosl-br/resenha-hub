@@ -6,6 +6,12 @@ import { useEffect, useRef, type ComponentProps } from "react";
 let voltouEm = -Infinity;
 if (typeof window !== "undefined") window.addEventListener("popstate", () => (voltouEm = performance.now()));
 
+/** De quantos pixels abaixo cada bloco vem. O mesmo valor está no CSS. */
+const SOBE = 72;
+
+/** Por onde os blocos entram: a borda de baixo ou, no celular, o menu fixo. */
+const entrada = () => innerHeight - (innerWidth < 768 ? 72 : 0);
+
 /** Só o que agrupa outros blocos é aberto; o resto surge inteiro. */
 const GRUPO = /^(DIV|SECTION|ARTICLE|UL|OL|LI|DL|FORM|FIELDSET|TABLE|TBODY)$/;
 
@@ -28,7 +34,8 @@ function blocos(pai: Element, feitos: WeakSet<Element>, achados: HTMLElement[] =
 }
 
 /**
- * O conteúdo de toda página surge conforme a pessoa rola. O que já está na tela na chegada não muda, e quem
+ * O conteúdo de toda página surge junto com a rolagem: cada bloco aparece aos poucos, na medida em que sobe na tela, e
+ * para no meio se a pessoa parar. Depois de inteiro não some mais. O que já está na tela na chegada não muda, e quem
  * volta encontra a página como deixou. Sem JavaScript, tudo aparece normal. CSS em `[data-surgir]`.
  */
 export function Surgir(props: ComponentProps<"div">) {
@@ -37,46 +44,98 @@ export function Surgir(props: ComponentProps<"div">) {
     const raiz = ref.current;
     if (!raiz || performance.now() - voltouEm < 1500 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const feitos = new WeakSet<Element>();
-    const esperando = new Set<HTMLElement>();
-    const visto = new IntersectionObserver(
-      (entradas) => {
-        let vez = 0;
-        for (const { isIntersecting, target } of entradas) {
-          if (!isIntersecting) continue;
-          const el = target as HTMLElement;
-          // O que chega junto entra em fila; a espera para de crescer no quarto.
-          el.style.setProperty("--fila", `${Math.min(vez++, 3) * 40}ms`);
-          el.dataset.surgir = "ja";
-          esperando.delete(el);
-          visto.unobserve(el);
+    /** Quanto de cada bloco já surgiu (0 a 1) e quantos pixels ele espera pelo vizinho da esquerda. */
+    const vindo = new Map<HTMLElement, { p: number; fila: number }>();
+
+    const pronto = (el: HTMLElement) => {
+      el.dataset.surgir = "pronto";
+      el.style.removeProperty("--p");
+      vindo.delete(el);
+    };
+
+    let quadro = 0;
+    let antes = 0;
+    const anda = (agora: number) => {
+      // Segue a rolagem com um leve atraso: a roda do mouse anda aos saltos, o bloco não.
+      const passo = 1 - Math.exp(-Math.min(agora - antes, 50) / 110);
+      antes = agora;
+      const linha = entrada();
+      const falta = document.documentElement.scrollHeight - innerHeight - scrollY;
+      const medidas = [...vindo].map(([el, v]) => [el, v, el.getBoundingClientRect(), el.offsetHeight] as const);
+      let continua = false;
+      for (const [el, v, caixa, altura] of medidas) {
+        if (!el.isConnected || caixa.bottom < 0) {
+          pronto(el);
+          continue;
         }
-      },
-      // Um pouco depois de entrar por baixo; no celular, já acima do menu fixo. O que ficou para trás num pulo (link
-      // para o meio da página) também conta como visto. O rodapé é mais alto que essa faixa: nada fica preso no fim.
-      { rootMargin: `100000px 0px -${innerWidth < 768 ? 130 : 90}px 0px` },
-    );
-    const procura = () => {
-      for (const el of blocos(raiz, feitos)) {
-        feitos.add(el);
-        if (el.getBoundingClientRect().top < innerHeight) continue;
-        el.dataset.surgir = "espera";
-        esperando.add(el);
-        visto.observe(el);
+        const topo = caixa.top - (1 - v.p) * SOBE;
+        // Fica inteiro depois de subir quase a própria altura. Perto do fim da página, no que ainda dá para subir.
+        const maximo = Math.max(1, (linha - topo + falta) * 0.9);
+        const caminho = Math.min(Math.max(altura * 0.8, 160), innerHeight * 0.42);
+        const andou = Math.min(1, Math.max(0, (linha - topo - Math.min(v.fila, maximo * 0.2)) / Math.min(caminho, maximo * 0.8)));
+        // Só vai para a frente: descer de novo não apaga o que já apareceu. A curva freia no fim.
+        const alvo = Math.max(v.p, 1 - (1 - andou) ** 1.6);
+        if (alvo === v.p) continue;
+        v.p = alvo - v.p < 0.004 ? alvo : v.p + (alvo - v.p) * passo;
+        if (v.p === 1) {
+          pronto(el);
+          continue;
+        }
+        el.dataset.surgir = "vindo";
+        el.style.setProperty("--p", v.p.toFixed(4));
+        continua = true;
       }
+      quadro = continua ? requestAnimationFrame(anda) : 0;
+    };
+    const liga = () => {
+      if (quadro || !vindo.size) return;
+      antes = performance.now();
+      quadro = requestAnimationFrame(anda);
+    };
+
+    const procura = () => {
+      let topo = NaN;
+      let coluna = 0;
+      const novos = blocos(raiz, feitos).map((el) => [el, el.getBoundingClientRect().top] as const);
+      for (const [el, y] of novos) {
+        feitos.add(el);
+        coluna = Math.abs(y - topo) < 2 ? coluna + 1 : 0;
+        topo = y;
+        if (y < entrada()) continue;
+        el.dataset.surgir = "espera";
+        vindo.set(el, { p: 0, fila: Math.min(coluna, 3) * 36 });
+      }
+      liga();
+    };
+    // Quem anda pelo teclado precisa ver onde está, sem ter de rolar mais. No clique não: o bloco pularia
+    // debaixo do mouse entre apertar e soltar, e o clique se perdia.
+    let apertou = -Infinity;
+    const aperta = () => (apertou = performance.now());
+    const foco = (e: FocusEvent) => {
+      if (performance.now() - apertou < 500) return;
+      for (const el of vindo.keys()) if (el.contains(e.target as Node)) pronto(el);
     };
     procura();
     // A página de verdade chega depois do esqueleto, e as telas ao vivo ganham cartões.
-    let quadro = 0;
+    let busca = 0;
     const chegou = new MutationObserver(() => {
-      cancelAnimationFrame(quadro);
-      quadro = requestAnimationFrame(procura);
+      cancelAnimationFrame(busca);
+      busca = requestAnimationFrame(procura);
     });
     chegou.observe(raiz, { childList: true, subtree: true });
+    raiz.addEventListener("pointerdown", aperta);
+    raiz.addEventListener("focusin", foco);
+    addEventListener("scroll", liga, { passive: true });
+    addEventListener("resize", liga);
     return () => {
       cancelAnimationFrame(quadro);
+      cancelAnimationFrame(busca);
       chegou.disconnect();
-      visto.disconnect();
-      for (const el of esperando) delete el.dataset.surgir;
+      raiz.removeEventListener("pointerdown", aperta);
+      raiz.removeEventListener("focusin", foco);
+      removeEventListener("scroll", liga);
+      removeEventListener("resize", liga);
+      for (const el of vindo.keys()) pronto(el);
     };
   }, []);
   return <div ref={ref} {...props} />;

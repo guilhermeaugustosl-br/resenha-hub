@@ -77,8 +77,9 @@ Atrás da página, mapas e cenas de jogo se revezam a cada 6 s: o próximo esmae
 ## Regras
 
 - Só `transform` e `opacity` (e `clip-path` no título): largura, altura e posição travam celular fraco.
-- Em toda página, o que está abaixo da tela surge ao rolar (`surgir.tsx`, ligado no `template.tsx`). Tela nova não precisa
-  fazer nada. Não repete ao subir nem ao voltar. Tela com relógio (draft, veto) fica fora com `data-sem-surgir`.
+- Em toda página, o que está abaixo da tela surge junto com a rolagem (`surgir.tsx`, ligado no `template.tsx`): quem manda
+  é o dedo ou a roda do mouse, não um relógio. Parou no meio, o card para no meio; inteiro, não some mais. Tela nova não
+  precisa fazer nada. Não repete ao voltar. Tela com relógio (draft, veto) fica fora com `data-sem-surgir`.
 - Efeito próprio abaixo da tela (gráfico que se desenha, medalha que gira) vai dentro de `<AoVer>`: ele espera a pessoa
   chegar. Um ou dois por página.
 - Todo efeito novo entra no bloco `prefers-reduced-motion` do `globals.css`.

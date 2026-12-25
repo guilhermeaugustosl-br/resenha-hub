@@ -843,23 +843,26 @@ body[data-stats-focus] [data-stats-row]:not([data-stats-active]) {
   }
 }
 
-/* Toda página: o que está abaixo da tela surge quando a pessoa rola até ele (`surgir.tsx`). */
-@keyframes rh-surge {
-  from {
-    opacity: 0;
-    transform: translateY(2.25rem) scale(0.97);
-  }
-}
+/* Toda página: o que está abaixo da tela surge junto com a rolagem. `--p` vai de 0 a 1 (`surgir.tsx`). */
 @media screen and (prefers-reduced-motion: no-preference) {
-  [data-surgir="espera"] {
-    opacity: 0;
-  }
   [data-surgir="espera"],
-  [data-surgir="espera"] * {
-    animation-name: none !important;
+  [data-surgir="vindo"] {
+    opacity: var(--p, 0);
+    transform: translateY(calc((1 - var(--p, 0)) * 72px)) scale(calc(0.92 + var(--p, 0) * 0.08));
+    transform-origin: top;
   }
-  [data-surgir="ja"] {
-    animation: rh-surge 280ms var(--fila, 0ms) var(--ease-saida) backwards;
+  [data-surgir="vindo"] {
+    will-change: transform, opacity;
+  }
+  /* A entrada da página já passou para eles. O brilho da medalha espera ela chegar. */
+  [data-surgir],
+  [data-surgir] .stagger > * {
+    animation: none;
+  }
+  [data-surgir="espera"] *,
+  [data-surgir="vindo"] .brilho,
+  [data-surgir="vindo"] .brilho::after {
+    animation-name: none !important;
   }
 }
 
