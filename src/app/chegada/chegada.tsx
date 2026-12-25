@@ -94,11 +94,9 @@ export function Chegada() {
           <h1 className="text-[2.75rem] leading-[0.95] font-extrabold text-balance sm:text-6xl lg:text-8xl">
             Chega de mix bagunçado
           </h1>
-          <p className="mt-3 font-display text-xl leading-tight font-bold text-balance text-amber-400 uppercase drop-shadow-[0_1px_8px_rgb(0_0_0/0.9)] sm:text-2xl">
-            {LEMA}
-          </p>
-          <p className="mt-3 max-w-lg text-base text-pretty text-zinc-100 drop-shadow-[0_1px_8px_rgb(0_0_0/0.9)] sm:text-lg">
-            A Resenha junta os 10, equilibra os times, abre o veto de mapas e guarda cada placar. Você entra e joga.
+          <p className="mt-4 max-w-lg text-base text-balance text-zinc-100 drop-shadow-[0_1px_8px_rgb(0_0_0/0.9)] sm:text-lg">
+            Aqui a competitividade encontra a comunidade: times equilibrados, veto de mapas ao vivo e cada placar guardado. Você só
+            entra e joga.
           </p>
           <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <ButtonLink href="/pedir-acesso" size="lg">
