@@ -10,7 +10,7 @@ const COR: Record<Metal | "apagada", [string, string, string]> = {
   apagada: ["#3a3229", "#241e18", "#17130f"],
 };
 
-/** Medalha de conquista: emblema de seis lados no metal, com um brilho que passa uma vez nas que já foram ganhas. */
+/** Medalha de conquista: emblema de seis lados no metal, com um brilho rápido, uma vez, nas que já foram ganhas. */
 export function Medal({ icon, metal, got }: { icon: IconName; metal: Metal; got: boolean }) {
   const cor = got ? metal : "apagada";
   const [claro, medio, escuro] = COR[cor];
@@ -31,7 +31,7 @@ export function Medal({ icon, metal, got }: { icon: IconName; metal: Metal; got:
       </span>
       {got && (
         <span aria-hidden className="absolute inset-0 overflow-hidden [clip-path:polygon(50%_4%,90%_27%,90%_73%,50%_96%,10%_73%,10%_27%)]">
-          <span className="brilho [--brilho:rgb(255_246_224/0.55)]" />
+          <span className="brilho [animation-delay:120ms] [animation-duration:280ms] [--brilho:rgb(255_246_224/0.55)]" />
         </span>
       )}
     </span>
