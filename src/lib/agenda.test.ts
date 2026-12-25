@@ -9,6 +9,8 @@ import {
   interestText,
   isViewableDay,
   mySummary,
+  needsLobby,
+  organizerSlots,
   slotLocalValue,
   slotOf,
   slotStart,
@@ -83,7 +85,7 @@ describe("texto para o WhatsApp", () => {
   });
 });
 
-describe("textos do jogador", () => {
+describe("textos e painel do organizador", () => {
   it("resumo pessoal do dia", () => {
     expect(mySummary([18, 20, 21])).toBe("Você marcou 3 horários: 18h, 20h e 21h.");
     expect(mySummary([20])).toBe("Você marcou 1 horário: 20h.");
@@ -99,5 +101,20 @@ describe("textos do jogador", () => {
       "Mínimo atingido",
       "Mínimo atingido",
     ]);
+  });
+
+  it("organizador vê só quem bateu o mínimo e o que precisa de lobby", () => {
+    const h = (hour: number, count: number, open = true, status?: string) => ({ hour, count, open, lobby: status ? { status } : null });
+    const hours = [
+      h(15, 12, false), // passou sem lobby
+      h(16, 10, false, "live"),
+      h(17, 10, false, "finished"),
+      h(18, 9),
+      h(19, 10),
+      h(20, 11, true, "open"),
+      h(21, 3, true, "open"),
+    ];
+    expect(organizerSlots(hours).map((x) => x.hour)).toEqual([16, 19, 20]);
+    expect(hours.filter(needsLobby).map((x) => x.hour)).toEqual([19]);
   });
 });

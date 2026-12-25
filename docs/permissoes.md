@@ -21,6 +21,7 @@ Auditoria. Cada aba aparece só para quem pode abrir.
 | Entrar/sair de lobby, check-in próprio, votar na agenda | sim | sim | sim | `lobby.checkin` |
 | Veto como capitão do próprio time | capitão | capitão | capitão | `match.veto_done` no fim |
 | Criar lobby | não | sim | sim | `lobby.created` |
+| Ver "Prontos para o mix" na Agenda (quem falta abrir) | não | sim | sim | — |
 | Gerenciar lobby: times, capitão, veto/sorteio, timer, placar, encerrar, servidor, check-in por alguém, estender check-in, tirar jogador, cancelar | não | só no lobby que criou | em qualquer lobby | `match.*`, `lobby.*` |
 | Jogar o veto pelo capitão ausente | não | não (só os 2 capitães; o timer joga por quem sumir) | não | `veto_actions.actor_id` nulo = timer |
 | Registrar/anular falta (Comprometimento) | não | sim, qualquer jogador | sim | `falta.*` |

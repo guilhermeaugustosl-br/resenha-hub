@@ -123,6 +123,16 @@ export function interestText(count: number): string {
   return left === 1 ? "Falta 1 pessoa" : `Faltam ${left} pessoas`;
 }
 
+type SlotState = { count: number; open: boolean; lobby: { status: string } | null };
+
+/** Bateu o mínimo, ainda não começou e ninguém abriu o lobby: falta o organizador. */
+export const needsLobby = (h: SlotState): boolean =>
+  h.open && h.count >= AGENDA.minPlayers && (!h.lobby || h.lobby.status === "finished");
+
+/** Horários do painel do organizador: bateram o mínimo e ainda importam (abertos ou com lobby rolando). */
+export const organizerSlots = <T extends SlotState>(hours: T[]): T[] =>
+  hours.filter((h) => h.count >= AGENDA.minPlayers && (h.open || (h.lobby && h.lobby.status !== "finished")));
+
 const weekdayBR = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "UTC" });
 
 /** "hoje", "amanhã", "ontem" ou "terça-feira, 16/12". */

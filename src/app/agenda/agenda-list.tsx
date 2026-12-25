@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { copyAgendaToTomorrow, setAllAgendaVotes, toggleAgendaVote } from "@/app/actions/agenda";
 import { Icon } from "@/components/icons";
-import { Alert, Button, ButtonLink } from "@/components/ui";
-import { hoursText, interestText, slotLocalValue } from "@/lib/agenda";
+import { Alert, Button } from "@/components/ui";
+import { hoursText, interestText } from "@/lib/agenda";
 import type { AgendaHour, AgendaVoter } from "@/lib/agenda-db";
 import { lobbyCta, LobbyState, myPlaceText } from "./lobby-state";
 import { MyDay } from "./my-day";
+import { OrganizerPanel } from "./organizer-panel";
 
 function Avatar({ v }: { v: AgendaVoter }) {
   const cls = "size-7 rounded-full ring-2 ring-zinc-900";
@@ -24,18 +25,14 @@ function Avatar({ v }: { v: AgendaVoter }) {
 
 function HourRow({
   h,
-  day,
   me,
   min,
-  canOpenLobby,
   pending,
   onToggle,
 }: {
   h: AgendaHour;
-  day: string;
   me: string;
   min: number;
-  canOpenLobby: boolean;
   pending: boolean;
   onToggle: () => void;
 }) {
@@ -135,7 +132,7 @@ function HourRow({
         </p>
       )}
 
-      {h.lobby ? (
+      {h.lobby && (
         <Link
           href={`/lobbies/${h.lobby.id}`}
           className="mt-3 ml-14 flex min-h-11 items-center justify-between gap-3 rounded-controle border border-linha-campo bg-zinc-900 px-3 py-2 text-sm text-zinc-100 hover:border-amber-500"
@@ -149,22 +146,14 @@ function HourRow({
             <Icon name="seta" className="size-4" />
           </span>
         </Link>
-      ) : (
-        reached &&
-        canOpenLobby &&
-        !closed && (
-          <ButtonLink href={`/lobbies/novo?horario=${slotLocalValue({ day, hour: h.hour })}`} className="mt-3 ml-14">
-            Abrir lobby das {label}
-          </ButtonLink>
-        )
       )}
     </li>
   );
 }
 
 /**
- * Agenda do dia: resumo pessoal, ações em lote e a lista de horários
- * estilo enquete (toque no quadrado para marcar/desmarcar). Tudo lê
+ * Agenda do dia: resumo pessoal, ações em lote, painel do organizador e a lista
+ * de horários estilo enquete (toque no quadrado para marcar/desmarcar). Tudo lê
  * o mesmo estado, então um toque atualiza os números juntos, antes do servidor.
  */
 export function AgendaList({
@@ -242,15 +231,14 @@ export function AgendaList({
           </Button>
         </section>
       )}
+      {canOpenLobby && !past && <OrganizerPanel day={day} hours={optimistic} />}
       <ul className="flex flex-col gap-2">
         {optimistic.map((h) => (
           <HourRow
             key={h.hour}
             h={h}
-            day={day}
             me={meId}
             min={min}
-            canOpenLobby={canOpenLobby}
             pending={busy === "all" || busy === h.hour}
             onToggle={() => run(h.hour, { hours: [h.hour], marked: !h.iVoted }, () => toggleAgendaVote(day, h.hour))}
           />

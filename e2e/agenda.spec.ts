@@ -33,7 +33,8 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     await p.getByRole("button", { name: "Marcar 20h" }).click();
     await expect(p.getByRole("button", { name: "Desmarcar 20h" })).toBeEnabled();
     await expect(p.getByText("Mínimo atingido")).toBeVisible();
-    // Jogador comum não abre lobby.
+    // Jogador comum não abre lobby nem vê o painel do organizador.
+    await expect(p.getByRole("region", { name: "Prontos para o mix" })).toHaveCount(0);
     await expect(p.getByRole("link", { name: /Abrir lobby/ })).toHaveCount(0);
 
     // Organizador recebe o aviso e abre o lobby com o horário preenchido.
@@ -41,7 +42,10 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     const [aviso] = await sql`select title from notifications where player_id = ${id(org.nick)} and kind = 'agenda_full'`;
     expect(aviso.title).toContain("às 20h");
     await o.goto(`/agenda?dia=${day}`);
-    await o.getByRole("link", { name: "Abrir lobby das 20h" }).click();
+    const painel = o.getByRole("region", { name: "Prontos para o mix" });
+    await expect(painel.getByText("1 lobby para abrir")).toBeVisible();
+    await expect(painel.getByText("10 interessados")).toBeVisible();
+    await painel.getByRole("link", { name: "Abrir lobby das 20h" }).click();
     await expect(o.getByLabel(/Dia e hora/)).toHaveValue(`${day}T20:00`);
     await o.getByLabel(/Eu vou jogar/).uncheck();
     await o.getByRole("button", { name: "Criar lobby" }).click();
@@ -53,6 +57,9 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     expect(n.body).toContain("não garante vaga");
     await p.goto(`/agenda?dia=${day}`);
     await expect(p.getByRole("link", { name: /Lobby aberto · 0\/10 no lobby.*disputar sua vaga/ })).toBeVisible();
+    await o.goto(`/agenda?dia=${day}`);
+    await expect(painel.getByRole("link", { name: "Ver lobby das 20h" })).toBeVisible();
+    await expect(painel.getByRole("link", { name: /Abrir lobby/ })).toHaveCount(0);
     await p.getByRole("link", { name: /Lobby aberto/ }).click();
     await expect(p.getByRole("button", { name: "Entrar no lobby" })).toBeVisible();
 
