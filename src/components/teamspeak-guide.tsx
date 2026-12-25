@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LINK } from "@/components/data";
 import { Faq, Steps, Tip } from "@/components/help";
 
 export const TS_DOWNLOAD = "https://www.teamspeak.com/en/downloads/?product=ts3#ts3client";
@@ -7,13 +8,13 @@ export const TS_DOWNLOAD = "https://www.teamspeak.com/en/downloads/?product=ts3#
 export function TsCodeExample() {
   return (
     <figure className="flex w-full flex-col gap-1.5">
-      <div aria-hidden className="rounded-md border border-zinc-700 bg-zinc-950 p-3 text-sm">
-        <p className="font-semibold text-sky-300">RESENHA HUB</p>
-        <p className="text-zinc-200">
+      <div aria-hidden className="rounded-controle border border-zinc-700 bg-zinc-950 p-3 text-sm">
+        <p className="font-semibold text-azul-hi">RESENHA HUB</p>
+        <p className="text-zinc-100">
           Seu código no site é <strong className="text-amber-300">482913</strong>. Não foi você? Ignore.
         </p>
       </div>
-      <figcaption className="text-xs text-zinc-500">
+      <figcaption className="text-meta text-zinc-400">
         Exemplo. No TeamSpeak ele abre numa janelinha e também fica na aba de conversa, embaixo.
       </figcaption>
     </figure>
@@ -24,20 +25,20 @@ export function TsCodeExample() {
 export function TeamspeakGuide() {
   return (
     <>
-      <p className="text-sm text-zinc-300">
+      <p className="text-zinc-300">
         Ligue seu TeamSpeak ao site <strong>uma vez só</strong>. Daí em diante, quando os times são confirmados, o site
         te leva sozinho para o canal do seu time. No fim da partida, ele te traz de volta para o canal geral.
       </p>
       <Steps>
         <li>
-          Não tem o programa? <a href={TS_DOWNLOAD} target="_blank" rel="noreferrer" className="text-amber-400 underline">Baixe o TeamSpeak 3</a>{" "}
+          Não tem o programa? <a href={TS_DOWNLOAD} target="_blank" rel="noreferrer" className={LINK}>Baixe o TeamSpeak 3</a>{" "}
           e instale no PC em que você joga. É grátis e não precisa criar conta.
         </li>
         <li>
           Se o TeamSpeak já estiver aberto, <strong>feche</strong>.
         </li>
         <li>
-          Nesse mesmo PC, abra <Link href="/perfil#teamspeak" className="text-amber-400 underline">Meu perfil</Link>,
+          Nesse mesmo PC, abra <Link href="/perfil#teamspeak" className={LINK}>Meu perfil</Link>,
           desça até <strong>TeamSpeak</strong> e toque em <strong>Entrar no TeamSpeak e ligar</strong>.
         </li>
         <li>

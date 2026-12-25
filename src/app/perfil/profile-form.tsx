@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { updateProfile } from "@/app/actions/profile";
 import type { FormState } from "@/app/actions/types";
+import { LINK } from "@/components/data";
 import { Alert, Button, Field } from "@/components/ui";
 
 export function ProfileForm({ nickname, steamId }: { nickname: string; steamId: string }) {
@@ -16,10 +17,12 @@ export function ProfileForm({ nickname, steamId }: { nickname: string; steamId: 
       <Field label="Nick" name="nickname" defaultValue={nickname} required maxLength={24} error={f.nickname} />
       <Field
         label="SteamID64"
+        // Alvo do tour (src/lib/tours.ts).
+        id="f-steamId"
         name="steamId"
         defaultValue={steamId}
         error={f.steamId}
-        hint={<>Necessário para entrar no servidor. 17 dígitos ou o link steamcommunity.com/profiles/…{" "}<Link href="/ajuda#steamid" className="text-amber-400 underline">Onde acho?</Link> Também mostra seu level da Faceit e Premier no perfil. Nunca pedimos login da Steam.</>}
+        hint={<>Necessário para entrar no servidor. 17 dígitos ou o link steamcommunity.com/profiles/…{" "}<Link href="/ajuda#steamid" className={LINK}>Onde acho?</Link> Também mostra seu level da Faceit e Premier no perfil. Nunca pedimos login da Steam.</>}
       />
       <Button disabled={pending}>{pending ? "Salvando…" : "Salvar"}</Button>
     </form>

@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { Icon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
+import { Panel } from "@/components/ui";
 import { Standings } from "@/components/standings";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
@@ -24,32 +27,21 @@ export default async function SeasonPage({
   const champion = rows.find((r) => r.position === 1);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">{season.name}</h1>
-        <p className="text-sm text-zinc-400">
-          {dateBR.format(season.startsAt)} a{" "}
-          {season.endsAt ? dateBR.format(season.endsAt) : "hoje (em andamento)"}
-        </p>
-      </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader title={season.name}>
+        {dateBR.format(season.startsAt)} a {season.endsAt ? dateBR.format(season.endsAt) : "hoje (em andamento)"}
+      </PageHeader>
       {!season.isActive && champion && (
-        <div className="flex items-center gap-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-4">
-          <span className="text-4xl" aria-hidden>
-            🏆
-          </span>
-          <div>
-            <p className="text-xs uppercase tracking-wider text-amber-400/80">
-              Campeão
-            </p>
-            <p className="text-2xl font-bold text-amber-400">
-              {champion.nickname}
-            </p>
-            <p className="text-sm text-zinc-400">
-              {toRp(champion.rating)} RP · {champion.wins} vitórias em{" "}
-              {champion.played} partidas
+        <Panel destaque className="flex items-center gap-4">
+          <Icon name="trofeu" className="size-10 text-amber-300" />
+          <div className="min-w-0">
+            <p className="text-sm text-zinc-300">Campeão</p>
+            <p className="font-display text-2xl font-bold wrap-break-word text-amber-300">{champion.nickname}</p>
+            <p className="text-sm text-zinc-300">
+              {toRp(champion.rating)} RP · {champion.wins} vitórias em {champion.played} partidas
             </p>
           </div>
-        </div>
+        </Panel>
       )}
       <Standings rows={rows} meId={me.id} min={MIN_SEASON_MATCHES} />
     </div>

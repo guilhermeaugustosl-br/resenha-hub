@@ -3,46 +3,33 @@
 import { useActionState } from "react";
 import { saveCommunityLink } from "@/app/actions/community-links";
 import type { FormState } from "@/app/actions/types";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Button, Field, Select } from "@/components/ui";
 import { KINDS, SECTIONS, type CommunityLink } from "@/lib/community-links";
-
-const selectCls =
-  "rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-100 outline-none focus:border-amber-500";
 
 export function LinkForm({ link }: { link?: CommunityLink }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveCommunityLink, {});
   const f = state.fields ?? {};
   const key = link?.id ?? "novo";
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} className="flex flex-col gap-4">
       {state.error && <Alert kind="error">{state.error}</Alert>}
       {state.ok && <Alert kind="ok">{state.ok}</Alert>}
       {link && <input type="hidden" name="id" value={link.id} />}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`sec-${key}`} className="text-sm font-medium text-zinc-300">
-            Bloco
-          </label>
-          <select id={`sec-${key}`} name="section" defaultValue={link?.section ?? "teamspeak"} className={selectCls}>
-            {SECTIONS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`kind-${key}`} className="text-sm font-medium text-zinc-300">
-            Tipo
-          </label>
-          <select id={`kind-${key}`} name="kind" defaultValue={link?.kind ?? "copy"} className={selectCls}>
-            {KINDS.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.label}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Select label="Bloco" id={`sec-${key}`} name="section" defaultValue={link?.section ?? "teamspeak"}>
+          {SECTIONS.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title}
+            </option>
+          ))}
+        </Select>
+        <Select label="Tipo" id={`kind-${key}`} name="kind" defaultValue={link?.kind ?? "copy"}>
+          {KINDS.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.label}
+            </option>
+          ))}
+        </Select>
       </div>
       <Field label="Nome" name="label" id={`label-${key}`} defaultValue={link?.label} placeholder="Sala RESENHA CS2" required error={f.label} />
       <Field
@@ -64,7 +51,7 @@ export function LinkForm({ link }: { link?: CommunityLink }) {
         error={f.url}
         hint="Obrigatório para Link e Vídeo. Opcional no texto para copiar (vira o botão Abrir)."
       />
-      <div className="grid grid-cols-[1fr_6rem] gap-3">
+      <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
         <Field label="Observação" name="note" id={`note-${key}`} defaultValue={link?.note ?? ""} error={f.note} />
         <Field
           label="Ordem"

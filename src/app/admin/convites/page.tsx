@@ -6,7 +6,9 @@ import { requirePlayer } from "@/lib/auth";
 import { unconfirmedUsers } from "@/lib/email-confirmation";
 import type { AnyDb } from "@/lib/lobby-db";
 import { assignableRoles, roleLabel } from "@/lib/permissions";
-import { Card } from "@/components/ui";
+import { Empty, LIST } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
+import { Badge, Button, Card } from "@/components/ui";
 import { InviteForm } from "./invite-form";
 
 export const metadata = { title: "Convites · RESENHA HUB" };
@@ -19,6 +21,8 @@ function statusOf(inv: { usedAt: Date | null; revokedAt: Date | null; expiresAt:
   if (inv.expiresAt.getTime() < Date.now()) return "Vencido";
   return "Ativo";
 }
+
+const STATUS_TONE = { Ativo: "ok", Usado: "neutro", Revogado: "ruim", Vencido: "neutro", "Falta e-mail": "ouro" } as const;
 
 export default async function InvitesPage() {
   const me = await requirePlayer("admin");
@@ -55,41 +59,41 @@ export default async function InvitesPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <PageHeader title="Convites">Cada link cria uma conta e funciona uma única vez.</PageHeader>
       <Card title="Novo convite">
         <InviteForm roles={assignableRoles(me.role)} />
       </Card>
       <section>
-        <h2 className="mb-3 text-xl font-bold">Últimos convites</h2>
+        <h2 className="section-title mb-3 text-xl">Últimos convites</h2>
         {rows.length === 0 ? (
-          <p className="text-zinc-500">Nenhum convite ainda.</p>
+          <Empty>Nenhum convite ainda.</Empty>
         ) : (
-          <ul className="divide-y divide-zinc-800 rounded-xl border border-zinc-800">
+          <ul className={LIST}>
             {rows.map((r) => {
               const waiting = !!r.usedByUserId && pending.has(r.usedByUserId);
               const status = waiting ? "Falta e-mail" : statusOf(r);
               return (
-                <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
-                  <span className="w-24 font-medium">{status}</span>
-                  <span className="text-zinc-400">{roleLabel[r.role]}</span>
-                  <span className="text-zinc-500">
+                <li key={r.id} className="flex flex-wrap min-h-14 items-center gap-x-4 gap-y-1 px-4 py-1.5 max-sm:py-3 text-sm">
+                  <span className="w-24">
+                    <Badge tone={STATUS_TONE[status]}>{status}</Badge>
+                  </span>
+                  <span className="text-zinc-100">{roleLabel[r.role]}</span>
+                  <span className="text-zinc-300">
                     {r.usedBy ? `usado por ${r.usedBy}` : `vence ${fmt.format(r.expiresAt)}`}
                   </span>
-                  <span className="ml-auto text-zinc-500">por {r.createdBy ?? "—"}</span>
+                  <span className="text-zinc-400 sm:ml-auto">por {r.createdBy ?? "—"}</span>
                   {waiting && (
                     <form action={confirmEmailManually}>
                       <input type="hidden" name="playerId" value={r.usedByPlayerId ?? ""} />
-                      <button
-                        className="text-amber-400 hover:text-amber-300"
-                        title="Só se você tiver certeza de que o e-mail é dele"
-                      >
+                      <Button variant="secundario" title="Só se você tiver certeza de que o e-mail é dele">
                         Confirmar na mão
-                      </button>
+                      </Button>
                     </form>
                   )}
                   {status === "Ativo" && (
                     <form action={revokeInvite}>
                       <input type="hidden" name="id" value={r.id} />
-                      <button className="text-red-400 hover:text-red-300">Revogar</button>
+                      <Button variant="perigo">Revogar</Button>
                     </form>
                   )}
                 </li>

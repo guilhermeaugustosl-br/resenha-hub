@@ -345,7 +345,7 @@ function Parity({ lobbyId, room, sides, toneOf, nameOf }: Sides & { lobbyId: str
         )}
         {state.error && (
           <div className="mt-4 text-left">
-            <Alert novo kind="error">
+            <Alert kind="error">
               {state.error}
             </Alert>
           </div>
@@ -660,7 +660,7 @@ function Pool({
         <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mt-4 md:bottom-4 [&_button]:scroll-m-0!">
           {error && (
             <div className="mb-2 shadow-lg">
-              <Alert novo kind="error">
+              <Alert kind="error">
                 {error}
               </Alert>
             </div>

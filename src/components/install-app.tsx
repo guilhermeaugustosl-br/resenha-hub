@@ -87,7 +87,7 @@ async function runPrompt(): Promise<boolean> {
 
 function ShareIcon() {
   return (
-    <svg viewBox="0 0 24 24" aria-label="Compartilhar" className="inline size-5 align-text-bottom text-sky-400" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" aria-label="Compartilhar" className="inline size-5 align-text-bottom text-azul-hi" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 3v12M8 7l4-4 4 4" />
       <path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />
     </svg>
@@ -179,17 +179,17 @@ function GuideDialog({ path, onClose }: { path: InstallPath; onClose: () => void
   // o "fixed" dentro do conteúdo em vez da tela.
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="instalar-titulo">
-      <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" />
-      <div className="relative w-full max-w-md rounded-t-2xl border border-zinc-800 bg-zinc-950 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-left shadow-2xl sm:rounded-2xl">
-        <h2 id="instalar-titulo" className="mb-1 text-xl font-bold uppercase text-cream">
+      <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/70" />
+      <div className="relative w-full max-w-md rounded-t-cartao border border-zinc-700 bg-zinc-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-left shadow-2xl sm:rounded-cartao">
+        <h2 id="instalar-titulo" className="mb-1 text-2xl font-bold text-zinc-100">
           Instalar a Resenha
         </h2>
-        <p className="mb-4 text-sm text-zinc-400">Leva 10 segundos e fica com cara de app: ícone próprio e tela cheia.</p>
+        <p className="mb-4 text-sm text-zinc-300">Leva 10 segundos e fica com cara de app: ícone próprio e tela cheia.</p>
         <Guide path={path} />
         <button
           type="button"
           onClick={onClose}
-          className="btn mt-5 min-h-11 w-full rounded-lg bg-amber-500 font-display font-bold uppercase tracking-wider text-zinc-950 hover:bg-amber-400"
+          className={`${buttonClass("principal")} mt-5 w-full`}
         >
           Entendi
         </button>

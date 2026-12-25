@@ -20,7 +20,7 @@ export function ResendConfirmation({ email, label = "Reenviar e-mail de confirma
       ) : (
         <Field label="E-mail do cadastro" name="email" type="email" autoComplete="email" required error={state.fields?.email} />
       )}
-      <Button disabled={pending} className="bg-zinc-200 hover:bg-white">
+      <Button variant="secundario" disabled={pending}>
         {pending ? "Enviando…" : label}
       </Button>
     </form>

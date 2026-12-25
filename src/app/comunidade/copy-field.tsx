@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui";
 
 async function copy(text: string) {
   try {
@@ -27,40 +28,32 @@ export function CopyField({ value, secret = false, label }: { value: string; sec
   const [copied, setCopied] = useState(false);
 
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/70 p-1.5 pl-3">
+    <div className="flex flex-wrap items-center gap-1 rounded-controle border border-zinc-700 bg-zinc-950 p-1 pl-3">
       <code
-        className={`min-w-0 flex-1 truncate font-mono text-base text-cream ${shown ? "" : "tracking-[0.3em] text-zinc-500"}`}
+        className={`min-w-16 flex-1 truncate font-mono text-base ${shown ? "text-zinc-100" : "tracking-[0.3em] text-zinc-400"}`}
         aria-label={shown ? undefined : `${label}: escondida`}
       >
         {shown ? value : "••••••"}
       </code>
       {secret && (
-        <button
-          type="button"
-          onClick={() => setShown((s) => !s)}
-          className="btn min-h-9 rounded-md px-2.5 text-xs text-zinc-400 hover:text-zinc-100"
-          aria-pressed={shown}
-        >
+        <Button type="button" variant="leve" onClick={() => setShown((s) => !s)} aria-pressed={shown} className="px-3">
           {shown ? "Esconder" : "Mostrar"}
-        </button>
+        </Button>
       )}
-      <button
+      <Button
         type="button"
+        variant="secundario"
         onClick={async () => {
           if (await copy(value)) {
             setCopied(true);
             setTimeout(() => setCopied(false), 1800);
           }
         }}
-        className={`btn min-h-9 rounded-md border px-3 text-xs ${
-          copied
-            ? "border-emerald-700 bg-emerald-950/60 text-emerald-300"
-            : "border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
-        }`}
+        className={`px-3 ${copied ? "border-ok! text-ok!" : ""}`}
         aria-label={`Copiar ${label}`}
       >
         {copied ? "Copiado!" : "Copiar"}
-      </button>
+      </Button>
       <span role="status" className="sr-only">
         {copied ? `${label} copiado` : ""}
       </span>

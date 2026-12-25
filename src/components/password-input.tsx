@@ -24,7 +24,7 @@ export function PasswordInput({ className = "", ...props }: ComponentProps<"inpu
         // Não tira o foco do campo (no celular, o teclado fecharia).
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setVisible((v) => !v)}
-        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-zinc-400 hover:text-amber-400"
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-controle text-zinc-400 hover:text-amber-300"
       >
         <svg
           aria-hidden

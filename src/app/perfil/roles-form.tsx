@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import { updateCsRoles } from "@/app/actions/profile";
 import type { FormState } from "@/app/actions/types";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, Select } from "@/components/ui";
 import { CS_ROLES, type PlayerRoles } from "@/lib/cs-roles";
 
 /**
@@ -30,12 +30,12 @@ export function RolesForm({ roles }: { roles: PlayerRoles }) {
       {state.error && <Alert kind="error">{state.error}</Alert>}
       {state.ok && <Alert kind="ok">{state.ok}</Alert>}
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium text-zinc-300">Função principal</legend>
+        <legend className="mb-2 text-sm font-medium text-zinc-100">Função principal</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {CS_ROLES.map((r) => (
             <label
               key={r.key}
-              className="flex cursor-pointer gap-2 rounded-lg border border-zinc-700 p-2.5 text-sm has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber-400"
+              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-controle border border-zinc-700 bg-zinc-900 p-3 text-sm hover:border-linha-campo has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber-400"
             >
               <input
                 type="radio"
@@ -46,64 +46,52 @@ export function RolesForm({ roles }: { roles: PlayerRoles }) {
                   setMain(r.key);
                   if (alt === r.key) setAlt("");
                 }}
-                className="mt-0.5 accent-amber-500"
+                className="size-5 shrink-0 accent-amber-500"
               />
               <span>
                 <strong className="block text-zinc-100">{r.label}</strong>
-                <span className="text-xs text-zinc-400">{r.description}</span>
+                <span className="text-meta text-zinc-400">{r.description}</span>
               </span>
             </label>
           ))}
         </div>
         {main && (
-          <button
+          <Button
             type="button"
+            variant="leve"
             onClick={() => {
               setMain("");
               setAlt("");
             }}
-            className="self-start text-xs text-zinc-500 hover:text-red-400"
+            className="self-start"
           >
             Limpar minhas funções
-          </button>
+          </Button>
         )}
         {!main && <input type="hidden" name="main" value="" />}
       </fieldset>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="f-alt" className="text-sm font-medium text-zinc-300">
-          Função secundária <span className="font-normal text-zinc-500">(opcional)</span>
-        </label>
-        <select
-          id="f-alt"
-          name="alt"
-          value={alt}
-          onChange={(e) => setAlt(e.target.value)}
-          disabled={!main}
-          aria-invalid={altError ? true : undefined}
-          aria-describedby={altError ? "f-alt-err" : "f-alt-hint"}
-          className="min-h-10 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-100 outline-none focus:border-amber-500 disabled:opacity-50 aria-invalid:border-red-500"
-        >
-          <option value="">Nenhuma</option>
-          {CS_ROLES.filter((r) => r.key !== main).map((r) => (
-            <option key={r.key} value={r.key}>
-              {r.label} — {r.description}
-            </option>
-          ))}
-        </select>
-        {altError ? (
-          <p id="f-alt-err" className="text-xs text-red-400">
-            {altError}
-          </p>
-        ) : (
-          <p id="f-alt-hint" className="text-xs text-zinc-500">
-            {main ? "Pode deixar vazia." : "Escolha a principal primeiro."}
-          </p>
-        )}
-      </div>
+      <Select
+        label="Função secundária"
+        // Alvo do tour (src/lib/tours.ts).
+        id="f-alt"
+        name="alt"
+        value={alt}
+        onChange={(e) => setAlt(e.target.value)}
+        disabled={!main}
+        error={altError}
+        hint={main ? "Pode deixar vazia." : "Escolha a principal primeiro."}
+      >
+        <option value="">Nenhuma</option>
+        {CS_ROLES.filter((r) => r.key !== main).map((r) => (
+          <option key={r.key} value={r.key}>
+            {r.label} — {r.description}
+          </option>
+        ))}
+      </Select>
       {!main && <input type="hidden" name="alt" value="" />}
 
-      <p className="text-xs text-zinc-500">
+      <p className="text-sm text-zinc-300">
         É uma preferência sua, não uma posição obrigatória. Aparece no lobby, na montagem dos times e no draft para
         ajudar os capitães; ninguém além de você consegue mudar.
       </p>

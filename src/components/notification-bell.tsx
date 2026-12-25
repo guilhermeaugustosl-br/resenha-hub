@@ -261,9 +261,9 @@ export function NotificationRow({ n, onClick }: { n: BellItem; onClick?: () => v
         {kindIcon[n.kind as NotificationKind] ?? "🔔"}
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`block text-sm ${n.read ? "text-zinc-300" : "font-semibold text-white"}`}>{n.title}</span>
-        {n.body && <span className="block text-sm text-zinc-400">{n.body}</span>}
-        <span className="mt-0.5 block text-xs text-zinc-500">{timeAgo(new Date(n.createdAt))}</span>
+        <span className={`block text-sm ${n.read ? "text-zinc-300" : "font-semibold text-zinc-100"}`}>{n.title}</span>
+        {n.body && <span className="block text-sm text-zinc-300">{n.body}</span>}
+        <span className="mt-0.5 block text-meta text-zinc-400">{timeAgo(new Date(n.createdAt))}</span>
       </span>
       {!n.read && <span aria-label="não lido" className="mt-2 size-2 shrink-0 rounded-full bg-amber-500" />}
     </>

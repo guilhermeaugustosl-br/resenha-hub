@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentPlayer } from "@/lib/auth";
 import { Alert, Card } from "@/components/ui";
+import { LINK } from "@/components/data";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Entrar · RESENHA HUB" };
@@ -23,20 +24,20 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getCurrentPlayer().catch(() => null)) redirect("/");
   const aviso = AVISOS[(await searchParams).aviso ?? ""];
   return (
-    <div className="mx-auto max-w-sm">
-      <Card title="Entrar">
+    <div className="mx-auto max-w-md">
+      <Card as="h1" title="Entrar">
         {aviso && (
           <div className="mb-4">
             <Alert kind={aviso.kind}>{aviso.text}</Alert>
           </div>
         )}
         <LoginForm />
-        <p className="mt-4 text-sm">
-          <Link href="/esqueci-senha" className="text-amber-400 underline">
+        <p className="mt-2 text-sm">
+          <Link href="/esqueci-senha" className={`inline-flex min-h-11 items-center ${LINK}`}>
             Esqueci minha senha
           </Link>
         </p>
-        <p className="mt-4 text-sm text-zinc-500">Ainda não tem conta? Peça um convite a um admin da Resenha.</p>
+        <p className="mt-1 text-sm text-zinc-300">Ainda não tem conta? Peça um convite a um admin da Resenha.</p>
       </Card>
     </div>
   );

@@ -10,8 +10,8 @@ export default async function NewPasswordPage() {
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/esqueci-senha?erro=link");
   return (
-    <div className="mx-auto max-w-sm">
-      <Card title="Criar senha nova">
+    <div className="mx-auto max-w-md">
+      <Card as="h1" title="Criar senha nova">
         <NewPasswordForm />
       </Card>
     </div>

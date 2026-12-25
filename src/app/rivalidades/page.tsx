@@ -1,5 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { PageHeader } from "@/components/page-header";
+import { Button, Select } from "@/components/ui";
 import { RivalidadesSection } from "@/components/rivalidades";
 import { requirePlayer } from "@/lib/auth";
 
@@ -17,27 +19,20 @@ export default async function RivalidadesPage({ searchParams }: PageProps<"/riva
   const alvo = todos.find((x) => x.id === jogador) ?? todos.find((x) => x.id === me.id) ?? { id: me.id, nickname: me.nickname };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold">Rivalidades de {alvo.id === me.id ? "você" : alvo.nickname}</h1>
-        <form className="flex gap-2" action="/rivalidades">
-          <select
-            name="jogador"
-            defaultValue={alvo.id}
-            aria-label="Jogador"
-            className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-100"
-          >
+    <div className="flex flex-col gap-6">
+      <PageHeader title={`Rivalidades de ${alvo.id === me.id ? "você" : alvo.nickname}`} />
+      <form className="flex max-w-md items-end gap-3" action="/rivalidades">
+        <div className="min-w-0 flex-1">
+          <Select label="Jogador" name="jogador" defaultValue={alvo.id}>
             {todos.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.nickname}
               </option>
             ))}
-          </select>
-          <button className="rounded-md border border-zinc-700 px-4 py-2 text-sm btn hover:border-zinc-500">
-            Ver
-          </button>
-        </form>
-      </div>
+          </Select>
+        </div>
+        <Button variant="secundario">Ver</Button>
+      </form>
       <RivalidadesSection playerId={alvo.id} />
     </div>
   );

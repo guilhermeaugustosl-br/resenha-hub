@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { HelpSection } from "@/components/help";
+import { LINK } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
+import { HelpSection, PageNav } from "@/components/help";
 import { PRIVACY } from "@/lib/privacy";
 
 export const metadata = { title: "Política de privacidade · RESENHA HUB" };
@@ -20,12 +22,12 @@ const sections = [
 ] as const;
 
 function P({ children }: { children: ReactNode }) {
-  return <p className="text-sm leading-relaxed text-zinc-300">{children}</p>;
+  return <p className="leading-relaxed text-zinc-300">{children}</p>;
 }
 
 function List({ children }: { children: ReactNode }) {
   return (
-    <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-zinc-300 marker:text-amber-500">
+    <ul className="flex list-disc flex-col gap-1.5 pl-5 leading-relaxed text-zinc-300 marker:text-amber-300">
       {children}
     </ul>
   );
@@ -39,7 +41,7 @@ function Contact() {
   return PRIVACY.email ? (
     <>
       pelo e-mail{" "}
-      <a href={`mailto:${PRIVACY.email}`} className="text-amber-400 underline">
+      <a href={`mailto:${PRIVACY.email}`} className={LINK}>
         {PRIVACY.email}
       </a>{" "}
       ou falando com um admin no grupo da comunidade
@@ -51,27 +53,18 @@ function Contact() {
 
 export default function PrivacyPage() {
   return (
-    <div className="flex max-w-3xl flex-col gap-10">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-bold">Política de privacidade</h1>
-        <p className="text-zinc-400">
-          O RESENHA HUB é o site do mix da comunidade Resenha CS2. Aqui explicamos, sem juridiquês, quais dados seus o
-          site guarda, para quê, quem vê e o que você pode pedir. Seguimos a Lei Geral de Proteção de Dados Pessoais
-          (LGPD, Lei n. 13.709/2018).
-        </p>
-        <p className="text-xs text-zinc-500">Última atualização: {PRIVACY.updatedAt}</p>
-        <nav aria-label="Nesta página" className="flex flex-wrap gap-2">
-          {sections.map(([id, label]) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className="rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-300 hover:border-amber-500/60 hover:text-amber-300"
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-      </header>
+    <div className="mx-auto flex max-w-3xl flex-col gap-12">
+      <div className="flex flex-col gap-6">
+        <PageHeader title="Política de privacidade">
+          <p>
+            O RESENHA HUB é o site do mix da comunidade Resenha CS2. Aqui explicamos, sem juridiquês, quais dados seus o
+            site guarda, para quê, quem vê e o que você pode pedir. Seguimos a Lei Geral de Proteção de Dados Pessoais
+            (LGPD, Lei n. 13.709/2018).
+          </p>
+          <p className="mt-2 text-sm text-zinc-400">Última atualização: {PRIVACY.updatedAt}</p>
+        </PageHeader>
+        <PageNav items={sections} />
+      </div>
 
       <HelpSection id="quem" title="1. Quem cuida dos dados">
         <P>
@@ -252,7 +245,7 @@ export default function PrivacyPage() {
         </List>
         <P>
           Nick e SteamID64 você mesmo corrige, e a conta você mesmo exclui, em{" "}
-          <Link href="/perfil" className="text-amber-400 underline">
+          <Link href="/perfil" className={LINK}>
             Meu perfil
           </Link>
           . Para o resto, peça <Contact />. Respondemos em até 15 dias. Podemos confirmar que o pedido veio mesmo de
@@ -264,7 +257,7 @@ export default function PrivacyPage() {
             href="https://www.gov.br/anpd"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-amber-400 underline"
+            className={LINK}
           >
             Autoridade Nacional de Proteção de Dados (ANPD)
           </a>

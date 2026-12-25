@@ -74,7 +74,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
   return (
     <div className="flex flex-col gap-6">
-      {erro === "permissao" && <Alert novo kind="error">Você não tem permissão para acessar aquela página.</Alert>}
+      {erro === "permissao" && <Alert kind="error">Você não tem permissão para acessar aquela página.</Alert>}
       <div className="flex flex-col gap-3 empty:hidden">
         <TourInvite role={me.role} ts={ts} />
         <InstallAppBanner />

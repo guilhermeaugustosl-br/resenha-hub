@@ -2,7 +2,9 @@ import { asc } from "drizzle-orm";
 import { toggleServer } from "@/app/actions/servers";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { Card } from "@/components/ui";
+import { Empty, LIST } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
+import { Badge, Button, Card } from "@/components/ui";
 import type { AnyDb } from "@/lib/lobby-db";
 import { tsServer } from "@/lib/teamspeak-db";
 import { SecretsForm } from "./secrets-form";
@@ -29,52 +31,39 @@ export default async function ServersPage() {
   const ts = await tsServer(getDb() as AnyDb);
   return (
     <div className="flex flex-col gap-6">
+      <PageHeader title="Servidores">
+        As senhas ficam criptografadas no banco. A do servidor só aparece para os 10 confirmados de cada lobby; a RCON
+        nunca sai do site.
+      </PageHeader>
       <Card title="Cadastrar servidor">
         <ServerForm />
       </Card>
       <section>
-        <h2 className="mb-3 text-xl font-bold">Servidores</h2>
+        <h2 className="section-title mb-3 text-xl">Cadastrados</h2>
         {rows.length === 0 ? (
-          <p className="text-zinc-500">Nenhum servidor cadastrado.</p>
+          <Empty>Nenhum servidor cadastrado.</Empty>
         ) : (
-          <ul className="divide-y divide-zinc-800 rounded-xl border border-zinc-800">
+          <ul className={LIST}>
             {rows.map((r) => (
-              <li
-                key={r.id}
-                className="flex flex-wrap items-center gap-4 px-4 py-3 text-sm"
-              >
-                <span className="font-medium">{r.name}</span>
-                <span className="font-mono text-zinc-400">
+              <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
+                <span className="text-base font-semibold text-zinc-100">{r.name}</span>
+                <span className="font-mono text-zinc-300">
                   {r.host}:{r.port}
                 </span>
-                <span className="text-zinc-500">
-                  {r.hasPassword ? "com senha" : "sem senha"}
+                <span className="flex flex-wrap gap-2">
+                  <Badge tone={r.isActive ? "ok" : "neutro"}>{r.isActive ? "Ativo" : "Desativado"}</Badge>
+                  <Badge tone={r.hasRcon ? "ok" : "neutro"}>{r.hasRcon ? "RCON ok" : "sem RCON"}</Badge>
+                  <Badge>{r.hasPassword ? "com senha" : "sem senha"}</Badge>
                 </span>
-                <span
-                  className={r.hasRcon ? "text-emerald-400" : "text-zinc-500"}
-                >
-                  {r.hasRcon ? "RCON ok" : "sem RCON"}
-                </span>
-                <span
-                  className={`ml-auto ${r.isActive ? "text-emerald-400" : "text-zinc-500"}`}
-                >
-                  {r.isActive ? "Ativo" : "Desativado"}
-                </span>
-                <form action={toggleServer}>
+                <form action={toggleServer} className="sm:ml-auto">
                   <input type="hidden" name="id" value={r.id} />
-                  <button className="text-zinc-400 hover:text-white">
-                    {r.isActive ? "Desativar" : "Ativar"}
-                  </button>
+                  <Button variant="secundario">{r.isActive ? "Desativar" : "Ativar"}</Button>
                 </form>
                 <SecretsForm id={r.id} />
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-2 text-xs text-zinc-500">
-          As senhas ficam criptografadas no banco. A do servidor só aparece para
-          os 10 confirmados de cada lobby; a RCON nunca sai do site.
-        </p>
       </section>
       <Card title="TeamSpeak">
         <TeamspeakServerForm address={ts && `${ts.host}:${ts.voicePort}`} />

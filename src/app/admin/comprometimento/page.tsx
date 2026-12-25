@@ -2,7 +2,9 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import Link from "next/link";
 import { revokePenalty } from "@/app/actions/discipline";
-import { Card } from "@/components/ui";
+import { Empty, LINK, LIST } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
+import { Badge, Button, Card, Field } from "@/components/ui";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { COMMITMENT, commitmentColor, matchesToRecover, ratingPenalty } from "@/lib/commitment";
@@ -63,31 +65,35 @@ export default async function CommitmentAdminPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Comprometimento</h1>
-        <p className="text-sm text-zinc-400">
+      <PageHeader title="Comprometimento">
+        <p>
           Ninguém é suspenso. Quem não confirma presença no check-in perde {COMMITMENT.noShow} pontos sozinho;
           abandono (−{COMMITMENT.abandon}) você registra na página do lobby ou aqui. Cada partida valendo jogada até o
           fim devolve {COMMITMENT.recoverPerMatch}. Cada ponto abaixo de 100 tira {rpDiff(COMMITMENT.ratingPerPoint)}{" "}
           do RP mostrado (o balanceamento dos times não muda). Treino não conta.
         </p>
-      </div>
+      </PageHeader>
 
       <section>
-        <h2 className="section-title mb-2 text-lg">Abaixo de 100</h2>
+        <h2 className="section-title mb-3 text-xl">Abaixo de 100</h2>
         {below.length === 0 ? (
-          <p className="text-sm text-zinc-500">Todo mundo com 100. 🤝</p>
+          <Empty>Todo mundo com 100.</Empty>
         ) : (
-          <ul className="flex flex-wrap gap-2 text-sm">
+          <ul className={LIST}>
             {below.map((x) => (
-              <li key={x.id} className="rounded-full border border-zinc-700 px-3 py-1">
-                <Link href={`/jogadores/${x.id}`} className="hover:underline">
+              <li key={x.id} className="flex min-h-13 flex-wrap items-center gap-x-4 px-4 py-1 text-sm">
+                <span className={`w-10 font-display text-2xl font-bold tabular-nums ${commitmentColor(x.c!.score)}`}>
+                  {x.c!.score}
+                </span>
+                <Link
+                  href={`/jogadores/${x.id}`}
+                  className="flex min-h-11 items-center text-base font-semibold text-zinc-100 hover:text-amber-300"
+                >
                   {x.nickname}
-                </Link>{" "}
-                · <span className={commitmentColor(x.c!.score)}>{x.c!.score}</span>
-                <span className="text-zinc-500">
-                  {" "}
-                  (−{rpDiff(ratingPenalty(x.c!.score))} RP · volta em {matchesToRecover(x.c!.score)} partidas)
+                </Link>
+                <span className="text-zinc-300 sm:ml-auto">
+                  −{rpDiff(ratingPenalty(x.c!.score))} RP · volta em {matchesToRecover(x.c!.score)}{" "}
+                  {matchesToRecover(x.c!.score) === 1 ? "partida" : "partidas"}
                 </span>
               </li>
             ))}
@@ -100,56 +106,57 @@ export default async function CommitmentAdminPage() {
       </Card>
 
       <section>
-        <h2 className="section-title mb-2 text-lg">Histórico de faltas</h2>
+        <h2 className="section-title mb-3 text-xl">Histórico de faltas</h2>
         {history.length === 0 ? (
-          <p className="text-sm text-zinc-500">Nenhuma falta registrada.</p>
+          <Empty>Nenhuma falta registrada.</Empty>
         ) : (
-          <ul className="divide-y divide-zinc-800 rounded-xl border border-zinc-800">
+          <ul className={LIST}>
             {history.map((h) => {
               const counts = h.reason === "no_show" || h.reason === "abandon";
               return (
                 <li key={h.id} className="flex flex-col gap-1 px-4 py-3 text-sm">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="font-semibold">{h.player}</span>
+                    <span className="text-base font-semibold text-zinc-100">{h.player}</span>
                     {counts ? (
-                      <span className="rounded bg-amber-500/15 px-2 py-0.5 text-xs text-amber-300">
+                      <Badge tone={h.revokedAt ? "neutro" : "ruim"}>
                         −{h.reason === "abandon" ? COMMITMENT.abandon : COMMITMENT.noShow}
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="rounded bg-zinc-700/40 px-2 py-0.5 text-xs text-zinc-400">registro antigo</span>
+                      <Badge>registro antigo</Badge>
                     )}
-                    <span className="text-zinc-400">{reasonLabel[h.reason]}</span>
-                    {h.revokedAt && <span className="text-xs text-emerald-400">anulada</span>}
+                    <span className="text-zinc-300">{reasonLabel[h.reason]}</span>
+                    {h.revokedAt && <Badge tone="ok">anulada</Badge>}
                   </div>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-meta text-zinc-400">
                     {dateTimeBR.format(h.createdAt)} · por {h.author ?? "sistema (check-in)"}
                     {h.lobbyId && (
                       <>
                         {" · "}
-                        <Link href={`/lobbies/${h.lobbyId}`} className="underline hover:text-zinc-300">
+                        <Link href={`/lobbies/${h.lobbyId}`} className={LINK}>
                           lobby
                         </Link>
                       </>
                     )}
                   </p>
-                  {h.note && <p className="text-xs text-zinc-300">“{h.note}”</p>}
+                  {h.note && <p className="wrap-anywhere text-zinc-300">“{h.note}”</p>}
                   {h.revokedAt && (
-                    <p className="text-xs text-emerald-300/80">
+                    <p className="text-zinc-300">
                       Anulada por {h.reviser ?? "?"} em {dateTimeBR.format(h.revokedAt)}
                       {h.revokeNote ? `: “${h.revokeNote}”` : ""}
                     </p>
                   )}
                   {!h.revokedAt && counts && (
-                    <form action={revokePenalty} className="mt-1 flex flex-wrap items-center gap-2">
+                    <form action={revokePenalty} className="mt-2 flex flex-wrap items-end gap-3">
                       <input type="hidden" name="penaltyId" value={h.id} />
-                      <input
-                        name="note"
-                        maxLength={300}
-                        placeholder="Por que anular? (opcional)"
-                        className="min-w-0 flex-1 rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1 text-xs"
-                        aria-label={`Motivo para anular a falta de ${h.player}`}
-                      />
-                      <button className="text-xs text-zinc-400 hover:text-emerald-300">Anular falta</button>
+                      <div className="min-w-48 flex-1">
+                        <Field
+                          label="Por que anular? (opcional)"
+                          name="note"
+                          maxLength={300}
+                          aria-label={`Por que anular a falta de ${h.player}?`}
+                        />
+                      </div>
+                      <Button variant="secundario">Anular falta</Button>
                     </form>
                   )}
                 </li>
@@ -163,7 +170,7 @@ export default async function CommitmentAdminPage() {
         {hasRole(me.role, "admin") ? (
           <SettingsForm settings={settings} />
         ) : (
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-zinc-300">
             Check-in de {settings.checkinWindowMinutes} min (abre {settings.checkinLeadMinutes} min antes em lobby
             marcado). Só o admin muda as regras.
           </p>
