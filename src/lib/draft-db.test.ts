@@ -5,7 +5,7 @@ import { createTestDb } from "@/test/pglite";
 import { checkInAll } from "@/test/checkin";
 import { draftPickTx, draftView, resetParityTx, submitParityTx } from "./draft-db";
 import { joinLobbyTx, type AnyDb } from "./lobby-db";
-import { confirmTeamsTx, reshuffleTx, startBalancingTx, swapPlayersTx } from "./match-db";
+import { confirmTeamsTx, reshuffleTx, startBalancingTx, swapPlayersTx, undoBalancingTx } from "./match-db";
 
 let db: AnyDb;
 let lobbyId: string;
@@ -15,6 +15,10 @@ let capB: string;
 
 const match = async () => (await db.select().from(schema.matches).where(eq(schema.matches.lobbyId, lobbyId)))[0];
 const draft = async () => (await db.select().from(schema.matchDrafts))[0];
+/** Escolha feita com a tela em dia (ou com o que a pessoa via, em `seen`). */
+const seenNow = async () => ({ matchId: (await match()).id, pickNo: (await db.select().from(schema.matchDraftPicks)).length + 1 });
+const pick = async (captain: string, playerId: string, seen?: { matchId: string; pickNo: number }) =>
+  draftPickTx(db, lobbyId, captain, { playerId, ...(seen ?? (await seenNow())) });
 const teamOf = async (t: "A" | "B") =>
   (await db.select().from(schema.matchPlayers).where(eq(schema.matchPlayers.team, t))).map((r) => r.playerId);
 
@@ -73,7 +77,7 @@ describe("draft dos capitães (PGlite)", () => {
     expect(await draft()).toMatchObject({ round: 2, chosenA: false, phase: "parity" });
     expect((await submitParityTx(db, lobbyId, capA, 5)).ok).toBe(true); // nova rodada aceita
     await submitParityTx(db, lobbyId, capB, 5);
-    await draftPickTx(db, lobbyId, capA, ids[3]);
+    await pick(capA, ids[3]);
     expect((await resetParityTx(db, lobbyId, ids[0])).ok).toBe(false);
     const audits = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "draft.parity_reset"));
     expect(audits).toHaveLength(1);
@@ -82,21 +86,21 @@ describe("draft dos capitães (PGlite)", () => {
   it("escolhas alternadas, validações, cliques simultâneos e times completos", async () => {
     await submitParityTx(db, lobbyId, capA, 1);
     await submitParityTx(db, lobbyId, capB, 1); // par → A começa
-    expect((await draftPickTx(db, lobbyId, capB, ids[3])).ok).toBe(false); // não é a vez do B
-    expect((await draftPickTx(db, lobbyId, ids[4], ids[3])).ok).toBe(false); // não é capitão
-    expect((await draftPickTx(db, lobbyId, capA, ids[10])).ok).toBe(false); // está na fila, não no lobby
-    expect((await draftPickTx(db, lobbyId, capA, capB)).ok).toBe(false); // já é do outro time
+    expect((await pick(capB, ids[3])).ok).toBe(false); // não é a vez do B
+    expect((await pick(ids[4], ids[3])).ok).toBe(false); // não é capitão
+    expect((await pick(capA, ids[10])).ok).toBe(false); // está na fila, não no lobby
+    expect((await pick(capA, capB)).ok).toBe(false); // já é do outro time
     // Dois cliques ao mesmo tempo do capitão A: só um vale.
-    const both = await Promise.all([draftPickTx(db, lobbyId, capA, ids[3]), draftPickTx(db, lobbyId, capA, ids[4])]);
+    const both = await Promise.all([pick(capA, ids[3]), pick(capA, ids[4])]);
     expect(both.filter((r) => r.ok)).toHaveLength(1);
-    expect((await draftPickTx(db, lobbyId, capB, ids[3])).ok).toBe(false); // duplicado
+    expect((await pick(capB, ids[3])).ok).toBe(false); // duplicado
     const left = [ids[0], ...ids.slice(3, 10)];
     // Termina alternando B, A, B...
     const picked = new Set((await db.select().from(schema.matchDraftPicks)).map((p) => p.playerId));
     let turn: "A" | "B" = "B";
     for (const p of left) {
       if (picked.has(p)) continue;
-      const r = await draftPickTx(db, lobbyId, turn === "A" ? capA : capB, p);
+      const r = await pick(turn === "A" ? capA : capB, p);
       expect(r.ok).toBe(true);
       turn = turn === "A" ? "B" : "A";
     }
@@ -111,6 +115,34 @@ describe("draft dos capitães (PGlite)", () => {
     expect((await reshuffleTx(db, lobbyId)).ok).toBe(false);
     expect((await swapPlayersTx(db, lobbyId, ids[3], ids[5])).ok).toBe(false);
     expect((await confirmTeamsTx(db, lobbyId)).ok).toBe(true);
+  });
+
+  it("pedido atrasado do capitão não vale na vez seguinte dele", async () => {
+    await submitParityTx(db, lobbyId, capA, 1);
+    await submitParityTx(db, lobbyId, capB, 1); // par → A começa
+    const first = await seenNow();
+    expect((await pick(capA, ids[3], first)).ok).toBe(true);
+    // Repetido enquanto é a vez do B, e de novo quando volta a ser a vez do A.
+    expect(await pick(capA, ids[5], first)).toMatchObject({ ok: false, error: "Não é a sua vez." });
+    expect((await pick(capB, ids[4])).ok).toBe(true);
+    expect(await pick(capA, ids[5], first)).toMatchObject({ ok: false, error: expect.stringContaining("chegou atrasada") });
+    // Nada foi gravado, e a escolha feita agora vale.
+    expect(await db.select().from(schema.matchDraftPicks)).toHaveLength(2);
+    expect(await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "draft.pick"))).toHaveLength(2);
+    expect(await teamOf("A")).not.toContain(ids[5]);
+    expect((await pick(capA, ids[5])).ok).toBe(true);
+  });
+
+  it("pedido de um draft desfeito não vale no draft novo", async () => {
+    await submitParityTx(db, lobbyId, capA, 1);
+    await submitParityTx(db, lobbyId, capB, 1);
+    const old = await seenNow();
+    await undoBalancingTx(db, lobbyId);
+    expect((await startBalancingTx(db, lobbyId, () => 0, new Date(), [capA, capB], "draft")).ok).toBe(true);
+    await submitParityTx(db, lobbyId, capA, 1);
+    await submitParityTx(db, lobbyId, capB, 1); // o time A começa de novo
+    expect(await pick(capA, ids[3], old)).toMatchObject({ ok: false, error: expect.stringContaining("chegou atrasada") });
+    expect((await pick(capA, ids[3])).ok).toBe(true);
   });
 
   it("não confirma times com o draft pela metade", async () => {

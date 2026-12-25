@@ -74,12 +74,14 @@ const TONE: Record<Tone, { text: string; box: string; turn: string; slot: string
  */
 export function DraftRoom({
   lobbyId,
+  matchId,
   meId,
   room,
   cards,
   vetoStarts,
 }: {
   lobbyId: string;
+  matchId: string;
   meId: string;
   room: DraftRoomView;
   /** Card de stats de cada jogador (já carregado pela página). */
@@ -158,7 +160,7 @@ export function DraftRoom({
           {room.phase === "done" ? (
             <Closed lobbyId={lobbyId} room={room} sides={sides} toneOf={toneOf} nameOf={nameOf} vetoStarts={vetoStarts} />
           ) : (
-            <Pool lobbyId={lobbyId} room={room} cards={cards} nameOf={nameOf} />
+            <Pool lobbyId={lobbyId} matchId={matchId} room={room} cards={cards} nameOf={nameOf} />
           )}
         </div>
       </div>
@@ -513,11 +515,13 @@ function TeamPanel({
 
 function Pool({
   lobbyId,
+  matchId,
   room,
   cards,
   nameOf,
 }: {
   lobbyId: string;
+  matchId: string;
   room: DraftRoomView;
   cards: Cards;
   nameOf: (t: Team) => string;
@@ -672,6 +676,9 @@ function Pool({
             >
               <input type="hidden" name="id" value={lobbyId} />
               <input type="hidden" name="playerId" value={selected.id} />
+              {/* A escolha só vale para esta vez: se o pedido atrasar, o servidor recusa. */}
+              <input type="hidden" name="matchId" value={matchId} />
+              <input type="hidden" name="pickNo" value={room.picks.length + 1} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-display text-2xl leading-tight font-bold text-cream">{selected.nickname}</span>
                 <span className="block text-sm text-zinc-300">Escolha definitiva</span>
