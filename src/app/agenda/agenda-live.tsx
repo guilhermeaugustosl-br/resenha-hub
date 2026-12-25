@@ -3,35 +3,55 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+const MIN_DELAY_MS = 300;
+const JITTER_MS = 700;
+const MIN_GAP_MS = 1500;
+
 /**
- * Atualiza a agenda quando alguém marca ou desmarca (Supabase Realtime) e ao
- * voltar para a aba (no celular a conexão cai ao trocar para o WhatsApp/CS).
+ * Atualiza a agenda quando alguém marca ou desmarca, ou quando um lobby abre,
+ * enche ou muda (Supabase Realtime), e ao voltar para a aba (no celular a
+ * conexão cai ao trocar para o WhatsApp/CS).
  */
 export function AgendaLive() {
   const router = useRouter();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let last = 0;
     let stop = () => {};
     let cancelled = false;
-    // Espalha um pouco: 50 pessoas na página não recarregam no mesmo milissegundo.
+    // Várias mudanças seguidas (marcar todos) viram uma recarga só, e 50 pessoas
+    // na página não recarregam no mesmo milissegundo.
     const refresh = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => router.refresh(), 300 + Math.random() * 700);
+      if (timer) return;
+      const wait = Math.max(MIN_DELAY_MS + Math.random() * JITTER_MS, last + MIN_GAP_MS - Date.now());
+      timer = setTimeout(() => {
+        timer = undefined;
+        last = Date.now();
+        router.refresh();
+      }, wait);
     };
-    const onVisible = () => document.visibilityState === "visible" && refresh();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", refresh);
-    import("@/lib/supabase/client").then(({ createSupabaseBrowserClient }) => {
-      if (cancelled) return;
-      const supabase = createSupabaseBrowserClient();
-      const channel = supabase
-        .channel("agenda")
-        .on("postgres_changes", { event: "*", schema: "public", table: "availability_votes" }, refresh)
-        .subscribe();
-      stop = () => {
-        supabase.removeChannel(channel);
-      };
-    });
+    import("@/lib/supabase/realtime")
+      .then(({ realtimeClient }) => realtimeClient())
+      .then((supabase) => {
+        if (cancelled || !supabase) return;
+        const channel = supabase.channel("agenda");
+        for (const table of ["availability_votes", "lobbies", "lobby_players"])
+          channel.on("postgres_changes", { event: "*", schema: "public", table }, refresh);
+        // Assinatura no ar (abertura e reconexão): busca o que mudou antes disso.
+        channel.on("system", {}, (m) => {
+          if (m.extension === "postgres_changes" && m.status === "ok") refresh();
+        });
+        channel.subscribe();
+        stop = () => {
+          supabase.removeChannel(channel);
+        };
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
       clearTimeout(timer);

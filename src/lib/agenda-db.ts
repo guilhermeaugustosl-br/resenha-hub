@@ -25,7 +25,16 @@ export type AgendaVoter = {
    */
   votedAt?: string;
 };
-export type AgendaLobby = { id: string; status: string; players: number; maxPlayers: number };
+export type AgendaLobby = {
+  id: string;
+  status: string;
+  /** Vagas confirmadas (não são os votos da agenda). */
+  players: number;
+  maxPlayers: number;
+  waiting: number;
+  /** Onde eu estou nesse lobby. */
+  mine: "in" | "queue" | null;
+};
 export type AgendaHour = {
   hour: number;
   count: number;
@@ -36,7 +45,7 @@ export type AgendaHour = {
 };
 
 /** Lobbies (não cancelados) marcados para algum horário da agenda do dia, por hora. */
-async function lobbiesOfDay(db: AnyDb, day: string): Promise<Map<number, AgendaLobby>> {
+async function lobbiesOfDay(db: AnyDb, day: string, meId: string | null = null): Promise<Map<number, AgendaLobby>> {
   const l = schema.lobbies;
   const lp = schema.lobbyPlayers;
   const rows = await db
@@ -46,6 +55,8 @@ async function lobbiesOfDay(db: AnyDb, day: string): Promise<Map<number, AgendaL
       scheduledAt: l.scheduledAt,
       maxPlayers: l.maxPlayers,
       players: sql<number>`(select count(*)::int from ${lp} where ${lp.lobbyId} = ${l.id} and not ${lp.waitlist})`,
+      waiting: sql<number>`(select count(*)::int from ${lp} where ${lp.lobbyId} = ${l.id} and ${lp.waitlist})`,
+      myWaitlist: sql<boolean | null>`(select ${lp.waitlist} from ${lp} where ${lp.lobbyId} = ${l.id} and ${lp.playerId} = ${meId}::uuid)`,
     })
     .from(l)
     .where(
@@ -61,7 +72,14 @@ async function lobbiesOfDay(db: AnyDb, day: string): Promise<Map<number, AgendaL
     const s = r.scheduledAt && slotOf(r.scheduledAt);
     // Se houver mais de um no mesmo horário, mostra o que ainda está rolando.
     if (!s || (out.has(s.hour) && r.status === "finished")) continue;
-    out.set(s.hour, { id: r.id, status: r.status, players: Number(r.players), maxPlayers: r.maxPlayers });
+    out.set(s.hour, {
+      id: r.id,
+      status: r.status,
+      players: Number(r.players),
+      maxPlayers: r.maxPlayers,
+      waiting: Number(r.waiting),
+      mine: r.myWaitlist === null ? null : r.myWaitlist ? "queue" : "in",
+    });
   }
   return out;
 }
@@ -76,7 +94,7 @@ export async function agendaDay(db: AnyDb, day: string, meId: string, now: Date 
     .innerJoin(p, eq(p.id, v.playerId))
     .where(and(eq(v.day, day), isActiveMember()))
     .orderBy(asc(v.createdAt));
-  const lobbies = await lobbiesOfDay(db, day);
+  const lobbies = await lobbiesOfDay(db, day, meId);
   return agendaHours().map((hour) => {
     const open = canVote({ day, hour }, now);
     const voters = votes

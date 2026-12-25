@@ -104,6 +104,25 @@ export function voteTimeLabel(at: Date): string {
 
 export const hourLabel = (h: number) => `${h}h`;
 
+const listBR = new Intl.ListFormat("pt-BR", { type: "conjunction" });
+
+/** "18h, 20h e 21h". */
+export const hoursText = (hours: number[]): string => listBR.format(hours.map(hourLabel));
+
+/** Resumo pessoal do dia: "Você marcou 3 horários: 18h, 20h e 21h." */
+export function mySummary(hours: number[], past = false): string {
+  if (!hours.length) return past ? "Você não marcou nenhum horário." : "Você ainda não marcou nenhum horário.";
+  return `Você marcou ${hours.length} ${hours.length === 1 ? "horário" : "horários"}: ${hoursText(hours)}.`;
+}
+
+/** O que falta para o horário valer um lobby. Fala de interessados, nunca de vagas. */
+export function interestText(count: number): string {
+  const left = AGENDA.minPlayers - count;
+  if (count === 0) return "Ninguém marcou";
+  if (left <= 0) return "Mínimo atingido";
+  return left === 1 ? "Falta 1 pessoa" : `Faltam ${left} pessoas`;
+}
+
 const weekdayBR = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "UTC" });
 
 /** "hoje", "amanhã", "ontem" ou "terça-feira, 16/12". */

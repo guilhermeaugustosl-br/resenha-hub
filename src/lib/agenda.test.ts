@@ -6,7 +6,9 @@ import {
   canVote,
   dayLabel,
   defaultDay,
+  interestText,
   isViewableDay,
+  mySummary,
   slotLocalValue,
   slotOf,
   slotStart,
@@ -78,5 +80,24 @@ describe("texto para o WhatsApp", () => {
     const { shareText } = await import("./agenda");
     const t = shareText("2026-12-14", [{ hour: 15, count: 0 }, { hour: 20, count: 11 }, { hour: 21, count: 8 }], "https://x/agenda", manha);
     expect(t).toBe("🎮 Mix hoje na Resenha\n20h: 11/10 ✅\n21h: 8/10\n\nMarca seus horários aqui: https://x/agenda");
+  });
+});
+
+describe("textos do jogador", () => {
+  it("resumo pessoal do dia", () => {
+    expect(mySummary([18, 20, 21])).toBe("Você marcou 3 horários: 18h, 20h e 21h.");
+    expect(mySummary([20])).toBe("Você marcou 1 horário: 20h.");
+    expect(mySummary([])).toBe("Você ainda não marcou nenhum horário.");
+    expect(mySummary([], true)).toBe("Você não marcou nenhum horário.");
+  });
+
+  it("o que falta em cada horário", () => {
+    expect([0, 7, 9, 10, 13].map(interestText)).toEqual([
+      "Ninguém marcou",
+      "Faltam 3 pessoas",
+      "Falta 1 pessoa",
+      "Mínimo atingido",
+      "Mínimo atingido",
+    ]);
   });
 });

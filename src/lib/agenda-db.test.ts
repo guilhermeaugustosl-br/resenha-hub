@@ -184,3 +184,20 @@ describe("quem conta na agenda", () => {
     expect(await orgNotices()).toHaveLength(1);
   });
 });
+
+describe("estado do lobby no horário", () => {
+  it("separa vagas, fila e onde eu estou; voto não conta como vaga", async () => {
+    const [l] = await db
+      .insert(schema.lobbies)
+      .values({ createdBy: org, scheduledAt: slotStart(slot), status: "full" })
+      .returning({ id: schema.lobbies.id });
+    await db.insert(schema.lobbyPlayers).values(
+      ids.map((playerId, i) => ({ lobbyId: l.id, playerId, waitlist: i === 10 })),
+    );
+    await rawVotes(ids.slice(0, 2));
+    const lobbyFor = async (id: string) => (await agendaDay(db, slot.day, id, now)).find((h) => h.hour === 20)!;
+    expect(await lobbyFor(ids[0])).toMatchObject({ count: 2, lobby: { players: 10, waiting: 1, mine: "in" } });
+    expect((await lobbyFor(ids[10])).lobby).toMatchObject({ mine: "queue" });
+    expect((await lobbyFor(org)).lobby).toMatchObject({ mine: null });
+  });
+});
