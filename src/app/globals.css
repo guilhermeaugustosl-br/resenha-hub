@@ -255,7 +255,7 @@ body:has(.ambiente)::after {
   filter: saturate(0.7) sepia(0.25);
 }
 
-/* Em /lobbies a foto é Full HD e troca: o véu é mais leve, para dar para reconhecer o mapa. */
+/* Em /lobbies e na sala o fundo é Full HD e se move: o véu é mais leve, para dar para reconhecer o mapa. */
 body:has(.ambiente-mapas) {
   --sombreado:
     linear-gradient(90deg, rgb(11 9 7 / 0.55), rgb(11 9 7 / 0.12) 55%, rgb(11 9 7 / 0.25)),
@@ -264,9 +264,13 @@ body:has(.ambiente-mapas) {
 body:has(.ambiente-mapas)::after {
   z-index: -2;
 }
+/* O "Voltar" da sala fica direto sobre o fundo: no cinza de sempre, some nas cenas claras. */
+body:has(.ambiente-mapas) .voltar {
+  color: var(--color-zinc-200);
+}
 
 /*
- * Cenários que se revezam em cima da foto acima, só em /lobbies (lobbies/fundo-mapas.tsx). Cada um
+ * Cenários que se revezam em cima da foto acima, em /lobbies e na sala (lobbies/fundo-mapas.tsx). Cada um
  * leva o mesmo sombreado e entra por cima do anterior, que continua inteiro embaixo: a luz da
  * página não pisca no meio da troca.
  */
@@ -303,7 +307,7 @@ body:has(.ambiente-mapas)::after {
   filter: saturate(0.7) sepia(0.25);
   transform: scale(1.08);
 }
-/* A foto se afasta devagar enquanto está na tela: ao lado dos clipes, parada ela parecia travada. */
+/* Sem clipe, a foto se afasta devagar enquanto está na tela, para não parecer travada. */
 .cena[data-entrou] img {
   transform: none;
   transition: transform 7s ease-in-out;

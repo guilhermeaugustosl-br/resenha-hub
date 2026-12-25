@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FUNDOS, clipeDaCena, fundoDoMapa, temClipe } from "./fundos";
+import { FUNDOS, clipeDaCena, fundoDoMapa } from "./fundos";
 
 /** Tempo de cada cenário, e quanto antes da troca o próximo é baixado. */
 const TROCA = 6_000;
@@ -34,10 +34,10 @@ async function pronta(el: HTMLImageElement | HTMLVideoElement | null) {
 }
 
 /**
- * Mapas e cenas de jogo atrás da lista de lobbies, trocando sozinhos. É decoração: não indica o mapa de
+ * Voos pelos mapas e cenas de jogo atrás da lista de lobbies e da sala, trocando sozinhos. É decoração: não indica o mapa de
  * nenhum lobby. O primeiro já vem do servidor, no fundo do body (`.ambiente`, globals.css); os
  * seguintes entram por cima dele. São no máximo duas cenas na página, e só a próxima é baixada.
- * Cena de jogo é um clipe mudo; se ele não tocar (iPhone com pouca bateria, rede ruim), vale a foto.
+ * Cada cena é um clipe mudo; se ele não tocar (iPhone com pouca bateria, rede ruim), vale a foto.
  */
 export function FundoMapas({ inicio }: { inicio: number }) {
   // Fica com o valor da chegada: a lista se atualiza sozinha e não pode trocar o cenário junto.
@@ -46,7 +46,8 @@ export function FundoMapas({ inicio }: { inicio: number }) {
   const proxima = useRef<HTMLImageElement & HTMLVideoElement>(null);
 
   useEffect(() => {
-    let vez = primeiro;
+    // A primeira cena é a que já está na tela, agora em movimento.
+    let vez = primeiro - 1;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let vivo = true;
     let clipes = redeBoa();
@@ -58,7 +59,7 @@ export function FundoMapas({ inicio }: { inicio: number }) {
     const prepara = () => {
       vez = (vez + 1) % FUNDOS.length;
       const mapa = FUNDOS[vez];
-      const clipe = clipes && temClipe(mapa) ? clipeDaCena(mapa, matchMedia(fundoDoMapa(mapa).telaEmPe).matches) : undefined;
+      const clipe = clipes ? clipeDaCena(mapa, matchMedia(fundoDoMapa(mapa).telaEmPe).matches) : undefined;
       setCenas((c) => [...c.filter((x) => x.entrou).slice(-1), { mapa, clipe, entrou: false }]);
       espera(mostra, ANTES);
     };
