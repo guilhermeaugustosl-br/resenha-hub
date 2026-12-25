@@ -10,8 +10,6 @@ import {
   Disclosure,
   MoreLink,
   MY_ROW,
-  ResultMark,
-  Score,
   TableBox,
 } from "@/components/data";
 import { Icon } from "@/components/icons";
@@ -141,11 +139,12 @@ export default async function PartidaPage({
   const decider = (o: number) => d.format === "bo3" && o === 3;
   const mvp = hasStats ? matchMvp(lines) : null;
   const highlights = hasStats ? matchHighlights(lines) : [];
-  const myWin = myTeam && d.winner ? myTeam === d.winner : null;
   // O time de quem vê vem primeiro; quem não jogou vê a ordem A x B, sem destaque de cor.
   const first: Team = myTeam ?? "A";
   const second: Team = first === "A" ? "B" : "A";
   const heroImg = d.maps[0] ? mapImage(d.maps[0].slug) ?? mapImage(d.maps[0].name) : null;
+  const mvpMap = d.maps.find((m) => m.order === mapOrder);
+  const mvpImg = mvpMap ? mapImage(mvpMap.slug) ?? mapImage(mvpMap.name) : heroImg;
   const scoreOf = (t: Team) =>
     d.format === "bo1" && d.maps[0]?.scoreA != null
       ? t === "A"
@@ -154,69 +153,64 @@ export default async function PartidaPage({
       : won[t];
   const mapScore = (m: (typeof d.maps)[number], t: Team) => (t === "A" ? m.scoreA : m.scoreB);
   const chance = d.predictedWinA === null ? null : Math.round(d.predictedWinA * 100);
-  const side = (t: Team) => (
-    <span className={`min-w-0 ${t === first ? "text-right" : "text-left"}`}>
-      <span className={`block text-base leading-tight font-bold wrap-break-word min-[22.5rem]:text-xl sm:text-titulo ${t === myTeam ? "text-amber-300" : "text-zinc-100"}`}>
-        {team[t]}
-      </span>
-      {myTeam && (
-        <span className="mt-1 block font-sans text-meta font-normal tracking-normal text-zinc-300 normal-case sm:text-sm">
-          {t === myTeam ? "Seu time" : "Adversário"}
+  const captain = (t: Team) => d.players.find((p) => p.playerId === d.captainId[t]);
+  // Capitão ao lado do placar e, acima do nome, quem venceu. Só o vencedor leva a cor do resultado.
+  const side = (t: Team) => {
+    const left = t === first;
+    return (
+      <span className={`flex min-w-0 items-center gap-3 max-sm:flex-col-reverse max-sm:justify-end max-sm:gap-2 max-sm:text-center sm:gap-4 ${left ? "sm:text-right" : "sm:flex-row-reverse sm:text-left"}`}>
+        <span className="min-w-0 max-w-full sm:flex-1">
+          <span className="block font-sans text-meta font-semibold tracking-normal normal-case sm:text-sm">
+            {d.winner === t ? (
+              <span className="text-vitoria">Vencedor</span>
+            ) : (
+              // Guarda a linha para os dois nomes ficarem na mesma altura.
+              <span aria-hidden>&nbsp;</span>
+            )}
+          </span>
+          <span className={`block text-base leading-tight font-bold wrap-break-word min-[22.5rem]:text-xl sm:text-titulo ${t === myTeam ? "text-amber-300" : "text-zinc-100"}`}>
+            {team[t]}
+          </span>
+          {myTeam && (
+            <span className="block font-sans text-meta font-normal tracking-normal text-zinc-300 normal-case sm:text-sm">
+              {t === myTeam ? "Seu time" : "Adversário"}
+            </span>
+          )}
         </span>
-      )}
-    </span>
-  );
+        <PlayerAvatar
+          nickname={d.captain[t] ?? t}
+          url={captain(t)?.avatarUrl}
+          className={`size-14 bg-zinc-900 text-2xl text-zinc-100 ring-2 sm:size-20 sm:text-4xl ${t === myTeam ? "ring-amber-500" : "ring-zinc-400"}`}
+        />
+      </span>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-8">
-      <section
-        className={`relative overflow-hidden rounded-cartao border bg-zinc-950 ${
-          myWin === null ? "border-zinc-700" : myWin ? "border-vitoria/40" : "border-derrota/40"
-        }`}
-      >
+      <section className="relative overflow-hidden rounded-cartao border border-zinc-700 bg-zinc-950">
         {heroImg && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={heroImg} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-50" />
+          <img src={heroImg} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-70" />
         )}
-        <span
-          aria-hidden
-          className={`absolute inset-0 bg-linear-to-b to-zinc-950 ${
-            myWin === null ? "from-zinc-950/60" : myWin ? "from-[#07291f]/85" : "from-[#350d10]/85"
-          }`}
-        />
-        <span
-          aria-hidden
-          className={`absolute inset-y-0 left-0 w-1.5 ${myWin === null ? "bg-linha-campo" : myWin ? "bg-vitoria" : "bg-derrota"}`}
-        />
-        <div className="relative flex flex-col items-center gap-3 py-5 pr-4 pl-5 text-center sm:p-6">
+        <span aria-hidden className="absolute inset-0 bg-linear-to-b from-zinc-950/55 via-zinc-950/65 to-zinc-950/90" />
+        <div className="relative flex flex-col items-center gap-3 px-4 py-5 text-center sm:p-6">
           <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-zinc-100">
             {[...d.maps.map((m) => m.name), formatLabel[d.format]].join(", ")}
             {d.practice && <PracticeTag />}
           </p>
           <h1 className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 min-[22.5rem]:gap-3 sm:gap-6">
             {side(first)}
-            <Score
+            <FinalScore
               first={scoreOf(first)}
               second={scoreOf(second)}
-              won={myWin}
               firstWon={d.winner ? d.winner === first : null}
-              className="text-3xl min-[22.5rem]:text-4xl sm:text-heroi"
+              className="text-4xl min-[22.5rem]:text-5xl sm:text-6xl"
             />
             {side(second)}
           </h1>
           {d.voided && <p className="text-sm text-ruim">Partida anulada: não vale para RP, ranking, stats nem temporada.</p>}
-          {d.winner && (
-            <p className="flex items-center justify-center gap-2 text-sm sm:text-base">
-              {myWin !== null && <ResultMark won={myWin} />}
-              <Icon name="trofeu" className={`size-5 text-amber-300 ${myWin === null ? "" : "max-sm:hidden"}`} />
-              <span>
-                Vitória do <b className="font-semibold">{team[d.winner]}</b>
-                {myWin !== null && (
-                  <span className={myWin ? "text-vitoria" : "text-derrota-hi"}>, você {myWin ? "ganhou" : "perdeu"}</span>
-                )}
-              </span>
-            </p>
-          )}
+          {d.winner && <p className="sr-only">Vitória do {team[d.winner]}</p>}
           <p className="text-sm text-zinc-300">
             {[d.finishedAt && dateTimeBR.format(d.finishedAt), d.organizer && `por ${d.organizer}`, d.serverName].filter(Boolean).join(", ")}
           </p>
@@ -245,11 +239,11 @@ export default async function PartidaPage({
           <h2 className="section-title text-xl">
             Destaques{mapOrder !== null && `, ${d.maps.find((m) => m.order === mapOrder)?.name}`}
           </h2>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-            <MvpCard line={mvp} teamName={team[mvp.team]} won={d.winner === mvp.team} showDelta={mapOrder === null && !d.practice} estimated={estimated} />
-            <ul className="painel overflow-hidden">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <MvpCard line={mvp} teamName={team[mvp.team]} mapImg={mvpImg} showDelta={mapOrder === null && !d.practice} estimated={estimated} />
+            <ul className="painel flex flex-col overflow-hidden">
               {highlights.map((h) => (
-                <HighlightRow key={h.key} h={h} />
+                <HighlightRow key={h.key} h={h} mine={h.line.playerId === me.id} />
               ))}
             </ul>
           </div>
@@ -290,7 +284,7 @@ export default async function PartidaPage({
                 </div>
                 <span className="relative shrink-0">
                   {jogado ? (
-                    <Score first={mine} second={theirs} won={myTeam ? ganhou : null} firstWon={ganhou} className="text-3xl sm:text-4xl" />
+                    <FinalScore first={mine} second={theirs} firstWon={ganhou} className="text-3xl sm:text-4xl" />
                   ) : (
                     <span className="text-sm text-zinc-300">não jogado</span>
                   )}
@@ -443,77 +437,116 @@ const n = (v: number | null) => (v === null ? <Dash /> : v);
 const dec = (v: number | null) => (v === null ? <Dash /> : v.toFixed(1).replace(".", ","));
 const dec2 = (v: number) => v.toFixed(2).replace(".", ",");
 
+/** Placar final: só o lado que venceu leva cor; o outro fica neutro. */
+function FinalScore({
+  first,
+  second,
+  firstWon,
+  className,
+}: {
+  first: number | null;
+  second: number | null;
+  /** Nulo = sem vencedor (partida anulada). */
+  firstWon: boolean | null;
+  className: string;
+}) {
+  const tone = (win: boolean | null) => (win === null ? "text-zinc-100" : win ? "text-vitoria" : "text-zinc-300");
+  return (
+    <span className={`font-display leading-none font-bold whitespace-nowrap tabular-nums ${className}`}>
+      <span className={tone(firstWon)}>{first ?? "?"}</span>
+      <span className="mx-[0.2em] text-zinc-400">:</span>
+      <span className={tone(firstWon === null ? null : !firstWon)}>{second ?? "?"}</span>
+    </span>
+  );
+}
+
+/** Destaque da página: carta do jogador de um lado, números grandes do outro, foto do mapa ao fundo. */
 function MvpCard({
   line,
   teamName,
-  won,
+  mapImg,
   showDelta,
   estimated,
 }: {
   line: ScoreLine;
   teamName: string;
-  won: boolean;
+  mapImg: string | null;
   showDelta: boolean;
   /** Motivo de o MVP ser estimado (nulo = oficial). */
   estimated: string | null;
 }) {
   const stat = (label: string, value: React.ReactNode) => (
-    <div>
+    <div className="flex flex-col-reverse">
       <dt className="text-sm text-zinc-300">{label}</dt>
-      <dd className="font-display text-xl leading-tight font-bold text-zinc-100 tabular-nums">{value}</dd>
+      <dd className="font-display text-2xl leading-tight font-bold text-zinc-100 tabular-nums sm:text-3xl">{value}</dd>
     </div>
   );
   return (
-    <div className="painel-destaque flex flex-col justify-between gap-5 p-4 sm:p-6">
-      <div className="flex items-center gap-3 sm:gap-4">
-        <PlayerAvatar
-          nickname={line.nickname}
-          url={line.avatarUrl}
-          className="size-14 bg-zinc-900 text-2xl text-zinc-100 ring-2 min-[22.5rem]:size-18 ring-amber-500"
-        />
-        <div className="min-w-0 flex-1">
-          <Badge tone="ouro">
-            <span className="inline-flex items-center gap-1">
-              <Icon name="estrela" className="size-3.5" />
-              {estimated ? "MVP estimado" : "MVP da partida"}
-            </span>
-          </Badge>
-          <h3 className="mt-1 font-display text-2xl leading-tight font-bold wrap-anywhere uppercase sm:text-3xl">
-            <Link href={`/jogadores/${line.playerId}`} className="hover:underline">
+    <div className="painel-destaque overflow-hidden">
+      {mapImg && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={mapImg} alt="" aria-hidden className="absolute inset-0 size-full mask-l-from-20% mask-l-to-90% object-cover opacity-20" />
+      )}
+      <div className="relative grid h-full grid-cols-[8.5rem_minmax(0,1fr)] gap-4 p-4 min-[22.5rem]:grid-cols-[9.5rem_minmax(0,1fr)] sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-6 sm:p-5">
+        <Link
+          href={`/jogadores/${line.playerId}`}
+          className="group/mvp relative isolate flex flex-col items-center justify-center gap-3 overflow-hidden rounded-cartao border border-amber-500/60 bg-zinc-900 px-3 py-5 text-center sm:row-span-2"
+        >
+          {line.avatarUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={line.avatarUrl} alt="" aria-hidden referrerPolicy="no-referrer" className="absolute inset-0 -z-10 size-full scale-125 object-cover opacity-60 blur-md" />
+          )}
+          <span aria-hidden className="absolute inset-0 -z-10 bg-linear-to-b from-amber-500/15 via-zinc-950/50 to-zinc-950/95" />
+          <PlayerAvatar
+            nickname={line.nickname}
+            url={line.avatarUrl}
+            className="size-24 bg-zinc-950 text-5xl text-amber-300 ring-3 ring-amber-500 sm:size-32 sm:text-6xl"
+          />
+          <span className="max-w-full">
+            <h3 className="font-display text-xl leading-tight font-bold wrap-anywhere text-zinc-100 uppercase min-[22.5rem]:text-2xl group-hover/mvp:underline sm:text-3xl">
               {line.nickname}
-            </Link>
-          </h3>
-          <p className="text-sm text-zinc-300">
-            {teamName}, <span className={won ? "text-vitoria" : "text-derrota-hi"}>{won ? "vitória" : "derrota"}</span>
+            </h3>
+            <span className="block text-sm text-zinc-300">{teamName}</span>
+          </span>
+        </Link>
+        <div className="flex flex-col items-end justify-between gap-3 sm:flex-row-reverse sm:items-start">
+          <p className="text-right">
+            <span className="flex items-center justify-end gap-1.5 font-display text-5xl leading-none font-bold text-amber-300 sm:text-6xl">
+              <Icon name="estrela" className="size-7 fill-current sm:size-9" />
+              MVP
+            </span>
+            <span className="text-sm text-zinc-300">{estimated ? "estimado" : "da partida"}</span>
           </p>
+          <div className="flex flex-col gap-1 max-sm:items-end">
+            <RatingBadge value={line.impact} size="lg" />
+            <Dica conteudo={RATING_EXPLICACAO}>
+              <span className="text-sm text-zinc-300 underline decoration-dotted underline-offset-2">Rating</span>
+            </Dica>
+          </div>
         </div>
-        <div className="flex flex-col items-center gap-1">
-          <RatingBadge value={line.impact} size="lg" />
-          <Dica conteudo={RATING_EXPLICACAO}>
-            <span className="text-meta text-zinc-300 underline decoration-dotted underline-offset-2">Rating</span>
-          </Dica>
+        <div className="flex flex-col justify-end gap-3 max-sm:col-span-2">
+          <dl className="grid grid-cols-3 gap-4 sm:grid-cols-2">
+            {stat("K/D/A", `${line.kills}/${line.deaths}/${line.assists}`)}
+            {stat("ADR", dec(line.adr))}
+            {stat("HS%", line.hsPct === null ? <Dash /> : <>{dec(line.hsPct)}%</>)}
+            {line.kastPct !== null && stat("KAST", <>{dec(line.kastPct)}%</>)}
+            {stat("K/D", line.kd === null ? <Dash /> : dec2(line.kd))}
+            {showDelta && line.ratingDelta !== null && stat("RP", <Delta value={toRp(line.ratingAfter!) - toRp(line.ratingBefore)} />)}
+          </dl>
+          {estimated && <p className="text-meta text-zinc-300">{estimated}</p>}
         </div>
       </div>
-      {estimated && <p className="text-meta text-zinc-300">{estimated}</p>}
-      <dl className="grid grid-cols-3 gap-x-4 gap-y-3 lg:flex lg:justify-between">
-        {stat("K/D/A", `${line.kills}/${line.deaths}/${line.assists}`)}
-        {stat("ADR", dec(line.adr))}
-        {stat("HS%", line.hsPct === null ? <Dash /> : <>{dec(line.hsPct)}%</>)}
-        {line.kastPct !== null && stat("KAST", <>{dec(line.kastPct)}%</>)}
-        {stat("K/D", line.kd === null ? <Dash /> : dec2(line.kd))}
-        {showDelta && line.ratingDelta !== null && stat("RP", <Delta value={toRp(line.ratingAfter!) - toRp(line.ratingBefore)} />)}
-      </dl>
     </div>
   );
 }
 
-function HighlightRow({ h }: { h: Highlight }) {
+function HighlightRow({ h, mine }: { h: Highlight; mine: boolean }) {
   return (
-    <li className="border-t border-zinc-700/60 first:border-t-0">
-      <Link href={`/jogadores/${h.line.playerId}`} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-superficie-alta">
+    <li className="flex flex-1 border-t border-zinc-700/60 first:border-t-0">
+      <Link href={`/jogadores/${h.line.playerId}`} className="flex min-h-14 flex-1 items-center gap-3 px-4 py-2 hover:bg-superficie-alta">
         <PlayerAvatar nickname={h.line.nickname} url={h.line.avatarUrl} className="size-9 bg-zinc-900 text-sm text-zinc-100 ring-1 ring-linha-campo" />
         <span className="min-w-0 flex-1 leading-snug">
-          <span className="block truncate font-medium text-zinc-100">{h.line.nickname}</span>
+          <span className={`block truncate font-medium ${mine ? "text-amber-300" : "text-zinc-100"}`}>{h.line.nickname}</span>
           <span className="block text-sm text-zinc-300">{h.label}</span>
         </span>
         <span className="font-display text-2xl font-bold text-zinc-100 tabular-nums">{h.value}</span>
@@ -562,16 +595,16 @@ function ScoreTable({
   const hasDetail = lines.some((l) => (l.firstKills ?? 0) + (l.k3 ?? 0) + (l.clutchesWon ?? 0) > 0) || hasKast;
   const avgImpact = average(lines.map((l) => l.impact));
   const avgRating = average(lines.map((l) => l.ratingAfter ?? l.ratingBefore));
-  const tone = win === null ? "text-zinc-100" : win ? "text-vitoria" : "text-derrota-hi";
+  const tone = win === null ? "text-zinc-100" : win ? "text-vitoria" : "text-zinc-400";
   return (
     <TableBox>
       <div
-        className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-700 px-4 py-3 ${win === null ? "" : win ? "bg-vitoria/12" : "bg-derrota/12"}`}
+        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-700 px-4 py-3"
       >
         {score !== null && <span className={`font-display text-3xl leading-none font-bold tabular-nums ${tone}`}>{score}</span>}
         <h3 className={`min-w-0 font-display text-xl leading-tight font-bold wrap-anywhere ${mine ? "text-amber-300" : "text-zinc-100"}`}>{title}</h3>
         {mine && <Badge tone="ouro">Seu time</Badge>}
-        {win !== null && <Badge tone={win ? "vitoria" : "derrota"}>{win ? "Venceu" : "Perdeu"}</Badge>}
+        {win && <Badge tone="vitoria">Vencedor</Badge>}
         <p className="ml-auto text-right text-meta text-zinc-300">
           {avgRating !== null && <span className="block">RP médio <b className="text-zinc-100 tabular-nums">{toRp(avgRating)}</b></span>}
           {avgImpact !== null && <span className="block">Rating médio <b className="text-zinc-100 tabular-nums">{dec2(avgImpact)}</b></span>}
