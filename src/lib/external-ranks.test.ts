@@ -60,6 +60,7 @@ describe("externalRanks", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it("sem SteamID não chama nada", async () => {
@@ -72,17 +73,20 @@ describe("externalRanks", () => {
 
   it("sem chave da Faceit usa só o Leetify", async () => {
     vi.stubEnv("FACEIT_API_KEY", "");
-    const f = vi.fn(async (url: string) => {
+    vi.stubEnv("LEETIFY_API_KEY", "chave-l");
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
       expect(url).toContain("leetify");
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer chave-l");
       return Response.json({ ranks: { premier: 12000, faceit: 5, faceit_elo: 1100 } });
     });
     vi.stubGlobal("fetch", f);
     const r = await externalRanks(STEAM);
     expect(f).toHaveBeenCalledTimes(1);
-    expect(r).toMatchObject({ premier: 12000, faceitConfigured: false, leetify: true, faceit: { level: 5 } });
+    expect(r).toMatchObject({ premier: 12000, faceitConfigured: false, leetify: "ok", faceit: { level: 5 } });
   });
 
   it("com chave usa a Faceit oficial e manda a chave só para ela", async () => {
+    vi.stubEnv("LEETIFY_API_KEY", "chave-l");
     vi.stubEnv("FACEIT_API_KEY", "segredo");
     const f = vi.fn(async (url: string, init?: RequestInit) => {
       const auth = new Headers(init?.headers).get("authorization");
@@ -91,17 +95,46 @@ describe("externalRanks", () => {
         expect(auth).toBe("Bearer segredo");
         return Response.json({ nickname: "N", games: { cs2: { skill_level: 10, faceit_elo: 2400 } } });
       }
-      expect(auth).toBeNull();
+      expect(auth).toBe("Bearer chave-l");
       return new Response("not found", { status: 404 });
     });
     vi.stubGlobal("fetch", f);
     const r = await externalRanks(STEAM);
-    expect(r).toMatchObject({ faceit: { level: 10, elo: 2400 }, premier: null, leetify: false, faceitConfigured: true });
+    expect(r).toMatchObject({ faceit: { level: 10, elo: 2400 }, premier: null, leetify: "sem-conta", faceitConfigured: true });
   });
 
   it("erro de rede vira 'sem dado'", async () => {
     vi.stubEnv("FACEIT_API_KEY", "k");
+    vi.stubEnv("LEETIFY_API_KEY", "l");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("timeout"); }));
-    expect(await externalRanks(STEAM)).toEqual({ faceit: null, premier: null, leetify: false, faceitConfigured: true });
+    expect(await externalRanks(STEAM)).toEqual({ faceit: null, premier: null, leetify: "indisponivel", faceitConfigured: true });
+  });
+
+  it("sem chave do Leetify não consulta e não diz que falta conta", async () => {
+    vi.stubEnv("FACEIT_API_KEY", "");
+    vi.stubEnv("LEETIFY_API_KEY", "");
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    expect((await externalRanks(STEAM)).leetify).toBe("indisponivel");
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("chave recusada ou limite estourado não vira 'sem conta'", async () => {
+    vi.stubEnv("FACEIT_API_KEY", "");
+    vi.stubEnv("LEETIFY_API_KEY", "l");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const status of [401, 429, 500]) {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status })));
+      expect((await externalRanks(STEAM)).leetify).toBe("indisponivel");
+    }
+    expect(warn).toHaveBeenCalledTimes(3);
+  });
+
+  it("com conta e sem pontuação no Premier", async () => {
+    vi.stubEnv("FACEIT_API_KEY", "");
+    vi.stubEnv("LEETIFY_API_KEY", "l");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ranks: { premier: null } })));
+    expect(await externalRanks(STEAM)).toMatchObject({ premier: null, leetify: "ok" });
   });
 });
