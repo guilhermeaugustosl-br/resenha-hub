@@ -266,9 +266,9 @@ export default async function HelpPage() {
         </p>
         <p className="text-sm text-zinc-400">
           A vitória é o que mais conta. O <strong>Rating</strong> da partida (1,00 é a média) ajusta até 20 RP na vitória e
-          até 10 na derrota. Na página da partida o Rating aparece por cor: <span className="text-red-400">Ruim</span> (até 0,89),
-          Ok (0,9 a 1,29), <span className="text-emerald-400">Bom</span> (1,3 a 1,79) e{" "}
-          <span className="text-orange-400">Alto impacto ★</span> (1,8 ou mais). Ele junta abates,
+          até 10 na derrota. Na página da partida o Rating aparece por cor: <span className="text-ruim">Ruim</span> (até 0,89),
+          Ok (0,9 a 1,29), <span className="text-ok">Bom</span> (1,3 a 1,79) e{" "}
+          <span className="text-impacto">Alto impacto ★</span> (1,8 ou mais). Ele junta abates,
           sobrevivência e rounds com multi-kill (a base do HLTV 1.0) com dano por round, assistências e MVPs de round,
           cada um comparado com a média da galera. Assim quem ajuda com flash, dano e assistência também é valorizado.
         </p>

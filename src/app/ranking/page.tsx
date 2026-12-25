@@ -10,6 +10,8 @@ import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { ranking } from "@/lib/ranking-db";
 import { MIN_MATCHES_FOR_AVERAGES, pickHighlights } from "@/lib/stats";
 import { matchAwards, RATING_MIN_MATCHES, statsByPlayer } from "@/lib/stats-db";
+import { CELL, CHIP_ROW, ChipLink, Dash, Disclosure, Empty, MoreLink, MY_ROW, SectionHead, StatPanel, TableBox } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
 import { Dica, RatingBadge } from "@/components/rating-badge";
 import { RATING_EXPLICACAO } from "@/lib/rating-faixas";
 import { toRp } from "@/lib/balance";
@@ -117,40 +119,20 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
     if (ordem === "adr") return n1(v);
     return String(v);
   };
-  // Todas as colunas aparecem sempre (no celular a tabela rola de lado); a da ordem escolhida fica destacada.
-  const col = (o: Ordem) => (ordem === o ? "text-amber-400" : "");
+  // No celular a tabela mostra posição, jogador, o número da ordem escolhida (Rating, na ordem por RP) e o RP.
+  const noCelular: Ordem = ordem === "rp" ? "rating" : ordem;
+  const col = (o: Ordem) => `${o === noCelular ? "" : "max-md:hidden"} ${o === ordem ? "text-amber-300" : ""}`;
+  const sort = (o: Ordem) => (o === ordem ? ("descending" as const) : undefined);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <p className="eyebrow text-amber-500">Quem manda na Resenha</p>
-        <h1 className="text-4xl font-bold">Ranking</h1>
-        <p className="text-sm text-zinc-400">
-          Vitória vale +30 RP e derrota −25, ajustados pelo seu Rating na partida. Toque no nick para ver o
-          perfil.
-        </p>
-      </div>
-      {rows.length > 0 && (
-        <nav aria-label="Ordenar ranking por" className="flex flex-wrap items-center gap-1.5 text-sm">
-          <span className="mr-1 text-xs text-zinc-500">Ordenar por</span>
-          {(Object.keys(ORDENS) as Ordem[]).map((o) => (
-            <Link
-              key={o}
-              href={o === "rp" ? "/ranking" : `/ranking?ordem=${o}`}
-              aria-current={ordem === o ? "page" : undefined}
-              className={`rounded-full border px-3 py-1 transition-colors ${
-                ordem === o
-                  ? "border-amber-500 bg-amber-500/15 text-amber-400"
-                  : "border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-cream"
-              }`}
-            >
-              {ORDENS[o].label}
-            </Link>
-          ))}
-        </nav>
-      )}
+    <div className="flex flex-col gap-8">
+      <PageHeader title="Ranking">
+        Quem manda na Resenha. Vitória vale +30 RP e derrota −25, ajustados pelo seu Rating na partida. Toque no
+        nick para ver o perfil.
+      </PageHeader>
+
       {rows.length >= 3 && (
-        <section aria-label="Pódio" className="grid grid-cols-3 items-end gap-2 sm:gap-3">
+        <section aria-label="Pódio" className="grid grid-cols-[1fr_1.12fr_1fr] items-end gap-2 sm:gap-4">
           {[1, 0, 2].map((i) => {
             const r = rows[i];
             const first = i === 0;
@@ -158,15 +140,11 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
               <Link
                 key={r.id}
                 href={`/jogadores/${r.id}`}
-                className={`group relative flex flex-col items-center gap-1 overflow-hidden rounded-xl border px-2 text-center transition-colors ${
-                  first
-                    ? "border-amber-500/70 bg-gradient-to-b from-amber-500/25 to-zinc-900 pt-4 pb-5 shadow-[0_0_40px_-15px_rgb(232_159_26/0.8)]"
-                    : "surface pt-3 pb-4 hover:border-amber-500/50"
+                className={`flex min-w-0 flex-col items-center gap-2 px-2 text-center sm:px-3 ${
+                  first ? "painel-destaque pt-6 pb-4 sm:pt-8 sm:pb-6" : "painel py-4 hover:border-linha-campo"
                 }`}
               >
-                <span
-                  className={`font-display font-bold ${first ? "text-4xl text-amber-400" : "text-2xl text-zinc-400"}`}
-                >
+                <span className={`font-display text-2xl leading-none font-bold ${first ? "text-amber-300" : "text-zinc-300"}`}>
                   {i + 1}º
                 </span>
                 <PlayerAvatar
@@ -174,161 +152,179 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                   url={r.avatarUrl}
                   className={
                     first
-                      ? "size-14 bg-amber-500 text-2xl text-zinc-950 ring-4 ring-amber-500/30"
-                      : "size-11 bg-zinc-800 text-lg text-cream ring-2 ring-zinc-700"
+                      ? "size-16 bg-zinc-900 text-2xl text-zinc-100 ring-2 ring-amber-500 sm:size-18"
+                      : "size-10 bg-zinc-900 text-base text-zinc-100 ring-1 ring-linha-campo"
                   }
                 />
-                <span className={`w-full truncate font-semibold ${r.id === me.id ? "text-amber-400" : "text-cream"}`}>
+                <span className={`w-full truncate font-display text-lg leading-tight font-bold ${r.id === me.id ? "text-amber-300" : "text-zinc-100"}`}>
                   {r.nickname}
                 </span>
-                <span className="font-display text-lg leading-none font-bold tabular-nums text-zinc-200">
+                <span className={`font-display text-2xl leading-none font-bold tabular-nums ${first ? "text-amber-300" : "text-zinc-100"}`}>
                   {mostrar(r)}
-                  {ordem !== "rp" && (
-                    <span className="ml-1 text-xs font-normal text-zinc-500">
-                      {ORDENS[ordem].label}
-                    </span>
-                  )}
+                  <span className="mt-1 block font-sans text-meta font-normal text-zinc-300">{ORDENS[ordem].label}</span>
                 </span>
               </Link>
             );
           })}
         </section>
       )}
-      {highlights.length > 0 && (
-        <section aria-label="Destaques">
-          <ul className="stagger grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {highlights.map((h) => (
-              <li key={h.key}>
-                <Link
-                  href={`/jogadores/${h.playerId}`}
-                  className="block surface lift px-3 py-2 hover:border-amber-500"
-                >
-                  <div className="eyebrow text-amber-500">{h.label}</div>
-                  <div className="truncate font-display text-lg font-bold uppercase text-cream">{h.nickname}</div>
-                  <div className="text-sm tabular-nums text-zinc-400">{h.value}</div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-xs text-zinc-500">
-            K/D, ADR e HS% valem para quem tem {MIN_MATCHES_FOR_AVERAGES}+ partidas com stats do servidor; o Rating, para quem tem {RATING_MIN_MATCHES}+ partidas válidas.
-          </p>
-        </section>
-      )}
+
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-zinc-500">
-          Ninguém jogou ainda. O ranking aparece depois da primeira partida
-          encerrada.
-        </p>
+        <Empty>Ninguém jogou ainda. O ranking aparece depois da primeira partida encerrada.</Empty>
       ) : (
-        <div className="overflow-x-auto surface">
-          <table className="w-full text-sm whitespace-nowrap">
-            <thead className="bg-zinc-900 text-left font-display text-xs uppercase tracking-wider text-zinc-500">
-              <tr>
-                <th className="px-3 py-2 font-normal">#</th>
-                <th className="w-full px-3 py-2 font-normal">Jogador</th>
-                <th className={`px-3 py-2 text-right font-normal ${col("rp")}`}>RP</th>
-                <th className={`px-3 py-2 text-right font-normal ${col("jogos")}`}>Jogos</th>
-                <th className={`px-3 py-2 text-right font-normal ${col("vitorias")}`}><span className="sm:hidden">Vit.</span><span className="hidden sm:inline">Vitórias</span></th>
-                <th className="px-3 py-2 text-right font-normal"><span className="sm:hidden">Der.</span><span className="hidden sm:inline">Derrotas</span></th>
-                <th className={`px-3 py-2 text-right font-normal ${col("rating")}`}>
-                  <Dica conteudo={`Rating médio das partidas. ${RATING_EXPLICACAO}`}>
-                    <span className="underline decoration-dotted underline-offset-2">Rating</span>
-                  </Dica>
-                </th>
-                <th className={`px-3 py-2 text-right font-normal ${col("hs")}`}>HS%</th>
-                <th className={`px-3 py-2 text-right font-normal ${col("mvp")}`} title="Vezes que foi o MVP da partida">MVP</th>
-                <th className={`px-3 py-2 text-right font-normal ${col("kd")}`}>K/D</th>
-                <th className={`px-3 py-2 text-right font-normal ${col("adr")}`}>ADR</th>
-                <th className="px-3 py-2 text-right font-normal" title="Nível de Comprometimento">
-                  Compr.
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => {
-                const s = stats.get(r.id);
-                return (
-                  <tr
-                    key={r.id}
-                    className={`border-t border-zinc-800 ${r.id === me.id ? "bg-amber-500/10" : ""}`}
-                  >
-                    <td className={`px-3 py-2.5 font-display text-base font-bold tabular-nums ${i < 3 ? "text-amber-400" : "text-zinc-500"}`}>
-                      {i + 1}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className="inline-flex items-center gap-2">
-                        <PlayerAvatar nickname={r.nickname} url={r.avatarUrl} className="size-6 bg-zinc-800 text-xs text-cream" />
-                        <Link
-                          href={`/jogadores/${r.id}`}
-                          className={`hover:underline ${r.id === me.id ? "font-semibold text-amber-400" : ""}`}
-                        >
-                          {r.nickname}
-                        </Link>
-                      </span>
-                      {patById.get(r.id) && (
-                        <div className="mt-0.5 origin-left scale-90">
-                          <PatenteBadge p={patById.get(r.id)!} />
+        <div className="flex flex-col gap-3">
+          <nav aria-label="Ordenar ranking por" className={CHIP_ROW}>
+            {(Object.keys(ORDENS) as Ordem[]).map((o) => (
+              <ChipLink key={o} href={o === "rp" ? "/ranking" : `/ranking?ordem=${o}`} active={ordem === o}>
+                {ORDENS[o].label}
+              </ChipLink>
+            ))}
+          </nav>
+          <TableBox>
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th className="w-px text-left">
+                    <span className="md:hidden">Pos.</span>
+                    <span className="max-md:hidden">Posição</span>
+                  </th>
+                  <th className="text-left">Jogador</th>
+                  <th aria-sort={sort("rp")} className={`max-md:hidden ${ordem === "rp" ? "text-amber-300" : ""}`}>RP</th>
+                  <th aria-sort={sort("jogos")} className={col("jogos")}>Jogos</th>
+                  <th aria-sort={sort("vitorias")} className={col("vitorias")}>Vitórias</th>
+                  <th className="max-md:hidden">Derrotas</th>
+                  <th aria-sort={sort("rating")} className={col("rating")}>
+                    <Dica conteudo={`Rating médio das partidas. ${RATING_EXPLICACAO}`}>
+                      <span className="underline decoration-dotted underline-offset-2">Rating</span>
+                    </Dica>
+                  </th>
+                  <th aria-sort={sort("hs")} className={col("hs")}>HS%</th>
+                  <th aria-sort={sort("mvp")} className={col("mvp")} title="Vezes que foi o MVP da partida">MVP</th>
+                  <th aria-sort={sort("kd")} className={col("kd")}>K/D</th>
+                  <th aria-sort={sort("adr")} className={col("adr")}>ADR</th>
+                  <th className="pr-4 max-md:hidden" title="Nível de Comprometimento">Compr.</th>
+                  <th className={`md:hidden ${ordem === "rp" ? "text-amber-300" : ""}`}>RP</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => {
+                  const s = stats.get(r.id);
+                  const mine = r.id === me.id;
+                  const x = awards.rating.get(r.id);
+                  return (
+                    <tr key={r.id} className={mine ? MY_ROW : ""}>
+                      <td className="text-left font-display text-lg font-bold text-zinc-100">{i + 1}º</td>
+                      <td className="relative h-14 w-full max-w-0 text-left md:h-12">
+                        <div className="flex items-center gap-2">
+                          <PlayerAvatar
+                            nickname={r.nickname}
+                            url={r.avatarUrl}
+                            className={`size-9 text-sm md:size-7 ${mine ? "bg-amber-500 text-zinc-950" : "bg-zinc-900 text-zinc-100 ring-1 ring-linha-campo"}`}
+                          />
+                          <div className="min-w-0 leading-snug">
+                            {/* O link cobre a célula inteira: alvo de toque de 56 px no celular. */}
+                            <Link
+                              href={`/jogadores/${r.id}`}
+                              className={`block truncate text-base font-medium after:absolute after:inset-0 hover:underline md:text-sm ${mine ? "text-amber-300" : "text-zinc-100"}`}
+                            >
+                              {r.nickname}
+                            </Link>
+                            <span className="block truncate text-meta text-zinc-400 md:hidden">
+                              {r.played} {r.played === 1 ? "jogo" : "jogos"}, {r.wins}V {r.played - r.wins}D
+                              {r.commitment < COMMITMENT.max && `, compr. ${r.commitment}`}
+                            </span>
+                            {patById.get(r.id) && (
+                              <div className="mt-0.5 origin-left scale-90">
+                                <PatenteBadge p={patById.get(r.id)!} />
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      )}
-                    </td>
-                    <td className={`px-3 py-2 text-right font-display text-base font-bold tabular-nums ${ordem === "rp" ? "text-amber-400" : "text-cream"}`}>
-                      {toRp(r.rating)}
-                    </td>
-                    <td className={`px-3 py-2 text-right tabular-nums ${col("jogos")}`}>
-                      {r.played}
-                    </td>
-                    <td className={`px-3 py-2 text-right tabular-nums ${col("vitorias")}`}>
-                      {r.wins}{" "}
-                      <span className="hidden text-zinc-500 sm:inline">
-                        ({Math.round((r.wins / r.played) * 100)}%)
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {r.played - r.wins}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      {(() => {
-                        const x = awards.rating.get(r.id);
-                        return x ? <RatingBadge value={x.avg} /> : <span className="text-zinc-600">–</span>;
-                      })()}
-                    </td>
-                    <td className={`px-3 py-2 text-right tabular-nums ${col("hs")}`}>
-                      {s?.totals.hsPct == null ? "–" : `${n1(s.totals.hsPct)}%`}
-                    </td>
-                    <td className={`px-3 py-2 text-right tabular-nums ${col("mvp")}`}>
-                      {mvpCounts.get(r.id) ?? 0}
-                    </td>
-                    <td className={`px-3 py-2 text-right tabular-nums ${col("kd")}`}>
-                      {n2(s?.totals.kd)}
-                    </td>
-                    <td className={`px-3 py-2 text-right tabular-nums ${col("adr")}`}>
-                      {n1(s?.totals.adr)}
-                    </td>
-                    <td className={`px-3 py-2 text-right tabular-nums ${commitmentColor(r.commitment)}`}>
-                      {r.commitment}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </td>
+                      <td className="font-display text-lg font-bold text-amber-300 max-md:hidden">{toRp(r.rating)}</td>
+                      <td className={col("jogos")}>{r.played}</td>
+                      <td className={col("vitorias")}>
+                        {r.wins}{" "}
+                        <span className="text-meta text-zinc-400 max-md:hidden">
+                          {Math.round((r.wins / r.played) * 100)}%
+                        </span>
+                      </td>
+                      <td className="max-md:hidden">{r.played - r.wins}</td>
+                      <td className={col("rating")}>{x ? <RatingBadge value={x.avg} /> : <Dash />}</td>
+                      <td className={col("hs")}>{s?.totals.hsPct == null ? <Dash /> : `${n1(s.totals.hsPct)}%`}</td>
+                      <td className={col("mvp")}>{mvpCounts.get(r.id) ?? 0}</td>
+                      <td className={col("kd")}>{n2(s?.totals.kd)}</td>
+                      <td className={col("adr")}>{n1(s?.totals.adr)}</td>
+                      <td className={`pr-4 max-md:hidden ${r.commitment < COMMITMENT.max ? commitmentColor(r.commitment) : ""}`}>
+                        {r.commitment}
+                      </td>
+                      <td className="font-display text-lg font-bold text-amber-300 md:hidden">{toRp(r.rating)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </TableBox>
+          {ORDENS[ordem].average && ordem !== "rating" && (
+            <p className="text-meta text-zinc-400">
+              Quem tem menos de {MIN_MATCHES_FOR_AVERAGES} partidas com stats fica no fim.
+            </p>
+          )}
         </div>
       )}
+
+      {highlights.length > 0 && (
+        <section aria-label="Destaques" className="flex flex-col gap-3">
+          <SectionHead title="Destaques" />
+          <StatPanel className="grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
+            {highlights.map((h) => (
+              <div
+                key={h.key}
+                className={`${CELL} relative grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-2 hover:bg-superficie-alta max-sm:min-h-14 sm:grid-cols-1 sm:content-start sm:px-3 sm:py-4`}
+              >
+                <dt className="text-meta text-zinc-400">{h.label}</dt>
+                <dd className="min-w-0 max-sm:row-start-2">
+                  <Link
+                    href={`/jogadores/${h.playerId}`}
+                    className="block truncate text-sm font-medium text-zinc-100 after:absolute after:inset-0"
+                  >
+                    {h.nickname}
+                  </Link>
+                </dd>
+                <dd className="font-display text-2xl leading-tight font-bold text-zinc-100 tabular-nums max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 sm:mt-2">
+                  {h.value}
+                </dd>
+              </div>
+            ))}
+          </StatPanel>
+        </section>
+      )}
+
       {rows.length > 0 && (
-        <p className="text-xs text-zinc-500">
-          {ORDENS[ordem].average &&
-            (ordem === "rating"
-              ? `Em Rating, a ordem é pelo valor. `
-              : `Em ${ORDENS[ordem].label}, quem tem menos de ${MIN_MATCHES_FOR_AVERAGES} partidas com stats fica no fim. `)}
-          Rating = média do Rating das últimas 20 partidas válidas, pesada pelos rounds (1,00 é a média); o destaque “Maior Rating” vale a partir de 5 partidas válidas. MVP = vezes que foi o MVP da partida (maior Rating), só nas partidas completas; Rating só conta para quem jogou pelo menos metade dos rounds. RP: todos começam com 1000; vitória +30 e derrota −25, ajustados pelo Rating da partida (vitória de +10 a
-          +50, derrota de −35 a −15).{" "}
-          O RP já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e
-          cada abandono {COMMITMENT.abandon}; cada partida jogada até o fim devolve {COMMITMENT.recoverPerMatch}.{" "}
-          <Link href="/ajuda#comprometimento" className="underline hover:text-zinc-300">
-            Como funciona
-          </Link>
-        </p>
+        <Disclosure title="Como o RP e o Rating são calculados">
+          <div className="flex max-w-prose flex-col gap-3">
+            <p>
+              <b className="text-zinc-100">RP:</b> todos começam com 1000. Vitória vale +30 e derrota −25, ajustados pelo
+              Rating da partida (vitória de +10 a +50, derrota de −35 a −15).
+            </p>
+            <p>
+              <b className="text-zinc-100">Rating:</b> média do Rating das últimas 20 partidas válidas, pesada pelos rounds
+              (1,00 é a média). Só conta para quem jogou pelo menos metade dos rounds.
+            </p>
+            <p>
+              <b className="text-zinc-100">MVP:</b> vezes que foi o MVP da partida (maior Rating), só nas partidas completas.
+            </p>
+            <p>
+              <b className="text-zinc-100">Destaques:</b> K/D, ADR e HS% valem para quem tem {MIN_MATCHES_FOR_AVERAGES}+
+              partidas com stats do servidor; o Rating, para quem tem {RATING_MIN_MATCHES}+ partidas válidas.
+            </p>
+            <p>
+              O RP já desconta o Nível de Comprometimento: cada falta no check-in tira {COMMITMENT.noShow} pontos e cada
+              abandono {COMMITMENT.abandon}; cada partida jogada até o fim devolve {COMMITMENT.recoverPerMatch}.
+            </p>
+          </div>
+          <MoreLink href="/ajuda#comprometimento">Como funciona</MoreLink>
+        </Disclosure>
       )}
     </div>
   );

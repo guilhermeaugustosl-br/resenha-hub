@@ -16,7 +16,7 @@ export function RoleTags({
   const main = roleLabel(roles.main);
   const alt = roleLabel(roles.alt);
   if (!main)
-    return showEmpty ? <span className={`text-xs text-zinc-600 ${className}`}>funções não informadas</span> : null;
+    return showEmpty ? <span className={`text-xs text-zinc-400 ${className}`}>funções não informadas</span> : null;
   return (
     <span
       className={`inline-flex min-w-0 items-center gap-1 text-xs ${className}`}

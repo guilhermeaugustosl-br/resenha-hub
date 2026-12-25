@@ -1,3 +1,4 @@
+import { Delta, MY_ROW, TableBox } from "@/components/data";
 import { finishMatch, saveMapScore } from "@/app/actions/lobbies";
 import { SubmitButton } from "@/components/submit-button";
 import { displayRating, toRp } from "@/lib/balance";
@@ -167,85 +168,64 @@ export function Result(p: Props) {
       )}
 
       {p.finished && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-zinc-500">
-              <tr>
-                <th className="py-1 font-normal">Jogador</th>
-                <th className="py-1 font-normal">Time</th>
-                {hasStats && (
-                  <th className="py-1 text-right font-normal">K/D/A</th>
-                )}
-                {hasStats && (
-                  <th className="py-1 text-right font-normal">ADR</th>
-                )}
-                {!p.practice && (
-                  <th className="py-1 text-right font-normal">RP</th>
-                )}
-                {!p.practice && (
-                  <th className="py-1 text-right font-normal">Variação</th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {[...p.players]
-                .sort((a, b) =>
-                  a.team === b.team
-                    ? a.nickname.localeCompare(b.nickname)
-                    : a.team === p.winner
-                      ? -1
-                      : 1,
-                )
-                .map((pl) => {
-                  const before = pl.rpBefore ?? displayRating(pl.muBefore, pl.sigmaBefore);
-                  const after =
-                    pl.rpAfter ??
-                    (pl.muAfter === null || pl.sigmaAfter === null
-                      ? before
-                      : displayRating(pl.muAfter, pl.sigmaAfter));
-                  const delta = toRp(after) - toRp(before);
-                  return (
-                    <tr key={pl.playerId} className="border-t border-zinc-800">
-                      <td
-                        className={`py-1.5 ${pl.playerId === p.meId ? "font-semibold text-amber-400" : ""}`}
-                      >
-                        {pl.nickname}
-                      </td>
-                      <td className="py-1.5 text-zinc-400">
-                        {p.teamName[pl.team]}
-                      </td>
-                      {hasStats && (
-                        <td className="py-1.5 text-right tabular-nums">
-                          {pl.kills === null
-                            ? "—"
-                            : `${pl.kills}/${pl.deaths}/${pl.assists}`}
-                        </td>
-                      )}
-                      {hasStats && (
-                        <td className="py-1.5 text-right tabular-nums">
-                          {pl.adr ?? "—"}
-                        </td>
-                      )}
-                      {!p.practice && (
-                        <td className="py-1.5 text-right tabular-nums">
-                          {toRp(after)}
-                        </td>
-                      )}
-                      {!p.practice && (
+        <div>
+          <TableBox>
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th className="text-left">Jogador</th>
+                  <th className="text-left">Time</th>
+                  {hasStats && <th>K/D/A</th>}
+                  {hasStats && <th>ADR</th>}
+                  {!p.practice && <th>RP</th>}
+                  {!p.practice && <th>Variação</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {[...p.players]
+                  .sort((a, b) =>
+                    a.team === b.team
+                      ? a.nickname.localeCompare(b.nickname)
+                      : a.team === p.winner
+                        ? -1
+                        : 1,
+                  )
+                  .map((pl) => {
+                    const before = pl.rpBefore ?? displayRating(pl.muBefore, pl.sigmaBefore);
+                    const after =
+                      pl.rpAfter ??
+                      (pl.muAfter === null || pl.sigmaAfter === null
+                        ? before
+                        : displayRating(pl.muAfter, pl.sigmaAfter));
+                    const delta = toRp(after) - toRp(before);
+                    return (
+                      <tr key={pl.playerId} className={pl.playerId === p.meId ? MY_ROW : ""}>
                         <td
-                          className={`py-1.5 text-right tabular-nums ${delta >= 0 ? "text-emerald-400" : "text-red-400"}`}
+                          className={`text-left font-medium ${pl.playerId === p.meId ? "text-amber-300" : ""}`}
                         >
-                          {delta >= 0 ? "+" : ""}
-                          {delta}
+                          {pl.nickname}
                         </td>
-                      )}
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
+                        <td className="text-left text-zinc-300">
+                          {p.teamName[pl.team]}
+                        </td>
+                        {hasStats && (
+                          <td>
+                            {pl.kills === null
+                              ? "—"
+                              : `${pl.kills}/${pl.deaths}/${pl.assists}`}
+                          </td>
+                        )}
+                        {hasStats && <td>{pl.adr ?? "—"}</td>}
+                        {!p.practice && <td>{toRp(after)}</td>}
+                        {!p.practice && <td><Delta value={delta} /></td>}
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </TableBox>
           {!p.practice && (
-            <p className="mt-2 text-xs text-zinc-500">
+            <p className="mt-2 text-meta text-zinc-400">
               Vitória vale +30 RP e derrota −25, ajustados pelo Rating da partida: vitória de +10 a +50, derrota
               de −35 a −15.
             </p>

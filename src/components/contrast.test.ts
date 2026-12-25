@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { createElement as h, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { Delta, Disclosure, ResultMark, Score, Stat, StatPanel } from "@/components/data";
+import { RatingBadge } from "@/components/rating-badge";
 import { Alert, Badge, Button, Field, Select, Textarea } from "@/components/ui";
 
 // Mede o contraste das peças de verdade: desenha cada uma, lê as classes de cor que ela usa
@@ -108,6 +110,15 @@ const PIECES: [string, ReactElement][] = [
     `Alert ${kind}`,
     h(Alert, { kind, novo: true, children: "Aviso" }),
   ]),
+  ...[true, false].flatMap((won): [string, ReactElement][] => [
+    [`ResultMark ${won ? "V" : "D"}`, h(ResultMark, { won })],
+    [`Score ${won ? "vitória" : "derrota"}`, h(Score, { first: 13, second: 8, won })],
+    [`Score de fora ${won ? "A" : "B"}`, h(Score, { first: 13, second: 8, won: null, firstWon: won })],
+  ]),
+  ...[30, -25, 0].map((value): [string, ReactElement] => [`Delta ${value}`, h(Delta, { value })]),
+  ...[0.7, 1, 1.5, 1.9].map((value): [string, ReactElement] => [`RatingBadge ${value}`, h(RatingBadge, { value })]),
+  ["Stat", h(StatPanel, null, h(Stat, { label: "ADR", hint: "dano por round", children: "97,5" }), h(Stat, { mini: true, label: "Rounds", children: "135" }))],
+  ["Disclosure", h(Disclosure, { title: "Como funciona", children: "Texto" })],
   ...[undefined, "Erro"].flatMap((error): [string, ReactElement][] => [
     [`Field ${error ?? "normal"}`, h(Field, { ...text, error, novo: true })],
     [`Field senha ${error ?? "normal"}`, h(Field, { ...text, error, novo: true, type: "password" })],

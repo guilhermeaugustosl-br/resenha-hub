@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Empty } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { demoConfig, demosForMatches } from "@/lib/demos";
@@ -23,20 +25,15 @@ export default async function PlayerMatchesPage({ params }: PageProps<"/jogadore
   const demos = demoCfg ? await demosForMatches(db, p.matches.map((m) => m.serverMatchId)) : new Map();
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <Link href={`/jogadores/${p.id}`} className="text-sm text-zinc-400 hover:text-amber-400">
-          ‹ {p.nickname}
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Histórico de partidas">
+        <Link href={`/jogadores/${p.id}`} className="font-medium text-amber-300 hover:underline">
+          {p.nickname}
         </Link>
-        <h1 className="text-3xl font-bold">Histórico de partidas</h1>
-        <p className="text-sm text-zinc-400">
-          {p.played} partida{p.played === 1 ? "" : "s"} · {p.wins} vitória{p.wins === 1 ? "" : "s"}
-        </p>
-      </div>
+        , {p.played} partida{p.played === 1 ? "" : "s"} e {p.wins} vitória{p.wins === 1 ? "" : "s"}
+      </PageHeader>
       {p.matches.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-zinc-500">
-          Nenhuma partida encerrada ainda.
-        </p>
+        <Empty>Nenhuma partida encerrada ainda.</Empty>
       ) : (
         <MatchHistoryTable
           matches={p.matches}

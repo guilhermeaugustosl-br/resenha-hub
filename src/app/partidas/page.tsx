@@ -1,11 +1,16 @@
 import Form from "next/form";
 import Link from "next/link";
 import { MatchResultCard } from "@/components/match-result-card";
+import { Empty } from "@/components/data";
+import { Icon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
+import { Button, ButtonLink, Field, Select } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { filtersQuery, parseFilters } from "@/lib/history";
 import { historyFilterOptions, listFinishedMatches } from "@/lib/history-db";
 import type { AnyDb } from "@/lib/lobby-db";
+import { FilterPanel } from "./filter-panel";
 
 export const metadata = { title: "Partidas · RESENHA HUB" };
 
@@ -22,36 +27,25 @@ export default async function PartidasPage({
   ]);
   const filtered = !!(f.map || f.player || f.from || f.to || f.kind);
   const playerName = options.players.find((p) => p.id === f.player)?.nickname;
-  const select =
-    "w-full rounded-md border border-zinc-700 bg-zinc-900 px-2 py-2 text-sm text-zinc-100 outline-none focus:border-amber-500";
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-3xl font-bold">Partidas</h1>
-        <p className="text-sm text-zinc-400">
-          Histórico das partidas encerradas, com placar, times e stats.
-        </p>
-      </div>
+      <PageHeader title="Partidas">Histórico das partidas encerradas, com placar, times e stats.</PageHeader>
 
-      <Form
-        action="/partidas"
-        className="grid grid-cols-2 gap-3 surface p-4 sm:grid-cols-6 sm:items-end"
-      >
-        <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          Mapa
-          <select name="mapa" defaultValue={f.map ?? ""} className={select}>
+      <FilterPanel initialOpen={filtered}>
+        <Form
+          action="/partidas"
+          className="grid grid-cols-2 gap-x-3 gap-y-4 p-4 md:grid-cols-[1fr_1.2fr_1fr_1fr_1fr_auto] md:items-end"
+        >
+          <Select label="Mapa" name="mapa" defaultValue={f.map ?? ""}>
             <option value="">Todos</option>
             {options.maps.map((m) => (
               <option key={m.slug} value={m.slug}>
                 {m.name}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          Jogador
-          <select name="jogador" defaultValue={f.player ?? ""} className={select}>
+          </Select>
+          <Select label="Jogador" name="jogador" defaultValue={f.player ?? ""}>
             <option value="">Todos</option>
             <option value={me.id}>Eu ({me.nickname})</option>
             {options.players
@@ -61,47 +55,33 @@ export default async function PartidasPage({
                   {p.nickname}
                 </option>
               ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          De
-          <input type="date" name="de" defaultValue={f.from ?? ""} className={select} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          Até
-          <input type="date" name="ate" defaultValue={f.to ?? ""} className={select} />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-zinc-400">
-          Tipo
-          <select name="tipo" defaultValue={f.kind ?? ""} className={select}>
+          </Select>
+          <Field novo type="date" label="De" name="de" defaultValue={f.from ?? ""} />
+          <Field novo type="date" label="Até" name="ate" defaultValue={f.to ?? ""} />
+          <Select label="Tipo" name="tipo" defaultValue={f.kind ?? ""}>
             <option value="">Todas</option>
             <option value="valendo">Valendo</option>
             <option value="treino">Treino</option>
-          </select>
-        </label>
-        <div className="flex gap-2 sm:col-span-1">
-          <button className="flex-1 rounded-md bg-amber-500 px-3 py-2 text-sm btn btn-glow text-zinc-950 hover:bg-amber-400">
-            Filtrar
-          </button>
-          {filtered && (
-            <Link
-              href="/partidas"
-              className="rounded-md border border-zinc-700 px-3 py-2 text-sm text-zinc-300 hover:border-zinc-500"
-            >
-              Limpar
-            </Link>
-          )}
-        </div>
-      </Form>
+          </Select>
+          <div className="flex gap-2 self-end max-md:flex-col">
+            <Button variant="secundario">Filtrar</Button>
+            {filtered && (
+              <ButtonLink variant="leve" href="/partidas">
+                Limpar
+              </ButtonLink>
+            )}
+          </div>
+        </Form>
+      </FilterPanel>
 
       {items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-800 p-8 text-center text-zinc-500">
+        <Empty>
           {filtered
             ? "Nenhuma partida com esses filtros."
             : "Nenhuma partida encerrada ainda. Elas aparecem aqui assim que o resultado sai."}
-        </p>
+        </Empty>
       ) : (
-        <ul className="stagger flex flex-col gap-3">
+        <ul className="stagger flex flex-col gap-2">
           {items.map((it) => (
             <li key={it.id}>
               <MatchResultCard
@@ -114,13 +94,14 @@ export default async function PartidasPage({
       )}
 
       {(f.page > 1 || hasMore) && (
-        <nav className="flex justify-between text-sm">
+        <nav aria-label="Páginas do histórico" className="flex justify-between text-sm">
           {f.page > 1 ? (
             <Link
               href={`/partidas${filtersQuery(f, { page: f.page - 1 })}`}
-              className="text-amber-400 hover:underline"
+              className="inline-flex min-h-11 items-center gap-1 font-medium text-amber-300 hover:text-amber-200"
             >
-              ← Mais recentes
+              <Icon name="volta" className="size-4" />
+              Mais recentes
             </Link>
           ) : (
             <span />
@@ -128,9 +109,10 @@ export default async function PartidasPage({
           {hasMore && (
             <Link
               href={`/partidas${filtersQuery(f, { page: f.page + 1 })}`}
-              className="text-amber-400 hover:underline"
+              className="inline-flex min-h-11 items-center gap-1 font-medium text-amber-300 hover:text-amber-200"
             >
-              Mais antigas →
+              Mais antigas
+              <Icon name="seta" className="size-4" />
             </Link>
           )}
         </nav>

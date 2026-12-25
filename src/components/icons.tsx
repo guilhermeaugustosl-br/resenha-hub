@@ -54,6 +54,31 @@ const ICONS = {
   ),
   bandeira: <path d="M5 21V4M5 5c4-2.5 8 2.5 13 0v9c-5 2.5-9-2.5-13 0" />,
   estrela: <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z" />,
+  mira: (
+    <>
+      <circle cx="12" cy="12" r="6.5" />
+      <path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5" />
+    </>
+  ),
+  raio: <path d="M13 3L5 14h6l-1 7 8-11h-6z" />,
+  chama: <path d="M12 21c-4 0-6.5-2.7-6.5-6.2 0-3.8 3-5.3 4-8.3.3 2 1.2 3 2.2 3.5C12.5 7.5 12 5 11 3c4.5 1.8 7.5 6.5 7.5 11 0 4.2-2.5 7-6.5 7z" />,
+  ingresso: <path d="M3 8h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4zM14 8v10" />,
+  medalha: (
+    <>
+      <circle cx="12" cy="15" r="5" />
+      <path d="M9 10.5L6 3h4l2 4 2-4h4l-3 7.5" />
+    </>
+  ),
+  dado: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="M8.5 8.5v.01M15.5 15.5v.01M12 12v.01" />
+    </>
+  ),
+  escudo: <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4" />,
+  avanca: <path d="M5 6l6 6-6 6M13 6l6 6-6 6" />,
+  divisa: <path d="M5 10l7-5 7 5M5 15l7-5 7 5M5 20l7-5 7 5" />,
+  podio: <path d="M3 20v-6h6v6M9 20V8h6v12M15 20v-8h6v8zM3 20h18" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof ICONS;

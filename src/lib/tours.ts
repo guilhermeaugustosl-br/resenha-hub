@@ -316,28 +316,28 @@ export const TOURS: Tour[] = [
     min: "member",
     steps: [
       {
-        target: 'main nav[aria-label="Ordenar ranking por"]',
-        optional: true,
-        title: "Ordene como quiser",
-        text: "O padrão é o RP. Toque em outra opção para ver quem lidera em vitórias, Rating, HS% e mais.",
-      },
-      {
         target: 'main section[aria-label="Pódio"]',
         optional: true,
         title: "O pódio",
         text: "Os três primeiros da ordem escolhida. Toque em alguém para abrir o perfil.",
       },
       {
-        target: 'main section[aria-label="Destaques"]',
+        target: 'main nav[aria-label="Ordenar ranking por"]',
         optional: true,
-        title: "Destaques",
-        text: "Quem é o melhor em cada estatística.",
+        title: "Ordene como quiser",
+        text: "O padrão é o RP. Toque em outra opção para ver quem lidera em vitórias, Rating, HS% e mais.",
       },
       {
         target: "main div:has(> table)",
         optional: true,
         title: "A tabela",
-        text: "RP mede resultado: sobe na vitória e desce na derrota. Rating mede como você jogou, e 1,00 é a média. No celular, arraste a tabela para o lado para ver todas as colunas.",
+        text: "RP mede resultado: sobe na vitória e desce na derrota. Rating mede como você jogou, e 1,00 é a média. No celular aparece uma coluna por vez, além do RP: toque em outra opção ali em cima para trocar.",
+      },
+      {
+        target: 'main section[aria-label="Destaques"]',
+        optional: true,
+        title: "Destaques",
+        text: "Quem é o melhor em cada estatística.",
       },
       {
         title: "Como subir",
@@ -353,9 +353,9 @@ export const TOURS: Tour[] = [
     min: "member",
     steps: [
       {
-        target: 'main form[action="/partidas"]',
+        target: 'main [data-tour="filtro-partidas"]',
         title: "Encontre uma partida",
-        text: "Filtre por mapa, jogador, data ou tipo. Escolha você mesmo em Jogador para ver só as suas.",
+        text: "Filtre por mapa, jogador, data ou tipo (no celular, toque em Filtrar partidas). Escolha você mesmo em Jogador para ver só as suas.",
       },
       {
         target: 'main ul a[href^="/partidas/"]',

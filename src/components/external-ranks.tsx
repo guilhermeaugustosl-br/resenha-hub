@@ -1,27 +1,29 @@
 import Link from "next/link";
+import { CELL } from "@/components/data";
+import { Icon } from "@/components/icons";
 import { Skeleton } from "@/components/skeleton";
 import { FaceitLevel } from "@/components/faceit-level";
 import { externalRanks, premierColor, type ExternalRanks } from "@/lib/external-ranks";
 
 function Box({ label, children, hint }: { label: string; children: React.ReactNode; hint?: React.ReactNode }) {
   return (
-    <div className="surface flex flex-col gap-1 px-3 py-2.5">
-      <div className="eyebrow text-zinc-500">{label}</div>
-      <div className="flex min-h-9 items-center gap-2">{children}</div>
-      {hint && <div className="text-xs text-zinc-500">{hint}</div>}
+    <div className={`${CELL} flex min-w-0 flex-col gap-1 p-4`}>
+      <dt className="text-sm text-zinc-300">{label}</dt>
+      <dd className="flex min-h-10 items-center gap-2">{children}</dd>
+      {hint && <dd className="text-meta text-zinc-300">{hint}</dd>}
     </div>
   );
 }
 
 function Ext({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="underline hover:text-zinc-300">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-zinc-100">
       {children}
     </a>
   );
 }
 
-const dash = <span className="text-sm text-zinc-500">–</span>;
+const dash = <span className="font-display text-2xl font-bold text-zinc-100">–</span>;
 
 type Props = { steamId: string | null; own: boolean };
 
@@ -30,14 +32,14 @@ export async function ExternalRanksSection({ steamId, own }: Props) {
   const r: ExternalRanks | null = steamId ? await externalRanks(steamId) : null;
   const f = r?.faceit ?? null;
   const editar = (
-    <Link href="/perfil" className="text-amber-400 underline">
+    <Link href="/perfil" className="text-amber-300 underline">
       preencha no perfil
     </Link>
   );
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-2">
+    <div className="painel overflow-hidden">
+      <dl className="grid grid-cols-2">
         <Box
           label="Faceit"
           hint={
@@ -58,7 +60,7 @@ export async function ExternalRanksSection({ steamId, own }: Props) {
               {f.elo !== null && (
                 <span className="font-display text-xl font-bold tabular-nums text-cream">
                   {f.elo.toLocaleString("pt-BR")}
-                  <span className="ml-1 text-xs font-normal text-zinc-500">elo</span>
+                  <span className="ml-1 text-xs font-normal text-zinc-300">elo</span>
                 </span>
               )}
             </>
@@ -96,22 +98,20 @@ export async function ExternalRanksSection({ steamId, own }: Props) {
             dash
           )}
         </Box>
-      </div>
+      </dl>
 
       {steamId && (
         <a
           href={`https://csrep.gg/player/${steamId}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="surface flex items-center justify-between gap-2 px-3 py-2.5 text-sm hover:bg-zinc-900"
+          className="flex min-h-12 items-center justify-between gap-2 border-t border-zinc-700 px-4 py-2 text-sm hover:bg-superficie-alta"
         >
           <span>
-            <span className="font-semibold text-cream">Ver no CSRep</span>
-            <span className="text-zinc-500"> · Trust Score, Gamers Club e histórico completo</span>
+            <span className="font-medium text-zinc-100">Ver no CSRep</span>
+            <span className="text-zinc-300">, com Trust Score, Gamers Club e histórico completo</span>
           </span>
-          <span aria-hidden className="text-amber-400">
-            ↗
-          </span>
+          <Icon name="externo" className="size-5 text-amber-300" />
         </a>
       )}
     </div>
@@ -121,8 +121,8 @@ export async function ExternalRanksSection({ steamId, own }: Props) {
 export function ExternalRanksSkeleton() {
   return (
     <div className="grid grid-cols-2 gap-2">
-      <Skeleton className="h-[86px]" />
-      <Skeleton className="h-[86px]" />
+      <Skeleton className="h-36" />
+      <Skeleton className="h-36" />
     </div>
   );
 }

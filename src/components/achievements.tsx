@@ -1,3 +1,5 @@
+import { CELL } from "@/components/data";
+import { Icon, type IconName } from "@/components/icons";
 import { getDb } from "@/db";
 import type { Achievement } from "@/lib/achievements";
 import { playerAchievements } from "@/lib/achievements-db";
@@ -10,66 +12,59 @@ export async function Achievements({ playerId }: { playerId: string }) {
   return <AchievementGrid list={list} />;
 }
 
+/** Ícone de cada conquista. Os avisos continuam com o emoji de `achievements.ts`. */
+const ICON: Record<string, IconName> = {
+  estreia: "ingresso",
+  "primeira-vitoria": "medalha",
+  "em-chamas": "chama",
+  imparavel: "raio",
+  zebra: "dado",
+  capitao: "escudo",
+  atropelo: "avanca",
+  mvp: "estrela",
+  ace: "mira",
+  frequente: "agenda",
+  veterano: "divisa",
+  podio: "podio",
+  campeao: "trofeu",
+};
+
 export function AchievementGrid({ list }: { list: Achievement[] }) {
   const earned = list.filter((a) => a.earnedAt);
   const locked = list.filter((a) => !a.earnedAt);
   return (
     <section className="flex flex-col gap-3" aria-label="Conquistas">
-      <p className="text-sm text-zinc-400">
+      <p className="text-sm text-zinc-300">
         {earned.length} de {list.length} conquistas
       </p>
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {[...earned, ...locked].map((a) => (
-          <li
-            key={a.code}
-            className={`flex items-start gap-3 rounded-xl border px-3 py-3 ${
-              a.earnedAt
-                ? "border-amber-500/40 bg-amber-500/10"
-                : "border-zinc-800 bg-zinc-900/40 opacity-60"
-            }`}
-          >
-            <span
-              className={`text-2xl leading-none ${a.earnedAt ? "" : "grayscale"}`}
-              aria-hidden
-            >
-              {a.icon}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="flex items-baseline gap-2">
-                <span
-                  className={`font-semibold ${a.earnedAt ? "text-amber-400" : "text-zinc-300"}`}
-                >
+      <ul className="painel grid overflow-hidden sm:grid-cols-2 md:grid-cols-3">
+        {[...earned, ...locked].map((a) => {
+          const got = !!a.earnedAt;
+          return (
+            <li key={a.code} className={`${CELL} flex items-start gap-3 p-4 ${got ? "bg-amber-500/10" : ""}`}>
+              <Icon name={ICON[a.code] ?? "trofeu"} className={`size-6 ${got ? "text-amber-300" : "text-zinc-400"}`} />
+              <div className="min-w-0 flex-1">
+                <p className={`font-display text-lg leading-tight font-bold ${got ? "text-zinc-100" : "text-zinc-300"}`}>
                   {a.title}
-                </span>
-                {a.count > 1 && (
-                  <span className="rounded bg-amber-500/20 px-1.5 text-xs font-semibold text-amber-300">
-                    ×{a.count}
-                  </span>
+                  {a.count > 1 && <span className="ml-2 text-base text-amber-300">×{a.count}</span>}
+                </p>
+                <p className="mt-0.5 text-sm text-zinc-300">{a.description}</p>
+                {a.earnedAt ? (
+                  <p className="mt-1 text-meta text-zinc-300">desde {dateBR.format(a.earnedAt)}</p>
+                ) : (
+                  a.progress && (
+                    <div className="mt-2 flex items-center gap-2 text-meta text-zinc-400 tabular-nums">
+                      <span aria-hidden className="h-1.5 flex-1 -skew-x-[24deg] bg-zinc-700">
+                        <span className="block h-full bg-amber-500" style={{ width: `${(a.progress[0] / a.progress[1]) * 100}%` }} />
+                      </span>
+                      {a.progress[0]}/{a.progress[1]}
+                    </div>
+                  )
                 )}
-              </span>
-              <span className="text-xs text-zinc-400">{a.description}</span>
-              {a.earnedAt ? (
-                <span className="text-xs text-zinc-500">
-                  desde {dateBR.format(a.earnedAt)}
-                </span>
-              ) : (
-                a.progress && (
-                  <span className="mt-1 flex items-center gap-2 text-xs text-zinc-500">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded bg-zinc-800">
-                      <span
-                        className="block h-full bg-amber-500"
-                        style={{
-                          width: `${(a.progress[0] / a.progress[1]) * 100}%`,
-                        }}
-                      />
-                    </span>
-                    {a.progress[0]}/{a.progress[1]}
-                  </span>
-                )
-              )}
-            </span>
-          </li>
-        ))}
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
