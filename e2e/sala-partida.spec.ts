@@ -295,6 +295,7 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
     // Não deixa lobby aberto para os próximos testes.
     await org.goto(next);
     await org.getByRole("button", { name: "Cancelar este lobby" }).click();
+    await org.getByRole("button", { name: "Sim, cancelar" }).click();
     await expect(org.getByText("Cancelado").first()).toBeVisible();
   });
 });

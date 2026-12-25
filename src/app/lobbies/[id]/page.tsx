@@ -26,6 +26,7 @@ import { canManageLobby, canPickCaptains, hasRole } from "@/lib/permissions";
 import { turnDeadline, type Action, type PlayMap } from "@/lib/veto";
 import { Checkin } from "./checkin";
 import { MakeTeams } from "./make-teams";
+import { ConfirmButton } from "./confirm-button";
 import { KickButton } from "./kick-button";
 import { ReportAbandon } from "./report-abandon";
 import { LiveRefresh } from "./live-refresh";
@@ -656,12 +657,20 @@ export default async function LobbyPage({
       )}
 
       {canCancel && (
-        <form action={cancelLobby}>
-          <input type="hidden" name="id" value={id} />
-          <SubmitButton pending="Cancelando…" className={buttonClass("perigo")}>
+        <div>
+          <ConfirmButton
+            action={cancelLobby}
+            fields={{ id }}
+            title="Cancelar este lobby?"
+            text="Não dá para desfazer. Quem está nele recebe um aviso no sininho."
+            yes="Sim, cancelar"
+            pending="Cancelando…"
+            no="Voltar"
+            className={buttonClass("perigo")}
+          >
             Cancelar este lobby
-          </SubmitButton>
-        </form>
+          </ConfirmButton>
+        </div>
       )}
     </div>
   );

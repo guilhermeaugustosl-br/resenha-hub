@@ -186,6 +186,13 @@ test("card de realizado: sair, entrar, cancelar, trocar de página e sair da con
     await expect(card).toBeHidden();
 
     await page.getByRole("button", { name: "Cancelar este lobby" }).click();
+    // Pergunta antes, e "Voltar" não cancela nada.
+    await page.getByRole("dialog", { name: "Cancelar este lobby?" }).getByRole("button", { name: "Voltar" }).click();
+    await expect(page.getByRole("dialog", { name: "Cancelar este lobby?" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Sair do lobby" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar este lobby" }).click();
+
+    await page.getByRole("button", { name: "Sim, cancelar" }).click();
     await expect(card).toContainText("Lobby cancelado");
     await expect(page.getByRole("heading", { name: "Este lobby foi cancelado" })).toBeVisible();
     await expect(page.getByText("Vaga livre")).toHaveCount(0);
