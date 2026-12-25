@@ -33,6 +33,8 @@ cada uma na sua sessão:
 9. imagem do resultado (`e2e/resultado-imagem.spec.ts`): baixa a arte de cada
    tipo de partida (completa, sem MVP oficial, treino, série, sem stats) e testa
    o compartilhamento do celular, simulado. As imagens ficam em `test-results/`.
+10. busca rápida (`e2e/busca.spec.ts`): atalho, teclado, uma consulta só por
+   pausa na digitação, filtros de partida, permissões, falha de rede e celular.
 
 ## Como funciona
 

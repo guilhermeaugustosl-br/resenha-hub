@@ -112,6 +112,9 @@ Navegação: no celular, barra fixa embaixo (`src/components/mobile-nav.tsx`) co
 Agenda, Ranking e "Mais" (gaveta com o resto, por assunto, e o Sair). No computador, menu no topo com cinco links e
 "Mais" (`nav-more.tsx`). Link novo vai em um dos grupos de `header.tsx`, nunca solto no topo.
 
+Busca rápida (`src/components/global-search.tsx`): Ctrl/Cmd + K, botão na linha do menu ou lupa no celular. Página nova entra
+no catálogo de `src/lib/search.ts`, com as palavras que a pessoa usaria e o papel mínimo.
+
 Lista de lobbies e sala: foto de mapa atrás da página, ligada pela classe `ambiente` em um elemento da
 página (`globals.css`). É decoração, não diz o mapa do lobby. Todo texto corrido sobre ela vai dentro de
 um painel opaco; direto na foto, só título e rótulo a partir de `zinc-300`.

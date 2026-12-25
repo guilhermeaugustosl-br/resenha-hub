@@ -1,5 +1,5 @@
 /** Histórico de partidas no banco: lista com filtros e detalhe de uma partida. */
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, lt, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
 import { dayRange, PAGE_SIZE, type HistoryFilters, type MatchPlayerInfo, type StatRow } from "./history";
@@ -30,11 +30,13 @@ export type HistoryItem = {
 /**
  * Partidas encerradas, mais recentes primeiro. `hasMore` indica se existe próxima página.
  * `pov`: jogador cujo resultado aparece em cada cartão (padrão: o do filtro).
+ * `extra`: condição a mais e tamanho da página (busca rápida, search-db.ts).
  */
 export async function listFinishedMatches(
   db: AnyDb,
   f: HistoryFilters,
   pov: string | undefined = f.player,
+  { where, limit = PAGE_SIZE }: { where?: SQL; limit?: number } = {},
 ): Promise<{ items: HistoryItem[]; hasMore: boolean }> {
   const m = schema.matches;
   const mm = schema.matchMaps;
@@ -43,7 +45,7 @@ export async function listFinishedMatches(
   const capB = alias(schema.players, "cap_b");
   const { from, until } = dayRange(f);
 
-  const conds = [isNotNull(m.winner), isNotNull(m.finishedAt)];
+  const conds = [isNotNull(m.winner), isNotNull(m.finishedAt), where];
   if (from) conds.push(gte(m.finishedAt, from));
   if (until) conds.push(lt(m.finishedAt, until));
   if (f.kind) conds.push(eq(m.practice, f.kind === "treino"));
@@ -82,11 +84,11 @@ export async function listFinishedMatches(
     .leftJoin(capB, eq(capB.id, m.captainB))
     .where(and(...conds))
     .orderBy(desc(m.finishedAt), desc(m.id))
-    .limit(PAGE_SIZE + 1)
-    .offset((f.page - 1) * PAGE_SIZE);
+    .limit(limit + 1)
+    .offset((f.page - 1) * limit);
 
-  const hasMore = rows.length > PAGE_SIZE;
-  const page = rows.slice(0, PAGE_SIZE);
+  const hasMore = rows.length > limit;
+  const page = rows.slice(0, limit);
   const ids = page.map((r) => r.id);
 
   const maps = ids.length

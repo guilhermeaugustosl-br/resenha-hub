@@ -784,6 +784,13 @@ dialog {
   }
 }
 
+/* Busca em tela cheia no celular: a página de trás não rola junto. */
+@media (width < 48rem) {
+  html:has(.busca-tela[open]) {
+    overflow: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chega,
   .enche,
