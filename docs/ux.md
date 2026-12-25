@@ -48,6 +48,17 @@ tempo real das entradas, opções no menu, "reduzir movimento").
 
 A abertura com a mira (`splash.tsx`) aparece uma vez por sessão e não bloqueia a página.
 
+## Cenários de `/lobbies`
+
+Atrás da lista, os mapas se revezam a cada 14 s com uma troca de 300 ms (`src/app/lobbies/fundo-mapas.tsx`).
+É a única coisa do site que muda sem ninguém tocar, por isso só mexe na opacidade do fundo: nada na frente se move.
+
+- A visita começa com um cenário, e o próximo só é baixado 4 s antes de entrar. Nunca há mais de dois na página.
+- Para com a aba escondida. Com "reduzir movimento" ou economia de dados, fica no primeiro.
+- Imagens em `public/maps/fundo`: 1920x1080 e um recorte em pé de 720x1080 para o celular. Ordem em `fundos.ts`.
+- O texto direto sobre o fundo precisa de contraste 4,5:1 no cenário mais claro. Clarear o véu
+  (`--sombreado` de `.ambiente-mapas`) pede medir de novo.
+
 ## Regras
 
 - Só `transform` e `opacity` (e `clip-path` no título): largura, altura e posição travam celular fraco.

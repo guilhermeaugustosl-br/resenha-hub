@@ -1,0 +1,98 @@
+import { existsSync } from "node:fs";
+import { devices, expect, test, type Browser } from "@playwright/test";
+import { FUNDOS, fundoDoMapa } from "../src/app/lobbies/fundos";
+import { E2E_PASSWORD } from "./support/db.mjs";
+import { players } from "./support/flow";
+
+// Cenários de mapa que se revezam atrás de /lobbies (src/app/lobbies/fundo-mapas.tsx).
+
+async function open(browser: Browser, opts: Parameters<Browser["newContext"]>[0]) {
+  const page = await (await browser.newContext({ locale: "pt-BR", ...opts })).newPage();
+  await page.goto("/login");
+  await page.getByLabel("E-mail", { exact: true }).fill(players[0].email);
+  await page.getByLabel("Senha", { exact: true }).fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.waitForURL((u) => u.pathname === "/");
+  const baixados: string[] = [];
+  page.on("request", (r) => {
+    const m = new URL(r.url()).pathname.match(/^\/maps\/fundo\/(.+)$/);
+    if (m && !baixados.includes(m[1])) baixados.push(m[1]);
+  });
+  await page.clock.install();
+  await page.goto("/lobbies");
+  await expect(page.getByRole("heading", { name: "Lobbies", level: 1 })).toBeVisible();
+  await expect.poll(() => baixados.length).toBe(1);
+  // O React já assumiu a página quando o menu responde; o relógio do rodízio começou.
+  await page.waitForLoadState("networkidle");
+  return { page, baixados };
+}
+
+/** Deixa a aba escondida (ou de volta), como o navegador faz ao trocar de aba. */
+const esconde = (page: Awaited<ReturnType<typeof open>>["page"], hidden: boolean) =>
+  page.evaluate((h) => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => h });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+
+test("todo cenário tem os dois recortes", () => {
+  for (const m of FUNDOS)
+    for (const url of [fundoDoMapa(m).largo, fundoDoMapa(m).emPe]) expect(existsSync(`public${url}`), url).toBe(true);
+});
+
+test("troca de cenário baixando só o próximo, sem mexer na página", async ({ browser }) => {
+  for (const [opts, recorte] of [
+    [{ viewport: { width: 1920, height: 1080 } }, /^[a-z0-9]+\.webp$/],
+    [devices["Pixel 7"], /-em-pe\.webp$/],
+  ] as const) {
+    const { page, baixados } = await open(browser, opts);
+    const cenas = page.getByTestId("cenarios").locator("picture");
+    const titulo = page.getByRole("heading", { name: "Lobbies", level: 1 });
+    const antes = await titulo.boundingBox();
+
+    await page.clock.runFor(9_000);
+    expect(baixados).toHaveLength(1);
+    await expect(cenas).toHaveCount(0);
+    // Quatro segundos antes, o próximo chega escondido.
+    await page.clock.runFor(1_500);
+    await expect.poll(() => baixados.length).toBe(2);
+    await expect(cenas).toHaveCount(1);
+    await expect(cenas).toHaveCSS("opacity", "0");
+    await page.clock.runFor(4_000);
+    await expect(cenas).toHaveCSS("opacity", "1");
+    // Mais três voltas: nunca passa de duas imagens na página.
+    for (let i = 3; i <= 5; i++) {
+      await page.clock.runFor(10_100);
+      await expect.poll(() => baixados.length).toBe(i);
+      expect(await cenas.count()).toBeLessThanOrEqual(2);
+      await page.clock.runFor(4_100);
+      await expect(cenas.last()).toHaveCSS("opacity", "1");
+    }
+    for (const b of baixados) expect(b).toMatch(recorte);
+    expect(await titulo.boundingBox()).toEqual(antes);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    // Outra página não leva os cenários junto.
+    await page.goto("/ranking");
+    await expect(cenas).toHaveCount(0);
+    await page.context().close();
+  }
+});
+
+test("aba escondida pausa o rodízio, e volta de onde parou", async ({ browser }) => {
+  const { page, baixados } = await open(browser, { viewport: { width: 1280, height: 720 } });
+  await esconde(page, true);
+  await page.clock.runFor(120_000);
+  expect(baixados).toHaveLength(1);
+  await esconde(page, false);
+  await page.clock.runFor(10_500);
+  await expect.poll(() => baixados.length).toBe(2);
+  await page.context().close();
+});
+
+test("quem pede menos movimento fica com um cenário parado", async ({ browser }) => {
+  const { page, baixados } = await open(browser, { reducedMotion: "reduce" });
+  await page.clock.runFor(120_000);
+  expect(baixados).toHaveLength(1);
+  await expect(page.getByTestId("cenarios")).toHaveCount(0);
+  await page.context().close();
+});

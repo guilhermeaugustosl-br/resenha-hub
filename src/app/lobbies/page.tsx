@@ -7,6 +7,8 @@ import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
 import { activeLobbies } from "@/lib/lobby-list-db";
 import { hasRole } from "@/lib/permissions";
+import { FundoMapas } from "./fundo-mapas";
+import { cenarioDaVez } from "./fundos";
 
 export const metadata = { title: "Lobbies · RESENHA HUB" };
 
@@ -16,7 +18,8 @@ export default async function LobbiesPage() {
   const canCreate = hasRole(me.role, "organizer");
 
   return (
-    <div className="ambiente flex flex-col gap-6 sm:gap-8">
+    <div className="ambiente ambiente-mapas flex flex-col gap-6 sm:gap-8">
+      <FundoMapas inicio={cenarioDaVez()} />
       <PageHeader
         title="Lobbies"
         actions={
