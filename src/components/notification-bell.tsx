@@ -18,6 +18,7 @@ import {
   markNotificationsRead,
   type BellItem,
 } from "@/app/actions/notifications";
+import { Button } from "@/components/ui";
 import { MoreLink } from "@/components/data";
 import { kindIcon, timeAgo, type NotificationKind } from "@/lib/notifications";
 
@@ -56,6 +57,7 @@ export function NotificationBell({ meId, initialUnread }: { meId: string; initia
   const [unread, setUnread] = useState(initialUnread);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<BellItem[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [toast, setToast] = useState<Inserted | null>(null);
   const [browser, setBrowser] = useState<"unsupported" | "off" | "on" | "blocked">("unsupported");
   const box = useRef<HTMLDivElement>(null);
@@ -65,8 +67,12 @@ export function NotificationBell({ meId, initialUnread }: { meId: string; initia
   }, [open]);
 
   const load = useCallback(async () => {
-    const r = await fetchNotifications();
-    if (!r) return;
+    setFailed(false);
+    const r = await fetchNotifications().catch(() => null); // sem internet
+    if (!r) {
+      setFailed(true);
+      return;
+    }
     setItems(r.items);
     setUnread(r.unread);
     return r;
@@ -150,7 +156,7 @@ export function NotificationBell({ meId, initialUnread }: { meId: string; initia
     const r = await load();
     if (r && r.unread > 0) {
       setUnread(0);
-      await markNotificationsRead();
+      await markNotificationsRead().catch(() => {});
     }
   }
 
@@ -219,7 +225,14 @@ export function NotificationBell({ meId, initialUnread }: { meId: string; initia
               Ver todos
             </MoreLink>
           </div>
-          {items === null ? (
+          {items === null && failed ? (
+            <div role="alert" className="flex flex-col items-center gap-3 px-4 py-6 text-center text-sm text-zinc-300">
+              Não deu para carregar os avisos. Confira a internet.
+              <Button type="button" variant="secundario" onClick={() => void load()}>
+                Tentar de novo
+              </Button>
+            </div>
+          ) : items === null ? (
             <p className="px-4 py-6 text-center text-sm text-zinc-300">Carregando…</p>
           ) : items.length === 0 ? (
             <p className="px-4 py-6 text-center text-sm text-zinc-300">

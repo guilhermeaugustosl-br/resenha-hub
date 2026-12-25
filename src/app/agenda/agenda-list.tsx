@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import { copyAgendaToTomorrow, setAllAgendaVotes, toggleAgendaVote } from "@/app/actions/agenda";
 import { Icon } from "@/components/icons";
@@ -192,8 +193,15 @@ export function AgendaList({
     setBusy(what);
     startTransition(async () => {
       setMarks(change);
-      const r = await action();
-      if (r.error) setError(r.error);
+      try {
+        const r = await action();
+        if (r.error) setError(r.error);
+      } catch (e) {
+        // Sessão caiu: deixa o Next levar para o login.
+        unstable_rethrow(e);
+        // A marcação volta sozinha ao que estava; a página continua no lugar.
+        setError("Não deu para falar com o site. Confira a internet e tente de novo.");
+      }
       setBusy(null);
     });
   };
