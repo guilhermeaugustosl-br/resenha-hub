@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import { FUNDOS, fundoDoMapa } from "./fundos";
 
 /** Tempo de cada cenário, e quanto antes da troca o próximo é baixado. */
-const TROCA = 14_000;
-const ANTES = 4_000;
+const TROCA = 6_000;
+const ANTES = 3_000;
 
 type Cena = { mapa: string; entrou: boolean };
 

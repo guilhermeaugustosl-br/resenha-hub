@@ -28,6 +28,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Cenários de /lobbies voltam a cada minuto: não pergunta de novo ao servidor. Trocou a foto, troque o nome.
+      {
+        source: "/maps/fundo/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       // Service worker dos avisos: sempre a versão mais nova.
       {
         source: "/sw.js",
