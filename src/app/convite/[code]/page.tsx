@@ -46,7 +46,7 @@ export default async function InvitePage({ params }: PageProps<"/convite/[code]"
                 </>
               )}
             </p>
-            <SignupForm code={code} request={request} />
+            <SignupForm code={code} request={request} confirms={!request && emailConfirmationRequired()} />
           </>
         ) : pending ? (
           <>

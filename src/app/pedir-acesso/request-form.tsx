@@ -6,12 +6,19 @@ import { requestAccess } from "@/app/actions/access-requests";
 import type { FormState } from "@/app/actions/types";
 import { LINK } from "@/components/data";
 import { keepValues } from "@/components/keep-form";
+import { SpamNote } from "@/components/spam-note";
 import { Alert, Button, Field } from "@/components/ui";
 
 export function RequestForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(requestAccess, {});
   const f = state.fields ?? {};
-  if (state.ok) return <Alert kind="ok">{state.ok}</Alert>;
+  if (state.ok)
+    return (
+      <div className="flex flex-col gap-3">
+        <Alert kind="ok">{state.ok}</Alert>
+        <SpamNote />
+      </div>
+    );
   return (
     <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-4">
       <p className="text-sm text-zinc-300">
@@ -20,6 +27,7 @@ export function RequestForm() {
       {state.error && <Alert kind="error">{state.error}</Alert>}
       <Field label="Nick" name="nickname" required maxLength={24} autoComplete="nickname" error={f.nickname} hint="O que a galera conhece. Dá para mudar depois." />
       <Field label="E-mail" name="email" type="email" required autoComplete="email" error={f.email} hint="O link chega aqui. Só os admins veem." />
+      <SpamNote />
       <Field label="Recado" name="message" maxLength={200} error={f.message} hint="Opcional. Quem te chamou? Ajuda o admin a saber quem é você." />
       {/* Armadilha para robô: pessoas e leitores de tela não passam por aqui. */}
       <div aria-hidden className="hidden">

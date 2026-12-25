@@ -18,6 +18,7 @@ async function pedir(page: Page, nick: string, email: string, recado = "") {
   await page.getByLabel("Recado").fill(recado);
   await page.getByRole("button", { name: "Enviar pedido" }).click();
   await expect(page.getByText("Pedido enviado!")).toBeVisible();
+  await expect(page.getByText("dê uma olhada no spam")).toBeVisible();
 }
 
 test("visitante pede acesso pelo celular", async ({ browser }) => {
