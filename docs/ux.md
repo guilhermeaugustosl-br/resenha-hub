@@ -48,16 +48,17 @@ tempo real das entradas, opções no menu, "reduzir movimento").
 
 A abertura com a mira (`splash.tsx`) aparece uma vez por sessão e não bloqueia a página.
 
-## Cenários de `/lobbies`
+## Cenários de `/lobbies` e da sala do lobby
 
-Atrás da lista, mapas e cenas de jogo se revezam a cada 6 s: o próximo esmaece por cima em 1 s (`src/app/lobbies/fundo-mapas.tsx`).
+Atrás da página, mapas e cenas de jogo se revezam a cada 6 s: o próximo esmaece por cima em 1 s (`src/app/lobbies/fundo-mapas.tsx`).
 É a única coisa do site que muda sem ninguém tocar, por isso nada na frente se move. Passa dos 300 ms de propósito (pedido do Gui, 25/12): ninguém espera por ela.
 
 - A visita começa com um cenário, e o próximo só é baixado 3 s antes de entrar. Nunca há mais de dois na página.
 - Para com a aba escondida. Com "reduzir movimento" ou economia de dados, fica no primeiro.
 - Mapas e cenas (`jogo-*`) se intercalam. Cena nova: sem HUD, sem nome de jogador e sem logo.
-- Cena de jogo é um clipe mudo em câmera lenta (7 s, até 1,3 MB; no celular, até 0,6 MB), já no tom do site.
-  A foto de mesmo nome entra no lugar com internet lenta ou se o clipe não tocar. Mapa é foto, que se afasta devagar.
+- Cada cenário é um clipe mudo de 7 s (até 1,3 MB; no celular, até 0,6 MB), já no tom do site. Mapa é um voo de câmera.
+  A foto de mesmo nome entra no lugar com internet lenta ou se o clipe não tocar.
+- Na sala, o fundo fica parado durante o draft e o veto: são telas com relógio e escolha de mapa.
 - Imagens em `public/maps/fundo`: 1920x1080 e um recorte em pé de 720x1080 para o celular. Ordem em `fundos.ts`.
 - O texto direto sobre o fundo precisa de contraste 4,5:1 no cenário mais claro. Clarear o véu
   (`--sombreado` de `.ambiente-mapas`) pede medir de novo.
