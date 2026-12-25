@@ -872,6 +872,14 @@ dialog {
   }
 }
 
+/* Barra presa embaixo (seleção da Agenda): o foco do teclado e o fim da página param acima dela. */
+html:has([data-barra-fixa]) {
+  scroll-padding-bottom: 9rem;
+}
+html:has([data-barra-fixa]) body > footer {
+  margin-bottom: 5rem;
+}
+
 /* Busca em tela cheia no celular: a página de trás não rola junto. */
 @media (width < 48rem) {
   html:has(.busca-tela[open]) {

@@ -155,7 +155,7 @@ test("agenda: escolher vários e salvar de uma vez, e copiar para amanhã, no ce
     // Trocar de dia e voltar não perde a seleção.
     if (weekOf(hoje).includes(amanha)) {
       const faixa = p.getByRole("navigation", { name: "Semana" });
-      await faixa.locator('ul a[href="/agenda"]').click();
+      await faixa.locator(`ul a[href="${agendaHref(hoje)}"]`).click();
       await expect(p.getByRole("heading", { name: "Mix hoje" })).toBeVisible();
       await expect(barra).toHaveCount(0);
       await faixa.locator(`ul a[href="/agenda?dia=${amanha}"]`).click();
@@ -284,6 +284,56 @@ test("na hora cheia a Agenda se atualiza sozinha, para o horário aparecer fecha
     await p.clock.runFor(8000);
     await expect(linha.getByText("Faltam 9 pessoas")).toBeVisible();
     await p.context().close();
+  } finally {
+    await sql`delete from availability_votes`;
+    await sql.end();
+  }
+});
+
+test("grade: recarregar não perde a escolha, e dois aparelhos não desfazem o voto um do outro", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const bala = players[1];
+  const amanha = addDays(brNow().day, 1);
+  const barra = (p: Page) => p.getByRole("region", { name: "Mudanças não salvas" });
+  const votos = async () =>
+    (await sql`select hour from availability_votes v join players p on p.id = v.player_id where day = ${amanha} and nickname = ${bala.nick} order by hour`).map((r) => r.hour);
+  try {
+    await sql`delete from availability_votes`;
+    const [a, b] = [await login(browser, bala), await login(browser, bala)];
+    a.on("dialog", (d) => d.accept());
+    for (const p of [a, b]) await p.goto(`/agenda?dia=${amanha}`);
+
+    // Recarregar com a escolha pendente: ela continua ali, e nada foi gravado.
+    await cell(a, 18).click();
+    await a.reload();
+    await expect(barra(a)).toContainText("1 mudança sem salvar");
+    expect(await votos()).toEqual([]);
+
+    // Os dois salvam por cima: os pedidos se somam.
+    await cell(b, 22).click();
+    await Promise.all([save(a).click(), save(b).click()]);
+    await expect.poll(votos).toEqual([18, 22]);
+
+    // O outro aparelho marcou 16h; nesta tela atrasada, "Marcar 16h" mantém marcado.
+    await rowOf(a, 16).click();
+    await rowOf(b, 16).click();
+    await b.getByRole("button", { name: "Marcar 16h", exact: true }).click();
+    await expect.poll(votos).toEqual([16, 18, 22]);
+    await a.getByRole("button", { name: "Marcar 16h", exact: true }).click();
+    await expect(a.getByRole("button", { name: "Desmarcar 16h" })).toBeEnabled();
+    expect(await votos()).toEqual([16, 18, 22]);
+
+    // Tocar e voltar atrás não deixa pedido escondido contra o voto que chegou depois.
+    await cell(a, 20).click();
+    await cell(a, 20).click();
+    await cell(b, 20).click();
+    await save(b).click();
+    await expect.poll(votos).toEqual([16, 18, 20, 22]);
+    await a.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(cell(a, 20)).toHaveAttribute("aria-pressed", "true");
+    await expect(barra(a)).toHaveCount(0);
+    await a.context().close();
+    await b.context().close();
   } finally {
     await sql`delete from availability_votes`;
     await sql.end();
