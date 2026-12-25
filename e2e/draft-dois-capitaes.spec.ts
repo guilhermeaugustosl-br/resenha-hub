@@ -291,12 +291,11 @@ test("escolha atrasada: o pedido de uma vez que passou não vale na vez seguinte
     await pickButton(p).click();
   }
   await expect(myTurn(onPage)).toBeVisible();
-  const answer = slow.waitForResponse((r) => r.request().method() === "POST" && !!r.request().postData()?.includes("playerId"));
   release();
-  await (await answer).finished();
+  // O aviso na tela é a resposta do servidor: daqui em diante o banco pode ser conferido.
+  await expect(slow.getByText("Esta escolha chegou atrasada")).toBeVisible();
   await checkDb(2);
   expect(await freeInDb()).toContain(late);
-  await expect(slow.getByText("Esta escolha chegou atrasada")).toBeVisible();
   // A vez continua com ele, e a escolha feita agora vale.
   await sameEverywhere(2, [a, b, watcher, org, slow]);
   await select(onPage, "first");
