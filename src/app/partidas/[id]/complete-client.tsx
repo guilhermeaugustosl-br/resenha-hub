@@ -5,22 +5,23 @@ import { useActionState, useEffect } from "react";
 import { fillComplete, requestComplete } from "@/app/actions/complete";
 import type { FormState } from "@/app/actions/types";
 import { SubmitButton } from "@/components/submit-button";
+import { buttonClass } from "@/components/ui";
 
 /** Capitão ou admin: abre a vaga de quem não está no servidor. */
 export function RequestCompleteButton({ matchId, playerId }: { matchId: string; playerId: string }) {
   const [state, action] = useActionState<FormState, FormData>(requestComplete, {});
   return (
-    <form action={action} className="flex flex-col items-end">
+    <form action={action} className="flex shrink-0 flex-col items-end">
       <input type="hidden" name="matchId" value={matchId} />
       <input type="hidden" name="playerId" value={playerId} />
       <SubmitButton
         pending="Pedindo…"
-        className="min-h-9 rounded-md border border-amber-600/70 px-2.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/10"
+        className={`${buttonClass("secundario")} px-3! text-base!`}
       >
         Pedir complete
       </SubmitButton>
       {state.error && (
-        <span role="alert" className="mt-1 text-xs text-red-400">
+        <span role="alert" className="mt-1 text-meta text-ruim">
           {state.error}
         </span>
       )}
@@ -40,12 +41,12 @@ export function FillCompleteButton({ substitutionId, label }: { substitutionId: 
       <input type="hidden" name="substitutionId" value={substitutionId} />
       <SubmitButton
         pending="Entrando…"
-        className="btn btn-glow min-h-11 rounded-md bg-amber-500 px-5 text-zinc-950 hover:bg-amber-400"
+        className={buttonClass()}
       >
         {label}
       </SubmitButton>
       {state.error && (
-        <span role="alert" className="text-sm text-red-400">
+        <span role="alert" className="text-sm text-ruim">
           {state.error}
         </span>
       )}

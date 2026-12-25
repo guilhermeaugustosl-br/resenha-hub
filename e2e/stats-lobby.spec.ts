@@ -129,7 +129,7 @@ test("lobby: funções e card de stats pelo mouse e teclado", async () => {
   await expect(row(bala.nick)).toHaveCSS("opacity", "1");
   const kd = card.locator('[data-metric="K/D"]');
   await expect(kd).toContainText("1,50");
-  await expect(kd.locator("div").nth(1)).toHaveClass(/text-emerald-400/);
+  await expect(kd.locator("div").nth(1)).toHaveClass(/text-ok/);
   await expect(card).toContainText("90,0"); // ADR
   await expect(card).toContainText("50,0%"); // HS%
   // Continua aberto com o mouse no próprio card; some ao sair dos dois.
@@ -148,7 +148,7 @@ test("lobby: funções e card de stats pelo mouse e teclado", async () => {
   await expect(cc).toBeVisible();
   const ckd = cc.locator('[data-metric="K/D"]');
   await expect(ckd).toContainText("0,50");
-  await expect(ckd.locator("div").nth(1)).toHaveClass(/text-red-400/);
+  await expect(ckd.locator("div").nth(1)).toHaveClass(/text-ruim/);
   await o.keyboard.press("Escape");
   await expect(cc).toBeHidden();
   await expect(btn).toBeFocused();
@@ -157,7 +157,7 @@ test("lobby: funções e card de stats pelo mouse e teclado", async () => {
   await o.getByRole("button", { name: `Ver stats de ${dentinho.nick}` }).click();
   const dc = o.getByRole("dialog", { name: `Stats de ${dentinho.nick}` });
   await expect(dc).toContainText("Amostra pequena");
-  await expect(dc.locator('[data-metric="K/D"] div').nth(1)).toHaveClass(/text-zinc-500/);
+  await expect(dc.locator('[data-metric="K/D"] div').nth(1)).toHaveClass(/text-zinc-400/);
   await o.keyboard.press("Escape");
 
   // Sem partidas: nada inventado.

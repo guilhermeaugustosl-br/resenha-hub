@@ -1,6 +1,7 @@
 import { Delta, MY_ROW, TableBox } from "@/components/data";
 import { finishMatch, saveMapScore } from "@/app/actions/lobbies";
 import { SubmitButton } from "@/components/submit-button";
+import { Alert, buttonClass } from "@/components/ui";
 import { displayRating, toRp } from "@/lib/balance";
 import { mapsWon, seriesWinner } from "@/lib/result";
 import type { Format, Team } from "@/lib/veto";
@@ -47,27 +48,25 @@ export function Result(p: Props) {
   const preview = seriesWinner(p.format, p.maps);
   const hasStats = p.players.some((pl) => pl.kills !== null);
   const input =
-    "min-h-10 w-14 shrink-0 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-center text-base tabular-nums";
+    "min-h-11 w-20 sm:w-16 shrink-0 rounded-controle border border-linha-campo bg-zinc-950 px-2 text-center text-base text-zinc-100 tabular-nums focus:border-amber-500";
 
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="section-title text-lg">Resultado</h2>
-        <span className="text-xl font-bold tabular-nums sm:text-2xl">
+        <h2 className="section-title text-xl">Resultado</h2>
+        <span className="min-w-0 font-display text-xl leading-tight font-bold wrap-anywhere text-zinc-100 tabular-nums sm:text-2xl">
           {p.teamName.A} {won.A} x {won.B} {p.teamName.B}
         </span>
       </div>
 
       {p.finished && !p.winner && (
-        <p className="rounded-xl border border-red-800 bg-red-950/40 px-4 py-3 text-sm text-red-300">
-          Partida anulada pelo admin: não vale para RP, ranking, stats nem temporada.
-        </p>
+        <Alert kind="info">Partida anulada pelo admin: não vale para RP, ranking, stats nem temporada.</Alert>
       )}
       {p.finished && p.winner && (
-        <p className="rounded-xl border border-emerald-700 bg-emerald-500/10 px-4 py-3 font-semibold">
+        <p className="painel px-4 py-3 text-base font-semibold text-zinc-100">
           Vitória do Time {p.teamName[p.winner]}!
           {p.practice && (
-            <span className="block text-sm font-normal text-zinc-400">
+            <span className="block text-sm font-normal text-zinc-300">
               Treino: não mexeu em RP, ranking nem temporada.
             </span>
           )}
@@ -78,9 +77,9 @@ export function Result(p: Props) {
         {p.maps.map((m) => (
           <li
             key={m.order}
-            className="flex flex-col gap-2 rounded-lg border border-zinc-800 px-3 py-2 sm:flex-row sm:items-center sm:gap-3"
+            className="painel flex min-h-14 flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center"
           >
-            <span className="font-semibold sm:w-28">
+            <span className="font-display text-lg leading-tight font-bold text-zinc-100 uppercase sm:w-32">
               {m.order}. {m.name}
             </span>
             {p.canEdit ? (
@@ -90,47 +89,51 @@ export function Result(p: Props) {
               >
                 <input type="hidden" name="id" value={p.lobbyId} />
                 <input type="hidden" name="order" value={m.order} />
-                {/* No celular: Time A [13] x [9] Time B numa linha, Salvar embaixo. */}
-                <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
-                  <label
-                    className="min-w-0 flex-1 truncate text-right text-sm text-zinc-400"
-                    htmlFor={`a-${m.order}`}
-                  >
-                    {p.teamName.A}
-                  </label>
-                  <input
-                    id={`a-${m.order}`}
-                    name="scoreA"
-                    type="number"
-                    min={0}
-                    max={99}
-                    inputMode="numeric"
-                    defaultValue={m.scoreA ?? ""}
-                    required
-                    className={input}
-                  />
-                  <span className="text-zinc-400" aria-hidden>
+                {/* No celular o nome do time fica em cima do placar dele, e o Salvar embaixo. */}
+                <div className="flex w-full min-w-0 items-end gap-3 sm:w-auto sm:flex-1 sm:items-center">
+                  <div className="flex min-w-0 flex-1 flex-col items-center gap-1 sm:flex-row sm:gap-2 sm:justify-end">
+                    <label
+                      className="max-w-full min-w-0 text-center text-sm leading-tight wrap-anywhere text-zinc-300 sm:text-right"
+                      htmlFor={`a-${m.order}`}
+                    >
+                      {p.teamName.A}
+                    </label>
+                    <input
+                      id={`a-${m.order}`}
+                      name="scoreA"
+                      type="number"
+                      min={0}
+                      max={99}
+                      inputMode="numeric"
+                      defaultValue={m.scoreA ?? ""}
+                      required
+                      className={input}
+                    />
+                  </div>
+                  <span className="pb-2.5 text-zinc-300 sm:pb-0" aria-hidden>
                     x
                   </span>
-                  <input
-                    id={`b-${m.order}`}
-                    name="scoreB"
-                    type="number"
-                    min={0}
-                    max={99}
-                    inputMode="numeric"
-                    defaultValue={m.scoreB ?? ""}
-                    required
-                    className={input}
-                  />
-                  <label
-                    className="min-w-0 flex-1 truncate text-sm text-zinc-400"
-                    htmlFor={`b-${m.order}`}
-                  >
-                    {p.teamName.B}
-                  </label>
+                  <div className="flex min-w-0 flex-1 flex-col items-center gap-1 sm:flex-row sm:gap-2 sm:flex-row-reverse sm:justify-end">
+                    <label
+                      className="max-w-full min-w-0 text-center text-sm leading-tight wrap-anywhere text-zinc-300 sm:text-left"
+                      htmlFor={`b-${m.order}`}
+                    >
+                      {p.teamName.B}
+                    </label>
+                    <input
+                      id={`b-${m.order}`}
+                      name="scoreB"
+                      type="number"
+                      min={0}
+                      max={99}
+                      inputMode="numeric"
+                      defaultValue={m.scoreB ?? ""}
+                      required
+                      className={input}
+                    />
+                  </div>
                 </div>
-                <SubmitButton pending="Salvando…" className="min-h-10 w-full rounded-md border border-zinc-700 px-3 py-1.5 text-sm btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300 sm:w-auto">
+                <SubmitButton pending="Salvando…" className={`w-full sm:w-auto ${buttonClass("secundario")}`}>
                   Salvar
                 </SubmitButton>
               </form>
@@ -146,16 +149,16 @@ export function Result(p: Props) {
       {p.canEdit && (
         <form
           action={finishMatch}
-          className="flex flex-wrap items-center gap-3"
+          className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4"
         >
           <input type="hidden" name="id" value={p.lobbyId} />
           <SubmitButton pending="Encerrando…"
             disabled={!preview}
-            className="rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className={`shrink-0 ${buttonClass()}`}
           >
             Encerrar partida
           </SubmitButton>
-          <span className="text-sm text-zinc-400">
+          <span className="text-sm text-zinc-300">
             {preview
               ? `Vencedor: Time ${p.teamName[preview]}. ${
                   p.practice

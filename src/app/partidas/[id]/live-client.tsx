@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { pollMatchServer } from "@/app/actions/matchzy";
+import { Icon } from "@/components/icons";
+import { Button } from "@/components/ui";
 
 /**
  * Lê o servidor enquanto a página está aberta, também com a aba em segundo
@@ -48,17 +50,18 @@ export function ServerPoller({ matchId, active }: { matchId: string; active: boo
 export function CopyButton({ text, label = "Copiar" }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <button
+    <Button
+      variant="secundario"
       type="button"
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
-      className="rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-semibold text-zinc-200 hover:border-amber-500 hover:text-amber-300"
+      className="shrink-0"
     >
       {copied ? "Copiado" : label}
-    </button>
+    </Button>
   );
 }
 
@@ -122,20 +125,23 @@ export function JoinServer({
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-emerald-600/60 bg-emerald-500/5 p-4 sm:p-5">
+    <section className="painel-destaque flex flex-col gap-4 p-4 sm:p-6">
       <a ref={anchor} href={steamUrl} className="hidden" aria-hidden tabIndex={-1}>
         abrir
       </a>
-      <div className="flex flex-wrap items-center gap-4">
-        <button
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <Button
+          variant={connected ? "confirmar" : "principal"}
+          size="lg"
           type="button"
           onClick={start}
           disabled={trying || connected}
-          className="rounded-xl bg-emerald-500 px-6 py-3 font-display text-2xl font-bold tracking-wide text-zinc-950 uppercase shadow-[0_0_30px_-8px_rgb(52_211_153/0.8)] hover:bg-emerald-400 disabled:opacity-60"
+          className={`shrink-0 ${connected ? "disabled:opacity-100" : ""}`}
         >
-          {connected ? "Conectado ✔" : trying ? "Conectando…" : "Partida liberada"}
-        </button>
-        <p className="min-w-0 flex-1 text-sm text-zinc-300" aria-live="polite">
+          {connected && <Icon name="ok" className="size-6" />}
+          {connected ? "Conectado" : trying ? "Conectando…" : "Partida liberada"}
+        </Button>
+        <p className="min-w-0 flex-1 text-base text-zinc-100" aria-live="polite">
           {connected
             ? "O servidor confirmou: você está dentro. No aquecimento, digite .ready no chat quando estiver pronto."
             : trying
@@ -146,43 +152,44 @@ export function JoinServer({
         </p>
       </div>
       {!connected && (
-        <p className="text-xs text-zinc-400">
+        <p className="text-sm text-zinc-300">
           Ao entrar, você vai direto para o seu time
           {mySide ? (
             <>
               {" "}
-              (<strong className="text-cream">{mySide}</strong>)
+              (<strong className="font-semibold text-zinc-100">{mySide}</strong>)
             </>
           ) : null}
           . Se a tela de times aparecer, é só esperar 1 segundo. Não dá para trocar de lado.
         </p>
       )}
       {!clientsKnown && startedAt && !connected && (
-        <p className="text-xs text-zinc-500">
+        <p className="text-sm text-zinc-300">
           O servidor não está informando quem entrou agora, então o site não confirma a conexão. Confira dentro do jogo.
         </p>
       )}
       {timedOut && (
-        <div role="alert" className="flex flex-col gap-2 rounded-lg border border-amber-700/60 bg-amber-500/5 p-3 text-sm text-zinc-300">
-          <strong className="text-amber-300">O servidor ainda não viu você entrar.</strong>
-          <ul className="list-disc pl-5 text-zinc-400">
+        <div role="alert" className="flex flex-col gap-3 rounded-controle border border-ruim/50 bg-zinc-950 p-4 text-sm text-zinc-100">
+          <strong className="font-semibold text-ruim">O servidor ainda não viu você entrar.</strong>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-zinc-300">
             <li>Confira se a Steam está aberta e logada na conta do SteamID do seu perfil.</li>
             <li>Se o CS2 não abriu, abra o jogo e cole no console:</li>
           </ul>
-          <div className="flex gap-2">
-            <code className="flex-1 overflow-x-auto rounded-md bg-zinc-950 px-3 py-2 font-mono text-xs">{command}</code>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <code className="min-w-0 flex-1 rounded-controle border border-zinc-700 bg-zinc-900 px-3 py-2 font-mono text-sm wrap-anywhere">{command}</code>
             <CopyButton text={command} />
           </div>
-          <button
+          <Button
+            variant="secundario"
             type="button"
             onClick={() => {
               sessionStorage.removeItem(key);
               setStartedAt(null);
             }}
-            className="self-start text-sm font-semibold text-emerald-400 hover:text-emerald-300"
+            className="self-start"
           >
             Tentar de novo
-          </button>
+          </Button>
         </div>
       )}
     </section>

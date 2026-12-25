@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/icons";
 import { TourHost } from "@/components/tour";
 import { Button } from "@/components/ui";
 import { autoStartTour, dismissInvite, startTour, useTour } from "@/lib/tour-store";
@@ -80,7 +81,7 @@ export function HelpMenu({ role, ts, newPlayerId }: { role: Role; ts: boolean; n
         aria-label="Ajuda e tour guiado"
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="relative flex size-9 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white"
+        className="relative flex size-9 items-center justify-center rounded-full text-zinc-300 after:absolute after:-inset-1 hover:bg-zinc-800 hover:text-zinc-100"
       >
         <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="9" />
@@ -93,16 +94,16 @@ export function HelpMenu({ role, ts, newPlayerId }: { role: Role; ts: boolean; n
         <div
           role="dialog"
           aria-label="Ajuda e tour guiado"
-          className="fixed inset-x-2 top-14 z-30 max-h-[calc(100dvh-8.5rem)] overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 p-3 shadow-2xl sm:absolute sm:inset-x-auto sm:top-11 sm:right-0 sm:w-96"
+          className="fixed inset-x-2 top-14 z-30 max-h-[calc(100dvh-8.5rem)] overflow-y-auto rounded-cartao border border-zinc-700 bg-zinc-950 p-3 shadow-2xl sm:absolute sm:inset-x-auto sm:top-11 sm:right-0 sm:w-96"
         >
-          <p className="px-1 pb-2 font-display text-lg font-bold uppercase text-cream">Tour guiado</p>
+          <p className="px-1 pb-2 font-display text-lg font-bold uppercase text-zinc-100">Tour guiado</p>
           <TourList role={role} ts={ts} here={path} onStart={close} />
           <Link
             href="/ajuda"
             onClick={close}
-            className="mt-3 flex min-h-12 items-center justify-between rounded-lg border-t border-zinc-800 px-3 pt-1 font-semibold text-zinc-200 hover:text-amber-300"
+            className="mt-3 flex min-h-12 items-center justify-between rounded-controle px-3 font-medium text-zinc-100 hover:text-amber-300"
           >
-            Página de Ajuda <span aria-hidden>→</span>
+            Página de Ajuda <Icon name="seta" className="size-4" />
           </Link>
         </div>
       )}

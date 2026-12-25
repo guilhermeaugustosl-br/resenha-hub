@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "@/components/ui";
 import { clearBack, moveTour, pauseTour, skipTour, useTour } from "@/lib/tour-store";
 import { placeCard, stepPath, tourById, type Tour } from "@/lib/tours";
 
@@ -187,7 +188,7 @@ function StepOverlay({ tour, index, dir }: { tour: Tour; index: number; dir: 1 |
       <div
         ref={ring}
         aria-hidden
-        className="absolute hidden rounded-xl border-2 border-amber-400 shadow-[0_0_28px_-2px_rgb(232_159_26/0.75)]"
+        className="absolute hidden rounded-cartao border-2 border-amber-400"
       />
       <div
         ref={card}
@@ -195,19 +196,19 @@ function StepOverlay({ tour, index, dir }: { tour: Tour; index: number; dir: 1 |
         aria-labelledby="tour-titulo"
         aria-describedby="tour-texto"
         tabIndex={-1}
-        className={`absolute top-0 left-0 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl border border-amber-500/50 bg-zinc-900 p-4 text-left shadow-2xl outline-none sm:p-5 ${
+        className={`absolute top-0 left-0 w-[min(22rem,calc(100vw-1.5rem))] rounded-cartao border border-amber-700 bg-zinc-900 p-4 text-left shadow-2xl outline-none sm:p-5 ${
           shown ? "pointer-events-auto rh-pop" : "invisible"
         }`}
       >
         <span ref={arrow} aria-hidden className="absolute hidden size-3.5 rotate-45 bg-amber-500" />
         <div className="relative">
-          <h2 id="tour-titulo" className="text-xl leading-tight font-bold text-cream">
+          <h2 id="tour-titulo" className="text-xl leading-tight font-bold text-zinc-100">
             {step.title}
           </h2>
-          <p id="tour-texto" className="mt-2 text-[0.95rem] leading-relaxed text-zinc-300">
+          <p id="tour-texto" className="mt-2 text-base leading-relaxed text-zinc-200">
             {step.text}
           </p>
-          <div className="mt-4 flex items-center justify-between gap-4 text-sm text-zinc-400">
+          <div className="mt-4 flex items-center justify-between gap-4 text-sm text-zinc-300">
             <span className="tabular-nums">
               {index + 1} / {total}
             </span>
@@ -216,27 +217,18 @@ function StepOverlay({ tour, index, dir }: { tour: Tour; index: number; dir: 1 |
             </span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={index === 0}
-              onClick={() => moveTour(-1)}
-              className="btn min-h-11 rounded-md border border-zinc-600 text-zinc-200 hover:border-amber-500 hover:text-amber-300 disabled:opacity-40"
-            >
+            <Button variant="secundario" type="button" disabled={index === 0} onClick={() => moveTour(-1)}>
               Anterior
-            </button>
-            <button
-              type="button"
-              onClick={next}
-              className="btn min-h-11 rounded-md bg-amber-500 text-zinc-950 hover:bg-amber-400"
-            >
+            </Button>
+            <Button type="button" onClick={next}>
               {last ? "Concluir" : "Próximo"}
-            </button>
+            </Button>
           </div>
           <div className="mt-1 -mb-2 flex justify-between text-sm">
-            <button type="button" onClick={skipTour} className="min-h-10 text-zinc-400 hover:text-zinc-100">
+            <button type="button" onClick={skipTour} className="min-h-11 text-zinc-300 hover:text-zinc-100">
               Pular tour
             </button>
-            <button type="button" onClick={pauseTour} className="min-h-10 font-semibold text-amber-400 hover:text-amber-300">
+            <button type="button" onClick={pauseTour} className="min-h-11 font-medium text-amber-300 hover:text-amber-200">
               Continuar depois
             </button>
           </div>

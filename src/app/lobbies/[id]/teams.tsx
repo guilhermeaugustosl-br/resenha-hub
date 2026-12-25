@@ -8,6 +8,7 @@ import {
 } from "@/app/actions/lobbies";
 import { displayRating, toRp } from "@/lib/balance";
 import { RoleComposition, RoleTags } from "@/components/cs-roles";
+import { buttonClass } from "@/components/ui";
 import { PlayerHoverCard } from "@/components/player-hover-card";
 import type { PlayerCardData } from "@/lib/player-card";
 
@@ -42,14 +43,12 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 function TeamCard({
   label,
-  side,
   players,
   captain,
   win,
   props,
 }: {
   label: string;
-  side: "A" | "B";
   players: TeamPlayer[];
   captain: string | null;
   win: number | null;
@@ -58,32 +57,30 @@ function TeamCard({
   const sorted = [...players].sort(
     (a, b) => displayRating(b.mu, b.sigma) - displayRating(a.mu, a.sigma),
   );
-  const accent =
-    side === "A"
-      ? "border-sky-700/80 bg-gradient-to-b from-[#13222b] to-zinc-900"
-      : "border-amber-700/80 bg-gradient-to-b from-[#261b0d] to-zinc-900";
+  // O time de quem vê fica dourado; o outro, neutro.
+  const mine = players.some((p) => p.playerId === props.meId);
   return (
-    <div className={`rounded-xl border ${accent} p-4`}>
-      <div className="mb-3 flex items-baseline justify-between">
-        <h3 className="font-display text-xl font-bold uppercase text-cream">{label}</h3>
+    <div className={`painel p-4 ${mine ? "border-amber-700" : ""}`}>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h3 className={`min-w-0 font-display text-xl leading-tight font-bold wrap-break-word uppercase ${mine ? "text-amber-300" : "text-zinc-100"}`}>{label}</h3>
         {win !== null && (
-          <span className="text-sm text-zinc-400">chance {pct(win)}</span>
+          <span className="shrink-0 text-sm text-zinc-300">chance {pct(win)}</span>
         )}
       </div>
-      <RoleComposition players={sorted.map((p) => props.cards?.[p.playerId]?.roles ?? NO_ROLES)} className="-mt-1 mb-2" />
-      <ul className="flex flex-col gap-1.5">
+      <RoleComposition players={sorted.map((p) => props.cards?.[p.playerId]?.roles ?? NO_ROLES)} className="mb-2" />
+      <ul className="divide-y divide-zinc-800">
         {sorted.map((p) => (
           <li
             key={p.playerId}
-            className="flex items-center gap-2 rounded-md bg-zinc-900 px-3 py-1.5"
+            className="-mx-2 flex min-h-13 items-center gap-3 rounded-[2px] px-2 py-1.5"
           >
-            <PlayerHoverCard card={props.cards?.[p.playerId]} className="flex-1">
+            <PlayerHoverCard card={props.cards?.[p.playerId]} className="min-w-0 flex-1">
               <span
-                className={`block truncate ${p.playerId === props.meId ? "font-semibold text-amber-400" : ""}`}
+                className={`flex items-center gap-2 text-base font-medium ${p.playerId === props.meId ? "text-amber-300" : "text-zinc-100"}`}
               >
-                {p.nickname}
+                <span className="truncate">{p.nickname}</span>
                 {p.playerId === captain && (
-                  <span className="ml-2 rounded bg-zinc-700 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+                  <span className="shrink-0 rounded-controle bg-superficie-alta px-2 py-0.5 text-meta font-semibold text-zinc-300">
                     capitão
                   </span>
                 )}
@@ -91,17 +88,17 @@ function TeamCard({
               <RoleTags roles={props.cards?.[p.playerId]?.roles ?? NO_ROLES} />
             </PlayerHoverCard>
             <span
-              className="text-xs text-zinc-500 tabular-nums"
+              className="shrink-0 text-sm text-zinc-300 tabular-nums"
               title="RP"
             >
-              {toRp(props.cards?.[p.playerId]?.rating ?? displayRating(p.mu, p.sigma))}
+              {toRp(props.cards?.[p.playerId]?.rating ?? displayRating(p.mu, p.sigma))} RP
             </span>
             {props.editing && !props.draft && props.canPickCaptains && p.playerId !== captain && (
               <form action={setTeamCaptain}>
                 <input type="hidden" name="id" value={props.lobbyId} />
                 <input type="hidden" name="playerId" value={p.playerId} />
                 <button
-                  className="-my-1.5 -mr-2 min-h-9 rounded px-2 text-xs text-zinc-400 hover:text-amber-400"
+                  className="-my-1.5 -mr-2 min-h-11 rounded-controle px-2 text-sm font-medium text-amber-300 hover:text-amber-200"
                   aria-label={`Fazer ${p.nickname} capitão`}
                 >
                   capitão
@@ -127,23 +124,22 @@ export function Teams(props: Props) {
     <input type="hidden" name={name} value={value} />
   );
   const select =
-    "rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-sm";
+    "min-h-11 w-full min-w-0 rounded-controle border border-linha-campo bg-zinc-950 px-3 text-base text-zinc-100 focus:border-amber-500 sm:w-auto sm:flex-1";
 
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="section-title text-lg">Times</h2>
+        <h2 className="section-title text-xl">Times</h2>
         {props.vetoStarts && (
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-zinc-300">
             Começa o veto:{" "}
-            <strong>Time {props.vetoStarts === "A" ? capA : capB}</strong>
+            <strong className="font-semibold text-zinc-100">Time {props.vetoStarts === "A" ? capA : capB}</strong>
           </p>
         )}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <TeamCard
           label={`Time ${capA}`}
-          side="A"
           players={a}
           captain={props.captainA}
           win={winA}
@@ -151,7 +147,6 @@ export function Teams(props: Props) {
         />
         <TeamCard
           label={`Time ${capB}`}
-          side="B"
           players={b}
           captain={props.captainB}
           win={winA === null ? null : 1 - winA}
@@ -160,14 +155,14 @@ export function Teams(props: Props) {
       </div>
 
       {props.editing && (
-        <div className="flex flex-col gap-4 painel p-4">
+        <div className="painel flex flex-col gap-4 p-4 sm:p-6">
           {!props.draft && (
           <form
             action={swapTeamPlayers}
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-col gap-3 sm:flex-row sm:items-center"
           >
             {hidden("id", props.lobbyId)}
-            <span className="text-sm text-zinc-400">Trocar</span>
+            <span className="text-sm font-medium text-zinc-100">Trocar</span>
             <select
               name="fromA"
               className={select}
@@ -179,7 +174,7 @@ export function Teams(props: Props) {
                 </option>
               ))}
             </select>
-            <span className="text-sm text-zinc-400">por</span>
+            <span className="text-sm text-zinc-300">por</span>
             <select
               name="fromB"
               className={select}
@@ -191,7 +186,7 @@ export function Teams(props: Props) {
                 </option>
               ))}
             </select>
-            <SubmitButton className="min-h-10 rounded-md border border-zinc-700 px-3 py-1.5 text-sm btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300">
+            <SubmitButton className={buttonClass("secundario")}>
               Trocar
             </SubmitButton>
           </form>
@@ -199,31 +194,31 @@ export function Teams(props: Props) {
           <div className="flex flex-wrap gap-3">
             <form action={confirmTeams}>
               {hidden("id", props.lobbyId)}
-              <SubmitButton pending="Confirmando…" className="rounded-md bg-amber-500 px-4 py-2 btn btn-glow text-zinc-950 hover:bg-amber-400">
+              <SubmitButton pending="Confirmando…" className={buttonClass()}>
                 Confirmar times
               </SubmitButton>
             </form>
             {!props.draft && (
               <form action={reshuffleTeams}>
                 {hidden("id", props.lobbyId)}
-                <SubmitButton pending="Sorteando…" className="rounded-md border border-zinc-700 px-4 py-2 btn bg-zinc-900/40 hover:border-amber-500 hover:text-amber-300">
+                <SubmitButton pending="Sorteando…" className={buttonClass("secundario")}>
                   Sortear de novo
                 </SubmitButton>
               </form>
             )}
             <form action={undoTeams}>
               {hidden("id", props.lobbyId)}
-              <button className="rounded-md px-4 py-2 text-sm text-zinc-400 hover:text-red-400">
+              <button className={buttonClass("leve")}>
                 Desfazer times
               </button>
             </form>
           </div>
           {props.draft ? (
-            <p className="text-xs text-zinc-500">
+            <p className="text-sm leading-relaxed text-zinc-300">
               Times escolhidos no draft pelos capitães. Para mudar, desfaça e monte de novo.
             </p>
           ) : (
-          <p className="text-xs text-zinc-500">
+          <p className="text-sm leading-relaxed text-zinc-300">
             Os capitães ficam em times opostos e não trocam de time; só eles
             fazem o veto. Os times saem da divisão mais equilibrada pelo RP de cada um.
             Enquanto todo mundo tem RP inicial, o resultado é quase um

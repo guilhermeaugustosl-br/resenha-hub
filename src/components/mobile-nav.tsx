@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logout } from "@/app/actions/auth";
 import { Icon, type IconName } from "@/components/icons";
+import { Button, buttonClass } from "@/components/ui";
 import { InstallAppButton } from "@/components/install-app";
 
 export type NavItem = { href: string; label: string };
@@ -58,7 +59,7 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
           />
-          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-zinc-800 bg-zinc-950 px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] shadow-2xl">
+          <div className="absolute inset-x-0 bottom-0 rounded-t-palco border-t border-zinc-700 bg-zinc-950 px-4 pt-3 pb-[calc(5rem+env(safe-area-inset-bottom))] shadow-2xl">
             <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-zinc-700" />
             <ul className="grid grid-cols-2 gap-2">
               {more.map((m) => (
@@ -66,10 +67,10 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
                   <Link
                     href={m.href}
                     aria-current={isActive(path, m.href) ? "page" : undefined}
-                    className={`flex min-h-12 items-center rounded-lg border px-3 font-display font-semibold uppercase tracking-wider ${
+                    className={`flex min-h-12 items-center rounded-controle border px-3 text-base font-medium ${
                       isActive(path, m.href)
-                        ? "border-amber-500/60 bg-amber-500/10 text-amber-300"
-                        : "border-zinc-800 bg-zinc-900 text-zinc-200"
+                        ? "border-amber-500 bg-amber-500/15 text-amber-300"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-100"
                     }`}
                   >
                     {m.label}
@@ -77,11 +78,11 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavItem[] }) 
                 </li>
               ))}
             </ul>
-            <InstallAppButton className="btn mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-amber-500/60 bg-amber-500/10 font-display font-semibold uppercase tracking-wider text-amber-300" />
+            <InstallAppButton className={`mt-3 w-full ${buttonClass("secundario")}`} />
             <form action={logout} className="mt-3">
-              <button className="btn min-h-11 w-full rounded-lg border border-zinc-800 text-sm text-zinc-400 hover:text-red-300">
+              <Button variant="leve" className="w-full">
                 Sair da conta
-              </button>
+              </Button>
             </form>
           </div>
         </div>

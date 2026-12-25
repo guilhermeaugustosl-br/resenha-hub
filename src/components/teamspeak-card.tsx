@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { moveOnTeamspeak } from "@/app/actions/teamspeak";
 import type { FormState } from "@/app/actions/types";
 import { SubmitButton } from "@/components/submit-button";
+import { buttonClass } from "@/components/ui";
 import type { TsState } from "@/lib/teamspeak-db";
 
 /**
@@ -38,11 +39,11 @@ export function TeamspeakCard({
   const placed = players.filter((p) => state?.placed.includes(p.playerId)).length;
 
   return (
-    <section aria-label="TeamSpeak" className="surface flex flex-col gap-3 p-4">
+    <section aria-label="TeamSpeak" className="painel flex flex-col gap-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="section-title text-lg">TeamSpeak</h2>
+        <h2 className="section-title text-xl">TeamSpeak</h2>
         {state && (
-          <span className="text-sm text-zinc-400">
+          <span className="text-sm text-zinc-300">
             {placed} de {players.length} no canal do time
           </span>
         )}
@@ -51,7 +52,7 @@ export function TeamspeakCard({
       {playing && has(state?.unlinked) && (
         <p className="text-sm text-zinc-300">
           Seu TS ainda não está ligado ao site.{" "}
-          <Link href="/perfil#teamspeak" className="font-semibold text-amber-400 underline">
+          <Link href="/perfil#teamspeak" className="font-semibold text-amber-300 underline underline-offset-4">
             Ligar meu TS
           </Link>
         </p>
@@ -59,29 +60,29 @@ export function TeamspeakCard({
       {playing && has(state?.offline) && (
         <p className="text-sm text-zinc-300">
           Você não estava no TeamSpeak na hora de separar os times.{" "}
-          <a href={joinUrl} className="font-semibold text-amber-400 underline">
+          <a href={joinUrl} className="font-semibold text-amber-300 underline underline-offset-4">
             Abrir o TeamSpeak
           </a>
         </p>
       )}
       {canManage && (offline || unlinked) && (
-        <dl className="flex flex-col gap-1 text-sm text-zinc-400">
+        <dl className="flex flex-col gap-1 text-sm text-zinc-300">
           {offline && (
             <div>
-              <dt className="inline font-semibold text-zinc-300">Fora do TS: </dt>
+              <dt className="inline font-semibold text-zinc-100">Fora do TS: </dt>
               <dd className="inline">{offline}</dd>
             </div>
           )}
           {unlinked && (
             <div>
-              <dt className="inline font-semibold text-zinc-300">Sem TS ligado: </dt>
+              <dt className="inline font-semibold text-zinc-100">Sem TS ligado: </dt>
               <dd className="inline">{unlinked}</dd>
             </div>
           )}
         </dl>
       )}
       {canManage && state?.error && !result.ok && (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-ruim">
           Na última tentativa: {state.error}.
         </p>
       )}
@@ -92,7 +93,7 @@ export function TeamspeakCard({
             <input type="hidden" name="id" value={lobbyId} />
             <SubmitButton
               pending="Movendo…"
-              className="min-h-10 rounded-md border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-200 hover:border-amber-500"
+              className={buttonClass("secundario")}
             >
               Ir para o canal do meu time
             </SubmitButton>
@@ -104,7 +105,7 @@ export function TeamspeakCard({
             <input type="hidden" name="who" value="all" />
             <SubmitButton
               pending="Movendo…"
-              className="min-h-10 rounded-md border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-200 hover:border-amber-500"
+              className={buttonClass("secundario")}
             >
               Separar os times de novo
             </SubmitButton>
@@ -112,12 +113,12 @@ export function TeamspeakCard({
         )}
       </div>
       {result.error && (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-ruim">
           {result.error}
         </p>
       )}
       {result.ok && (
-        <p role="status" className="text-sm text-emerald-300">
+        <p role="status" className="text-sm text-ok">
           {result.ok}
         </p>
       )}

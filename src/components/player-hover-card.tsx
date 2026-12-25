@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { roleLabel } from "@/lib/cs-roles";
@@ -15,6 +14,7 @@ import {
   type Tone,
 } from "@/lib/player-card";
 import { MIN_MATCHES_FOR_AVERAGES } from "@/lib/stats";
+import { MoreLink } from "./data";
 import { PatenteBadge } from "./patente";
 import { PATENTES_VISIVEIS } from "@/lib/patentes";
 import { PlayerAvatar } from "./player-avatar";
@@ -33,10 +33,10 @@ let focusCount = 0;
 const rowOf = (el: HTMLElement) => (el.closest("li") as HTMLElement | null) ?? el;
 
 const toneClass: Record<Tone, string> = {
-  pos: "text-emerald-400",
-  neg: "text-red-400",
-  neutral: "text-cream",
-  muted: "text-zinc-500",
+  pos: "text-ok",
+  neg: "text-ruim",
+  neutral: "text-zinc-100",
+  muted: "text-zinc-400",
 };
 
 const n1 = (x: number) => x.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -184,7 +184,7 @@ export function PlayerHoverCard({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => (open ? hide() : show())}
-        className={`relative -my-1 flex size-8 after:absolute after:-inset-1.5 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${open ? "bg-amber-500/20 text-amber-300" : "text-zinc-500 hover:bg-zinc-800 hover:text-amber-300"}`}
+        className={`relative -my-1 flex size-8 after:absolute after:-inset-1.5 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors ${open ? "bg-amber-500/20 text-amber-300" : "text-zinc-400 hover:bg-zinc-800 hover:text-amber-300"}`}
       >
         <svg aria-hidden viewBox="0 0 16 16" className="size-4" fill="currentColor">
           <rect x="2" y="8" width="3" height="6" rx="1" />
@@ -203,7 +203,7 @@ export function PlayerHoverCard({
             onPointerEnter={(e) => e.pointerType === "mouse" && clear()}
             onPointerLeave={leave}
             style={{ top: pos.top, left: pos.left, width: PANEL_W }}
-            className="rh-pop fixed z-50 rounded-xl border border-amber-500/30 bg-zinc-950 p-3 text-left text-zinc-100 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8),0_0_0_1px_rgb(232_159_26/0.08)]"
+            className="rh-pop fixed z-50 painel px-4 pt-3 pb-2 text-left text-zinc-100 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)]!"
           >
             <CardBody card={card} />
           </div>,
@@ -215,9 +215,9 @@ export function PlayerHoverCard({
 
 function Metric({ label, value, tone, hint }: { label: string; value: string; tone: Tone; hint?: string }) {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/70 px-2 py-1.5" title={hint} data-metric={label}>
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">{label}</div>
-      <div className={`font-display text-lg leading-tight font-bold tabular-nums ${toneClass[tone]}`}>{value}</div>
+    <div className="-mt-px -ml-px border-t border-l border-zinc-700 px-3 py-1" title={hint} data-metric={label}>
+      <div className="text-meta text-zinc-300">{label}</div>
+      <div className={`font-display text-xl leading-tight font-bold tabular-nums ${toneClass[tone]}`}>{value}</div>
     </div>
   );
 }
@@ -231,39 +231,39 @@ export function CardBody({ card }: { card: PlayerCardData }) {
   const alt = roleLabel(card.roles.alt);
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-center gap-2.5">
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-3">
         <PlayerAvatar
           nickname={card.nickname}
           url={card.avatarUrl}
-          className="size-10 bg-amber-500 text-lg text-zinc-950 ring-2 ring-amber-500/30"
+          className="size-10 bg-zinc-800 text-lg"
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-cream">{card.nickname}</p>
+          <p className="truncate text-base font-semibold text-zinc-100">{card.nickname}</p>
           {!card.patente ? (
-            <span className="text-xs text-zinc-500">jogador de teste</span>
+            <span className="text-meta text-zinc-400">jogador de teste</span>
           ) : (
             PATENTES_VISIVEIS && <PatenteBadge p={card.patente} />
           )}
         </div>
         <div className="text-right">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">RP</div>
-          <div className="font-display text-2xl leading-none font-bold tabular-nums text-amber-400">{toRp(card.rating)}</div>
+          <div className="text-meta text-zinc-300">RP</div>
+          <div className="font-display text-2xl leading-none font-bold tabular-nums text-amber-300">{toRp(card.rating)}</div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5 text-xs">
-        <div className="rounded-lg border border-zinc-800 px-2 py-1">
-          <div className="text-[10px] uppercase tracking-wider text-zinc-500">Principal</div>
-          <div className={main ? "font-semibold text-amber-300" : "text-zinc-600"}>{main ?? "não informada"}</div>
+      <dl className="grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <dt className="text-meta text-zinc-300">Principal</dt>
+          <dd className={main ? "font-medium text-zinc-100" : "text-zinc-400"}>{main ?? "não informada"}</dd>
         </div>
-        <div className="rounded-lg border border-zinc-800 px-2 py-1">
-          <div className="text-[10px] uppercase tracking-wider text-zinc-500">Secundária</div>
-          <div className={alt ? "font-semibold text-zinc-200" : "text-zinc-600"}>{alt ?? "—"}</div>
+        <div>
+          <dt className="text-meta text-zinc-300">Secundária</dt>
+          <dd className={alt ? "font-medium text-zinc-100" : "text-zinc-400"}>{alt ?? "—"}</dd>
         </div>
-      </div>
+      </dl>
 
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-2 overflow-hidden rounded-controle border border-zinc-700">
         <Metric label="K/D" value={has && t.kd !== null ? n2(t.kd) : "–"} tone={kdTone(t.kd, sample)} hint="Referência: 1,00" />
         <Metric
           label="ADR"
@@ -285,24 +285,24 @@ export function CardBody({ card }: { card: PlayerCardData }) {
         />
       </div>
 
-      <p className="text-[11px] leading-snug text-zinc-500">
+      <p className="text-meta text-zinc-300">
         {card.played === 0 ? (
           "Ainda sem partidas válidas."
         ) : (
           <>
             {card.played} {card.played === 1 ? "partida válida" : "partidas válidas"}
-            {card.statMatches < card.played && ` · K/D, ADR e HS% de ${card.statMatches} com stats do servidor`}
+            {card.statMatches < card.played && `, K/D, ADR e HS% de ${card.statMatches} com stats do servidor`}
             {sample === "small" && (
-              <span className="block text-amber-300/80">
+              <span className="block text-amber-300">
                 Amostra pequena: médias valem a partir de {MIN_MATCHES_FOR_AVERAGES} partidas com stats.
               </span>
             )}
           </>
         )}
       </p>
-      <Link href={`/jogadores/${card.id}`} className="text-xs font-semibold text-amber-400 hover:text-amber-300">
-        Ver perfil completo →
-      </Link>
+      <MoreLink href={`/jogadores/${card.id}`} className="-my-1.5 self-start">
+        Ver perfil completo
+      </MoreLink>
     </div>
   );
 }
