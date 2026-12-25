@@ -23,7 +23,7 @@ import { checkinBlocker, refreshCheckinIfDue, type AnyDb } from "@/lib/lobby-db"
 import { refreshVetoTx } from "@/lib/veto-db";
 import { getSettings } from "@/lib/penalties-db";
 import { canManageLobby, canPickCaptains, hasRole } from "@/lib/permissions";
-import { turnDeadline, type Action, type PlayMap } from "@/lib/veto";
+import { turnDeadline, turnId, type Action, type PlayMap } from "@/lib/veto";
 import { Checkin } from "./checkin";
 import { MakeTeams } from "./make-teams";
 import { ConfirmButton } from "./confirm-button";
@@ -495,6 +495,7 @@ export default async function LobbyPage({
           canOverride={canManage}
           open={l.status === "veto"}
           played={played}
+          turn={turnId(match.vetoTurnStartedAt)}
           turnSeconds={match.vetoTurnSeconds}
           deadline={
             l.status === "veto"

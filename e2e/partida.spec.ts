@@ -91,6 +91,51 @@ test("MD1: lobby → check-in → times → veto → placar → ranking", async 
     await expect(org.getByRole("heading", { name: "Veto de mapas" })).toBeVisible();
   });
 
+  await test.step("veto: o ban preso de uma vez que passou não vale na vez seguinte", async () => {
+    const vez = org.getByText(/^Vez do Time /);
+    /** Página do capitão da vez, já com os botões na tela. */
+    const daVez = async (nick: string) => {
+      const p = pageOf(nick);
+      await p.goto(lobby);
+      await expect(p.getByRole("button", { name: /^Banir / }).first()).toBeVisible();
+      return p;
+    };
+    const [c1, c2] = (await vez.textContent())!.startsWith(`Vez do Time ${players[0].nick}:`)
+      ? [players[0].nick, squad[0].nick]
+      : [squad[0].nick, players[0].nick];
+    // Na segunda aba do capitão da vez, o toque em Banir fica preso no caminho.
+    const slow = await pageOf(c1).context().newPage();
+    await slow.goto(lobby);
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    let stuck = false;
+    await slow.route("**/lobbies/*", async (route) => {
+      if (route.request().method() === "POST" && route.request().postData()?.includes("mapId")) {
+        stuck = true;
+        await held;
+      }
+      await route.continue();
+    });
+    const lateBan = slow.getByRole("button", { name: /^Banir / }).last();
+    const lateName = (await lateBan.getAttribute("aria-label"))!;
+    await lateBan.click();
+    await expect.poll(() => stuck).toBe(true);
+    // A vez dele e a do outro capitão passam, e volta a ser a vez dele.
+    for (const nick of [c1, c2]) {
+      const p = await daVez(nick);
+      await p.getByRole("button", { name: /^Banir / }).first().click();
+      await expect(p.getByText("Aguardando o capitão.", { exact: false })).toBeVisible();
+    }
+    release();
+    await expect(slow.getByText("Esta jogada chegou atrasada", { exact: false })).toBeVisible();
+    // Só os dois bans de verdade valeram; o mapa do pedido preso segue livre.
+    const again = await daVez(c1);
+    await expect(again.getByText(/^banido por /)).toHaveCount(2);
+    await expect(again.getByRole("button", { name: lateName })).toBeVisible();
+    await slow.close();
+    await org.goto(lobby);
+  });
+
   await test.step("capitães fazem o veto do MD1", async () => {
     await playVeto(org, pageOf, lobby);
     await expect(org.getByRole("heading", { name: "Mapas da partida" })).toBeVisible();

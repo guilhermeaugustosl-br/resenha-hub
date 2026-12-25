@@ -13,7 +13,7 @@ import {
   setVetoTimerTx,
   vetoMoveTx,
 } from "./veto-db";
-import { FIRST_TURN_BONUS_SECONDS } from "./veto";
+import { FIRST_TURN_BONUS_SECONDS, turnId, type Move } from "./veto";
 
 let db: AnyDb;
 let lobbyId: string;
@@ -56,6 +56,16 @@ async function setup(format: "bo1" | "bo3") {
   await confirmTeamsTx(db, lobbyId);
 }
 
+/** Jogada de quem está com a tela em dia: vai com a vez que está aberta agora. */
+const play = async (
+  _db: AnyDb,
+  id: string,
+  actor: { id: string },
+  move: Move,
+  now?: Date,
+) =>
+  vetoMoveTx(_db, id, actor, { ...move, turn: turnId((await match()).vetoTurnStartedAt) }, now);
+
 describe("veto no banco (PGlite)", () => {
   beforeEach(async () => setup("bo1"), 30_000);
 
@@ -68,7 +78,7 @@ describe("veto no banco (PGlite)", () => {
     // Capitão B tentando jogar na vez do A
     expect(
       (
-        await vetoMoveTx(
+        await play(
           db,
           lobbyId,
           { id: m.captainB! },
@@ -88,7 +98,7 @@ describe("veto no banco (PGlite)", () => {
       );
     expect(
       (
-        await vetoMoveTx(
+        await play(
           db,
           lobbyId,
           { id: commoner },
@@ -99,7 +109,7 @@ describe("veto no banco (PGlite)", () => {
 
     const caps = [m.captainA!, m.captainB!];
     for (let i = 0; i < pool.length - 1; i++) {
-      const r = await vetoMoveTx(
+      const r = await play(
         db,
         lobbyId,
         { id: caps[i % 2] },
@@ -129,12 +139,12 @@ describe("veto no banco (PGlite)", () => {
       (id) => id !== m.captainA && id !== m.captainB,
     );
     for (const id of notCaptain) {
-      const r = await vetoMoveTx(db, lobbyId, { id }, { mapId: pool[0] });
+      const r = await play(db, lobbyId, { id }, { mapId: pool[0] });
       expect(r).toEqual({ ok: false, error: "Só os capitães fazem o veto." });
     }
     // Capitão do outro time também não joga fora da vez.
-    expect((await vetoMoveTx(db, lobbyId, { id: m.captainB! }, { mapId: pool[0] })).ok).toBe(false);
-    expect((await vetoMoveTx(db, lobbyId, { id: m.captainA! }, { mapId: pool[0] })).ok).toBe(true);
+    expect((await play(db, lobbyId, { id: m.captainB! }, { mapId: pool[0] })).ok).toBe(false);
+    expect((await play(db, lobbyId, { id: m.captainA! }, { mapId: pool[0] })).ok).toBe(true);
     expect((await resetVetoTx(db, lobbyId)).ok).toBe(true);
     expect(
       await db
@@ -167,7 +177,7 @@ describe("veto MD3 no banco", () => {
       [A, { mapId: pool[8] }],
     ];
     for (const [who, mv] of moves)
-      expect((await vetoMoveTx(db, lobbyId, who, mv)).ok).toBe(true);
+      expect((await play(db, lobbyId, who, mv)).ok).toBe(true);
     const maps = await db
       .select()
       .from(schema.matchMaps)
@@ -200,7 +210,7 @@ describe("sorteio de mapas no banco", () => {
   it("não sorteia depois que o veto começou", async () => {
     const m = await match();
     const pool = await poolIds(db);
-    await vetoMoveTx(
+    await play(
       db,
       lobbyId,
       { id: m.captainA! },
@@ -272,7 +282,7 @@ describe("timer do veto no banco", () => {
   it("vez vencida: a jogada atrasada do capitão não vale", async () => {
     const m = await match();
     const pool = await poolIds(db);
-    const late = await vetoMoveTx(
+    const late = await play(
       db,
       lobbyId,
       { id: m.captainA! },
@@ -285,10 +295,39 @@ describe("timer do veto no banco", () => {
     expect(list[0].actorId).toBeNull();
   });
 
+  it("jogada atrasada: o pedido de uma vez que passou não vale na vez seguinte do mesmo capitão", async () => {
+    const m = await match();
+    const [a, b, c, d] = await poolIds(db);
+    const A = { id: m.captainA! };
+    const B = { id: m.captainB! };
+    // Fica preso no caminho desde a 1ª vez do capitão A.
+    const stuck = { mapId: d, turn: turnId(m.vetoTurnStartedAt) };
+    expect((await play(db, lobbyId, A, { mapId: a }, at(5))).ok).toBe(true);
+    expect((await play(db, lobbyId, B, { mapId: b }, at(10))).ok).toBe(true);
+    const late = await vetoMoveTx(db, lobbyId, A, stuck, at(12));
+    expect(late).toEqual({ ok: false, error: expect.stringContaining("chegou atrasada") });
+    expect((await actions()).map((x) => x.mapId)).toEqual([a, b]);
+    // A vez continua dele, com o relógio intacto, e a jogada de verdade vale.
+    expect((await match()).vetoTurnStartedAt).toEqual(at(10));
+    expect((await play(db, lobbyId, A, { mapId: c }, at(15))).ok).toBe(true);
+  });
+
+  it("jogada atrasada: o pedido de antes de recomeçar o veto não vale depois", async () => {
+    const m = await match();
+    const [a, b] = await poolIds(db);
+    const A = { id: m.captainA! };
+    const stuck = { mapId: b, turn: turnId(m.vetoTurnStartedAt) };
+    expect((await play(db, lobbyId, A, { mapId: a }, at(5))).ok).toBe(true);
+    expect((await resetVetoTx(db, lobbyId, at(8))).ok).toBe(true);
+    // De novo a 1ª jogada, do mesmo capitão, na mesma partida.
+    expect((await vetoMoveTx(db, lobbyId, A, stuck, at(9))).ok).toBe(false);
+    expect(await actions()).toHaveLength(0);
+  });
+
   it("jogada no prazo reinicia o relógio para a vez seguinte", async () => {
     const m = await match();
     const pool = await poolIds(db);
-    const ok = await vetoMoveTx(
+    const ok = await play(
       db,
       lobbyId,
       { id: m.captainA! },
