@@ -37,6 +37,7 @@ for (const [nome, viewport] of [
       await open(p, tour.title);
       // Segue o que aparece na tela: passo opcional depende do que há no banco.
       const vistos: string[] = [];
+      let contagem = "";
       for (;;) {
         const passo = `${tour.title}: depois de "${vistos.at(-1) ?? "abrir"}"`;
         const tela = p.locator('[data-testid="tour"]:not([data-phase="busca"])');
@@ -50,12 +51,15 @@ for (const [nome, viewport] of [
           `${tour.title}: ${titulo} cabe na tela`,
         ).toBe(true);
         vistos.push(titulo);
+        contagem = (await card(p).getByText(/^\d+ \/ \d+$/).textContent())!;
         await card(p).getByRole("button", { name: /Próximo|Concluir/ }).click();
         if (step === tour.steps.at(-1)) break;
         await expect(card(p).getByRole("heading", { name: titulo, exact: true })).toHaveCount(0);
       }
       const esperados = tour.steps.filter((s) => !s.optional || vistos.includes(s.title)).map((s) => s.title);
       expect(vistos, tour.title).toEqual(esperados);
+      // O contador termina no número de passos que a pessoa viu, sem pular.
+      expect(contagem, tour.title).toBe(`${vistos.length} / ${vistos.length}`);
       await expect(p.getByTestId("tour")).toHaveCount(0);
     }
   });
@@ -73,9 +77,12 @@ test("tour do TeamSpeak com o TS já ligado não trava", async ({ browser }) => 
     await open(p, "Ligar meu TeamSpeak");
     const titulo = card(p).getByRole("heading");
     await expect(titulo).toHaveText("Para que serve");
+    // Só conta os passos que aparecem para quem já ligou.
+    await expect(card(p).getByText("1 / 2", { exact: true })).toBeVisible();
     // Com a espera antiga eram 6 s; o limite tem folga para máquina lenta.
     await card(p).getByRole("button", { name: "Próximo" }).click();
     await expect(titulo).toHaveText("É só isso", { timeout: 1_400 });
+    await expect(card(p).getByText("2 / 2", { exact: true })).toBeVisible();
     await card(p).getByRole("button", { name: "Anterior" }).click();
     await expect(titulo).toHaveText("Para que serve", { timeout: 1_400 });
   } finally {
