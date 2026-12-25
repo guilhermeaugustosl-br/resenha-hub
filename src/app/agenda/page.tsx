@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { addDays, AGENDA, brNow, dayLabel, defaultDay, isDay, isViewableDay, shareText } from "@/lib/agenda";
 import { siteOrigin } from "@/lib/site";
-import { agendaDay } from "@/lib/agenda-db";
+import { agendaDay, myHours } from "@/lib/agenda-db";
 import type { AnyDb } from "@/lib/lobby-db";
 import { hasRole } from "@/lib/permissions";
 import { AgendaLive } from "./agenda-live";
@@ -27,6 +27,8 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
   const yesterday = addDays(today, -1);
   const oldest = addDays(today, -AGENDA.historyDays);
   const hours = await agendaDay(getDb() as AnyDb, day, me.id, now);
+  // Para oferecer "repetir amanhã". Depois da outra consulta, não junto: o pool é pequeno.
+  const todayHours = day === tomorrow ? await myHours(getDb() as AnyDb, today, me.id) : [];
   const base = await siteOrigin();
   const link = `${base}/agenda${day === today ? "" : `?dia=${day}`}`;
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(shareText(day, hours, link, now))}`;
@@ -97,6 +99,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
         canOpenLobby={hasRole(me.role, "organizer")}
         min={AGENDA.minPlayers}
         past={past}
+        todayHours={todayHours}
       />
 
       {!past && (

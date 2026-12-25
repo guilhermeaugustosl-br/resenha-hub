@@ -7,7 +7,7 @@
  */
 import { and, asc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
-import { addDays, AGENDA, agendaHours, canVote, slotOf, slotStart, voteTimeLabel, type Slot } from "./agenda";
+import { addDays, AGENDA, agendaHours, brNow, canVote, slotOf, slotStart, voteTimeLabel, type Slot } from "./agenda";
 import type { AnyDb } from "./lobby-db";
 import { isActiveMember } from "./members";
 import { agendaFullText, agendaSlotHref } from "./notifications";
@@ -143,6 +143,16 @@ export async function slotVoterIds(db: AnyDb, slot: Slot): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
+/** Horários que eu marquei num dia, em ordem. */
+export async function myHours(db: AnyDb, day: string, playerId: string): Promise<number[]> {
+  const rows = await db
+    .select({ hour: v.hour })
+    .from(v)
+    .where(and(eq(v.day, day), eq(v.playerId, playerId)))
+    .orderBy(asc(v.hour));
+  return rows.map((r) => r.hour);
+}
+
 const CLOSED = "Esse horário já fechou.";
 const NOT_ELIGIBLE = "Sua conta não pode marcar horários na agenda.";
 
@@ -239,4 +249,15 @@ export async function setVotesTx(
       for (const hour of changed) await notifyIfReachedTx(tx, { day, hour }, (await slotVoterIds(tx, { day, hour })).length, now);
     return { ok: true as const, changed };
   });
+}
+
+/**
+ * Repete amanhã os horários de hoje que o jogador confirmou na tela. Só soma:
+ * o que ele já marcou amanhã continua. Hora que ele não marcou hoje é ignorada.
+ */
+export async function copyTodayTx(db: AnyDb, playerId: string, hours: number[], now: Date = new Date()): Promise<BatchResult> {
+  const today = brNow(now).day;
+  const mine = (await myHours(db, today, playerId)).filter((h) => hours.includes(h));
+  if (!mine.length) return { ok: false, error: "Você não tem mais esses horários marcados hoje." };
+  return setVotesTx(db, playerId, addDays(today, 1), mine, true, now);
 }

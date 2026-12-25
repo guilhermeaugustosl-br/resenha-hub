@@ -81,11 +81,12 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
   }
 });
 
-test("agenda: marcar todos e desmarcar todos, no celular", async ({ browser }) => {
+test("agenda: marcar todos, desmarcar todos e copiar para amanhã, no celular", async ({ browser }) => {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   const [, bala, cacau] = players;
   try {
-    const [{ amanha }] = await sql`select ((now() at time zone 'America/Sao_Paulo')::date + 1)::text as amanha`;
+    const [{ hoje, amanha }] = await sql`select (now() at time zone 'America/Sao_Paulo')::date::text as hoje,
+      ((now() at time zone 'America/Sao_Paulo')::date + 1)::text as amanha`;
     const ids = await sql`select id, nickname from players`;
     const id = (nick: string) => ids.find((r) => r.nickname === nick)!.id;
     await sql`delete from availability_votes`;
@@ -102,11 +103,20 @@ test("agenda: marcar todos e desmarcar todos, no celular", async ({ browser }) =
     await p.goto(`/agenda?dia=${amanha}`);
     const resumo = p.getByRole("region", { name: "Meus horários" });
 
+    // Sem nada marcado hoje, não oferece copiar.
     await expect(resumo.getByText("Você ainda não marcou nenhum horário.")).toBeVisible();
+    await expect(p.getByRole("button", { name: "Copiar para amanhã" })).toHaveCount(0);
 
-    for (const hour of [15, 18, 20, 21]) await sql`insert into availability_votes (day, hour, player_id) values (${amanha}, ${hour}, ${id(bala.nick)})`;
+    // Copiar soma ao que já está marcado amanhã, sem tirar nada.
+    await sql`insert into availability_votes (day, hour, player_id) values
+      (${hoje}, 18, ${id(bala.nick)}), (${hoje}, 20, ${id(bala.nick)}), (${hoje}, 21, ${id(bala.nick)}), (${amanha}, 15, ${id(bala.nick)})`;
     await p.reload();
+    await expect(p.getByText("Você marcou 18h, 20h e 21h hoje. Quer repetir esses horários amanhã?")).toBeVisible();
+    expect(await votes(bala.nick)).toEqual([15]);
+    await p.getByRole("button", { name: "Copiar para amanhã" }).click();
     await expect(resumo.getByText("Você marcou 4 horários: 15h, 18h, 20h e 21h.")).toBeVisible();
+    await expect(p.getByRole("button", { name: "Copiar para amanhã" })).toHaveCount(0);
+    await expect.poll(() => votes(bala.nick)).toEqual([15, 18, 20, 21]);
 
     // Marcar todos: pergunta antes, "Voltar" não muda nada e os já marcados ficam.
     await resumo.getByRole("button", { name: "Marcar todos", exact: true }).click();

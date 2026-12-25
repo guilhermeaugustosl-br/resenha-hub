@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
-import { setAllAgendaVotes, toggleAgendaVote } from "@/app/actions/agenda";
+import { copyAgendaToTomorrow, setAllAgendaVotes, toggleAgendaVote } from "@/app/actions/agenda";
 import { Icon } from "@/components/icons";
-import { Alert, ButtonLink } from "@/components/ui";
-import { interestText, slotLocalValue } from "@/lib/agenda";
+import { Alert, Button, ButtonLink } from "@/components/ui";
+import { hoursText, interestText, slotLocalValue } from "@/lib/agenda";
 import type { AgendaHour, AgendaVoter } from "@/lib/agenda-db";
 import { lobbyCta, LobbyState, myPlaceText } from "./lobby-state";
 import { MyDay } from "./my-day";
@@ -174,6 +174,7 @@ export function AgendaList({
   canOpenLobby,
   min,
   past,
+  todayHours,
 }: {
   day: string;
   hours: AgendaHour[];
@@ -181,6 +182,8 @@ export function AgendaList({
   canOpenLobby: boolean;
   min: number;
   past: boolean;
+  /** Meus horários de hoje, só quando a página mostra amanhã. */
+  todayHours: number[];
 }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | "all" | null>(null);
@@ -206,6 +209,8 @@ export function AgendaList({
     });
   };
 
+  const toCopy = todayHours.filter((hour) => optimistic.some((h) => h.hour === hour && h.open && !h.iVoted));
+
   return (
     <div className="flex flex-col gap-4">
       {error && (
@@ -217,6 +222,26 @@ export function AgendaList({
         busy={busy !== null}
         onSetAll={(marked) => run("all", { hours: optimistic.map((h) => h.hour), marked }, () => setAllAgendaVotes(day, marked))}
       />
+      {toCopy.length > 0 && (
+        <section
+          aria-label="Copiar horários de hoje"
+          className="painel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-sm text-zinc-100">
+            {toCopy.length === todayHours.length ? "Você marcou" : "Você também marcou"} <strong>{hoursText(toCopy)}</strong> hoje. Quer
+            repetir {toCopy.length === 1 ? "esse horário" : "esses horários"} amanhã?
+          </p>
+          <Button
+            type="button"
+            variant="secundario"
+            className="shrink-0"
+            disabled={busy !== null}
+            onClick={() => run("all", { hours: toCopy, marked: true }, () => copyAgendaToTomorrow(day, toCopy))}
+          >
+            Copiar para amanhã
+          </Button>
+        </section>
+      )}
       <ul className="flex flex-col gap-2">
         {optimistic.map((h) => (
           <HourRow

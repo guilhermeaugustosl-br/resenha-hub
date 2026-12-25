@@ -54,7 +54,7 @@ const { releaseMatch, resendToServer } = await import("./matchzy");
 const { correctMatchResult, voidMatchResult } = await import("./corrections");
 const { createServer } = await import("./servers");
 const { updateProfile, deleteMyAccount } = await import("./profile");
-const { setAllAgendaVotes, toggleAgendaVote } = await import("./agenda");
+const { copyAgendaToTomorrow, setAllAgendaVotes, toggleAgendaVote } = await import("./agenda");
 const { requirePlayer } = await import("@/lib/auth");
 const { hashInviteCode, newInviteCode } = await import("@/lib/crypto");
 
@@ -528,23 +528,31 @@ describe("agenda: lobby no horário marcado", () => {
 
   it("ações em lote: só para quem está logado, só nos próprios votos e com dados válidos", async () => {
     const { addDays, brNow } = await import("@/lib/agenda");
-    const tomorrow = addDays(brNow().day, 1);
+    const today = brNow().day;
+    const tomorrow = addDays(today, 1);
     const outro = await loggedAs("member", "outro");
     await db.insert(schema.availabilityVotes).values({ day: tomorrow, hour: 20, playerId: outro.id });
     const me = await loggedAs("member", "eu");
     const mine = () => db.select().from(schema.availabilityVotes).where(eq(schema.availabilityVotes.playerId, me.id));
 
+    await db.insert(schema.availabilityVotes).values({ day: today, hour: 21, playerId: me.id });
+    expect(await copyAgendaToTomorrow(tomorrow, [21])).toEqual({});
+    expect((await mine()).map((x) => [x.day, x.hour])).toEqual([[today, 21], [tomorrow, 21]]);
+    // Aba aberta desde ontem, hora fora da agenda e dia inválido.
+    expect((await copyAgendaToTomorrow(today, [21])).error).toContain("O dia virou");
+    expect((await copyAgendaToTomorrow(tomorrow, [3])).error).toBeTruthy();
     expect((await setAllAgendaVotes("lixo", true)).error).toBeTruthy();
 
     expect(await setAllAgendaVotes(tomorrow, true)).toEqual({});
-    expect(await mine()).toHaveLength(9);
+    expect(await mine()).toHaveLength(10);
     expect(await setAllAgendaVotes(tomorrow, false)).toEqual({});
-    expect(await mine()).toHaveLength(0);
-    expect(await db.select().from(schema.availabilityVotes)).toHaveLength(1);
+    expect(await mine()).toHaveLength(1);
+    expect(await db.select().from(schema.availabilityVotes)).toHaveLength(2);
 
     h.auth.state.currentUser = null;
     expect(await redirectOf(setAllAgendaVotes(tomorrow, true))).toBe("/login");
     expect(await redirectOf(toggleAgendaVote(tomorrow, 20))).toBe("/login");
+    expect(await redirectOf(copyAgendaToTomorrow(tomorrow, [20]))).toBe("/login");
   });
 });
 
