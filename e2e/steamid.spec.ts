@@ -44,3 +44,30 @@ test("sem SteamID não entra no lobby; com SteamID entra", async ({ browser }) =
     await sql.end();
   }
 });
+
+test("perfil do jogador tem botão que abre a Steam dele; sem SteamID não tem", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const [org, , , , , , , , , , kiko] = players;
+  const [{ id, steam_id64: steam }] = await sql`select id, steam_id64 from players where nickname = ${kiko.nick}`;
+  try {
+    const page = await login(browser, org);
+    await page.goto(`/jogadores/${id}`);
+    const botao = page.getByRole("link", { name: `Abrir o perfil de ${kiko.nick} na Steam` });
+    await expect(botao).toHaveAttribute("href", `https://steamcommunity.com/profiles/${steam}`);
+    await expect(botao).toHaveAttribute("target", "_blank");
+    if (process.env.E2E_SHOTS) {
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/perfil-computador.png` });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/perfil-celular.png` });
+    }
+
+    await sql`update players set steam_id64 = null where id = ${id}`;
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: kiko.nick })).toBeVisible();
+    await expect(botao).toHaveCount(0);
+  } finally {
+    await sql`update players set steam_id64 = ${steam} where id = ${id}`;
+    await sql.end();
+  }
+});
