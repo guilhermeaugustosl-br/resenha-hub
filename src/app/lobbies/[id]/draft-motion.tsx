@@ -122,7 +122,7 @@ export class DraftMotion extends Component<Props> {
   render() {
     const { className, children } = this.props;
     return (
-      <section ref={this.root} aria-labelledby={this.props["aria-labelledby"]} className={className}>
+      <section ref={this.root} data-sem-surgir aria-labelledby={this.props["aria-labelledby"]} className={className}>
         {children}
       </section>
     );

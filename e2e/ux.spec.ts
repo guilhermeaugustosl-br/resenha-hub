@@ -18,6 +18,18 @@ async function open(browser: Browser, opts: Parameters<Browser["newContext"]>[0]
   return page;
 }
 
+/** Rola até o fim para tudo surgir (`surgir.tsx`), como a pessoa faz, e volta ao topo. */
+async function rolaTudo(page: Page) {
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight * 0.8) {
+      scrollTo({ top: y, behavior: "instant" });
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  });
+  await expect(page.locator("[data-surgir=espera]")).toHaveCount(0);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+}
+
 /** O que se toca e responde em menos de 44 px de altura. Mede o toque de verdade, não o desenho. */
 const smallTargets = (page: Page) =>
   page.evaluate(async () => {
@@ -70,6 +82,8 @@ test("celular: tudo que se toca tem 44 px e as entradas são rápidas", async ({
     await page.goto(path);
     await expect(page.locator("main h1").first()).toBeVisible();
     expect.soft(await slowMotion(page), `${path}: animação lenta`).toEqual([]);
+    await rolaTudo(page);
+    expect.soft(await slowMotion(page), `${path}: animação lenta ao rolar`).toEqual([]);
     expect.soft(await smallTargets(page), `${path}: alvo pequeno`).toEqual([]);
   }
   await page.context().close();
@@ -127,6 +141,31 @@ test("gaveta do celular: abre, fecha pelo fundo, pelo Esc e puxando para baixo",
   await drawer.getByRole("link", { name: "Conquistas" }).click();
   await page.waitForURL("/conquistas");
   await expect(drawer).toBeHidden();
+  await page.context().close();
+});
+
+test("rolar: o que está abaixo surge uma vez, e quem volta encontra a página pronta", async ({ browser }) => {
+  const page = await open(browser, devices["Pixel 7"]);
+  const espera = page.locator("[data-surgir=espera]");
+  for (const path of ["/privacidade", "/ajuda", "/agenda", "/mapas", "/perfil"]) {
+    await page.goto(path);
+    await expect(espera.first(), path).toHaveCSS("opacity", "0");
+    // Nada some do que a pessoa já está vendo.
+    expect(await espera.evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().top < innerHeight - 60).length), path).toBe(0);
+    await rolaTudo(page);
+    await expect(page.locator("[data-surgir=ja]").last(), path).toHaveCSS("opacity", "1");
+  }
+  await page.goto("/privacidade");
+  await expect(espera.first()).toBeAttached();
+  // Pulo direto para o fim não deixa buraco no meio.
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await expect(espera).toHaveCount(0);
+  await page.getByRole("link", { name: "Ranking" }).last().click();
+  await expect(page.getByRole("heading", { level: 1, name: /ranking/i })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: /privacidade/i })).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(espera).toHaveCount(0);
   await page.context().close();
 });
 
@@ -193,6 +232,7 @@ test("reduzir movimento: nada anima", async ({ browser }) => {
       document.getAnimations().map((a) => (a as CSSAnimation).animationName).filter(Boolean),
     );
     expect(moving, path).toEqual([]);
+    await expect(page.locator("[data-surgir]"), path).toHaveCount(0);
   }
   await page.getByRole("button", { name: "Mais", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Mais opções" })).toBeVisible();

@@ -1,4 +1,5 @@
 import { ViewTransition } from "react";
+import { Surgir } from "@/components/surgir";
 
 /**
  * Recria a cada troca de página, então a animação de entrada roda sempre. Onde o navegador sabe fazer, a página
@@ -7,7 +8,7 @@ import { ViewTransition } from "react";
 export default function Template({ children }: { children: React.ReactNode }) {
   return (
     <ViewTransition enter="troca" exit="troca" default="none">
-      <div className="page-enter">{children}</div>
+      <Surgir className="page-enter">{children}</Surgir>
     </ViewTransition>
   );
 }

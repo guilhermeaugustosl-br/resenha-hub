@@ -843,6 +843,26 @@ body[data-stats-focus] [data-stats-row]:not([data-stats-active]) {
   }
 }
 
+/* Toda página: o que está abaixo da tela surge quando a pessoa rola até ele (`surgir.tsx`). */
+@keyframes rh-surge {
+  from {
+    opacity: 0;
+    transform: translateY(2.25rem) scale(0.97);
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-surgir="espera"] {
+    opacity: 0;
+  }
+  [data-surgir="espera"],
+  [data-surgir="espera"] * {
+    animation-name: none !important;
+  }
+  [data-surgir="ja"] {
+    animation: rh-surge 280ms var(--fila, 0ms) var(--ease-saida) backwards;
+  }
+}
+
 /* Campo recusado: balança a cabeça. */
 @keyframes rh-nao {
   20% {
