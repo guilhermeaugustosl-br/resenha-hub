@@ -26,8 +26,8 @@ A mira com a xícara continua como símbolo pequeno (cabeçalho, ícones).
 | Dourado (ação, destaque) | `#e89f1a` | `bg-amber-500` / `text-amber-500` |
 
 As escalas `zinc` e `amber` do Tailwind foram trocadas em `src/app/globals.css` pelas cores da marca,
-então qualquer classe `zinc-*` ou `amber-*` já sai na paleta. O verde e o vermelho
-das telas atuais (`emerald-*`, `red-*`) servem para resultado e para erro; nas telas novas cada um tem a sua cor (abaixo).
+então qualquer classe `zinc-*` ou `amber-*` já sai na paleta. Verde, vermelho e azul têm cor própria (abaixo):
+não use `emerald-*`, `red-*` nem `sky-*`. A exceção são as cores de fora: faixas do Premier e degraus das patentes.
 
 ## Tipografia
 - **Permanent Marker** (`font-brush`): só no logo e em destaques grandes, como o "RESENHA" do cartaz.
@@ -37,13 +37,13 @@ das telas atuais (`emerald-*`, `red-*`) servem para resultado e para erro; nas t
 
 ## Componentes visuais (dez/2026)
 Classes utilitárias em `src/app/globals.css`, para não repetir cor e fonte página a página:
-- `btn` (Saira em caixa alta, toque que afunda). `btn-glow` e `surface` são do visual antigo: não use em tela nova.
+- `btn` (Saira em caixa alta, toque que afunda). Use pelo `<Button>` ou `buttonClass()`.
 - `section-title`: subtítulo com o risco dourado.
-- `eyebrow`: rótulo pequeno em caixa alta (RATING, POSIÇÃO…).
+- `eyebrow`: rótulo pequeno em caixa alta, só no "Carregando".
 - Todo `h2` sai em caixa alta; um grão leve de pôster fica por cima do site inteiro.
 
 ## Design System (dez/2026)
-A base de todas as telas. Só a página de patentes, que está escondida, segue no visual antigo.
+A base de todas as telas.
 
 ### O que cada cor significa
 | Cor | Token | Uso |

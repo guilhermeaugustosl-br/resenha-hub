@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
+import { LINK, TableBox } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
 import { PatenteBadge } from "@/components/patente";
+import { Card } from "@/components/ui";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
 import {
@@ -34,18 +37,11 @@ export default async function PatentesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Patentes</h1>
-        <p className="text-sm text-zinc-400">
-          Seu RP vira pontos e os pontos viram patente. Cada divisão tem{" "}
-          {PONTOS_POR_DIVISAO} pontos.
-        </p>
-      </div>
+      <PageHeader title="Patentes">
+        Seu RP vira pontos e os pontos viram patente. Cada divisão tem {PONTOS_POR_DIVISAO} pontos.
+      </PageHeader>
 
-      <section className="surface p-4">
-        <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500">
-          Sua patente
-        </h2>
+      <Card title="Sua patente">
         {mine ? (
           <div className="flex flex-wrap items-center gap-3">
             <PatenteBadge p={mine.patente} mostrarPontos />
@@ -63,13 +59,13 @@ export default async function PatentesPage() {
             recebe a sua patente.
           </p>
         )}
-      </section>
+      </Card>
 
       <section className="flex flex-col gap-2 text-sm text-zinc-300">
-        <h2 className="text-lg font-semibold text-zinc-100">Como funciona</h2>
+        <h2 className="section-title text-xl text-zinc-100">Como funciona</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            Pontos = rating do <Link href="/ranking" className="text-amber-400 underline">ranking</Link>{" "}
+            Pontos = rating do <Link href="/ranking" className={LINK}>ranking</Link>{" "}
             × {PONTOS_POR_NOTA}. Ganhar dá pontos; ganhar de time mais forte dá
             mais. Perder tira pontos, perder para time mais fraco tira mais.
           </li>
@@ -90,40 +86,40 @@ export default async function PatentesPage() {
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="section-title text-lg">A escada</h2>
-        <div className="overflow-x-auto rounded-xl border border-zinc-800">
-          <table className="w-full text-sm">
-            <thead className="bg-zinc-900 text-left text-zinc-500">
+        <h2 className="section-title text-xl">A escada</h2>
+        <TableBox>
+          <table className="tabela">
+            <thead>
               <tr>
-                <th className="px-3 py-2 font-normal">Patente</th>
-                <th className="px-3 py-2 text-right font-normal">Pontos</th>
-                <th className="px-3 py-2 font-normal">Quem está</th>
+                <th className="text-left">Patente</th>
+                <th>Pontos</th>
+                <th className="text-left">Quem está</th>
               </tr>
             </thead>
             <tbody>
-              <tr className="border-t border-zinc-800">
-                <td className="px-3 py-2 font-semibold text-amber-300">{TOPO}</td>
-                <td className="px-3 py-2 text-right text-zinc-500">top {VAGAS_TOPO}</td>
-                <td className="px-3 py-2 text-zinc-300">{porDegrau.get(TOPO)?.join(", ")}</td>
+              <tr>
+                <td className="text-left font-semibold text-amber-300">{TOPO}</td>
+                <td className="text-zinc-400">top {VAGAS_TOPO}</td>
+                <td className="text-left whitespace-normal text-zinc-300">{porDegrau.get(TOPO)?.join(", ")}</td>
               </tr>
               {escada()
                 .reverse()
                 .map((d) => (
-                  <tr key={d.nome} className="border-t border-zinc-800">
-                    <td className="px-3 py-2">{d.nome}</td>
-                    <td className="px-3 py-2 text-right tabular-nums text-zinc-500">
+                  <tr key={d.nome}>
+                    <td className="text-left">{d.nome}</td>
+                    <td className="text-zinc-400">
                       {d.ate === null ? `${d.de}+` : `${d.de}–${d.ate}`}
                     </td>
-                    <td className="px-3 py-2 text-zinc-300">
+                    <td className="text-left whitespace-normal text-zinc-300">
                       {porDegrau.get(d.nome)?.join(", ")}
                     </td>
                   </tr>
                 ))}
             </tbody>
           </table>
-        </div>
+        </TableBox>
         {calibrando.length > 0 && (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-400">
             Calibrando: {calibrando.map((r) => r.nickname).join(", ")}
           </p>
         )}
