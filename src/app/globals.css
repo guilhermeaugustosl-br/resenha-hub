@@ -277,33 +277,36 @@ body:has(.ambiente-mapas)::after {
   height: 100lvh;
   z-index: -1;
   pointer-events: none;
-  filter: saturate(0.7) sepia(0.25);
 }
-.cenarios picture {
+.cena {
   position: absolute;
   inset: 0;
   opacity: 0;
 }
-.cenarios picture[data-entrou] {
+.cena[data-entrou] {
   opacity: 1;
   transition: opacity 1s ease-in-out;
 }
-.cenarios picture::after {
+.cena::after {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--sombreado);
 }
-.cenarios img {
+.cena :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.05);
 }
-/* Esmaece e assenta: chega um pouco mais perto e para junto com o fim da troca. */
-.cenarios picture[data-entrou] img {
+/* Os clipes já saem do arquivo neste tom: filtro em vídeo pesa no celular. */
+.cena img {
+  filter: saturate(0.7) sepia(0.25);
+  transform: scale(1.08);
+}
+/* A foto se afasta devagar enquanto está na tela: ao lado dos clipes, parada ela parecia travada. */
+.cena[data-entrou] img {
   transform: none;
-  transition: transform 1.2s var(--ease-saida);
+  transition: transform 7s ease-in-out;
 }
 
 /* Título de seção com o risco dourado na frente */

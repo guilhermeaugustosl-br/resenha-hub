@@ -1,18 +1,23 @@
 import { existsSync } from "node:fs";
-import { devices, expect, test, type Browser } from "@playwright/test";
-import { FUNDOS, fundoDoMapa } from "../src/app/lobbies/fundos";
+import { devices, expect, test, type Browser, type Page } from "@playwright/test";
+import { FUNDOS, clipeDaCena, fundoDoMapa, temClipe } from "../src/app/lobbies/fundos";
 import { E2E_PASSWORD } from "./support/db.mjs";
 import { players } from "./support/flow";
 
 // Cenários de mapa que se revezam atrás de /lobbies (src/app/lobbies/fundo-mapas.tsx).
 
-async function open(browser: Browser, opts: Parameters<Browser["newContext"]>[0]) {
+async function open(
+  browser: Browser,
+  opts: Parameters<Browser["newContext"]>[0],
+  prepara?: (page: Page) => Promise<unknown>,
+) {
   const page = await (await browser.newContext({ locale: "pt-BR", ...opts })).newPage();
   await page.goto("/login");
   await page.getByLabel("E-mail", { exact: true }).fill(players[0].email);
   await page.getByLabel("Senha", { exact: true }).fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.waitForURL((u) => u.pathname === "/");
+  await prepara?.(page);
   const baixados: string[] = [];
   page.on("request", (r) => {
     const m = new URL(r.url()).pathname.match(/^\/maps\/fundo\/(.+)$/);
@@ -38,18 +43,20 @@ const esconde = (page: Awaited<ReturnType<typeof open>>["page"], hidden: boolean
     document.dispatchEvent(new Event("visibilitychange"));
   }, hidden);
 
-test("todo cenário tem os dois recortes", () => {
-  for (const m of FUNDOS)
-    for (const url of [fundoDoMapa(m).largo, fundoDoMapa(m).emPe]) expect(existsSync(`public${url}`), url).toBe(true);
+test("todo cenário tem os dois recortes, e toda cena de jogo tem os dois clipes", () => {
+  for (const m of FUNDOS) {
+    const clipes = temClipe(m) ? [clipeDaCena(m, false), clipeDaCena(m, true)] : [];
+    for (const url of [fundoDoMapa(m).largo, fundoDoMapa(m).emPe, ...clipes]) expect(existsSync(`public${url}`), url).toBe(true);
+  }
 });
 
 test("troca de cenário baixando só o próximo, sem mexer na página", async ({ browser }) => {
   for (const [opts, recorte] of [
-    [{ viewport: { width: 1920, height: 1080 } }, /^(?!.*-em-pe)[a-z0-9-]+\.webp$/],
-    [devices["Pixel 7"], /-em-pe\.webp$/],
+    [{ viewport: { width: 1920, height: 1080 } }, /^(?!.*-em-pe)[a-z0-9-]+\.(webp|mp4)$/],
+    [devices["Pixel 7"], /-em-pe\.(webp|mp4)$/],
   ] as const) {
     const { page, baixados } = await open(browser, opts);
-    const cenas = page.getByTestId("cenarios").locator("picture");
+    const cenas = page.getByTestId("cenarios").locator(".cena");
     const titulo = page.getByRole("heading", { name: "Lobbies", level: 1 });
     const antes = await titulo.boundingBox();
 
@@ -63,7 +70,7 @@ test("troca de cenário baixando só o próximo, sem mexer na página", async ({
     await expect(cenas).toHaveCSS("opacity", "0");
     await page.clock.runFor(3_000);
     await expect(cenas).toHaveCSS("opacity", "1");
-    // Mais três voltas: nunca passa de duas imagens na página.
+    // Mais três voltas: nunca passa de duas cenas na página.
     for (let i = 3; i <= 5; i++) {
       await page.clock.runFor(3_050);
       await expect.poll(() => baixados.length).toBe(i);
@@ -80,6 +87,28 @@ test("troca de cenário baixando só o próximo, sem mexer na página", async ({
     await expect(cenas).toHaveCount(0);
     await page.context().close();
   }
+});
+
+test("clipe que não toca dá lugar à foto, e o resto da visita segue com fotos", async ({ browser }) => {
+  const { page, baixados } = await open(browser, { viewport: { width: 1280, height: 720 } }, (p) =>
+    p.route("**/maps/fundo/*.mp4", (r) => r.abort()),
+  );
+  const ultima = page.getByTestId("cenarios").locator(".cena").last();
+  // Mapas e cenas se intercalam: em quatro trocas, duas são cenas de jogo.
+  for (let i = 0; i < 4; i++) {
+    await page.clock.runFor(3_100);
+    const mapa = await ultima.getAttribute("data-mapa");
+    await expect(ultima).not.toHaveAttribute("data-entrou");
+    // Passo a passo: o clipe falha, a foto é pedida e entra logo depois.
+    await expect(async () => {
+      await page.clock.runFor(500);
+      await expect(ultima).toHaveAttribute("data-entrou", { timeout: 200 });
+    }).toPass();
+    await expect(ultima).toHaveAttribute("data-mapa", mapa!);
+    await expect(ultima.locator("img")).toHaveCount(1);
+  }
+  expect(baixados.filter((b) => b.endsWith(".mp4"))).toHaveLength(1);
+  await page.context().close();
 });
 
 test("aba escondida pausa o rodízio, e volta de onde parou", async ({ browser }) => {
