@@ -66,7 +66,7 @@ export function SearchBarButton() {
       onClick={openSearch}
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K"
-      className="relative ml-auto flex h-9 items-center gap-2 rounded-controle border border-linha-campo bg-zinc-950 pr-1.5 pl-3 text-sm text-zinc-300 after:absolute after:-inset-1 hover:border-amber-500 hover:text-zinc-100"
+      className="relative ml-auto flex h-9 items-center gap-2 rounded-controle border border-linha-campo bg-zinc-950 pr-1.5 pl-3 text-sm text-zinc-300 after:absolute after:-inset-1.5 hover:border-amber-500 hover:text-zinc-100"
     >
       <Icon name="busca" className="size-4" />
       Buscar
