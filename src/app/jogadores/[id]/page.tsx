@@ -87,11 +87,11 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Abrir o perfil de ${p.nickname} na Steam (nova aba)`}
-                  className={buttonClass("secundario")}
+                  className={buttonClass("secundario", "sm")}
                 >
-                  <SteamIcon />
+                  <SteamIcon className="size-4" />
                   Steam
-                  <Icon name="externo" className="size-4" />
+                  <Icon name="externo" className="size-3.5" />
                 </a>
               </div>
             )}
