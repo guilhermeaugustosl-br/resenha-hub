@@ -2,8 +2,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
-import { agendaHours, slotStart } from "./agenda";
-import { agendaDay, agendaSummary, setVotesTx, slotVoterIds, toggleVoteTx } from "./agenda-db";
+import { addDays, agendaHours, slotStart } from "./agenda";
+import { agendaDay, agendaSummary, copyTodayTx, setVotesTx, slotVoterIds, toggleVoteTx } from "./agenda-db";
 import type { AnyDb } from "./lobby-db";
 
 // 14/12/2026 10:00 em Brasília.
@@ -237,6 +237,38 @@ describe("marcar e desmarcar todos", () => {
     await setVotesTx(db, ids[9], slot.day, agendaHours(), false, now);
     await setVotesTx(db, ids[9], slot.day, agendaHours(), true, now);
     expect(await orgNotices()).toHaveLength(2);
+  });
+});
+
+describe("copiar para amanhã", () => {
+  const amanha = addDays(slot.day, 1);
+
+  it("soma os horários de hoje (mesmo os já fechados) aos de amanhã, sem duplicar nem remover", async () => {
+    for (const hour of [18, 20, 21]) await rawVotes([ids[0]], { day: slot.day, hour });
+    for (const hour of [15, 20]) await rawVotes([ids[0]], { day: amanha, hour });
+    const noite = new Date("2026-12-14T23:30:00Z"); // 20:30
+    const r = await copyTodayTx(db, ids[0], amanha, [18, 20, 21], noite);
+    expect(r).toEqual({ ok: true, changed: [18, 21] });
+    expect(await hoursOf(amanha, ids[0])).toEqual([15, 18, 20, 21]);
+    expect(await hoursOf(slot.day, ids[0])).toEqual([18, 20, 21]);
+  });
+
+  it("só copia o que foi confirmado e que está mesmo marcado hoje", async () => {
+    for (const hour of [18, 20]) await rawVotes([ids[0]], { day: slot.day, hour });
+    await copyTodayTx(db, ids[0], amanha, [20, 22], now);
+    expect(await hoursOf(amanha, ids[0])).toEqual([20]);
+    expect((await copyTodayTx(db, ids[1], amanha, [20], now)).ok).toBe(false);
+    expect(await hoursOf(amanha, ids[1])).toEqual([]);
+  });
+
+  it("o dia virou entre abrir a tela e confirmar: recusa em vez de copiar para a data errada", async () => {
+    await rawVotes([ids[0]], slot);
+    await rawVotes([ids[0]], { day: amanha, hour: 20 });
+    const virou = new Date("2026-12-15T03:00:00Z"); // 00:00 do dia 15
+    expect((await copyTodayTx(db, ids[0], amanha, [20], virou)).ok).toBe(false);
+    expect(await hoursOf(addDays(amanha, 1), ids[0])).toEqual([]);
+    // Um instante antes ainda vale.
+    expect((await copyTodayTx(db, ids[0], amanha, [20], new Date(virou.getTime() - 1))).ok).toBe(true);
   });
 });
 

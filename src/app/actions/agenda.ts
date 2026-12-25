@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { agendaHours, isAgendaHour, isDay } from "@/lib/agenda";
-import { setVotesTx, toggleVoteTx } from "@/lib/agenda-db";
+import { copyTodayTx, setVotesTx, toggleVoteTx } from "@/lib/agenda-db";
 import type { AnyDb } from "@/lib/lobby-db";
 
 type Result = { error?: string };
@@ -28,4 +28,13 @@ export async function setAllAgendaVotes(day: string, marked: boolean): Promise<R
   const me = await requirePlayer();
   if (typeof day !== "string" || !isDay(day) || typeof marked !== "boolean") return { error: "Dia inválido." };
   return done(await setVotesTx(getDb() as AnyDb, me.id, day, agendaHours(), marked));
+}
+
+/** Copia para amanhã os horários de hoje mostrados na tela. `day` é o amanhã que a pessoa estava vendo. */
+export async function copyAgendaToTomorrow(day: string, hours: number[]): Promise<Result> {
+  const me = await requirePlayer();
+  if (!Array.isArray(hours) || !hours.every((h) => typeof h === "number" && isAgendaHour(h)))
+    return { error: "Horário inválido." };
+  if (typeof day !== "string" || !isDay(day)) return { error: "Dia inválido." };
+  return done(await copyTodayTx(getDb() as AnyDb, me.id, day, hours));
 }
