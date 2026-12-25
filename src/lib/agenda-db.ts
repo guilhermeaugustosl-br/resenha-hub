@@ -254,10 +254,19 @@ export async function setVotesTx(
 /**
  * Repete amanhã os horários de hoje que o jogador confirmou na tela. Só soma:
  * o que ele já marcou amanhã continua. Hora que ele não marcou hoje é ignorada.
+ * `target` é o amanhã que a tela mostrava: conferido com o mesmo relógio que
+ * escolhe o "hoje", para a virada do dia não copiar para a data errada.
  */
-export async function copyTodayTx(db: AnyDb, playerId: string, hours: number[], now: Date = new Date()): Promise<BatchResult> {
+export async function copyTodayTx(
+  db: AnyDb,
+  playerId: string,
+  target: string,
+  hours: number[],
+  now: Date = new Date(),
+): Promise<BatchResult> {
   const today = brNow(now).day;
+  if (target !== addDays(today, 1)) return { ok: false, error: "O dia virou. Recarregue a página e tente de novo." };
   const mine = (await myHours(db, today, playerId)).filter((h) => hours.includes(h));
   if (!mine.length) return { ok: false, error: "Você não tem mais esses horários marcados hoje." };
-  return setVotesTx(db, playerId, addDays(today, 1), mine, true, now);
+  return setVotesTx(db, playerId, target, mine, true, now);
 }
