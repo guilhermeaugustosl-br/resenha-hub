@@ -209,9 +209,9 @@ export function LiveMatch({
           <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 sm:gap-6">
             {sideText(order[0])}
             <p className="font-display text-4xl leading-none font-bold whitespace-nowrap text-zinc-100 tabular-nums sm:text-heroi">
-              <span className={mine && wentLive ? "text-amber-300" : ""}>{wentLive ? score[order[0]] : "–"}</span>
+              <span key={`a${score[order[0]]}`} className={`chega inline-block ${mine && wentLive ? "text-amber-300" : ""}`}>{wentLive ? score[order[0]] : "–"}</span>
               <span className="mx-[0.2em] text-zinc-400">:</span>
-              {wentLive ? score[order[1]] : "–"}
+              <span key={`b${score[order[1]]}`} className="chega inline-block">{wentLive ? score[order[1]] : "–"}</span>
             </p>
             {sideText(order[1])}
           </div>

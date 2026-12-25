@@ -39,7 +39,7 @@ export function KickButton({
         aria-labelledby={`kick-${playerId}`}
         // Toque fora da caixa (no fundo escuro) cancela.
         onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
-        className="rh-pop m-auto w-[min(92vw,22rem)] rounded-cartao border border-zinc-700 bg-zinc-950 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-[2px]"
+        className="m-auto w-[min(92vw,22rem)] rounded-cartao border border-zinc-700 bg-zinc-950 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-[2px]"
       >
         <form action={kickFromLobby} className="flex flex-col gap-4 p-5">
           <input type="hidden" name="id" value={lobbyId} />

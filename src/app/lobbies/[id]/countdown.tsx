@@ -49,7 +49,14 @@ export function Countdown({
       aria-live={s <= 10 ? "polite" : "off"}
       suppressHydrationWarning
     >
-      {text}
+      {/* Últimos 10 s: cada segundo bate. */}
+      {warnBelow > 0 && s > 0 && s <= 10 ? (
+        <span key={s} className="chega inline-block">
+          {text}
+        </span>
+      ) : (
+        text
+      )}
     </span>
   );
 }

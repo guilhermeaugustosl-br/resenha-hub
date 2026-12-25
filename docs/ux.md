@@ -1,0 +1,55 @@
+# UX e animação
+
+Os 20 princípios que toda tela do HUB segue (pedido do Gui, dez/2026). As cores, medidas e peças estão em
+`docs/identidade-visual.md`; aqui fica como a tela **se mexe** e **responde**.
+
+Antes de abrir um PR de tela, passe pela lista. O que dá para medir é conferido sozinho: `src/components/motion.test.ts`
+(tempo e curva das animações), `src/lib/validation.test.ts` (entrada bagunçada) e `e2e/ux.spec.ts` (área de toque,
+tempo real das entradas, opções no menu, "reduzir movimento").
+
+## Animação
+
+| # | Princípio | Como fazemos | Onde |
+| --- | --- | --- | --- |
+| 1 | Achata no impacto | O botão achata ao tocar e volta com mola | `btn`, `aperta` |
+| 2 | Recuo antes do movimento | A seta puxa para trás antes de avançar | `ARROW` (`data.tsx`), `ease-recuo` |
+| 3 | Um foco por vez | Um `<Panel destaque>` por página; gaveta e janela escurecem o resto | `gaveta`, `dialog` |
+| 4 | Poses-chave | Cada efeito tem começo, impacto e fim definidos no `@keyframes` | `globals.css` |
+| 5 | Partes assentam depois | O que chega passa do ponto e volta; no check-in, o risco e o anel vêm depois do selo | `chega`, `confirmado` |
+| 6 | Nunca velocidade constante | `ease-saida`, `ease-mola` ou `ease-recuo`. `linear` é proibido, também nas rodinhas | teste |
+| 7 | Curvas | O aviso sai do sininho em arco; na Draft Room a foto voa em arco | `cai-do-sino`, `draft-motion.tsx` |
+| 8 | Floreio que reforça | O sininho balança junto com o aviso | `sino` |
+| 9 | Menos de 300 ms | Cada animação até 300 ms; contando a espera, a entrada inteira até 400 ms | teste |
+| 10 | Retorno exagerado | Ban e pick batem como carimbo; campo recusado balança; vaga nova enche | `carimbo`, `nao`, `enche` |
+| 11 | Profundidade | Botão com luz em cima e sombra embaixo, que inverte ao apertar | `VARIANT` (`ui.tsx`) |
+| 12 | Capricho nos detalhes | "Copiado" ganha o ✓, o placar pula só no número que mudou | `chega` |
+
+## Uso
+
+| # | Princípio | Como fazemos | Onde |
+| --- | --- | --- | --- |
+| 13 | Alvos grandes e perto | No celular, o que mais se usa fica na barra de baixo; ação da página em `size="lg"` | `mobile-nav.tsx` |
+| 14 | Toque maior que o desenho | 44 px sempre. Ícone pequeno ganha `relative after:absolute after:-inset-*` | teste |
+| 15 | Menos opções | Menu do computador com 5 links e "Mais"; explicação longa em `<Disclosure>` | `header.tsx` |
+| 16 | Grupos de até 7 | "Mais" separado por assunto. Link novo entra num grupo, não numa lista solta | teste |
+| 17 | Resposta em até 400 ms | `SubmitButton` em toda ação de formulário (trava e gira na hora); voto da agenda aparece antes do servidor; esqueleto na troca de página | `submit-button.tsx` |
+| 18 | Entrada bagunçada, saída limpa | O campo aceita o que se cola: SteamID com espaço, `[U:1:N]` ou link; `connect ip:porta; password x`; e-mail com espaço | `validation.ts` |
+| 19 | Igual aos apps conhecidos | Gaveta que se puxa para fechar, Esc e toque fora fecham, sininho com número | `mobile-nav.tsx` |
+| 20 | Mais uso, menos animação | Ver abaixo | |
+
+## Quanto animar (princípio 20)
+
+| Com que frequência acontece | Quanto se mexe | Exemplos |
+| --- | --- | --- |
+| O tempo todo | Nada, ou só a cor | Linha de tabela, link do menu, digitar |
+| Toda hora | Até 200 ms, quase sem deslocar | Entrada da página, botão, abrir "Mais" |
+| Algumas vezes por mix | Até 300 ms, com mola ou carimbo | Vaga ocupada, ban, placar que muda |
+| Raro | Até 600 ms | Sininho tocando, presença confirmada, Draft Room |
+
+A abertura com a mira (`splash.tsx`) aparece uma vez por sessão e não bloqueia a página.
+
+## Regras
+
+- Só `transform` e `opacity` (e `clip-path` no título): largura, altura e posição travam celular fraco.
+- Todo efeito novo entra no bloco `prefers-reduced-motion` do `globals.css`.
+- Efeito de retorno roda quando o elemento **entra**: para repetir, troque a `key` do que mudou (só do número, não do cartão).

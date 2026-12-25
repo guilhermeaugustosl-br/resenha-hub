@@ -60,6 +60,7 @@ export function CopyButton({ text, label = "Copiar" }: { text: string; label?: s
       }}
       className="shrink-0"
     >
+      {copied && <Icon name="ok" className="chega size-4 text-ok" />}
       {copied ? "Copiado" : label}
     </Button>
   );
@@ -138,7 +139,7 @@ export function JoinServer({
           disabled={trying || connected}
           className={`shrink-0 ${connected ? "disabled:opacity-100" : ""}`}
         >
-          {connected && <Icon name="ok" className="size-6" />}
+          {connected && <Icon name="ok" className="chega size-6" />}
           {connected ? "Conectado" : trying ? "Conectando…" : "Partida liberada"}
         </Button>
         <p className="min-w-0 flex-1 text-base text-zinc-100" aria-live="polite">

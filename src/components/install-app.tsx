@@ -180,7 +180,7 @@ function GuideDialog({ path, onClose }: { path: InstallPath; onClose: () => void
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="instalar-titulo">
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/70" />
-      <div className="relative w-full max-w-md rounded-t-cartao border border-zinc-700 bg-zinc-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-left shadow-2xl sm:rounded-cartao">
+      <div className="rh-pop relative w-full max-w-md rounded-t-cartao border border-zinc-700 bg-zinc-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-left shadow-2xl sm:rounded-cartao">
         <h2 id="instalar-titulo" className="mb-1 text-2xl font-bold text-zinc-100">
           Instalar a Resenha
         </h2>

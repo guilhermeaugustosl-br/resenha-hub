@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/components/icons";
 import { Button } from "@/components/ui";
 
 async function copy(text: string) {
@@ -52,6 +53,7 @@ export function CopyField({ value, secret = false, label }: { value: string; sec
         className={`px-3 ${copied ? "border-ok! text-ok!" : ""}`}
         aria-label={`Copiar ${label}`}
       >
+        {copied && <Icon name="ok" className="chega size-4" />}
         {copied ? "Copiado!" : "Copiar"}
       </Button>
       <span role="status" className="sr-only">

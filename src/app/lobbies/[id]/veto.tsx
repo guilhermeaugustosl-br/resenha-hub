@@ -159,7 +159,7 @@ export function Veto(p: Props) {
                   className={`absolute inset-0 ${bannedBy ? "bg-zinc-950/75" : "bg-linear-to-t from-zinc-950 via-zinc-950/55 to-zinc-950/10"}`}
                 />
                 {!free && (
-                  <span aria-hidden className="absolute top-2 right-2 rounded-controle bg-zinc-950">
+                  <span aria-hidden className={`absolute top-2 right-2 rounded-controle bg-zinc-950 ${p.open ? "carimbo" : ""}`}>
                     <Badge tone={bannedBy ? "neutro" : "ouro"}>{bannedBy ? "Ban" : decider ? "Decider" : "Pick"}</Badge>
                   </span>
                 )}
@@ -181,7 +181,7 @@ export function Veto(p: Props) {
                     <input type="hidden" name="mapId" value={m.id} />
                     <SubmitButton
                       style={bg}
-                      className={`${tile} transition-transform duration-200 ease-saida hover:-translate-y-0.5 hover:border-amber-500 motion-reduce:transform-none`}
+                      className={`${tile} aperta hover:border-amber-500 motion-reduce:transform-none`}
                       aria-label={`${next.kind === "ban" ? "Banir" : "Escolher"} ${m.name}`}
                     >
                       {body}
@@ -284,9 +284,9 @@ export function Veto(p: Props) {
       {p.open && p.canOverride && p.actions.length > 0 && (
         <form action={resetVeto}>
           {hidden}
-          <button className={buttonClass("leve")}>
+          <SubmitButton className={buttonClass("leve")}>
             Recomeçar o veto
-          </button>
+          </SubmitButton>
         </form>
       )}
     </section>

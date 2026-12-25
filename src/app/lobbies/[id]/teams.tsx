@@ -208,9 +208,9 @@ export function Teams(props: Props) {
             )}
             <form action={undoTeams}>
               {hidden("id", props.lobbyId)}
-              <button className={buttonClass("leve")}>
+              <SubmitButton className={buttonClass("leve")}>
                 Desfazer times
-              </button>
+              </SubmitButton>
             </form>
           </div>
           {props.draft ? (

@@ -104,9 +104,12 @@ export const communityLinkSchema = z
       .min(1, { error: "Dê um nome." })
       .max(80, { error: "Nome com no máximo 80 caracteres." }),
     value: opt(200, "Texto com no máximo 200 caracteres."),
-    url: opt(500, "Link com no máximo 500 caracteres.").refine((v) => v === null || isSafeUrl(v), {
-      error: "O link precisa começar com https://, steam:// ou ts3server://.",
-    }),
+    // "youtube.com/..." colado sem o começo ganha o https://.
+    url: opt(500, "Link com no máximo 500 caracteres.")
+      .transform((v) => (v && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v) ? `https://${v}` : v))
+      .refine((v) => v === null || isSafeUrl(v), {
+        error: "O link precisa começar com https://, steam:// ou ts3server://.",
+      }),
     note: opt(200, "Observação com no máximo 200 caracteres."),
     position: z.coerce
       .number({ error: "Ordem inválida." })
