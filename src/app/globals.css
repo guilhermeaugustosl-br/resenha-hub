@@ -727,7 +727,7 @@ body[data-stats-focus] [data-stats-row]:not([data-stats-active]) {
   animation: rh-lado 260ms var(--ease-saida) backwards;
 }
 
-/* Um brilho atravessa a carta do MVP, uma vez por visita. Raro, por isso passa de 300 ms. */
+/* Um brilho atravessa a carta do MVP e as medalhas ganhas, uma vez por visita. Raro, por isso passa de 300 ms. */
 @keyframes rh-brilho {
   from {
     transform: translateX(-120%) skewX(-20deg);
@@ -741,7 +741,7 @@ body[data-stats-focus] [data-stats-row]:not([data-stats-active]) {
   inset: 0 auto 0 0;
   width: 40%;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgb(243 230 208 / 0.16), transparent);
+  background: linear-gradient(90deg, transparent, var(--brilho, rgb(243 230 208 / 0.16)), transparent);
   transform: translateX(-120%) skewX(-20deg);
   animation: rh-brilho 600ms 260ms ease-in-out backwards;
 }

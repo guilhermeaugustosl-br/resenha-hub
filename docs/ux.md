@@ -44,7 +44,7 @@ tempo real das entradas, opções no menu, "reduzir movimento").
 | O tempo todo | Nada, ou só a cor | Linha de tabela, link do menu, digitar |
 | Toda hora | Até 200 ms, quase sem deslocar | Entrada da página, botão, abrir "Mais" |
 | Algumas vezes por mix | Até 300 ms, com mola ou carimbo | Vaga ocupada, ban, placar que muda |
-| Raro | Até 600 ms | Sininho tocando, presença confirmada, brilho na carta do MVP, linha do RP no perfil, Draft Room |
+| Raro | Até 600 ms | Sininho tocando, presença confirmada, brilho na carta do MVP e nas medalhas ganhas, linha do RP no perfil, Draft Room |
 
 A abertura com a mira (`splash.tsx`) aparece uma vez por sessão e não bloqueia a página.
 
