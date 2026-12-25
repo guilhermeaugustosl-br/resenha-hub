@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentPlayer } from "@/lib/auth";
+import { Entrada } from "@/components/entrada";
 import { Alert, Card } from "@/components/ui";
 import { LINK } from "@/components/data";
 import { LoginForm } from "./login-form";
@@ -24,7 +25,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getCurrentPlayer().catch(() => null)) redirect("/");
   const aviso = AVISOS[(await searchParams).aviso ?? ""];
   return (
-    <div className="mx-auto max-w-md">
+    <Entrada>
       <Card as="h1" title="Entrar">
         {aviso && (
           <div className="mb-4">
@@ -39,6 +40,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </p>
         <p className="mt-1 text-sm text-zinc-300">Ainda não tem conta? Peça um convite a um admin da Resenha.</p>
       </Card>
-    </div>
+    </Entrada>
   );
 }

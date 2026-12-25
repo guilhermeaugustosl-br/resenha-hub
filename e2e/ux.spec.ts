@@ -20,7 +20,10 @@ async function open(browser: Browser, opts: Parameters<Browser["newContext"]>[0]
 
 /** O que se toca e responde em menos de 44 px de altura. Mede o toque de verdade, não o desenho. */
 const smallTargets = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    // Mede a página assentada: no meio da entrada (o pódio subindo), um cartão passa por cima do outro.
+    const entradas = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.allSettled(entradas.map((a) => a.finished));
     const bad: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>("a[href], button, select, summary, input:not([type=hidden])")) {
       if (el.matches(":disabled") || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;

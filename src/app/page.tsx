@@ -1,7 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
-import bonecoCafe from "@/assets/boneco-cafe.webp";
 import { getCurrentPlayer } from "@/lib/auth";
+import { CartazRogue, ValoresRogue } from "@/components/rogue";
 import { Alert } from "@/components/ui";
 import { getDb } from "@/db";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -28,16 +27,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     return (
       <div className="flex flex-col items-center gap-10 pt-4 pb-8 text-center">
         <section className="relative flex flex-col items-center gap-5">
-          <Image
-            src={bonecoCafe}
-            alt="Jogador de CS com máscara de gás tomando um cafezinho, o mascote da Resenha"
-            priority
-            sizes="(min-width: 640px) 420px, 78vw"
-            className="relative -mb-16 h-auto w-[78vw] max-w-[420px] sm:-mb-20"
-          />
-          <h1 className="relative flex flex-col items-center leading-[0.85] normal-case drop-shadow-[0_4px_12px_rgb(0_0_0/0.9)]">
-            <span className="font-brush text-6xl text-cream -rotate-3 sm:text-7xl">Resenha</span>
-            <span className="font-brush text-5xl text-amber-500 -rotate-3 sm:text-6xl">CS2</span>
+          <h1 className="w-full">
+            <CartazRogue sizes="(min-width: 640px) 520px, 92vw" className="mx-auto w-[92vw] max-w-[520px]" />
           </h1>
           <p className="tagline relative border-y border-amber-500/40 px-3 py-1.5 text-xs text-amber-200 sm:text-sm">
             Competitividade e evolução
@@ -54,6 +45,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </section>
 
         <InstallAppBanner />
+
+        <ValoresRogue />
 
         <ul className="stagger grid w-full gap-3 text-left sm:grid-cols-2">
           {pilares.map((p) => (

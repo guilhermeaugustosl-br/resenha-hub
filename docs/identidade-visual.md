@@ -8,12 +8,16 @@ Mira do CS com a xícara da resenha no meio: competitividade (mira) + resenha se
 Arquivo: `src/components/logo.tsx` (`<LogoMark />` e `<Logo />`). Ícones gerados: `src/app/icon.svg`,
 `favicon.ico`, `apple-icon.png`, `opengraph-image.jpg` (prévia do link no WhatsApp) e `public/logo-512.png`.
 
-## Mascote (boneco do café)
-O jogador de máscara de gás tomando café, recortado do cartaz da comunidade, é a imagem principal da página inicial.
-Arquivo: `src/assets/boneco-cafe.webp` (395x365, bordas já esfumadas com transparência para se fundir ao fundo),
-usado com `next/image` em `src/app/page.tsx`, que entrega AVIF/WebP no tamanho certo para cada tela.
-A prévia do link no WhatsApp (`src/app/opengraph-image.jpg`) também usa o mascote ao lado do logo.
-A mira com a xícara continua como símbolo pequeno (cabeçalho, ícones).
+## RØGUE (a tag) e o mascote
+RØGUE é a tag da comunidade: **R**esenha, zer**Ø** toxicidade, **G**ood game, **U**nião e **E**ntretenimento.
+O boneco de máscara de gás tomando café está com a gente desde o primeiro cartaz e nunca sai: a tag entra junto dele.
+- `<CartazRogue />` (`src/components/rogue.tsx`): boneco, mira, RØGUE e "Resenha CS2". Na página inicial de quem não
+  entrou, no login, na senha esquecida e no convite.
+- `<ValoresRogue />`: as cinco letras com o significado, na página inicial de quem não entrou.
+- Arquivos em `src/assets/rogue/`, tirados da arte do Gui (dez/2026): `mascote.webp` (740x412, fundo transparente, no
+  tamanho original) e o letreiro em SVG, que não perde nitidez em tela nenhuma.
+- O vermelho do Ø só existe na tag. No resto do site, vermelho é derrota ou perigo.
+- A mira com a xícara continua como símbolo pequeno (cabeçalho, ícones), e o site segue se chamando RESENHA HUB.
 
 ## Cores
 | Uso | Cor | Classe Tailwind |
