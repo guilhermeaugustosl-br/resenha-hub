@@ -44,10 +44,11 @@ export function RatingChart({ points }: { points: number[] }) {
           {label(min)}
         </text>
       )}
-      <polygon points={area} fill="url(#rating-fill)" />
-      <polyline points={line} fill="none" stroke="var(--color-amber-500)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+      <polygon points={area} fill="url(#rating-fill)" className="surge" />
+      {/* pathLength 1: o traço se desenha sem precisar medir a linha. */}
+      <polyline points={line} pathLength={1} className="traca" fill="none" stroke="var(--color-amber-500)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((v, i) => (
-        <circle key={i} cx={x(i)} cy={y(v)} r={i === points.length - 1 ? 6 : 3.5} fill={i === points.length - 1 ? "var(--color-amber-300)" : "var(--color-amber-500)"} />
+        <circle key={i} className="chega origin-center [transform-box:fill-box]" style={{ animationDelay: `${Math.round((i / (points.length - 1)) * 520)}ms` }} cx={x(i)} cy={y(v)} r={i === points.length - 1 ? 6 : 3.5} fill={i === points.length - 1 ? "var(--color-amber-300)" : "var(--color-amber-500)"} />
       ))}
       <text x={PAD.left} y={H - 6} fontSize="13" fill="var(--color-zinc-400)">
         início

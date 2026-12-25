@@ -467,7 +467,7 @@ body:has(.ambiente-mapas) .voltar {
 .page-enter {
   animation: rh-aparece 200ms var(--ease-saida) backwards;
 }
-.page-enter h1 {
+.page-enter h1:not([data-placar]) {
   animation: rh-unmask 280ms 40ms var(--ease-saida) both;
 }
 
@@ -596,7 +596,7 @@ html.splash-seen .splash {
 
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
-  .page-enter h1,
+  .page-enter h1:not([data-placar]),
   .stagger > *,
   .shimmer,
   .scope-spin,
@@ -702,6 +702,75 @@ body[data-stats-focus] [data-stats-row]:not([data-stats-active]) {
 }
 @utility carimbo {
   animation: rh-carimbo 280ms cubic-bezier(0.4, 0, 0.6, 1) backwards;
+}
+
+/* Pódio: cada degrau sobe do chão, passa do ponto e assenta. */
+@keyframes rh-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(3.5rem) scaleY(0.85);
+  }
+}
+@utility sobe {
+  transform-origin: bottom;
+  animation: rh-sobe 280ms var(--ease-mola) backwards;
+}
+
+/* Os dois capitães chegam cada um do seu lado (`--de`). */
+@keyframes rh-lado {
+  from {
+    opacity: 0;
+    transform: translateX(var(--de));
+  }
+}
+@utility do-lado {
+  animation: rh-lado 260ms var(--ease-saida) backwards;
+}
+
+/* Um brilho atravessa a carta do MVP, uma vez por visita. Raro, por isso passa de 300 ms. */
+@keyframes rh-brilho {
+  from {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  to {
+    transform: translateX(320%) skewX(-20deg);
+  }
+}
+@utility brilho {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(243 230 208 / 0.16), transparent);
+  transform: translateX(-120%) skewX(-20deg);
+  animation: rh-brilho 600ms 260ms ease-in-out backwards;
+}
+
+/* Gráfico: a linha se desenha da primeira à última partida, e o ponto de agora chega no fim. */
+@keyframes rh-traca {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@utility traca {
+  stroke-dasharray: 1;
+  animation: rh-traca 600ms ease-in-out backwards;
+}
+
+/* Aparece depois do resto (a sombra embaixo da linha). */
+@utility surge {
+  animation: rh-aparece 280ms 520ms var(--ease-saida) backwards;
+}
+
+/* `<AoVer>`: o que está abaixo da tela espera a pessoa chegar nele. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-espera] > * {
+    opacity: 0;
+  }
+  [data-espera],
+  [data-espera] * {
+    animation-name: none !important;
+  }
 }
 
 /* Campo recusado: balança a cabeça. */
@@ -891,6 +960,11 @@ html:has([data-barra-fixa]) body > footer {
   .chega,
   .enche,
   .carimbo,
+  .sobe,
+  .do-lado,
+  .brilho,
+  .traca,
+  .surge,
   .nao,
   .sino,
   .cai-do-sino,

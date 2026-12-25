@@ -9,8 +9,8 @@ const screens = readdirSync(root, { recursive: true, encoding: "utf8" })
   .filter((f) => f.endsWith(".tsx") && !f.includes("draft-room") && !f.includes("draft-motion"))
   .map((f) => [f, readFileSync(join(root, f), "utf8")] as const);
 
-/** Passam de 300 ms de propósito: abertura, rodinha e aviso raro. */
-const LONG = ["rh-curtain", "rh-scope-in", "rh-draw", "rh-count", "rh-fill", "rh-sino", "rh-anel", "rh-spin"];
+/** Passam de 300 ms de propósito: abertura, rodinha e momento raro (aviso, MVP, gráfico do RP). */
+const LONG = ["rh-curtain", "rh-scope-in", "rh-draw", "rh-count", "rh-fill", "rh-sino", "rh-anel", "rh-spin", "rh-brilho", "rh-traca"];
 
 describe("movimento", () => {
   it("animação de tela leva até 300 ms", () => {
@@ -29,7 +29,7 @@ describe("movimento", () => {
 
   it("todo efeito tem saída para quem pede menos movimento", () => {
     const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join();
-    for (const name of ["chega", "enche", "carimbo", "nao", "sino", "cai-do-sino", "confirmado", "gaveta", "recado", "cenarios", "stagger", "rh-pop", "page-enter"])
+    for (const name of ["chega", "enche", "carimbo", "sobe", "do-lado", "brilho", "traca", "surge", "nao", "sino", "cai-do-sino", "confirmado", "gaveta", "recado", "cenarios", "stagger", "rh-pop", "page-enter"])
       expect(reduced, name).toContain(`.${name}`);
   });
 });

@@ -285,3 +285,23 @@ test("partida anulada não tem o botão, e a imagem não leva dado privado", asy
   await anon.context().close();
   await page.context().close();
 });
+
+test("a carta do MVP espera a pessoa rolar até ela; com menos movimento, já está lá", async ({ browser }) => {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    const page = await open(browser, { ...devices["iPhone SE"], reducedMotion });
+    await page.goto(`/partidas/${ids.completa}`);
+    const bloco = page.locator("div:has(> .painel-destaque .brilho)");
+    if (reducedMotion === "reduce") {
+      await expect(bloco.locator("> *").first()).toHaveCSS("opacity", "1");
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    } else {
+      await expect(bloco).toHaveAttribute("data-espera", "");
+      await expect(bloco.locator("> *").first()).toHaveCSS("opacity", "0");
+      await bloco.scrollIntoViewIfNeeded();
+      await page.mouse.wheel(0, 400);
+      await expect(bloco).not.toHaveAttribute("data-espera");
+      await expect(bloco.locator("> *").first()).toHaveCSS("opacity", "1");
+    }
+    await page.context().close();
+  }
+});

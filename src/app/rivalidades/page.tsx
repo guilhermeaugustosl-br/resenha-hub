@@ -20,7 +20,7 @@ export default async function RivalidadesPage({ searchParams }: PageProps<"/riva
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={`Rivalidades de ${alvo.id === me.id ? "você" : alvo.nickname}`} />
+      <PageHeader title={alvo.id === me.id ? "Suas rivalidades" : `Rivalidades de ${alvo.nickname}`} />
       <form className="flex max-w-md items-end gap-3" action="/rivalidades">
         <div className="min-w-0 flex-1">
           <Select label="Jogador" name="jogador" defaultValue={alvo.id}>
