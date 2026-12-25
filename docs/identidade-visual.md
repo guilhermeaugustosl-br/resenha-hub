@@ -14,10 +14,16 @@ O boneco de máscara de gás tomando café está com a gente desde o primeiro ca
 - `<CartazRogue />` (`src/components/rogue.tsx`): boneco, mira, RØGUE e "Resenha CS2". Na página inicial de quem não
   entrou, no login, na senha esquecida e no convite.
 - `<ValoresRogue />`: as cinco letras com o significado, na página inicial de quem não entrou.
+- Slogan no rodapé de todas as páginas: Resenha • Zero Toxicidade • Good Game • União • Entretenimento.
 - Arquivos em `src/assets/rogue/`, tirados da arte do Gui (dez/2026): `mascote.webp` (740x412, fundo transparente, no
   tamanho original) e o letreiro em SVG, que não perde nitidez em tela nenhuma.
 - O vermelho do Ø só existe na tag. No resto do site, vermelho é derrota ou perigo.
 - A mira com a xícara continua como símbolo pequeno (cabeçalho, ícones), e o site segue se chamando RESENHA HUB.
+
+## Medalhas das conquistas
+Emblema de seis lados (`src/components/medal.tsx`), formato escolhido pelo Gui. O metal diz o quanto é difícil: bronze no
+começo, prata no meio, ouro para poucos (mapa `METAL` em `achievements.tsx`). Conquista nova entra nos mapas `ICON` e `METAL`.
+A que falta fica apagada; o brilho passa uma vez, só nas ganhas.
 
 ## Cores
 | Uso | Cor | Classe Tailwind |

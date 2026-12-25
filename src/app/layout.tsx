@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { lerRecado } from "@/lib/recado";
 import { fixedSiteUrl } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
@@ -34,6 +35,8 @@ const marker = Permanent_Marker({
   subsets: ["latin"],
   weight: "400",
 });
+
+const SLOGAN = ["Resenha", "Zero Toxicidade", "Good Game", "União", "Entretenimento"];
 
 const siteUrl = fixedSiteUrl();
 
@@ -74,6 +77,17 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         {/* No celular, espaço para o menu fixo de baixo */}
         <footer className="border-t border-zinc-900 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center md:pb-5">
           <p className="tagline text-meta text-balance text-zinc-400">RØGUE · Resenha CS2 · Competitividade e evolução</p>
+          {/* O slogan: o que cada letra da RØGUE quer dizer. */}
+          <p className="mx-auto mt-3 flex flex-wrap justify-center gap-y-0.5 font-display text-base font-bold tracking-wide text-cream uppercase">
+            {SLOGAN.map((valor, i) => (
+              <Fragment key={valor}>
+                {/* No celular quebra depois de "Good Game", sem ponto sobrando na linha de baixo. */}
+                {i === 3 && <span aria-hidden className="h-0 basis-full sm:hidden" />}
+                {i > 0 && <span className={`px-2 text-amber-500 ${i === 3 ? "max-sm:hidden" : ""}`}>•</span>}
+                <span>{valor}</span>
+              </Fragment>
+            ))}
+          </p>
           <p className="mt-1 text-meta text-zinc-400">
             <Link href="/privacidade" className="inline-flex min-h-11 items-center hover:text-zinc-100 hover:underline">
               Política de privacidade
