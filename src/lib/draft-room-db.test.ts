@@ -114,6 +114,13 @@ beforeAll(async () => {
   await playMatch(true); // treino: fora de tudo
 }, 90_000);
 
+/** Escolha feita com a tela em dia. */
+const pick = async (lobbyId: string, captain: string, playerId: string) => {
+  const { id: matchId } = await matchOf(lobbyId);
+  const done = await db.select().from(schema.matchDraftPicks).where(eq(schema.matchDraftPicks.matchId, matchId));
+  return draftPickTx(db, lobbyId, captain, { playerId, matchId, pickNo: done.length + 1 });
+};
+
 describe("Draft Room (PGlite)", () => {
   it("só existe com draft aberto na montagem dos times", async () => {
     expect(await see("00000000-0000-4000-8000-000000000000", ids[0])).toBeNull();
@@ -180,7 +187,7 @@ describe("Draft Room (PGlite)", () => {
       expect(v.suggestions!.map((s) => s.playerId)).toEqual(motor.map((s) => s.playerId));
       v.suggestions!.forEach((s, i) => expect(s.win).toBeCloseTo(motor[i].win, 10));
       expect((await see(lobbyId, rival)).suggestions).toBeNull();
-      expect((await draftPickTx(db, lobbyId, cap, v.suggestions![0].playerId)).ok).toBe(true);
+      expect((await pick(lobbyId, cap, v.suggestions![0].playerId)).ok).toBe(true);
     }
     const fim = await see(lobbyId, ids[0]);
     expect(fim).toMatchObject({ phase: "done", turn: null, suggestions: null, available: [], forecast: { final: true } });
@@ -204,7 +211,7 @@ describe("Draft Room (PGlite)", () => {
     expect((await see(lobbyId, organizador, "organizer")).viewer).toEqual(gere);
     expect((await see(lobbyId, admin, "admin")).viewer).toEqual(gere);
 
-    await draftPickTx(db, lobbyId, ids[0], ids[3]);
+    await pick(lobbyId, ids[0], ids[3]);
     expect((await see(lobbyId, ids[3])).viewer).toEqual({ ...nada, team: "A" });
     expect((await see(lobbyId, organizador, "organizer")).viewer).toEqual({ ...gere, canResetParity: false });
   }, 30_000);
@@ -226,7 +233,7 @@ describe("Draft Room (PGlite)", () => {
     await confere();
     await revealParity(lobbyId);
     await confere();
-    await draftPickTx(db, lobbyId, ids[0], ids[2]);
+    await pick(lobbyId, ids[0], ids[2]);
     await confere();
   }, 30_000);
 
@@ -247,7 +254,7 @@ describe("Draft Room (PGlite)", () => {
     spy.mockRestore();
     for (let n = 0; n < 4; n++) {
       const cap = ids[n % 2];
-      await draftPickTx(db, lobbyId, cap, (await see(lobbyId, cap)).available[0]);
+      await pick(lobbyId, cap, (await see(lobbyId, cap)).available[0]);
     }
     const spy2 = vi.spyOn(client, "query");
     await see(lobbyId, ids[0]);

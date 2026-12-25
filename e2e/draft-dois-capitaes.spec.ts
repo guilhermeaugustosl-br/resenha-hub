@@ -38,10 +38,14 @@ function recordPicks(page: Page) {
   return box;
 }
 const sent = new Map<string, { last?: Action }>();
-/** Mesma requisição, sessão e cookies do capitão, só com outro jogador. */
-async function resend(nick: string, playerId: string) {
+/** Mesma requisição, sessão e cookies do capitão, com outro jogador e na escolha `pickNo` (padrão: a de agora). */
+async function resend(nick: string, playerId: string, pickNo?: number) {
   const { url, headers, body } = sent.get(nick)!.last!;
-  const data = body.replace(/(name="[^"]*playerId"\r\n\r\n)[0-9a-f-]{36}/, `$1${playerId}`);
+  const [m] = await sql<{ id: string }[]>`select id from matches where lobby_id = ${lobbyId()}`;
+  const data = Object.entries({ playerId, matchId: m.id, pickNo: pickNo ?? (await picksInDb()).length + 1 }).reduce(
+    (d, [name, value]) => d.replace(new RegExp(`(name="[^"]*${name}"\r\n\r\n)[0-9a-f-]+`), `$1${value}`),
+    body,
+  );
   expect(data).toContain(playerId);
   const res = await at(nick).context().request.fetch(url, {
     method: "POST",
@@ -49,7 +53,7 @@ async function resend(nick: string, playerId: string) {
     data: Buffer.from(data),
   });
   expect(res.status()).toBe(200);
-  return (await res.text()).match(/Não é a sua vez\.|Esse jogador já foi escolhido\.|O draft já terminou\./)?.[0] ?? "aceita";
+  return (await res.text()).match(/Não é a sua vez\.|Esse jogador já foi escolhido\.|O draft já terminou\.|Esta escolha chegou atrasada/)?.[0] ?? "aceita";
 }
 
 type Pick = { pick_no: number; team: "A" | "B"; nickname: string; player_id: string; picked_by: string };
@@ -258,6 +262,46 @@ test("escolhas ao mesmo tempo: só uma vale por vez", async () => {
   }
   console.log("respostas às requisições simultâneas:", JSON.stringify(answers));
   for (const t of twin.values()) await t.close();
+});
+
+test("escolha atrasada: o pedido de uma vez que passou não vale na vez seguinte", async () => {
+  await redraft();
+  const { on, onPage, offPage } = await turn();
+  // Na segunda aba, o toque em Escolher sai mas fica preso no caminho (internet ruim).
+  const slow = await newTab(on.nick);
+  await expect(myTurn(slow)).toBeVisible();
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  let stuck = false;
+  await slow.route("**/lobbies/*", async (route) => {
+    if (route.request().method() === "POST" && route.request().postData()?.includes("playerId")) {
+      stuck = true;
+      await held;
+    }
+    await route.continue();
+  });
+  await select(slow, "last");
+  const late = await slow.locator('input[name="playerId"]').inputValue();
+  await pickButton(slow).click();
+  await expect.poll(() => stuck).toBe(true);
+  // Enquanto isso a vez dele e a do outro capitão passam, e volta a ser a vez dele.
+  for (const p of [onPage, offPage]) {
+    await expect(myTurn(p)).toBeVisible();
+    await select(p, "first");
+    await pickButton(p).click();
+  }
+  await expect(myTurn(onPage)).toBeVisible();
+  release();
+  // O aviso na tela é a resposta do servidor: daqui em diante o banco pode ser conferido.
+  await expect(slow.getByText("Esta escolha chegou atrasada")).toBeVisible();
+  await checkDb(2);
+  expect(await freeInDb()).toContain(late);
+  // A vez continua com ele, e a escolha feita agora vale.
+  await sameEverywhere(2, [a, b, watcher, org, slow]);
+  await select(onPage, "first");
+  await pickButton(onPage).click();
+  await sameEverywhere(3);
+  await slow.close();
 });
 
 test("rajada: os dois capitães pedem todos os jogadores de uma vez", async () => {

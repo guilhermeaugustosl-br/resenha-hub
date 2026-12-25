@@ -30,6 +30,9 @@ cada uma na sua sessão:
 8. tour guiado (`e2e/tour.spec.ts`): passa por todos os tours no computador e no
    celular e confere se cada passo acha o seu alvo. Mudou uma tela e falhou
    aqui? Acerte o seletor ou o texto em `src/lib/tours.ts`.
+9. imagem do resultado (`e2e/resultado-imagem.spec.ts`): baixa a arte de cada
+   tipo de partida (completa, sem MVP oficial, treino, série, sem stats) e testa
+   o compartilhamento do celular, simulado. As imagens ficam em `test-results/`.
 
 ## Como funciona
 

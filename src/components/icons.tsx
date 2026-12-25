@@ -34,6 +34,14 @@ const ICONS = {
     </>
   ),
   baixa: <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />,
+  compartilha: (
+    <>
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="17.5" cy="5.5" r="2.5" />
+      <circle cx="17.5" cy="18.5" r="2.5" />
+      <path d="M8.2 10.8l7.1-4.1M8.2 13.2l7.1 4.1" />
+    </>
+  ),
   externo: <path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" />,
   seta: <path d="M9 5l7 7-7 7" />,
   volta: <path d="M15 5l-7 7 7 7" />,

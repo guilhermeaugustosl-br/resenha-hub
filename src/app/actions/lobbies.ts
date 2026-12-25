@@ -451,8 +451,11 @@ export async function draftPick(_prev: FormState, form: FormData): Promise<FormS
   const me = await requirePlayer();
   const id = idFrom(form);
   const playerId = idFrom(form, "playerId");
-  if (!id || !playerId) return { error: "Escolha inválida. Recarregue a página." };
-  const r = await draftPickTx(getDb() as AnyDb, id, me.id, playerId);
+  const matchId = idFrom(form, "matchId");
+  const pickNo = Number(form.get("pickNo"));
+  if (!id || !playerId || !matchId || !Number.isInteger(pickNo) || pickNo < 1)
+    return { error: "Escolha inválida. Recarregue a página." };
+  const r = await draftPickTx(getDb() as AnyDb, id, me.id, { playerId, matchId, pickNo });
   revalidatePath(`/lobbies/${id}`);
   return r.ok ? { ok: r.done ? "Times completos!" : "Escolhido." } : { error: r.error };
 }

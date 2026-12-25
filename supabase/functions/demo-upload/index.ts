@@ -93,6 +93,8 @@ async function* parts(body: ReadableStream<Uint8Array>) {
 }
 
 async function upload(key: string, body: ReadableStream<Uint8Array>): Promise<number> {
+  const t0 = Date.now();
+  const secs = () => ((Date.now() - t0) / 1000).toFixed(0);
   const { client, endpoint } = await r2();
   const url = `${endpoint}/${BUCKET}/${key}`;
   const created = await ok(
@@ -120,10 +122,16 @@ async function upload(key: string, body: ReadableStream<Uint8Array>): Promise<nu
       size += chunk.length;
       if (pending) await pending;
       pending = client
-        .fetch(`${url}?partNumber=${partNumber}&${q}`, { method: "PUT", body: chunk })
+        .fetch(`${url}?partNumber=${partNumber}&${q}`, {
+          method: "PUT",
+          body: chunk,
+          // Header explícito: o aws4fetch não copia o corpo antes de assinar.
+          headers: { "X-Amz-Content-Sha256": "UNSIGNED-PAYLOAD" },
+        })
         .then((r) => ok(r, `parte ${partNumber}`))
         .then((r) => {
           etags[partNumber - 1] = r.headers.get("ETag") ?? "";
+          console.log(`${key}: parte ${partNumber}, ${size} bytes em ${secs()} s`);
         });
     }
     if (pending) await pending;
@@ -152,6 +160,7 @@ Deno.serve(async (req) => {
   const check = await site(token, { matchid, map, check: true });
   if (!check.ok) return new Response("não autorizado", { status: check.status });
   const { key } = await check.json();
+  console.log(`demo ${key}: recebendo (${req.headers.get("Content-Length") ?? "?"} bytes)`);
 
   try {
     const size = await upload(key, req.body);
