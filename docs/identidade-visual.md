@@ -98,8 +98,8 @@ A base de todas as telas.
   Outra lista dividida em células usa a classe `CELL`.
 - `<Score>`: meu lado primeiro, na cor do resultado; o outro lado neutro. `<ResultMark>`: quadro V ou D.
   `<Delta>`: variação com sinal, verde sobe e vermelho desce.
-- Página da partida encerrada: fundo e bordas neutros, com a foto do mapa. Só o lado que venceu leva cor (placar e
-  "Vencedor" em verde); quem perdeu fica neutro, sem vermelho. O destaque da página é o cartão do MVP.
+- Página da partida encerrada: foto do mapa visível, com lateral e um degradê na cor do resultado de quem vê, que
+  some antes do meio. Meu placar leva a cor; o adversário fica neutro. O destaque da página é o cartão do MVP.
 - RP em dourado (`text-amber-300`). Rating sempre em `<RatingBadge>`: `ruim`, neutro, `ok` ou `impacto`, com barrinha.
 - `<ChipLink>` ou `chipClass` dentro de `CHIP_ROW`: escolher uma opção entre várias.
 - `<Disclosure>`: explicação longa e ferramenta de pouco uso, fechadas por padrão.

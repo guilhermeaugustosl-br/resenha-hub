@@ -10,6 +10,8 @@ import {
   Disclosure,
   MoreLink,
   MY_ROW,
+  ResultMark,
+  Score,
   TableBox,
 } from "@/components/data";
 import { Icon } from "@/components/icons";
@@ -153,21 +155,14 @@ export default async function PartidaPage({
       : won[t];
   const mapScore = (m: (typeof d.maps)[number], t: Team) => (t === "A" ? m.scoreA : m.scoreB);
   const chance = d.predictedWinA === null ? null : Math.round(d.predictedWinA * 100);
+  const myWin = myTeam && d.winner ? myTeam === d.winner : null;
   const captain = (t: Team) => d.players.find((p) => p.playerId === d.captainId[t]);
-  // Capitão ao lado do placar e, acima do nome, quem venceu. Só o vencedor leva a cor do resultado.
+  // Capitão ao lado do placar.
   const side = (t: Team) => {
     const left = t === first;
     return (
       <span className={`flex min-w-0 items-center gap-3 max-sm:flex-col-reverse max-sm:justify-end max-sm:gap-2 max-sm:text-center sm:gap-4 ${left ? "sm:text-right" : "sm:flex-row-reverse sm:text-left"}`}>
         <span className="min-w-0 max-w-full sm:flex-1">
-          <span className="block font-sans text-meta font-semibold tracking-normal normal-case sm:text-sm">
-            {d.winner === t ? (
-              <span className="text-vitoria">Vencedor</span>
-            ) : (
-              // Guarda a linha para os dois nomes ficarem na mesma altura.
-              <span aria-hidden>&nbsp;</span>
-            )}
-          </span>
           <span className={`block text-base leading-tight font-bold wrap-break-word min-[22.5rem]:text-xl sm:text-titulo ${t === myTeam ? "text-amber-300" : "text-zinc-100"}`}>
             {team[t]}
           </span>
@@ -194,7 +189,18 @@ export default async function PartidaPage({
           <img src={heroImg} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-70" />
         )}
         <span aria-hidden className="absolute inset-0 bg-linear-to-b from-zinc-950/55 via-zinc-950/65 to-zinc-950/90" />
-        <div className="relative flex flex-col items-center gap-3 px-4 py-5 text-center sm:p-6">
+        {/* O resultado entra pela lateral e some antes do meio, para o mapa continuar aparecendo. */}
+        {myWin !== null && (
+          <span
+            aria-hidden
+            className={`absolute inset-0 bg-linear-to-r to-transparent to-55% ${myWin ? "from-vitoria/18 via-vitoria/6" : "from-derrota/24 via-derrota/8"} via-25%`}
+          />
+        )}
+        <span
+          aria-hidden
+          className={`absolute inset-y-0 left-0 w-1.5 ${myWin === null ? "bg-linha-campo" : myWin ? "bg-vitoria" : "bg-derrota"}`}
+        />
+        <div className="relative flex flex-col items-center gap-3 py-5 pr-4 pl-5 text-center sm:p-6">
           <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-zinc-100">
             {[...d.maps.map((m) => m.name), formatLabel[d.format]].join(", ")}
             {d.practice && <PracticeTag />}
@@ -202,16 +208,28 @@ export default async function PartidaPage({
           {/* py-1: a animação do título recorta na borda dele e cortaria o anel da foto. */}
           <h1 className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center py-1 gap-2 min-[22.5rem]:gap-3 sm:gap-6">
             {side(first)}
-            <FinalScore
+            <Score
               first={scoreOf(first)}
               second={scoreOf(second)}
+              won={myWin}
               firstWon={d.winner ? d.winner === first : null}
               className="text-4xl min-[22.5rem]:text-5xl sm:text-6xl"
             />
             {side(second)}
           </h1>
           {d.voided && <p className="text-sm text-ruim">Partida anulada: não vale para RP, ranking, stats nem temporada.</p>}
-          {d.winner && <p className="sr-only">Vitória do {team[d.winner]}</p>}
+          {d.winner && (
+            <p className="flex items-center justify-center gap-2 text-sm sm:text-base">
+              {myWin !== null && <ResultMark won={myWin} />}
+              <Icon name="trofeu" className={`size-5 text-amber-300 ${myWin === null ? "" : "max-sm:hidden"}`} />
+              <span>
+                Vitória do <b className="font-semibold">{team[d.winner]}</b>
+                {myWin !== null && (
+                  <span className={myWin ? "text-vitoria" : "text-derrota-hi"}>, você {myWin ? "ganhou" : "perdeu"}</span>
+                )}
+              </span>
+            </p>
+          )}
           <p className="text-sm text-zinc-300">
             {[d.finishedAt && dateTimeBR.format(d.finishedAt), d.organizer && `por ${d.organizer}`, d.serverName].filter(Boolean).join(", ")}
           </p>
@@ -285,7 +303,7 @@ export default async function PartidaPage({
                 </div>
                 <span className="relative shrink-0">
                   {jogado ? (
-                    <FinalScore first={mine} second={theirs} firstWon={ganhou} className="text-3xl sm:text-4xl" />
+                    <Score first={mine} second={theirs} won={myTeam ? ganhou : null} firstWon={ganhou} className="text-3xl sm:text-4xl" />
                   ) : (
                     <span className="text-sm text-zinc-300">não jogado</span>
                   )}
@@ -438,29 +456,6 @@ const n = (v: number | null) => (v === null ? <Dash /> : v);
 const dec = (v: number | null) => (v === null ? <Dash /> : v.toFixed(1).replace(".", ","));
 const dec2 = (v: number) => v.toFixed(2).replace(".", ",");
 
-/** Placar final: só o lado que venceu leva cor; o outro fica neutro. */
-function FinalScore({
-  first,
-  second,
-  firstWon,
-  className,
-}: {
-  first: number | null;
-  second: number | null;
-  /** Nulo = sem vencedor (partida anulada). */
-  firstWon: boolean | null;
-  className: string;
-}) {
-  const tone = (win: boolean | null) => (win === null ? "text-zinc-100" : win ? "text-vitoria" : "text-zinc-300");
-  return (
-    <span className={`font-display leading-none font-bold whitespace-nowrap tabular-nums ${className}`}>
-      <span className={tone(firstWon)}>{first ?? "?"}</span>
-      <span className="mx-[0.2em] text-zinc-400">:</span>
-      <span className={tone(firstWon === null ? null : !firstWon)}>{second ?? "?"}</span>
-    </span>
-  );
-}
-
 /** Destaque da página: carta do jogador de um lado, números grandes do outro, foto do mapa ao fundo. */
 function MvpCard({
   line,
@@ -596,7 +591,8 @@ function ScoreTable({
   const hasDetail = lines.some((l) => (l.firstKills ?? 0) + (l.k3 ?? 0) + (l.clutchesWon ?? 0) > 0) || hasKast;
   const avgImpact = average(lines.map((l) => l.impact));
   const avgRating = average(lines.map((l) => l.ratingAfter ?? l.ratingBefore));
-  const tone = win === null ? "text-zinc-100" : win ? "text-vitoria" : "text-zinc-400";
+  // Como no topo: só o placar do meu time leva a cor do resultado.
+  const tone = win === null ? "text-zinc-100" : mine ? (win ? "text-vitoria" : "text-derrota-hi") : "text-zinc-300";
   return (
     <TableBox>
       <div
