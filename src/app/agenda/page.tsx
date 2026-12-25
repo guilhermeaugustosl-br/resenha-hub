@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { addDays, AGENDA, brNow, dayLabel, defaultDay, isDay, isViewableDay, shareText, weekJump, weekLabel, weekOf } from "@/lib/agenda";
+import { addDays, AGENDA, agendaHref, brNow, dayLabel, defaultDay, isDay, isViewableDay, shareText, weekJump, weekLabel, weekOf } from "@/lib/agenda";
 import { siteOrigin } from "@/lib/site";
 import { agendaDay, agendaWeek, myHours } from "@/lib/agenda-db";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -56,8 +56,10 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
         title={weekLabel(week)}
         previous={weekJump(day, -1, now)}
         next={weekJump(day, 1, now)}
+        todayHref={agendaHref(today, now)}
         days={summary.map((d) => ({
           ...d,
+          href: agendaHref(d.day, now),
           short: shortDay.format(noon(d.day)).replace(".", ""),
           month: month.format(noon(d.day)),
           isToday: d.day === today,

@@ -6,6 +6,7 @@ import { activityLevel, AGENDA } from "@/lib/agenda";
 import type { AgendaDaySummary } from "@/lib/agenda-db";
 
 export type WeekDayItem = AgendaDaySummary & {
+  href: string;
   /** "sex" */
   short: string;
   /** "dezembro" */
@@ -96,6 +97,7 @@ export function WeekStrip({
   title,
   previous,
   next,
+  todayHref,
 }: {
   days: WeekDayItem[];
   /** Dia aberto na página. */
@@ -105,6 +107,7 @@ export function WeekStrip({
   /** Dia que abre ao trocar de semana, ou `null` se não há o que ver. */
   previous: string | null;
   next: string | null;
+  todayHref: string;
 }) {
   return (
     <nav aria-label="Semana" className="painel p-1.5 sm:p-2">
@@ -113,7 +116,7 @@ export function WeekStrip({
         <p className="flex min-w-0 items-center gap-3 text-center text-sm font-medium text-zinc-100">
           {title}
           {!days.some((d) => d.isToday) && (
-            <Link href="/agenda" replace scroll={false} prefetch={false} className="flex min-h-11 items-center px-2 font-bold text-amber-300 hover:text-amber-200">
+            <Link href={todayHref} replace scroll={false} prefetch={false} className="flex min-h-11 items-center px-2 font-bold text-amber-300 hover:text-amber-200">
               Hoje
             </Link>
           )}
@@ -125,7 +128,7 @@ export function WeekStrip({
           <li key={d.day} className="min-w-0">
             {d.viewable ? (
               <Link
-                href={d.isToday ? "/agenda" : `/agenda?dia=${d.day}`}
+                href={d.href}
                 replace
                 scroll={false}
                 prefetch={false}

@@ -1,6 +1,6 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { addDays, brNow, weekOf } from "../src/lib/agenda";
+import { addDays, agendaHref, brNow, weekOf } from "../src/lib/agenda";
 import { E2E_PASSWORD } from "./support/db.mjs";
 import { login, players } from "./support/flow";
 
@@ -269,6 +269,27 @@ test("cartões: abrem um por vez, sem a lista pular, pelo teclado e pelo endere�
   }
 });
 
+test("na hora cheia a Agenda se atualiza sozinha, para o horário aparecer fechado", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const amanha = addDays(brNow().day, 1);
+  try {
+    await sql`delete from availability_votes`;
+    const p = await login(browser, players[1]);
+    const HOUR = 3_600_000;
+    await p.clock.install({ time: Math.ceil(Date.now() / HOUR) * HOUR - 5000 });
+    await p.goto(`/agenda?dia=${amanha}`);
+    const linha = p.locator('[id="20h"]');
+    await expect(linha.getByText("Ninguém marcou")).toBeVisible();
+    await sql`insert into availability_votes (day, hour, player_id) select ${amanha}, 20, id from players where nickname = ${players[2].nick}`;
+    await p.clock.runFor(8000);
+    await expect(linha.getByText("Faltam 9 pessoas")).toBeVisible();
+    await p.context().close();
+  } finally {
+    await sql`delete from availability_votes`;
+    await sql.end();
+  }
+});
+
 test("semana: escolhe o dia, troca de semana e mostra o movimento de cada dia, no celular", async ({ browser }) => {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   const [org, bala, ...resto] = players;
@@ -288,7 +309,7 @@ test("semana: escolhe o dia, troca de semana e mostra o movimento de cada dia, n
     const p = await login(browser, bala);
     await p.setViewportSize({ width: 375, height: 800 });
     const faixa = p.getByRole("navigation", { name: "Semana" });
-    const dia = (d: string) => faixa.locator(`ul a[href="${d === hoje ? "/agenda" : `/agenda?dia=${d}`}"]`);
+    const dia = (d: string) => faixa.locator(`ul a[href="${agendaHref(d)}"]`);
     // Depois das 23h a Agenda abre em amanhã: escolhe o dia pelo endereço.
     await p.goto(`/agenda?dia=${hoje}`);
     await expect(p.getByRole("heading", { name: "Mix hoje" })).toBeVisible();
@@ -328,7 +349,7 @@ test("semana: escolhe o dia, troca de semana e mostra o movimento de cada dia, n
       expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), `sobra em ${width}`).toBeLessThanOrEqual(0);
     }
     await faixa.getByRole("link", { name: "Hoje", exact: true }).click();
-    await expect(p).toHaveURL(/\/agenda$/);
+    await expect(p.getByRole("heading", { name: "Mix hoje" })).toBeVisible();
 
     // O histórico tem fim: não dá para voltar além dele.
     await p.goto(`/agenda?dia=${addDays(hoje, -30)}`);

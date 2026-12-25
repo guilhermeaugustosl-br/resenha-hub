@@ -29,6 +29,8 @@ import { MakeTeams } from "./make-teams";
 import { ConfirmButton } from "./confirm-button";
 import { KickButton } from "./kick-button";
 import { ReportAbandon } from "./report-abandon";
+import { FundoMapas } from "../fundo-mapas";
+import { cenarioDaVez } from "../fundos";
 import { LiveRefresh } from "./live-refresh";
 import { Teams, type TeamPlayer } from "./teams";
 import { Veto } from "./veto";
@@ -267,12 +269,16 @@ export default async function LobbyPage({
   const ts = await tsServer(db as AnyDb);
   const needsTs = !!ts && !!mine && editable && !(await tsLinkOf(db as AnyDb, me.id));
 
+  // Draft e veto têm relógio e escolha de mapa: o fundo fica parado, para não distrair nem confundir.
+  const escolhendo = drafting || l.status === "veto";
+
   // Lobby cancelado não tem vaga para oferecer: mostra só quem estava nele.
   const cancelled = l.status === "cancelled";
   const slots = cancelled ? confirmed : Array.from({ length: l.maxPlayers }, (_, i) => confirmed.at(i) ?? null);
 
   return (
-    <div className="ambiente flex flex-col gap-6">
+    <div className={`ambiente flex flex-col gap-6 ${escolhendo ? "" : "ambiente-mapas"}`}>
+      {!escolhendo && <FundoMapas inicio={cenarioDaVez()} />}
       <LiveRefresh lobbyId={id} matchId={match?.id} />
       <Panel destaque className="overflow-hidden">
         <MapPhoto />
