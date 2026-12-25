@@ -57,7 +57,8 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     expect(n.title).toContain("das 20h");
     expect(n.body).toContain("não garante vaga");
     await p.goto(`/agenda?dia=${day}`);
-    await p.getByRole("button", { name: /^20h Lobby aberto/ }).click();
+    // Quem marcou e quem entrou no lobby são números separados, cada um com o seu nome.
+    await p.getByRole("button", { name: /^20h Lobby aberto 0\/10 no lobby.*10 marcaram$/ }).click();
     const lobby20 = p.getByRole("region", { name: "Lobby das 20h" });
     await expect(lobby20.getByText("0/10 no lobby · 10 vagas livres")).toBeVisible();
     await expect(lobby20.getByText("disputar sua vaga")).toBeVisible();
