@@ -130,6 +130,60 @@ test("gaveta do celular: abre, fecha pelo fundo, pelo Esc e puxando para baixo",
   await page.context().close();
 });
 
+test("troca de tela: avança, volta com a rolagem e não repete a entrada depois do gesto", async ({ browser }) => {
+  const page = await open(browser, devices["Pixel 7"]);
+  await page.addInitScript(() => {
+    const trocas: string[] = [];
+    Object.assign(window, { trocas });
+    const original = document.startViewTransition.bind(document);
+    document.startViewTransition = ((...args: Parameters<typeof original>) => {
+      const troca = original(...args);
+      troca.ready.then(() => {
+        for (const a of document.getAnimations()) trocas.push((a as CSSAnimation).animationName);
+      });
+      return troca;
+    }) as typeof original;
+  });
+  const trocas = () => page.evaluate(() => (window as unknown as { trocas: string[] }).trocas.splice(0));
+  await page.goto("/privacidade");
+  await page.evaluate(() => scrollTo(0, 500));
+  // Pelo menu de baixo, que continua na tela.
+  await page.getByRole("link", { name: "Ranking" }).last().click();
+  await expect(page.getByRole("heading", { level: 1, name: /ranking/i })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  expect(await trocas()).toEqual(expect.arrayContaining(["rh-sai", "rh-vem"]));
+
+  // Gesto do aparelho: nenhuma animação nossa por cima, e a rolagem volta.
+  await page.evaluate(() => {
+    Object.defineProperty(PopStateEvent.prototype, "hasUAVisualTransition", { configurable: true, get: () => true });
+    addEventListener("popstate", () => {
+      const olha = () => {
+        if (location.pathname === "/privacidade" && document.querySelector("main h1")?.textContent?.match(/privacidade/i))
+          Object.assign(window, { entrada: document.querySelector(".page-enter")!.getAnimations({ subtree: true }).filter((a) => a.playState !== "finished").length });
+        else requestAnimationFrame(olha);
+      };
+      requestAnimationFrame(olha);
+    });
+  });
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { entrada?: number }).entrada)).toBe(0);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(500);
+  expect(await trocas()).toEqual([]);
+
+  // Botão "Voltar": desliza ao contrário e solta a página no fim.
+  await page.evaluate(() => Object.defineProperty(PopStateEvent.prototype, "hasUAVisualTransition", { get: () => false }));
+  await page.getByRole("link", { name: "Ranking" }).last().click();
+  await expect(page.getByRole("heading", { level: 1, name: /ranking/i })).toBeVisible();
+  await page.getByRole("link", { name: "Política de privacidade" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /privacidade/i })).toBeVisible();
+  await trocas();
+  await page.getByRole("button", { name: "Voltar" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /ranking/i })).toBeVisible();
+  expect(await trocas()).toEqual(expect.arrayContaining(["rh-sai", "rh-vem"]));
+  await expect(page.locator("html")).not.toHaveAttribute("data-voltando");
+  await page.context().close();
+});
+
 test("reduzir movimento: nada anima", async ({ browser }) => {
   const page = await open(browser, { ...devices["Pixel 7"], reducedMotion: "reduce" });
   for (const path of ["/", "/lobbies", "/agenda", "/ranking"]) {

@@ -471,6 +471,76 @@ body:has(.ambiente-mapas) .voltar {
   animation: rh-unmask 280ms 40ms var(--ease-saida) both;
 }
 
+/*
+ * Troca de tela. Avançar: a página antiga sai para a esquerda e a nova vem da direita. "Voltar": o contrário.
+ * Anda só a foto que o navegador tira da página, então não atrapalha o Next a rolar ao topo. O topo e o menu
+ * de baixo têm nome próprio para ficarem parados, por cima.
+ */
+@keyframes rh-sai {
+  to {
+    opacity: 0;
+    transform: translateX(var(--sai, -28px));
+  }
+}
+@keyframes rh-vem {
+  from {
+    transform: translateX(var(--vem, 28px));
+  }
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: 240ms;
+}
+::view-transition-group(topo),
+::view-transition-group(menu),
+::view-transition-group(recado) {
+  z-index: 10;
+}
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-image-pair(topo),
+::view-transition-image-pair(menu) {
+  animation-duration: 180ms;
+}
+::view-transition-old(.troca),
+::view-transition-old(pagina-sai) {
+  animation: rh-sai 140ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.troca),
+::view-transition-new(pagina-chega) {
+  animation: rh-vem 240ms var(--ease-saida) both;
+}
+/* O rodapé muda de altura com a página: some já e reaparece no lugar novo, sem passar por cima da que sai. */
+::view-transition-group(rodape) {
+  animation: none;
+}
+::view-transition-old(rodape) {
+  display: none;
+}
+::view-transition-new(rodape) {
+  animation: rh-aparece 120ms 140ms var(--ease-saida) backwards;
+}
+html[data-voltando] {
+  --sai: 28px;
+  --vem: -28px;
+}
+html[data-voltando="sai"] main {
+  view-transition-name: pagina-sai;
+}
+html[data-voltando="chega"] main {
+  view-transition-name: pagina-chega;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 /* Listas e cartões entram um atrás do outro. */
 @utility stagger {
   & > * {

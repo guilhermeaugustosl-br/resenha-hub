@@ -75,7 +75,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         {/* No celular, espaço para o menu fixo de baixo */}
-        <footer className="border-t border-zinc-900 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center md:pb-5">
+        <footer className="[view-transition-name:rodape] border-t border-zinc-900 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center md:pb-5">
           <p className="tagline text-meta text-balance text-zinc-400">RØGUE · Resenha CS2 · Competitividade e evolução</p>
           {/* O slogan: o que cada letra da RØGUE quer dizer. */}
           <p className="mx-auto mt-3 flex flex-wrap justify-center gap-y-0.5 font-display text-base font-bold tracking-wide text-cream uppercase">

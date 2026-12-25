@@ -128,7 +128,7 @@ export function MobileNav({ main, more }: { main: NavItem[]; more: NavGroup[] })
       </div>
       <nav
         aria-label="Menu do celular"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-800 bg-zinc-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="[view-transition-name:menu] fixed inset-x-0 bottom-0 z-50 border-t border-zinc-800 bg-zinc-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         <ul className="mx-auto flex max-w-lg">
           {main.map((m) => {

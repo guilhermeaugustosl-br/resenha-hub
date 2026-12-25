@@ -46,6 +46,14 @@ tempo real das entradas, opções no menu, "reduzir movimento").
 | Algumas vezes por mix | Até 300 ms, com mola ou carimbo | Vaga ocupada, ban, placar que muda |
 | Raro | Até 600 ms | Sininho tocando, presença confirmada, brilho na carta do MVP, linha do RP no perfil, Draft Room |
 
+## Troca de tela
+Avançar: a página antiga sai para a esquerda e a nova vem da direita (`template.tsx`). Botão "Voltar": o contrário, com a
+rolagem de antes (`back-button.tsx`). Topo e menu de baixo ficam parados. Navegador sem suporte só esmaece, como antes.
+
+Voltar com o dedo é do aparelho, também no app instalado (iPhone desde o iOS 12.2; Android pelo gesto do sistema). Não
+criar um gesto nosso: os dois disparam juntos e a pessoa volta duas telas. O site só não repete a entrada da página
+que o aparelho já mostrou deslizando (`hasUAVisualTransition`, iOS 18 em diante).
+
 A abertura com a mira (`splash.tsx`) aparece uma vez por sessão e não bloqueia a página.
 
 ## Cenários de `/lobbies`, da sala do lobby e da entrada
