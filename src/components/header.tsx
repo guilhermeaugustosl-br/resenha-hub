@@ -8,6 +8,7 @@ import { MobileNav, type NavGroup, type NavItem } from "@/components/mobile-nav"
 import { ButtonLink } from "@/components/ui";
 import { NavLink } from "@/components/nav-link";
 import { NavMore } from "@/components/nav-more";
+import { GlobalSearch, SearchBarButton, SearchIconButton } from "@/components/global-search";
 import { OnlineBadge } from "@/components/online";
 import { HelpMenu } from "@/components/help-menu";
 import { NotificationBell } from "@/components/notification-bell";
@@ -89,6 +90,7 @@ export async function Header() {
                 desktopOnlyWhenReady
                 className="relative hidden items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1.5 after:absolute after:-inset-1.5 text-sm font-medium text-amber-300 hover:bg-amber-500/20 md:flex"
               />
+              <SearchIconButton />
               <HelpMenu role={me.role} ts={!!ts} newPlayerId={isNewPlayer(me.createdAt) ? me.id : undefined} />
               <NotificationBell meId={me.id} initialUnread={unread} />
               <Link
@@ -125,9 +127,11 @@ export async function Header() {
                 { title: "Ferramentas", items: TOOLS },
               ]}
             />
+            <SearchBarButton />
           </nav>
         )}
       </header>
+      {me && <GlobalSearch role={me.role} />}
       {me && (
         <MobileNav
           main={[{ href: "/", label: "Início" }, lobbies, agenda, rankingItem]}
