@@ -13,7 +13,7 @@ export function HelpSection({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="flex scroll-mt-24 flex-col gap-3 wrap-anywhere">
+    <section id={id} className="flex scroll-mt-8 flex-col gap-3 wrap-anywhere">
       <h2 className="section-title text-2xl">{title}</h2>
       {children}
     </section>

@@ -55,7 +55,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
         <ProfileForm nickname={me.nickname} steamId={me.steamId64 ?? ""} />
       </Card>
       {ts && (
-        <div id="teamspeak" className="scroll-mt-24">
+        <div id="teamspeak" className="scroll-mt-8">
           <Card title="TeamSpeak">
             <TeamspeakForm
               linked={tsLink}

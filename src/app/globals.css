@@ -470,6 +470,10 @@ body:has(.ambiente-mapas) .voltar {
 .page-enter h1:not([data-placar]) {
   animation: rh-unmask 280ms 40ms var(--ease-saida) both;
 }
+/* O título já apareceu no esqueleto (carregando.tsx): a página chega com ele parado no lugar. */
+.page-enter[data-do-esqueleto] h1:not([data-esqueleto] h1) {
+  animation: none;
+}
 
 /*
  * Troca de tela. Avançar: a página antiga sai para a esquerda e a nova vem da direita. "Voltar": o contrário.
@@ -786,6 +790,25 @@ body[data-stats-focus] [data-stats-row]:not([data-stats-active]) {
   animation: rh-sobe 280ms var(--ease-mola) backwards;
 }
 
+/* Depois do esqueleto o cartão já tem lugar na tela: ele acende ali, em vez de sumir e entrar de novo. */
+@keyframes rh-acende {
+  from {
+    opacity: 0.4;
+  }
+}
+@keyframes rh-estica {
+  from {
+    opacity: 0.4;
+    transform: scaleY(0.92);
+  }
+}
+:where([data-do-esqueleto] .stagger > :not([data-esqueleto] *)) {
+  animation-name: rh-acende;
+}
+:where([data-do-esqueleto] .sobe) {
+  animation-name: rh-estica;
+}
+
 /* Os dois capitães chegam cada um do seu lado (`--de`). */
 @keyframes rh-lado {
   from {
@@ -1031,6 +1054,19 @@ dialog {
   }
   dialog[open]::backdrop {
     opacity: 0;
+  }
+}
+
+/*
+ * O topo fica preso na tela. Sem contar a altura dele, quem troca de página um pouco rolado chega com o título
+ * escondido atrás: para o Next, a página nova já estaria à vista.
+ */
+html {
+  scroll-padding-top: 4rem;
+}
+@media (width >= 48rem) {
+  html {
+    scroll-padding-top: 6.5rem;
   }
 }
 

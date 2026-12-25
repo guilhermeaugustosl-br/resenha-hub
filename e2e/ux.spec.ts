@@ -273,6 +273,48 @@ test("troca de tela: avança, volta com a rolagem e não repete a entrada depois
   await page.context().close();
 });
 
+test("carregar: o esqueleto tem o formato da página e nada pula quando ela chega", async ({ browser }) => {
+  for (const opts of [devices["Pixel 7"], { viewport: { width: 1280, height: 720 } }]) {
+    const page = await open(browser, opts);
+    // Internet lenta: a página demora, o esqueleto (que já veio antes) não.
+    await page.route("**/*", async (route) => {
+      const h = route.request().headers();
+      if (h["rsc"] && !h["next-router-prefetch"]) await new Promise((r) => setTimeout(r, 1200));
+      await route.continue().catch(() => {});
+    });
+    const esqueleto = page.locator("[data-esqueleto]");
+    /** Onde fica, já assentado: no meio da entrada o título ainda está subindo. */
+    const altura = async (alvo: string) => {
+      await page.waitForTimeout(500);
+      return (await page.locator(alvo).first().boundingBox())!.y;
+    };
+    const CARTAO = ":is(.painel, .painel-destaque)";
+    // Um pouco rolada, para a página nova ter de voltar ao topo e não ficar atrás do cabeçalho.
+    await page.evaluate(() => scrollTo({ top: 60, behavior: "instant" }));
+    // O título não sai do lugar.
+    await page.locator('nav a[href="/ranking"]:visible').first().click();
+    await expect(esqueleto.locator("h1")).toHaveText("Ranking");
+    const titulo = await altura("[data-esqueleto] h1");
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await expect(esqueleto).toHaveCount(0);
+    expect(Math.abs((await altura("main h1")) - titulo)).toBeLessThanOrEqual(2);
+    // Nem o primeiro cartão. O texto de apoio pode quebrar em uma linha a mais ou a menos.
+    for (const path of ["/lobbies", "/agenda"]) {
+      await page.locator(`nav a[href="${path}"]:visible`).first().click();
+      await expect(esqueleto).toBeVisible();
+      const cartao = await altura(`[data-esqueleto] ${CARTAO}`);
+      await expect(esqueleto).toHaveCount(0);
+      expect(Math.abs((await altura(`main ${CARTAO}`)) - cartao), path).toBeLessThanOrEqual(26);
+    }
+    // Trocar de dia é a mesma página: ela continua na tela, sem esqueleto.
+    await page.locator('nav[aria-label="Semana"] li a:not([aria-current])').first().click();
+    await page.waitForTimeout(500);
+    await expect(esqueleto).toHaveCount(0);
+    await expect(page).toHaveURL(/dia=/);
+    await page.context().close();
+  }
+});
+
 test("reduzir movimento: nada anima", async ({ browser }) => {
   const page = await open(browser, { ...devices["Pixel 7"], reducedMotion: "reduce" });
   for (const path of ["/", "/lobbies", "/agenda", "/ranking"]) {

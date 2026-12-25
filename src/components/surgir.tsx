@@ -4,6 +4,7 @@ import { useEffect, useRef, type ComponentProps } from "react";
 
 /** Quando o navegador voltou ou avançou pela última vez. */
 let voltouEm = -Infinity;
+export const voltouAgora = () => performance.now() - voltouEm < 1500;
 if (typeof window !== "undefined") window.addEventListener("popstate", () => (voltouEm = performance.now()));
 
 /** De quantos pixels abaixo cada bloco vem. O mesmo valor está no CSS. */
@@ -42,7 +43,7 @@ export function Surgir(props: ComponentProps<"div">) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const raiz = ref.current;
-    if (!raiz || performance.now() - voltouEm < 1500 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!raiz || voltouAgora() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const feitos = new WeakSet<Element>();
     /** Quanto de cada bloco já surgiu (0 a 1) e quantos pixels ele espera pelo vizinho da esquerda. */
     const vindo = new Map<HTMLElement, { p: number; fila: number }>();

@@ -32,7 +32,7 @@ tempo real das entradas, opções no menu, "reduzir movimento").
 | 14 | Toque maior que o desenho | 44 px sempre. Ícone pequeno ganha `relative after:absolute after:-inset-*` | teste |
 | 15 | Menos opções | Menu do computador com 5 links e "Mais"; explicação longa em `<Disclosure>` | `header.tsx` |
 | 16 | Grupos de até 7 | "Mais" separado por assunto. Link novo entra num grupo, não numa lista solta | teste |
-| 17 | Resposta em até 400 ms | `SubmitButton` em toda ação de formulário (trava e gira na hora); voto da agenda aparece antes do servidor; esqueleto na troca de página | `submit-button.tsx` |
+| 17 | Resposta em até 400 ms | `SubmitButton` em toda ação de formulário (trava e gira na hora); voto da agenda aparece antes do servidor; na troca de página, o contorno da própria página com o título já escrito | `submit-button.tsx`, `carregando.tsx` |
 | 18 | Entrada bagunçada, saída limpa | O campo aceita o que se cola: SteamID com espaço, `[U:1:N]` ou link; `connect ip:porta; password x`; e-mail com espaço | `validation.ts` |
 | 19 | Igual aos apps conhecidos | Gaveta que se puxa para fechar, Esc e toque fora fecham, sininho com número | `mobile-nav.tsx` |
 | 20 | Mais uso, menos animação | Ver abaixo | |
@@ -77,6 +77,9 @@ Atrás da página, mapas e cenas de jogo se revezam a cada 6 s: o próximo esmae
 ## Regras
 
 - Só `transform` e `opacity` (e `clip-path` no título): largura, altura e posição travam celular fraco.
+- Enquanto a página carrega aparece o contorno dela (`carregando.tsx`), escolhido pelo endereço, para nada pular na
+  chegada. Página nova: acrescente o formato lá; sem isso ela usa o genérico. Seção com páginas dentro precisa de um
+  `loading.tsx` próprio que só reexporta o componente, senão a troca de uma para a outra fica parada.
 - Em toda página, o que está abaixo da tela surge junto com a rolagem (`surgir.tsx`, ligado no `template.tsx`): quem manda
   é o dedo ou a roda do mouse, não um relógio. Parou no meio, o card para no meio; inteiro, não some mais. Tela nova não
   precisa fazer nada. Não repete ao voltar. Tela com relógio (draft, veto) fica fora com `data-sem-surgir`.

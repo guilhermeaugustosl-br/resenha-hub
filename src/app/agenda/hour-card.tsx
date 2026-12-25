@@ -110,7 +110,7 @@ export function HourCard({
   const { text, tone } = status(h, reached);
 
   return (
-    <li id={label} className={`painel relative scroll-mt-24 overflow-hidden ${h.iVoted ? "border-amber-700!" : ""}`}>
+    <li id={label} className={`painel relative scroll-mt-8 overflow-hidden ${h.iVoted ? "border-amber-700!" : ""}`}>
       <button
         type="button"
         onClick={(e) => onExpand(e.currentTarget)}
