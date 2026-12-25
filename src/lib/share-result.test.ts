@@ -25,7 +25,7 @@ const rp = new Map([
   ["id-a2", { before: 1000, after: 970, delta: -30 }],
   ["id-b1", { before: 1000, after: 1044, delta: 44 }],
 ]);
-const base = { match, lines, mvp: matchMvp(lines), situation: "completa" as const, estimated: false, rp, teamName: { A: "Time A1", B: "Time B1" }, score: { A: 7, B: 13 } };
+const base = { match, lines, mvp: matchMvp(lines), situation: "completa" as const, official: true, rp, teamName: { A: "Time A1", B: "Time B1" }, score: { A: 7, B: 13 } };
 
 describe("dados da imagem do resultado", () => {
   it("partida completa: vencedor primeiro, números iguais aos da página", () => {
@@ -53,21 +53,23 @@ describe("dados da imagem do resultado", () => {
   });
 
   it("Rating e MVP estimados não entram na arte; K/D/A e RP continuam", () => {
-    const r = shareResult({ ...base, situation: "sem-multikills", estimated: true })!;
+    const r = shareResult({ ...base, situation: "sem-multikills", official: false })!;
     expect(r).toMatchObject({ mvp: null, hasKda: true, hasRating: false, hasRp: true, note: "Sem Rating e MVP oficiais nesta partida." });
     expect(r.winner.players.every((p) => !p.mvp && p.rating === null && p.kda !== null)).toBe(true);
   });
 
   it("stats incompletas: nem K/D/A", () => {
-    const r = shareResult({ ...base, situation: "incompleta", estimated: true })!;
+    const r = shareResult({ ...base, situation: "incompleta", official: false })!;
     expect(r).toMatchObject({ mvp: null, hasKda: false, hasRating: false, hasRp: true });
     expect(r.winner.players.every((p) => p.kda === null)).toBe(true);
   });
 
-  it("treino: Rating e MVP só com os dados completos", () => {
-    const treino = { ...base, rp: undefined, match: { ...match, practice: true } };
-    expect(shareResult(treino)).toMatchObject({ hasRating: true, hasRp: false, note: null });
+  it("treino: nunca tem MVP; Rating só com os dados completos", () => {
+    const treino = { ...base, official: false, rp: undefined, match: { ...match, practice: true } };
+    expect(shareResult(treino)).toMatchObject({ hasRating: true, hasRp: false, mvp: null });
     expect(shareResult({ ...treino, situation: "sem-multikills" })).toMatchObject({ hasRating: false, mvp: null });
+    // Mesmo com fator gravado por engano, treino não ganha MVP.
+    expect(shareResult({ ...treino, official: true })!.mvp).toBeNull();
   });
 
   it("sem stats do servidor: sem K/D/A, Rating nem MVP", () => {

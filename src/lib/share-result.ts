@@ -51,7 +51,7 @@ export function shareResult({
   lines,
   mvp,
   situation,
-  estimated,
+  official,
   rp,
   teamName,
   score,
@@ -63,8 +63,8 @@ export function shareResult({
   mvp: ScoreLine | null;
   /** Situação dos dados do servidor (`matchSituation`); nula sem stats. */
   situation: MatchSituation | null;
-  /** Rating e MVP estimados (`estimatedReason`): ficam fora da arte. */
-  estimated: boolean;
+  /** Rating e MVP oficiais (`officialMatch`). Sem isso, a arte não mostra MVP. */
+  official: boolean;
   /** RP desta partida (`rpLedger().byMatch`); ausente em treino. */
   rp: Map<string, RpEntry> | undefined;
   teamName: Record<Team, string>;
@@ -73,11 +73,11 @@ export function shareResult({
   if (!d.finished || !d.winner) return null;
   const w = d.winner;
   const l: Team = w === "A" ? "B" : "A";
-  // Stats que não chegaram inteiras não entram; Rating e MVP, só os oficiais. A página não
-  // marca treino como estimado (não vale RP), então nele quem decide é a situação dos dados.
+  // Stats que não chegaram inteiras não entram; Rating e MVP, só os oficiais. Treino não vale
+  // RP e por isso nunca tem MVP oficial: mostra o Rating se os dados estão completos, sem MVP.
   const hasKda = situation !== null && situation !== "incompleta";
-  const hasRating = hasKda && !estimated && (!d.practice || situation === "completa");
-  const mvpId = !hasRating ? null : (mvp?.playerId ?? null);
+  const hasRating = situation === "completa" && (official || d.practice);
+  const mvpId = official && !d.practice ? (mvp?.playerId ?? null) : null;
   const player = (x: ScoreLine): SharePlayer => ({
     nickname: x.nickname,
     kda: !hasKda || x.kills === null ? null : `${x.kills}/${x.deaths}/${x.assists}`,
@@ -117,6 +117,8 @@ export function shareResult({
           ? "As stats do servidor não chegaram completas nesta partida."
           : !hasRating
             ? "Sem Rating e MVP oficiais nesta partida."
-            : null,
+            : d.practice
+              ? "Partida de treino: não vale RP e não tem MVP oficial."
+              : null,
   };
 }

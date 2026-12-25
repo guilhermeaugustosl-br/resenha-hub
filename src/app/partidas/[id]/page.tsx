@@ -133,7 +133,8 @@ export default async function PartidaPage({
   const hasStats = d.stats.length > 0;
   // Situação dos dados: fora de "completa" (ou sem Rating no RP), Rating e MVP são estimados.
   const situation = matchSituation(d.maps, d.stats);
-  const estimated = d.practice ? null : estimatedReason(situation, officialMatch(situation, d.players));
+  const official = officialMatch(situation, d.players);
+  const estimated = d.practice ? null : estimatedReason(situation, official);
   const won = mapsWon(d.maps);
   const team: Record<Team, string> = {
     A: `Time ${d.captain.A ?? "A"}`,
@@ -161,7 +162,7 @@ export default async function PartidaPage({
     lines: seriesLines,
     mvp: matchMvp(seriesLines),
     situation,
-    estimated: estimated !== null,
+    official,
     rp: rpMatch,
     teamName: team,
     score: { A: scoreOf("A"), B: scoreOf("B") },

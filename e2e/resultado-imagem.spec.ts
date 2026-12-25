@@ -115,9 +115,83 @@ test("computador: baixa a imagem de cada tipo de partida e avisa", async ({ brow
     await expect(page.getByText("Imagem baixada.")).toBeVisible();
   }
   expect(await sent(page)).toEqual([]);
-  // Sem MVP oficial não há faixa de MVP; a série ganha a faixa dos mapas.
+  // Sem MVP oficial (dados estimados ou treino) não há faixa de MVP; a série ganha a faixa dos mapas.
   expect(heights.semMvp).toBeLessThan(heights.completa);
+  expect(heights.treino).toBeLessThan(heights.completa);
   expect(heights.serie).toBeGreaterThan(heights.completa);
+  await page.context().close();
+});
+
+/** Guarda cada texto escrito na arte, com a cor. */
+const recordTexts = (page: Page) =>
+  page.addInitScript(() => {
+    const w = window as unknown as { textos: [string, string][] };
+    w.textos = [];
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (value, ...rest) {
+      w.textos.push([value, String(this.fillStyle)]);
+      return original.call(this, value, ...rest);
+    };
+  });
+async function artTexts(page: Page) {
+  const waiting = page.waitForEvent("download");
+  await button(page).click();
+  await waiting;
+  return page.evaluate(() => (window as unknown as { textos: [string, string][] }).textos);
+}
+/** Os números de cada jogador na tabela da página. */
+const pageRows = (page: Page) =>
+  page.locator("table.tabela").evaluateAll((tables) =>
+    tables.flatMap((t) => {
+      const heads = [...t.querySelectorAll("thead th")].map((h) => h.textContent!.trim());
+      return [...t.querySelectorAll("tbody tr")].map((tr) => {
+        const cell = (name: string) => tr.children[heads.indexOf(name)]?.textContent?.trim() ?? "";
+        return {
+          nick: tr.querySelector("a")!.textContent!,
+          kda: `${cell("K")}/${cell("D")}/${cell("A")}`,
+          rating: cell("Rating").match(/\d+,\d\d/)![0],
+          rp: cell("RP").match(/[+−]\d+$/)![0],
+        };
+      });
+    }),
+  );
+const GREEN = "#00d492";
+const CREAM = "#f3e6d0";
+
+test("os números da arte são os da página, com vencedor em verde e perdedor em creme", async ({ browser }) => {
+  const page = await open(browser);
+  await recordTexts(page);
+  for (const key of ["completa", "serie"]) {
+    await page.goto(`/partidas/${ids[key]}`);
+    const rows = await pageRows(page);
+    expect(rows).toHaveLength(10);
+    const texts = await artTexts(page);
+    const values = texts.map(([v]) => v);
+    for (const r of rows) {
+      // A última vez que o nick aparece é na tabela da arte (a primeira pode ser a faixa do MVP).
+      const at = values.lastIndexOf(r.nick);
+      expect(values.slice(at, at + 4)).toEqual([r.nick, r.kda, r.rating, r.rp]);
+    }
+    // O MVP é o que a página mostra.
+    const mvp = await page.locator(".painel-destaque h3").textContent();
+    expect(values[values.indexOf("MVP DA PARTIDA") + 1]).toBe(mvp);
+    const score = texts.slice(values.indexOf("VENCEDOR") + 1).filter(([v]) => /^\d+$/.test(v));
+    expect(score).toEqual(
+      key === "completa"
+        ? [["13", GREEN], ["8", CREAM]]
+        : [["2", GREEN], ["1", CREAM], ["13", GREEN], ["8", CREAM], ["10", CREAM], ["13", GREEN], ["13", GREEN], ["11", CREAM]],
+    );
+  }
+  await page.context().close();
+});
+
+test("sem MVP oficial, a arte não fala em MVP da partida", async ({ browser }) => {
+  const page = await open(browser);
+  await recordTexts(page);
+  for (const key of ["semMvp", "treino", "semStats"]) {
+    await page.goto(`/partidas/${ids[key]}`);
+    expect((await artTexts(page)).map(([v]) => v)).not.toContain("MVP DA PARTIDA");
+  }
   await page.context().close();
 });
 

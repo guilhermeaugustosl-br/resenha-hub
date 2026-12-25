@@ -15,6 +15,8 @@ const INNER = IMAGE_WIDTH - PAD * 2;
 const ROW = 58;
 const TEAM_HEAD = 64;
 const HERO = 548;
+const MAP_CELL = 160;
+const MVP = 156;
 /** Borda direita de cada coluna de número, da direita para a esquerda. */
 const COLS = [IMAGE_WIDTH - PAD - 28, 862, 712];
 
@@ -133,10 +135,10 @@ export async function drawResultImage(data: ShareResult, marks: ArtMarks): Promi
     [data.winner, data.loser].some((x) => x.players.some((p) => p.fewRounds)) && "† Jogou menos da metade dos rounds: não conta.",
   ].filter((x): x is string => !!x);
   const tableHeight = (x: ShareTeam) => TEAM_HEAD + x.players.length * ROW + 8;
-  const heroHeight = HERO + (series ? 76 : 0);
-  const mvpHeight = data.mvp ? 148 + 24 : 0;
+  const heroHeight = HERO + (series ? MAP_CELL + 20 : 0);
+  const mvpHeight = data.mvp ? MVP + 24 : 0;
   const height =
-    heroHeight + mvpHeight + tableHeight(data.winner) + 24 + tableHeight(data.loser) + (notes.length ? 16 + notes.length * 34 : 0) + 116;
+    heroHeight + mvpHeight + tableHeight(data.winner) + 24 + tableHeight(data.loser) + (notes.length ? 16 + notes.length * 38 : 0) + 116;
 
   const canvas = document.createElement("canvas");
   canvas.width = IMAGE_WIDTH;
@@ -155,7 +157,7 @@ export async function drawResultImage(data: ShareResult, marks: ArtMarks): Promi
   }
   const veil = ctx.createLinearGradient(0, 0, 0, photoHeight);
   veil.addColorStop(0, alpha(c("zinc-950"), 0.82));
-  veil.addColorStop(0.3, alpha(c("zinc-950"), 0.5));
+  veil.addColorStop(0.3, alpha(c("zinc-950"), 0.62));
   veil.addColorStop(0.7, alpha(c("zinc-950"), 0.74));
   veil.addColorStop(1, c("zinc-950"));
   ctx.fillStyle = veil;
@@ -176,20 +178,21 @@ export async function drawResultImage(data: ShareResult, marks: ArtMarks): Promi
     font: t.display, size: 34, color: cream, align: "right", spacing: 2,
   });
   text(ctx, [data.format, data.date].filter(Boolean).join(" · "), IMAGE_WIDTH - PAD, 120, {
-    font: t.sans, weight: 500, size: 26, color: c("zinc-300"), align: "right",
+    font: t.sans, weight: 500, size: 28, color: c("zinc-300"), align: "right",
   });
 
   /* ------------------------------------------------------- mapa e placar */
   const mid = IMAGE_WIDTH / 2;
-  const mapTitle = (series ? `Série de ${data.maps.length} mapas` : (data.maps[0]?.name ?? "Partida")).toLocaleUpperCase("pt-BR");
+  const label = { font: t.sans, weight: 500, size: 28, color: c("zinc-300"), align: "right" as const };
+  const mapTitle = (series ? "Placar da série" : (data.maps[0]?.name ?? "Partida")).toLocaleUpperCase("pt-BR");
   const mapWidth = text(ctx, mapTitle, mid, 224, { font: t.display, weight: 800, size: 74, color: cream, align: "center", max: 640, min: 44, spacing: 4 });
   ctx.fillStyle = gold;
   for (const side of [-1, 1]) ctx.fillRect(side < 0 ? mid - mapWidth / 2 - 28 - 110 : mid + mapWidth / 2 + 28, 197, 110, 4);
 
   const half = INNER / 2;
   const sides = [
-    { team: data.winner, x: PAD + half / 2 - 8, color: c("vitoria"), nameColor: cream },
-    { team: data.loser, x: IMAGE_WIDTH - PAD - half / 2 + 8, color: c("zinc-300"), nameColor: c("zinc-300") },
+    { team: data.winner, x: PAD + half / 2 - 8, color: c("vitoria") },
+    { team: data.loser, x: IMAGE_WIDTH - PAD - half / 2 + 8, color: cream },
   ];
   // Selo do vencedor: troféu e texto, para a cor nunca ir sozinha.
   const tag = { w: 212, h: 48, x: sides[0].x - 106, y: 262 };
@@ -199,37 +202,45 @@ export async function drawResultImage(data: ShareResult, marks: ArtMarks): Promi
   ctx.drawImage(trophy, tag.x + 18, tag.y + 7, 34, 34);
   text(ctx, "VENCEDOR", tag.x + 62, tag.y + 34, { font: t.display, weight: 800, size: 30, color: c("zinc-950"), spacing: 1.5 });
   for (const s of sides) {
-    text(ctx, s.team.name.toLocaleUpperCase("pt-BR"), s.x, 364, { font: t.display, weight: 800, size: 50, color: s.nameColor, align: "center", max: half - 30, min: 32 });
+    text(ctx, s.team.name.toLocaleUpperCase("pt-BR"), s.x, 364, { font: t.display, weight: 800, size: 50, color: cream, align: "center", max: half - 30, min: 32 });
     text(ctx, String(s.team.score ?? "–"), s.x, 520, { font: t.display, weight: 800, size: 190, color: s.color, align: "center" });
   }
   text(ctx, ":", mid, 500, { font: t.display, weight: 700, size: 130, color: c("zinc-400"), align: "center" });
 
   let y = HERO + 20;
   if (series) {
+    // Um quadro por mapa, na mesma ordem do placar da série: vencedor à esquerda.
+    text(ctx, "MAPAS", mid, 540, { ...label, align: "center" });
     const w = (INNER - (data.maps.length - 1) * 16) / data.maps.length;
     data.maps.forEach((m, i) => {
       const x = PAD + i * (w + 16);
+      const cx = x + w / 2;
       const played = m.winner !== null && m.loser !== null;
-      box(ctx, x, y, w, 56, 8);
-      ctx.fillStyle = alpha(c("zinc-900"), 0.9);
+      box(ctx, x, y, w, MAP_CELL, 12);
+      ctx.fillStyle = alpha(c("zinc-900"), 0.92);
       ctx.fill();
       ctx.strokeStyle = c("zinc-700");
       ctx.lineWidth = 2;
       ctx.stroke();
-      const score = played ? `${m.winner}:${m.loser}` : "não jogado";
-      const scoreWidth = text(ctx, score, x + w - 18, y + 39, {
-        font: t.display, size: played ? 32 : 24, align: "right",
-        color: !played ? c("zinc-400") : m.winner! > m.loser! ? c("vitoria") : c("zinc-300"),
-      });
-      text(ctx, m.name.toLocaleUpperCase("pt-BR"), x + 18, y + 39, { font: t.display, size: 30, color: cream, max: w - scoreWidth - 52, min: 22 });
+      text(ctx, `${i + 1}. ${m.name}`.toLocaleUpperCase("pt-BR"), cx, y + 42, { font: t.display, size: 32, color: cream, align: "center", max: w - 32, min: 24, spacing: 1 });
+      if (!played) {
+        text(ctx, "não jogado", cx, y + 106, { ...label, align: "center" });
+        return;
+      }
+      const won = m.winner! > m.loser!;
+      const digits = { font: t.display, weight: 800, size: 64 };
+      text(ctx, String(m.winner), cx - 22, y + 106, { ...digits, align: "right", color: won ? c("vitoria") : cream });
+      text(ctx, ":", cx, y + 101, { ...digits, size: 48, align: "center", color: c("zinc-400") });
+      text(ctx, String(m.loser), cx + 22, y + 106, { ...digits, color: won ? cream : c("vitoria") });
+      text(ctx, `Venceu: ${(won ? data.winner : data.loser).name}`, cx, y + 142, { ...label, align: "center", max: w - 32, min: 24 });
     });
-    y += 76;
+    y += MAP_CELL + 20;
   }
 
   /* ------------------------------------------------------------------ MVP */
   if (data.mvp) {
     const m = data.mvp;
-    const h = 148;
+    const h = MVP;
     box(ctx, PAD, y, INNER, h, 16);
     const fill = ctx.createLinearGradient(PAD, y, PAD + INNER, y + h);
     fill.addColorStop(0, c("amber-900"));
@@ -240,19 +251,19 @@ export async function drawResultImage(data: ShareResult, marks: ArtMarks): Promi
     ctx.strokeStyle = gold;
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    ctx.drawImage(star, PAD + 28, y + 38, 72, 72);
-    text(ctx, "MVP DA PARTIDA", PAD + 122, y + 40, { font: t.display, size: 26, color: c("amber-300"), spacing: 2 });
-    text(ctx, m.nickname, PAD + 122, y + 94, { font: t.display, weight: 800, size: 56, color: cream, max: 390, min: 34 });
-    text(ctx, m.teamName, PAD + 122, y + 129, { font: t.sans, weight: 500, size: 24, color: c("zinc-300"), max: 390 });
+    ctx.drawImage(star, PAD + 28, y + 42, 72, 72);
+    text(ctx, "MVP DA PARTIDA", PAD + 122, y + 42, { font: t.display, size: 28, color: c("amber-300"), spacing: 2 });
+    text(ctx, m.nickname, PAD + 122, y + 98, { font: t.display, weight: 800, size: 56, color: cream, max: 390, min: 34 });
+    text(ctx, m.teamName, PAD + 122, y + 136, { font: t.sans, weight: 500, size: 28, color: c("zinc-300"), max: 390 });
     const cells: [string, string, string][] = [["K/D/A", m.kda ?? "–", cream]];
-    if (m.rating !== null) cells.push(["RATING", dec2(m.rating), ratingColor(c, m.rating)]);
+    if (m.rating !== null) cells.push(["Rating", dec2(m.rating), ratingColor(c, m.rating)]);
     if (m.rp !== null) cells.push(["RP", rpText(m.rp), deltaColor(c, m.rp)]);
     const right = IMAGE_WIDTH - PAD - 20;
     const cw = 146;
-    cells.forEach(([label, value, color], i) => {
+    cells.forEach(([name, value, color], i) => {
       const x = right - cw * (cells.length - 1 - i) - cw / 2;
-      text(ctx, label, x, y + 54, { font: t.sans, weight: 500, size: 22, color: c("zinc-300"), align: "center" });
-      text(ctx, value, x, y + 106, { font: t.display, weight: 800, size: 46, color, align: "center", max: cw - 12, min: 30 });
+      text(ctx, name, x, y + 56, { ...label, align: "center" });
+      text(ctx, value, x, y + 110, { font: t.display, weight: 800, size: 48, color, align: "center", max: cw - 12, min: 30 });
     });
     y += h + 24;
   }
@@ -283,10 +294,9 @@ export async function drawResultImage(data: ShareResult, marks: ArtMarks): Promi
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    const label = { font: t.sans, weight: 500, size: 24, color: c("zinc-300"), align: "right" as const };
     const status = won ? "VITÓRIA" : "DERROTA";
-    const nameWidth = text(ctx, team.name, PAD + 30, y + 44, { font: t.display, weight: 800, size: 38, color: cream, max: 330, min: 28 });
-    text(ctx, status, PAD + 30 + nameWidth + 18, y + 43, { font: t.display, size: 26, color: won ? tone : c("derrota-hi"), spacing: 1 });
+    const nameWidth = text(ctx, team.name, PAD + 30, y + 44, { font: t.display, weight: 800, size: 40, color: cream, max: 330, min: 30 });
+    text(ctx, status, PAD + 30 + nameWidth + 18, y + 43, { font: t.display, size: 28, color: won ? tone : c("derrota-hi"), spacing: 1 });
     if (col.kda) text(ctx, "K/D/A", col.kda, y + 42, label);
     if (col.rating) text(ctx, "Rating", col.rating, y + 42, label);
     if (col.rp) text(ctx, "RP", col.rp, y + 42, label);
@@ -302,15 +312,15 @@ export async function drawResultImage(data: ShareResult, marks: ArtMarks): Promi
         ctx.fillStyle = alpha(c("zinc-700"), 0.6);
         ctx.fillRect(PAD + 8, top, INNER - 9, 1.5);
       }
-      const nick = text(ctx, p.nickname, PAD + 30, base, { font: t.sans, weight: 500, size: 32, color: cream, max: p.mvp ? 350 : 400, min: 25 });
+      const nick = text(ctx, p.nickname, PAD + 30, base, { font: t.sans, weight: 500, size: 34, color: cream, max: p.mvp ? 350 : 400, min: 28 });
       if (p.mvp) ctx.drawImage(star, PAD + 30 + nick + 12, top + 14, 30, 30);
-      if (col.kda) text(ctx, p.kda ?? "–", col.kda, base, { font: t.display, size: 36, color: cream, align: "right" });
+      if (col.kda) text(ctx, p.kda ?? "–", col.kda, base, { font: t.display, size: 38, color: cream, align: "right" });
       if (col.rating)
         text(ctx, ratingText(p), col.rating, base, {
-          font: t.display, size: 36, align: "right",
+          font: t.display, size: 38, align: "right",
           color: p.rating === null ? c("zinc-400") : ratingColor(c, p.rating),
         });
-      if (col.rp) text(ctx, rpText(p.rp), col.rp, base, { font: t.display, size: 36, align: "right", color: deltaColor(c, p.rp) });
+      if (col.rp) text(ctx, rpText(p.rp), col.rp, base, { font: t.display, size: 38, align: "right", color: deltaColor(c, p.rp) });
     });
     y += h;
   };
@@ -322,12 +332,12 @@ export async function drawResultImage(data: ShareResult, marks: ArtMarks): Promi
   if (notes.length) {
     y += 16;
     for (const n of notes) {
-      y += 34;
-      text(ctx, n, PAD, y - 6, { font: t.sans, weight: 500, size: 23, color: c("zinc-300"), max: INNER, min: 18 });
+      y += 38;
+      text(ctx, n, PAD, y - 6, { font: t.sans, weight: 500, size: 28, color: c("zinc-300"), max: INNER, min: 24 });
     }
   }
   text(ctx, "RESENHA HUB", PAD, height - 38, { font: t.display, weight: 800, size: 32, color: gold, spacing: 3 });
-  text(ctx, "COMPETITIVIDADE E EVOLUÇÃO", IMAGE_WIDTH - PAD, height - 39, { font: t.display, weight: 600, size: 24, color: c("zinc-300"), align: "right", spacing: 5 });
+  text(ctx, "COMPETITIVIDADE E EVOLUÇÃO", IMAGE_WIDTH - PAD, height - 39, { font: t.display, weight: 600, size: 26, color: c("zinc-300"), align: "right", spacing: 4 });
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("a imagem não foi gerada"))), "image/png"),
