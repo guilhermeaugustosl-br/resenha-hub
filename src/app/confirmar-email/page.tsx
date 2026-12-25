@@ -31,7 +31,7 @@ export default async function ConfirmEmailPage({
           </p>
         )}
         <ul className="mb-5 list-disc space-y-1 pl-5 text-sm text-zinc-300">
-          <li>Não achou? Confira o spam e a aba Promoções. Pode levar alguns minutos.</li>
+          <li>Pode levar alguns minutos. Não está no spam? Olhe também a aba Promoções.</li>
           <li>
             Errou o e-mail? Abra de novo o seu link de convite e refaça o cadastro. O convite continua valendo até a
             conta ser confirmada.

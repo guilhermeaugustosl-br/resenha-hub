@@ -8,7 +8,7 @@ import { recado } from "@/lib/recado";
 import type { FormState } from "./types";
 
 const SENT =
-  "Se esse e-mail tiver conta, chegou um link para criar uma senha nova. Confira também o spam. O link vale por 1 hora.";
+  "Se esse e-mail tiver conta, chegou um link para criar uma senha nova. O link vale por 1 hora.";
 
 /**
  * Manda o link de troca de senha. A resposta é sempre a mesma, exista a conta

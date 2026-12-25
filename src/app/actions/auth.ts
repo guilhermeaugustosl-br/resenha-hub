@@ -297,7 +297,7 @@ async function redoPendingSignup(
 }
 
 const RESENT =
-  "Se essa conta estiver esperando confirmação, mandamos um link novo. Confira também o spam e a aba Promoções.";
+  "Se essa conta estiver esperando confirmação, mandamos um link novo.";
 
 /**
  * "Reenviar e-mail de confirmação". Resposta igual exista a conta ou não (o

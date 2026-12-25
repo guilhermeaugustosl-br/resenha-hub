@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { resendConfirmation } from "@/app/actions/auth";
 import type { FormState } from "@/app/actions/types";
+import { SpamNote } from "@/components/spam-note";
 import { Alert, Button, Field } from "@/components/ui";
 
 /**
@@ -20,6 +21,7 @@ export function ResendConfirmation({ email, label = "Reenviar e-mail de confirma
       ) : (
         <Field label="E-mail do cadastro" name="email" type="email" autoComplete="email" required error={state.fields?.email} />
       )}
+      <SpamNote />
       <Button variant="secundario" disabled={pending}>
         {pending ? "Enviando…" : label}
       </Button>

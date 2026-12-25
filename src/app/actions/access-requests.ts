@@ -20,7 +20,7 @@ import { accessRequestSchema, fieldErrors } from "@/lib/validation";
 import type { FormState } from "./types";
 
 const SENT =
-  "Pedido enviado! Um admin vai olhar e, se aprovar, o link para criar sua senha chega no seu e-mail. Confira também o spam.";
+  "Pedido enviado! Um admin vai olhar e, se aprovar, o link para criar sua senha chega no seu e-mail.";
 
 /** Formulário público. A resposta é a mesma se o e-mail já tiver conta ou pedido. */
 export async function requestAccess(_prev: FormState, form: FormData): Promise<FormState> {
@@ -70,7 +70,7 @@ export async function approveAccessRequest(_prev: FormState, form: FormData): Pr
   revalidatePath("/admin/convites");
   return {
     ok: emailed
-      ? `${r.nickname} aprovado. O link foi para ${r.email}.`
+      ? `${r.nickname} aprovado. O link foi para ${r.email}. Avise para conferir a caixa de spam.`
       : `${r.nickname} aprovado, mas o e-mail não saiu. Mande o link você mesmo para ${r.email}.`,
     link,
     mailTo: r.email,

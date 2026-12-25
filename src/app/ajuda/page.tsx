@@ -364,8 +364,8 @@ export default async function HelpPage() {
               <Link href="/esqueci-senha" className={LINK}>
                 Esqueci minha senha
               </Link>{" "}
-              e digite seu e-mail. Chega um link para criar uma senha nova. Se o e-mail não chegar (olhe o spam), fale
-              com um admin no grupo do WhatsApp.
+              e digite seu e-mail. Chega um link para criar uma senha nova, quase sempre na
+              caixa de spam. Se não estiver lá também, fale com um admin no grupo do WhatsApp.
             </p>
           </Faq>
           <Faq q="Posso trocar meu nick?">
