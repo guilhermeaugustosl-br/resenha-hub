@@ -152,3 +152,14 @@ test("a sala do lobby tem os cenários, e para durante o veto", async ({ browser
   await noVeto.context().close();
   await page.context().close();
 });
+
+test("quem ainda não entrou vê o vídeo atrás do login, da senha esquecida e do convite", async ({ browser }) => {
+  const page = await (await browser.newContext({ locale: "pt-BR", ...devices["Pixel 7"] })).newPage();
+  for (const rota of ["/login", "/esqueci-senha", "/convite/nao-existe"]) {
+    await page.goto(rota);
+    // O clipe toca sem sessão: o proxy não pode mandar /maps/fundo para o login.
+    await expect(page.locator(".cena[data-entrou] video").first(), rota).toBeAttached();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+  await page.context().close();
+});

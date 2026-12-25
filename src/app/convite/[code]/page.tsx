@@ -5,6 +5,7 @@ import { emailConfirmationRequired, maskEmail, pendingAccountForInvite } from "@
 import type { AnyDb } from "@/lib/lobby-db";
 import { roleLabel } from "@/lib/permissions";
 import { ResendConfirmation } from "@/components/resend-confirmation";
+import { Entrada } from "@/components/entrada";
 import { Alert, Card } from "@/components/ui";
 import { SignupForm } from "./signup-form";
 
@@ -27,7 +28,7 @@ export default async function InvitePage({ params }: PageProps<"/convite/[code]"
       : null;
 
   return (
-    <div className="mx-auto max-w-md">
+    <Entrada chamada="Te chamaram pro mix">
       <Card as="h1" title="Entrar na Resenha">
         {invite ? (
           <>
@@ -55,6 +56,6 @@ export default async function InvitePage({ params }: PageProps<"/convite/[code]"
           <Alert kind="error">Este convite não existe, já foi usado ou venceu. Peça um novo a um admin.</Alert>
         )}
       </Card>
-    </div>
+    </Entrada>
   );
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Entrada } from "@/components/entrada";
 import { Alert, Card } from "@/components/ui";
 import { LINK } from "@/components/data";
 import { ForgotForm } from "./forgot-form";
@@ -12,7 +13,7 @@ export default async function ForgotPage({
 }) {
   const { erro } = await searchParams;
   return (
-    <div className="mx-auto max-w-md">
+    <Entrada>
       <Card as="h1" title="Esqueci minha senha">
         {erro === "link" && (
           <div className="mb-4">
@@ -30,6 +31,6 @@ export default async function ForgotPage({
           </Link>
         </p>
       </Card>
-    </div>
+    </Entrada>
   );
 }
