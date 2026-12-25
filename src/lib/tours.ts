@@ -86,7 +86,7 @@ export const TOURS: Tour[] = [
       {
         target: menu("/comunidade"),
         title: "Comunidade e o resto",
-        text: "TeamSpeak e links do grupo ficam em Comunidade. No menu também tem temporadas, conquistas e mapas. No celular, tudo isso está em Mais.",
+        text: "TeamSpeak e links do grupo ficam em Comunidade. Em Mais ficam temporadas, conquistas, mapas e a Ajuda. No celular, Comunidade também está lá.",
       },
       {
         target: 'header button[aria-label^="Avisos"]',

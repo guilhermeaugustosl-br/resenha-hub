@@ -28,6 +28,7 @@ describe("links da comunidade", () => {
   it("valida o formulário", () => {
     const ok = communityLinkSchema.safeParse(base);
     expect(ok.success && ok.data).toMatchObject({ value: null, note: null, position: 5 });
+    expect(communityLinkSchema.parse({ ...base, url: "www.teamspeak.com/en" }).url).toBe("https://www.teamspeak.com/en");
     expect(communityLinkSchema.safeParse({ ...base, url: "javascript:alert(1)" }).success).toBe(false);
     expect(communityLinkSchema.safeParse({ ...base, kind: "video", url: "https://vimeo.com/1" }).success).toBe(false);
     expect(communityLinkSchema.safeParse({ ...base, kind: "password", url: "" }).success).toBe(false);

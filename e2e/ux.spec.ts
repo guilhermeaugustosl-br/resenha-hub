@@ -1,0 +1,156 @@
+import { devices, expect, test, type Browser, type Page } from "@playwright/test";
+import { E2E_PASSWORD } from "./support/db.mjs";
+import { createLobby, players } from "./support/flow";
+
+// Princípios de UX que dá para medir (docs/ux.md): área de toque, tempo das
+// animações, quantidade de opções no menu e "reduzir movimento".
+
+const [org] = players;
+const PAGES = ["/", "/lobbies", "/agenda", "/ranking", "/partidas", "/perfil", "/comunidade", "/avisos", "/montar-times", "/conquistas", "/admin/usuarios"];
+
+async function open(browser: Browser, opts: Parameters<Browser["newContext"]>[0]) {
+  const page = await (await browser.newContext({ locale: "pt-BR", ...opts })).newPage();
+  await page.goto("/login");
+  await page.getByLabel("E-mail", { exact: true }).fill(org.email);
+  await page.getByLabel("Senha", { exact: true }).fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.waitForURL((u) => u.pathname === "/");
+  return page;
+}
+
+/** O que se toca e responde em menos de 44 px de altura. Mede o toque de verdade, não o desenho. */
+const smallTargets = (page: Page) =>
+  page.evaluate(() => {
+    const bad: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("a[href], button, select, summary, input:not([type=hidden])")) {
+      if (el.matches(":disabled") || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      // Link no meio de um texto fica na altura da linha.
+      if (el.tagName === "A" && getComputedStyle(el).display === "inline") continue;
+      const area = (el.closest("label") as HTMLElement | null) ?? el;
+      area.scrollIntoView({ block: "center", behavior: "instant" });
+      const r = area.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue; // só para leitor de tela
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const hit = (dy: number) => area.contains(document.elementFromPoint(x, y + dy));
+      // Anda do centro para cima e para baixo até sair da área que responde.
+      let up = 0;
+      let down = 0;
+      while (hit(-up - 1) && up < 44) up++;
+      while (hit(down + 1) && down < 44) down++;
+      if (up + down < 42) bad.push(`${el.tagName} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+    return [...new Set(bad)];
+  });
+
+/** Animações de entrada que passam do limite: 300 ms cada uma, 400 ms contando a espera. */
+const slowMotion = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((a) => {
+        const el = (a.effect as KeyframeEffect).target;
+        const t = a.effect!.getComputedTiming();
+        if (t.iterations === Infinity || el?.closest(".splash, .route-progress")) return false;
+        return Number(t.duration) > 300 || Number(t.delay) + Number(t.duration) > 400;
+      })
+      .map((a) => `${(a as CSSAnimation).animationName ?? "transição"} ${JSON.stringify(a.effect!.getTiming().duration)}`),
+  );
+
+test("celular: tudo que se toca tem 44 px e as entradas são rápidas", async ({ browser }) => {
+  const page = await open(browser, devices["Pixel 7"]);
+  const lobby = await createLobby(page, "bo1");
+  for (const path of [...PAGES, lobby]) {
+    await page.goto(path);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    expect.soft(await slowMotion(page), `${path}: animação lenta`).toEqual([]);
+    expect.soft(await smallTargets(page), `${path}: alvo pequeno`).toEqual([]);
+  }
+  await page.context().close();
+});
+
+test("computador: alvos do topo", async ({ browser }) => {
+  const page = await open(browser, { viewport: { width: 1280, height: 620 } });
+  // A animação de entrada não pode atrapalhar o Next a abrir a página no topo.
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect.soft(await smallTargets(page)).toEqual([]);
+  // Hick e Miller: poucas opções à vista, e nenhum grupo com mais de 7.
+  const nav = page.getByRole("navigation", { name: "Menu principal" });
+  expect(await nav.locator("> a, > div > button").count()).toBeLessThanOrEqual(7);
+  await nav.getByRole("button", { name: "Mais" }).click();
+  for (const list of await nav.locator("ul").all()) expect(await list.locator("a").count()).toBeLessThanOrEqual(7);
+  expect.soft(await smallTargets(page), "Mais aberto").toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(nav.getByRole("link", { name: "Temporadas" })).toHaveCount(0);
+  await nav.getByRole("button", { name: "Mais" }).click();
+  await nav.getByRole("link", { name: "Temporadas" }).click();
+  await page.waitForURL("/temporadas");
+  await expect(nav.getByRole("link", { name: "Conquistas" })).toHaveCount(0);
+
+  for (const width of [768, 820, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `sobra em ${width}`).toBeLessThanOrEqual(0);
+  }
+  await page.context().close();
+});
+
+test("gaveta do celular: abre, fecha pelo fundo, pelo Esc e puxando para baixo", async ({ browser }) => {
+  const page = await open(browser, devices["Pixel 7"]);
+  const more = page.getByRole("button", { name: "Mais" });
+  const drawer = page.getByRole("dialog", { name: "Mais opções" });
+  await expect(drawer).toBeHidden();
+  for (const close of [
+    () => page.mouse.click(200, 60),
+    () => page.keyboard.press("Escape"),
+    async () => {
+      const b = (await drawer.locator("[data-folha]").boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + 16);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2, b.y + 160, { steps: 5 });
+      await page.mouse.up();
+    },
+  ]) {
+    await more.click();
+    await expect(drawer).toBeVisible();
+    await page.waitForTimeout(350);
+    await close();
+    await expect(drawer).toBeHidden();
+  }
+  await more.click();
+  await drawer.getByRole("link", { name: "Conquistas" }).click();
+  await page.waitForURL("/conquistas");
+  await expect(drawer).toBeHidden();
+  await page.context().close();
+});
+
+test("reduzir movimento: nada anima", async ({ browser }) => {
+  const page = await open(browser, { ...devices["Pixel 7"], reducedMotion: "reduce" });
+  for (const path of ["/", "/lobbies", "/agenda"]) {
+    await page.goto(path);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    const moving = await page.evaluate(() =>
+      document.getAnimations().map((a) => (a as CSSAnimation).animationName).filter(Boolean),
+    );
+    expect(moving, path).toEqual([]);
+  }
+  await page.getByRole("button", { name: "Mais" }).click();
+  await expect(page.getByRole("dialog", { name: "Mais opções" })).toBeVisible();
+  await page.context().close();
+});
+
+test("perfil: erro não apaga o que a pessoa digitou, e o colado sai limpo", async ({ browser }) => {
+  const page = await open(browser, devices["Pixel 7"]);
+  await page.goto("/perfil");
+  const steam = page.getByLabel("SteamID64", { exact: true });
+  const saved = await steam.inputValue();
+  await steam.fill("12345");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(steam).toHaveAttribute("aria-invalid", "true");
+  await expect(steam).toHaveValue("12345");
+  // O mesmo ID (o org tem 76561198010000000), terminado em 5 e colado com espaços.
+  await steam.fill(` ${saved.slice(0, 8)} ${saved.slice(8, -1)}5 `);
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByText(/salv|atualizad/i).first()).toBeVisible();
+  await page.context().close();
+});

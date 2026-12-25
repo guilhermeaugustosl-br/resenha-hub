@@ -65,7 +65,8 @@ A base de todas as telas.
 ### Medidas
 - Texto: `text-meta` (12 px, o mínimo), `text-sm`, `text-base`, `text-titulo` (36 px) e `text-heroi` (48 px).
 - Cantos: `rounded-controle` (8 px), `rounded-cartao` (16 px) e `rounded-palco` (24 px, só na Draft Room).
-- Movimento: `duration-100`, `duration-200` ou `duration-300` com `ease-saida`. Só `transform` e `opacity`,
+- Movimento: `duration-100`, `duration-200` ou `duration-300` com `ease-saida` (ou `ease-mola` e `ease-recuo`; os 20
+  princípios de UX e animação estão em `docs/ux.md`). Só `transform` e `opacity`,
   e sempre com saída para quem pede menos movimento.
 - Área de toque: 44 px (`min-h-11`) em tudo que se toca.
 
@@ -104,8 +105,8 @@ A base de todas as telas.
 - Sem dado é `<Dash>`, nunca zero.
 
 Navegação: no celular, barra fixa embaixo (`src/components/mobile-nav.tsx`) com Início, Lobbies,
-Agenda, Ranking e "Mais" (resto do menu + Sair). No computador, menu no topo com as telas de
-organização agrupadas em "Admin". Link novo vai no array `MAIN` de `header.tsx`.
+Agenda, Ranking e "Mais" (gaveta com o resto, por assunto, e o Sair). No computador, menu no topo com cinco links e
+"Mais" (`nav-more.tsx`). Link novo vai em um dos grupos de `header.tsx`, nunca solto no topo.
 
 Lista de lobbies e sala: foto de mapa atrás da página, ligada pela classe `ambiente` em um elemento da
 página (`globals.css`). É decoração, não diz o mapa do lobby. Todo texto corrido sobre ela vai dentro de

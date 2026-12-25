@@ -61,8 +61,14 @@
   --radius-cartao: 1rem;
   --radius-palco: 1.5rem;
 
-  /* Movimento: use com duration-100, duration-200 ou duration-300 */
+  /*
+   * Movimento: use com duration-100, duration-200 ou duration-300. Qual usar: docs/ux.md.
+   * saida: chega rápido e assenta. mola: passa um pouco do ponto e volta.
+   * recuo: puxa para trás, vai e assenta (setas).
+   */
   --ease-saida: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-mola: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-recuo: cubic-bezier(0.5, -0.6, 0.3, 1.6);
 }
 
 @theme inline {
@@ -132,7 +138,7 @@
   font-weight: 600;
 }
 
-/* Botões: Saira em caixa alta, com toque que "afunda" */
+/* Botões: Saira em caixa alta. O toque achata na hora; ao soltar, volta com mola. */
 @utility btn {
   display: inline-flex;
   align-items: center;
@@ -147,9 +153,20 @@
     border-color 150ms,
     color 150ms,
     box-shadow 150ms,
-    transform 80ms;
+    transform 240ms var(--ease-mola);
   &:active:not(:disabled) {
-    transform: translateY(1px) scale(0.985);
+    transform: translateY(1px) scale(1.01, 0.94);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35);
+    transition-duration: 60ms;
+  }
+}
+
+/* Cartão ou ladrilho que se toca: afunda um pouco inteiro. */
+@utility aperta {
+  transition: transform 200ms var(--ease-mola);
+  &:active:not(:disabled) {
+    transform: scale(0.975);
+    transition-duration: 60ms;
   }
 }
 
@@ -278,7 +295,7 @@ body:has(.ambiente)::after {
 @keyframes rh-rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -374,34 +391,39 @@ body:has(.ambiente)::after {
   }
 }
 
-/* Entrada de cada página: sobe e aparece; o título sai de trás de uma "máscara". */
+/*
+ * Entrada de cada página: aparece; o título sai de trás de uma "máscara". Curta, porque roda em toda troca.
+ * O bloco da página não se desloca: o Next mede a posição dele para rolar ao topo e pararia no meio.
+ */
+@keyframes rh-aparece {
+  from {
+    opacity: 0;
+  }
+}
 .page-enter {
-  animation: rh-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rh-aparece 200ms var(--ease-saida) backwards;
 }
 .page-enter h1 {
-  animation: rh-unmask 650ms 80ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rh-unmask 280ms 40ms var(--ease-saida) both;
 }
 
 /* Listas e cartões entram um atrás do outro. */
 @utility stagger {
   & > * {
-    animation: rh-rise 460ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-    animation-delay: 360ms;
+    animation: rh-rise 240ms var(--ease-saida) both;
+    animation-delay: 150ms;
   }
-  & > :nth-child(1) { animation-delay: 60ms; }
-  & > :nth-child(2) { animation-delay: 110ms; }
-  & > :nth-child(3) { animation-delay: 160ms; }
-  & > :nth-child(4) { animation-delay: 210ms; }
-  & > :nth-child(5) { animation-delay: 250ms; }
-  & > :nth-child(6) { animation-delay: 290ms; }
-  & > :nth-child(7) { animation-delay: 320ms; }
-  & > :nth-child(8) { animation-delay: 340ms; }
+  & > :nth-child(1) { animation-delay: 0ms; }
+  & > :nth-child(2) { animation-delay: 40ms; }
+  & > :nth-child(3) { animation-delay: 75ms; }
+  & > :nth-child(4) { animation-delay: 105ms; }
+  & > :nth-child(5) { animation-delay: 130ms; }
 }
 
 /* Cartão clicável que "levanta" e acende a borda ao passar o mouse. */
 @utility lift {
   transition:
-    transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 200ms var(--ease-saida),
     border-color 200ms,
     box-shadow 200ms;
   @media (hover: hover) {
@@ -411,6 +433,10 @@ body:has(.ambiente)::after {
         inset 0 1px 0 rgb(243 230 208 / 0.06),
         0 18px 36px -20px rgb(232 159 26 / 0.45);
     }
+  }
+  &:active {
+    transform: scale(0.985);
+    transition-duration: 60ms;
   }
 }
 
@@ -425,7 +451,7 @@ body:has(.ambiente)::after {
     transparent 65%
   );
   background-size: 200% 100%;
-  animation: rh-shimmer 1.4s linear infinite;
+  animation: rh-shimmer 1.4s ease-in-out infinite;
 }
 
 /* Rodinha de "enviando" dos botões. */
@@ -436,7 +462,7 @@ body:has(.ambiente)::after {
   border-radius: 9999px;
   border: 2px solid currentColor;
   border-right-color: transparent;
-  animation: rh-spin 700ms linear infinite;
+  animation: rh-spin 700ms cubic-bezier(0.45, 0.2, 0.55, 0.8) infinite;
 }
 
 /* "Carregando..." com os pontinhos andando. */
@@ -450,7 +476,7 @@ body:has(.ambiente)::after {
 
 /* Mira girando (tela de carregamento). */
 .scope-spin {
-  animation: rh-spin 2.4s linear infinite;
+  animation: rh-spin 2.4s ease-in-out infinite;
   transform-origin: center;
 }
 
@@ -513,8 +539,10 @@ html.splash-seen .splash {
   .loading-dots::after {
     animation: none !important;
   }
-  .lift:hover {
-    transform: none;
+  .lift:hover,
+  .lift:active,
+  .aperta:active {
+    transform: none !important;
   }
   .splash {
     display: none;
@@ -563,5 +591,215 @@ body[data-stats-focus] [data-stats-row]:not([data-stats-active]) {
 @media (prefers-reduced-motion: reduce) {
   [data-stats-row] {
     transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Retorno: o que acabou de mudar na tela chama o olho (docs/ux.md).   */
+/* Rodam quando o elemento entra ou ganha a classe, então a mudança    */
+/* que chega pelo tempo real também anima, só no que mudou.            */
+/* ------------------------------------------------------------------ */
+
+/* Chegou ou mudou: cresce, passa do ponto e assenta. */
+@keyframes rh-chega {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@utility chega {
+  animation: rh-chega 260ms var(--ease-mola) backwards;
+}
+
+/* Vaga ocupada: a barrinha enche de baixo para cima. */
+@keyframes rh-enche {
+  from {
+    transform: skewX(-20deg) scaleY(0);
+  }
+}
+@utility enche {
+  transform-origin: bottom;
+  animation: rh-enche 280ms var(--ease-mola) backwards;
+}
+
+/* Carimbo: vem de cima, achata ao bater e volta. */
+@keyframes rh-carimbo {
+  from {
+    opacity: 0;
+    transform: scale(1.9) rotate(-10deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.12, 0.8) rotate(2deg);
+  }
+}
+@utility carimbo {
+  animation: rh-carimbo 280ms cubic-bezier(0.4, 0, 0.6, 1) backwards;
+}
+
+/* Campo recusado: balança a cabeça. */
+@keyframes rh-nao {
+  20% {
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  80% {
+    transform: translateX(-2px);
+  }
+}
+@utility nao {
+  animation: rh-nao 280ms ease-in-out;
+}
+
+/* Sininho tocando: a batida grande primeiro e o resto morrendo. Aviso raro, por isso passa de 300 ms. */
+@keyframes rh-sino {
+  15% {
+    transform: rotate(18deg);
+  }
+  35% {
+    transform: rotate(-15deg);
+  }
+  55% {
+    transform: rotate(9deg);
+  }
+  75% {
+    transform: rotate(-5deg);
+  }
+}
+@utility sino {
+  transform-origin: 50% 10%;
+  animation: rh-sino 600ms ease-in-out;
+}
+
+/* Aviso que sai do sininho em curva: a altura chega antes do lado. */
+@keyframes rh-cai-lado {
+  from {
+    opacity: 0;
+    transform: translateX(3rem) scale(0.6);
+  }
+}
+@keyframes rh-cai-altura {
+  from {
+    translate: 0 -2.5rem;
+  }
+}
+@utility cai-do-sino {
+  transform-origin: 100% 0;
+  animation:
+    rh-cai-lado 300ms var(--ease-saida) backwards,
+    rh-cai-altura 300ms cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+
+/* Presença confirmada: o selo bate, o risco se desenha e um anel abre em volta. Uma vez por lobby. */
+@keyframes rh-risco {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+@keyframes rh-anel {
+  from {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+@utility confirmado {
+  position: relative;
+  animation: rh-chega 280ms var(--ease-mola) backwards;
+  & path {
+    stroke-dasharray: 24;
+    animation: rh-risco 260ms 140ms var(--ease-saida) backwards;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    border: 2px solid currentColor;
+    opacity: 0;
+    animation: rh-anel 460ms 120ms var(--ease-saida) backwards;
+  }
+}
+
+/*
+ * Gaveta do celular e janelas (`<dialog>`): abrem e fecham com movimento, sem JavaScript.
+ * O navegador que não conhece `allow-discrete` abre e fecha na hora.
+ */
+@utility gaveta {
+  transition:
+    opacity 200ms,
+    display 200ms allow-discrete;
+  & > [data-folha] {
+    transition: transform 260ms var(--ease-saida);
+  }
+  &:not([data-aberta]) {
+    display: none;
+    opacity: 0;
+    & > [data-folha] {
+      transform: translateY(100%);
+      transition: transform 180ms ease-in;
+    }
+  }
+  @starting-style {
+    opacity: 0;
+    & > [data-folha] {
+      transform: translateY(100%);
+    }
+  }
+}
+
+dialog {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  transition:
+    opacity 160ms,
+    transform 220ms var(--ease-saida),
+    overlay 220ms allow-discrete,
+    display 220ms allow-discrete;
+  &::backdrop {
+    opacity: 0;
+    transition:
+      opacity 200ms,
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+  &[open],
+  &[open]::backdrop {
+    opacity: 1;
+    transform: none;
+  }
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chega,
+  .enche,
+  .carimbo,
+  .nao,
+  .sino,
+  .cai-do-sino,
+  .confirmado,
+  .confirmado path,
+  .confirmado::after {
+    animation: none !important;
+  }
+  .gaveta,
+  .gaveta > [data-folha],
+  dialog,
+  dialog::backdrop {
+    transition: none !important;
   }
 }

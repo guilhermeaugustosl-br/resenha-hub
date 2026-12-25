@@ -23,7 +23,7 @@ export function DeleteAccount({ nickname }: { nickname: string }) {
         aria-labelledby="excluir-conta"
         // Toque fora da caixa (no fundo escuro) cancela.
         onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
-        className="rh-pop m-auto w-[min(92vw,26rem)] rounded-cartao border border-zinc-700 bg-zinc-900 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/70"
+        className="m-auto w-[min(92vw,26rem)] rounded-cartao border border-zinc-700 bg-zinc-900 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/70"
       >
         <form action={action} className="flex flex-col gap-4 p-6">
           <h2 id="excluir-conta" className="text-2xl font-bold">

@@ -89,7 +89,7 @@ export default async function UsersPage({
                   </Link>
                   {r.id === me.id && <span className="ml-1 text-meta text-zinc-400">(você)</span>}
                   {r.status === "suspended" && <span className="ml-1 text-meta text-ruim">suspenso</span>}
-                  <span className="-mt-3 block max-w-32 truncate pb-1 text-meta text-zinc-400 md:hidden">{r.email ?? "sem login"}</span>
+                  <span className="pointer-events-none -mt-3 block max-w-32 truncate pb-1 text-meta text-zinc-400 md:hidden">{r.email ?? "sem login"}</span>
                 </td>
                 <td className="hidden max-w-64 truncate text-left text-zinc-300 md:table-cell">
                   {r.email ?? <span className="text-zinc-400">sem login</span>}

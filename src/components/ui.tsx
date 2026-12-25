@@ -11,7 +11,7 @@ import { PasswordInput } from "@/components/password-input";
 /* ---------------------------------------------------------------- campos */
 
 const CONTROL =
-  "block min-h-11 w-full rounded-controle border border-linha-campo bg-zinc-950 px-3 text-base text-zinc-100 focus:border-amber-500 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-ruim";
+  "block min-h-11 w-full rounded-controle border border-linha-campo bg-zinc-950 px-3 text-base text-zinc-100 focus:border-amber-500 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:nao aria-invalid:border-ruim";
 
 type FieldText = { label: string; name: string; error?: string; hint?: ReactNode };
 
@@ -143,10 +143,10 @@ const VARIANT = {
   /** A ação da tela. Um por bloco. */
   principal:
     "bg-linear-to-b from-amber-400 to-amber-500 text-zinc-950 shadow-[inset_0_1px_0_rgb(255_226_160/0.4),inset_0_-2px_0_var(--color-amber-700)] not-disabled:hover:from-amber-300 not-disabled:hover:to-amber-400",
-  secundario: "border border-linha-campo bg-zinc-900 text-zinc-100 not-disabled:hover:border-amber-500 not-disabled:hover:text-amber-300",
+  secundario: "border border-linha-campo bg-zinc-900 text-zinc-100 shadow-[inset_0_-2px_0_rgb(0_0_0/0.35)] not-disabled:hover:border-amber-500 not-disabled:hover:text-amber-300",
   /** Sem contorno, para ação de apoio. */
   leve: "text-zinc-300 not-disabled:hover:bg-superficie-alta not-disabled:hover:text-zinc-100",
-  confirmar: "bg-ok text-zinc-950 not-disabled:hover:bg-ok/90",
+  confirmar: "bg-ok text-zinc-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.3),inset_0_-2px_0_rgb(0_0_0/0.25)] not-disabled:hover:bg-ok/90",
   perigo: "border border-ruim text-ruim not-disabled:hover:bg-ruim/10",
 } as const;
 
@@ -196,7 +196,7 @@ export function Alert({ kind, children }: { kind: keyof typeof ALERT; children: 
   const a = ALERT[kind];
   return (
     <div role={kind === "error" ? "alert" : "status"} className={`flex items-start gap-3 rounded-controle border bg-zinc-900 px-4 py-3 text-sm text-zinc-100 ${a.border}`}>
-      <Icon name={a.icon} className={`size-5 ${a.text}`} />
+      <Icon name={a.icon} className={`chega size-5 ${a.text}`} />
       <div className="min-w-0 wrap-anywhere">{children}</div>
     </div>
   );

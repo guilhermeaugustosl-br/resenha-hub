@@ -99,7 +99,7 @@ export function Disclosure({ title, className = "", children, ...props }: Omit<C
     <details className={`painel group/abre ${className}`} {...props}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-cartao px-4 py-2 text-sm font-medium text-zinc-100 hover:text-amber-300 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">{title}</span>
-        <Icon name="seta" className="size-5 transition-transform duration-200 ease-saida group-open/abre:rotate-90 motion-reduce:transition-none" />
+        <Icon name="seta" className="size-5 transition-transform duration-200 ease-mola group-open/abre:rotate-90 motion-reduce:transition-none" />
       </summary>
       <div className="px-4 pt-1 pb-4 text-sm leading-relaxed text-zinc-300">{children}</div>
     </details>
@@ -108,7 +108,7 @@ export function Disclosure({ title, className = "", children, ...props }: Omit<C
 
 /** Aparência de um item da fila de opções (ordem do ranking, mapa da série, colunas). */
 export const chipClass = (active: boolean) =>
-  `inline-flex min-h-11 shrink-0 items-center justify-center rounded-controle border px-4 text-sm font-medium whitespace-nowrap ${
+  `aperta inline-flex min-h-11 shrink-0 items-center justify-center rounded-controle border px-4 text-sm font-medium whitespace-nowrap ${
     active ? "border-amber-500 bg-amber-500/15 text-amber-300" : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-linha-campo hover:text-zinc-100"
   }`;
 
@@ -129,12 +129,15 @@ export function SectionHead({ title, children }: { title: ReactNode; children?: 
   );
 }
 
+/** Seta que recua e avança com o mouse em cima do `group/seta`. */
+export const ARROW = "transition-transform duration-300 ease-recuo group-hover/seta:translate-x-1 motion-reduce:transform-none";
+
 /** Link de texto com seta e 44 px de toque. */
 export function MoreLink({ className = "", children, ...props }: ComponentProps<typeof Link>) {
   return (
-    <Link className={`inline-flex min-h-11 items-center gap-1 text-sm font-medium text-amber-300 hover:text-amber-200 ${className}`} {...props}>
+    <Link className={`group/seta inline-flex min-h-11 items-center gap-1 text-sm font-medium text-amber-300 hover:text-amber-200 ${className}`} {...props}>
       {children}
-      <Icon name="seta" className="size-4" />
+      <Icon name="seta" className={`size-4 ${ARROW}`} />
     </Link>
   );
 }

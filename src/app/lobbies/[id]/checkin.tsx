@@ -2,6 +2,8 @@ import Link from "next/link";
 import { extendCheckin } from "@/app/actions/discipline";
 import { CheckinAll } from "./checkin-all";
 import { CheckinButton } from "./checkin-button";
+import { Icon } from "@/components/icons";
+import { SubmitButton } from "@/components/submit-button";
 import { buttonClass } from "@/components/ui";
 import { dateTimeBR } from "@/lib/format";
 import { Countdown } from "./countdown";
@@ -91,7 +93,14 @@ export function Checkin({
           )}
         </div>
       )}
-      {me?.checkedInAt && <p className="mb-3 text-sm text-ok">Presença confirmada. Aguarde os outros.</p>}
+      {me?.checkedInAt && (
+        <p className="mb-3 flex items-center gap-3 text-base font-medium text-ok">
+          <span className="confirmado flex size-9 shrink-0 items-center justify-center rounded-full bg-ok/15">
+            <Icon name="ok" className="size-5" />
+          </span>
+          Presença confirmada. Aguarde os outros.
+        </p>
+      )}
       {pending.length > 0 && (
         <p className="text-sm text-zinc-300">Falta confirmar: {pending.map((p) => p.nickname).join(", ")}.</p>
       )}
@@ -105,9 +114,9 @@ export function Checkin({
       {canManage && pending.length > 0 && !pausedBy && (
         <form action={extendCheckin} className="mt-3 border-t border-zinc-800 pt-3">
           <input type="hidden" name="id" value={lobbyId} />
-          <button className={buttonClass("leve")}>
+          <SubmitButton className={buttonClass("leve")}>
             Dar mais {windowMinutes} min para quem falta
-          </button>
+          </SubmitButton>
         </form>
       )}
     </section>

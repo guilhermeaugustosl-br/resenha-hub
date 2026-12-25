@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ARROW } from "@/components/data";
 import { Icon } from "@/components/icons";
 import { LobbyAside, LobbyCard, splitLobbies } from "@/components/lobby-card";
 import { LogoMark } from "@/components/logo";
@@ -32,7 +33,7 @@ function Num({ label, value, hint, tone = "text-cream", small }: { label: string
   );
 }
 
-const verMais = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-amber-300 hover:text-amber-200";
+const verMais = "group/seta inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-amber-300 hover:text-amber-200";
 
 const atalhos = [
   { href: "/ranking", titulo: "Ranking", texto: "Quem está no topo" },
@@ -113,7 +114,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
               </dl>
               {!t && <p className="text-meta text-zinc-300">Aparecem depois da primeira partida no servidor.</p>}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               {last.length > 0 && (
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-zinc-300">Últimas</span>
@@ -135,7 +136,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
                 </div>
               )}
               <Link href={`/jogadores/${me.id}`} className={verMais}>
-                Ver minhas estatísticas e histórico <Icon name="seta" className="size-4" />
+                Ver minhas estatísticas e histórico <Icon name="seta" className={`size-4 ${ARROW}`} />
               </Link>
             </div>
           </div>
@@ -175,7 +176,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
           <div className="flex items-center justify-between gap-3">
             <h2 className="section-title text-xl">Lobbies agora</h2>
             <Link href="/lobbies" className={verMais}>
-              Ver todos <Icon name="seta" className="size-4" />
+              Ver todos <Icon name="seta" className={`size-4 ${ARROW}`} />
             </Link>
           </div>
           <ul className="stagger grid gap-4 md:grid-cols-2">
@@ -193,7 +194,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
           <div className="flex items-center justify-between gap-3">
             <h2 className="section-title text-xl">Mix {dayLabel(agendaDia)}</h2>
             <Link href="/agenda" className={verMais}>
-              Agenda <Icon name="seta" className="size-4" />
+              Agenda <Icon name="seta" className={`size-4 ${ARROW}`} />
             </Link>
           </div>
           <Link href="/agenda" className="painel lift flex flex-col gap-3 p-4 hover:border-amber-500">
@@ -230,13 +231,13 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
           <Link
             key={a.href}
             href={a.href}
-            className="group flex items-center justify-between gap-2 bg-zinc-900 p-4 -outline-offset-2 transition-colors hover:bg-superficie-alta"
+            className="group/seta flex items-center justify-between gap-2 bg-zinc-900 p-4 -outline-offset-2 transition-colors hover:bg-superficie-alta"
           >
             <span className="min-w-0">
               <span className="block font-display text-lg leading-tight font-bold uppercase text-cream">{a.titulo}</span>
               <span className="block text-sm text-zinc-300">{a.texto}</span>
             </span>
-            <Icon name="seta" className="size-4 text-amber-400" />
+            <Icon name="seta" className={`size-4 text-amber-400 ${ARROW}`} />
           </Link>
         ))}
       </nav>

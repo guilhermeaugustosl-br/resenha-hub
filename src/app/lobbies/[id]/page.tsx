@@ -575,7 +575,7 @@ export default async function LobbyPage({
                   <span className="flex-1 text-zinc-400">Vaga livre</span>
                 )}
                 {p && inCheckin && checkinOpen && (p.checkedInAt || !canManage || p.playerId === me.id) && (
-                  <span className={`text-meta ${p.checkedInAt ? "text-ok" : "text-zinc-300"}`}>
+                  <span key={String(!!p.checkedInAt)} className={`text-meta ${p.checkedInAt ? "chega text-ok" : "text-zinc-300"}`}>
                     {p.checkedInAt ? "✔ pronto" : "aguardando"}
                   </span>
                 )}
@@ -588,12 +588,12 @@ export default async function LobbyPage({
                     <form action={checkInFor}>
                       <input type="hidden" name="id" value={id} />
                       <input type="hidden" name="playerId" value={p.playerId} />
-                      <button
+                      <SubmitButton
                         className="min-h-11 px-1 text-sm font-medium text-ok hover:underline"
                         aria-label={`Confirmar presença de ${p.nickname}`}
                       >
                         Confirmar
-                      </button>
+                      </SubmitButton>
                     </form>
                   )}
                 {p && canManage && editable && p.playerId !== me.id && (
@@ -648,7 +648,9 @@ export default async function LobbyPage({
       {canCancel && (
         <form action={cancelLobby}>
           <input type="hidden" name="id" value={id} />
-          <button className={buttonClass("perigo")}>Cancelar este lobby</button>
+          <SubmitButton pending="Cancelando…" className={buttonClass("perigo")}>
+            Cancelar este lobby
+          </SubmitButton>
         </form>
       )}
     </div>

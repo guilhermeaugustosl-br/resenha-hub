@@ -94,7 +94,7 @@ export function HelpMenu({ role, ts, newPlayerId }: { role: Role; ts: boolean; n
         <div
           role="dialog"
           aria-label="Ajuda e tour guiado"
-          className="fixed inset-x-2 top-14 z-30 max-h-[calc(100dvh-8.5rem)] overflow-y-auto rounded-cartao border border-zinc-700 bg-zinc-950 p-3 shadow-2xl sm:absolute sm:inset-x-auto sm:top-11 sm:right-0 sm:w-96"
+          className="rh-pop fixed inset-x-2 top-14 z-30 max-h-[calc(100dvh-8.5rem)] overflow-y-auto rounded-cartao border border-zinc-700 bg-zinc-950 p-3 shadow-2xl sm:absolute sm:inset-x-auto sm:top-11 sm:right-0 sm:w-96"
         >
           <p className="px-1 pb-2 font-display text-lg font-bold uppercase text-zinc-100">Tour guiado</p>
           <TourList role={role} ts={ts} here={path} onStart={close} />

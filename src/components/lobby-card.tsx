@@ -39,7 +39,7 @@ export function SlotsBar({ filled, max }: { filled: number; max: number }) {
       {Array.from({ length: max }, (_, i) => (
         <span
           key={i}
-          className={`h-2.5 flex-1 -skew-x-20 rounded-[1px] ${i < filled ? "bg-linear-to-b from-amber-300 to-amber-500" : "bg-zinc-700"}`}
+          className={`h-2.5 flex-1 -skew-x-20 rounded-[1px] ${i < filled ? "enche bg-linear-to-b from-amber-300 to-amber-500" : "bg-zinc-700"}`}
         />
       ))}
     </span>

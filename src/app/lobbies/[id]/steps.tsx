@@ -26,8 +26,9 @@ export function LobbySteps({ status }: { status: LobbyStatus }) {
             }`}
           >
             <span
+              key={now ? "agora" : done ? "feito" : "depois"}
               aria-hidden
-              className={`flex size-7 items-center justify-center rounded-full border font-display text-sm font-bold ${
+              className={`${now ? "chega" : ""} flex size-7 items-center justify-center rounded-full border font-display text-sm font-bold ${
                 now
                   ? "border-amber-500 bg-amber-500 text-zinc-950"
                   : done

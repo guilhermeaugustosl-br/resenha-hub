@@ -8,6 +8,8 @@ describe("nickname", () => {
       expect(nicknameSchema.safeParse(n).success).toBe(true);
     }
   });
+  it("arruma espaço sobrando e caractere invisível", () =>
+    expect(nicknameSchema.parse("  Zé   da\u200b Silva ")).toBe("Zé da Silva"));
   it("recusa curto, longo e caracteres estranhos", () => {
     for (const n of ["a", "x".repeat(25), "<script>", "nick😀"]) {
       expect(nicknameSchema.safeParse(n).success).toBe(false);
@@ -21,6 +23,11 @@ describe("steamId", () => {
   it("aceita ID puro", () => expect(steamIdSchema.parse(id)).toBe(id));
   it("extrai do link de perfil", () =>
     expect(steamIdSchema.parse(`https://steamcommunity.com/profiles/${id}/`)).toBe(id));
+  it("aceita com espaço no meio e os formatos do jogo", () => {
+    expect(steamIdSchema.parse("7656 1198 0000 00001")).toBe(id);
+    expect(steamIdSchema.parse("[U:1:39734273]")).toBe(id);
+    expect(steamIdSchema.parse("STEAM_1:1:19867136")).toBe(id);
+  });
   it("recusa link /id/apelido e números errados", () => {
     expect(steamIdSchema.safeParse("https://steamcommunity.com/id/gui").success).toBe(false);
     expect(steamIdSchema.safeParse("12345").success).toBe(false);
@@ -30,6 +37,8 @@ describe("steamId", () => {
 describe("cadastro", () => {
   const ok = { nickname: "Gui", email: " GUI@Exemplo.com ", password: "senhaforte123", confirm: "senhaforte123" };
   it("normaliza e-mail", () => expect(signupSchema.parse(ok).email).toBe("gui@exemplo.com"));
+  it("e-mail colado com lixo em volta", () =>
+    expect(signupSchema.parse({ ...ok, email: "mailto:gui@ exemplo.com\u200b" }).email).toBe("gui@exemplo.com"));
   it("exige senha de 10+", () => {
     const r = signupSchema.safeParse({ ...ok, password: "curta", confirm: "curta" });
     expect(r.success).toBe(false);
@@ -81,9 +90,17 @@ describe("lobby e servidor", () => {
     expect(lobbySchema.parse({ format: "bo3", scheduledAt: "", serverId: "" }).iPlay).toBe(false));
   it("recusa formato desconhecido", () =>
     expect(lobbySchema.safeParse({ format: "bo5", scheduledAt: "", serverId: "" }).success).toBe(false));
-  it("servidor: host sem porta nem http", () => {
+  it("servidor: entende o endereço como o painel mostra", () => {
+    const read = (host: string, password = "") => serverSchema.parse({ name: "Resenha #1", host, port: "27015", password });
+    for (const host of ["1.2.3.4", " 1.2.3.4:27015 ", "http://1.2.3.4/", "connect 1.2.3.4:27015"])
+      expect(read(host), host).toMatchObject({ host: "1.2.3.4", port: 27015, password: "" });
+    expect(read("connect 1.2.3.4:27020; password abc")).toMatchObject({ host: "1.2.3.4", port: 27020, password: "abc" });
+    // Senha digitada no campo vale mais que a colada.
+    expect(read("connect 1.2.3.4:27020; password abc", "xyz").password).toBe("xyz");
+  });
+  it("servidor: recusa o que não é endereço", () => {
     expect(serverSchema.safeParse({ name: "Resenha #1", host: "123.45.67.89", port: "27015", password: "" }).success).toBe(true);
-    expect(serverSchema.safeParse({ name: "Resenha #1", host: "http://x.com", port: "27015", password: "" }).success).toBe(false);
-    expect(serverSchema.safeParse({ name: "Resenha #1", host: "1.2.3.4:27015", port: "27015", password: "" }).success).toBe(false);
+    for (const host of ["", "meu servidor", "1.2.3.4:99999", "1.2.3.4; quit"])
+      expect(serverSchema.safeParse({ name: "Resenha #1", host, port: "27015", password: "" }).success, host).toBe(false);
   });
 });

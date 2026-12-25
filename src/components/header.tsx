@@ -4,9 +4,10 @@ import { logout } from "@/app/actions/auth";
 import { getCurrentPlayer } from "@/lib/auth";
 import { hasRole } from "@/lib/permissions";
 import { Logo } from "@/components/logo";
-import { MobileNav, type NavItem } from "@/components/mobile-nav";
+import { MobileNav, type NavGroup, type NavItem } from "@/components/mobile-nav";
 import { ButtonLink } from "@/components/ui";
 import { NavLink } from "@/components/nav-link";
+import { NavMore } from "@/components/nav-more";
 import { OnlineBadge } from "@/components/online";
 import { HelpMenu } from "@/components/help-menu";
 import { NotificationBell } from "@/components/notification-bell";
@@ -17,17 +18,24 @@ import { tsServer } from "@/lib/teamspeak-db";
 import { isNewPlayer } from "@/lib/tours";
 import { unreadCount } from "@/lib/notifications-db";
 
-/** Menu principal: no computador fica no topo; no celular, os 4 primeiros vão para a barra de baixo. */
+/**
+ * O que se usa em todo mix. No computador fica no topo; no celular, os 3 primeiros vão
+ * para a barra de baixo. O resto fica em "Mais", por assunto: nenhum menu passa de 7 opções.
+ */
 const MAIN: NavItem[] = [
   { href: "/lobbies", label: "Lobbies" },
   { href: "/agenda", label: "Agenda" },
   { href: "/ranking", label: "Ranking" },
   { href: "/partidas", label: "Partidas" },
+  { href: "/comunidade", label: "Comunidade" },
+];
+const COMPETITION: NavItem[] = [
   { href: "/temporadas", label: "Temporadas" },
   { href: "/conquistas", label: "Conquistas" },
   { href: "/mapas", label: "Mapas" },
+];
+const TOOLS: NavItem[] = [
   { href: "/montar-times", label: "Montar times" },
-  { href: "/comunidade", label: "Comunidade" },
   { href: "/ajuda", label: "Ajuda" },
 ];
 
@@ -43,6 +51,12 @@ export async function Header() {
   // Tudo de organizador/admin fica no Gerenciamento interno (/admin), com abas.
   const admin: NavItem[] =
     me && hasRole(me.role, "organizer") ? [{ href: "/admin", label: "Gerenciamento interno" }] : [];
+  const [lobbies, agenda, rankingItem, partidas, comunidade] = MAIN;
+  const mobileMore: NavGroup[] = [
+    { title: "Competição", items: [partidas, ...COMPETITION] },
+    { title: "Resenha", items: [comunidade, ...TOOLS] },
+    { title: "Conta", items: [{ href: "/perfil", label: "Meu perfil" }, ...admin] },
+  ];
 
   return (
     <>
@@ -60,7 +74,7 @@ export async function Header() {
                 <Link
                   href="/admin"
                   title="Gerenciamento interno"
-                  className="hidden items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-sm font-medium text-zinc-300 hover:border-amber-500/60 hover:text-amber-300 md:flex"
+                  className="relative hidden items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-sm font-medium text-zinc-300 after:absolute after:-inset-1.5 hover:border-amber-500/60 hover:text-amber-300 md:flex"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8">
                     <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" strokeLinecap="round" />
@@ -73,14 +87,14 @@ export async function Header() {
               )}
               <InstallAppButton
                 desktopOnlyWhenReady
-                className="hidden items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1.5 text-sm font-medium text-amber-300 hover:bg-amber-500/20 md:flex"
+                className="relative hidden items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1.5 after:absolute after:-inset-1.5 text-sm font-medium text-amber-300 hover:bg-amber-500/20 md:flex"
               />
               <HelpMenu role={me.role} ts={!!ts} newPlayerId={isNewPlayer(me.createdAt) ? me.id : undefined} />
               <NotificationBell meId={me.id} initialUnread={unread} />
               <Link
                 href="/perfil"
                 aria-label={`Meu perfil (${me.nickname})`}
-                className="flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900 py-1 pr-1 pl-1 text-sm font-medium text-zinc-200 hover:border-amber-500/60 sm:pr-3"
+                className="relative flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900 py-1 after:absolute after:-inset-1 pr-1 pl-1 text-sm font-medium text-zinc-200 hover:border-amber-500/60 sm:pr-3"
               >
                 <PlayerAvatar nickname={me.nickname} url={me.avatarUrl} className="size-7 bg-amber-500 text-sm text-zinc-950" />
                 <span className="hidden max-w-[9rem] truncate sm:inline">{me.nickname}</span>
@@ -105,13 +119,19 @@ export async function Header() {
                 {m.label}
               </NavLink>
             ))}
+            <NavMore
+              groups={[
+                { title: "Competição", items: COMPETITION },
+                { title: "Ferramentas", items: TOOLS },
+              ]}
+            />
           </nav>
         )}
       </header>
       {me && (
         <MobileNav
-          main={[{ href: "/", label: "Início" }, ...MAIN.slice(0, 3)]}
-          more={[...MAIN.slice(3), { href: "/perfil", label: "Meu perfil" }, ...admin]}
+          main={[{ href: "/", label: "Início" }, lobbies, agenda, rankingItem]}
+          more={mobileMore}
         />
       )}
     </>

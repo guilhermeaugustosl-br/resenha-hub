@@ -61,13 +61,13 @@ function HourRow({
           disabled={closed || pending}
           aria-pressed={h.iVoted}
           aria-label={h.iVoted ? `Desmarcar ${label}` : `Marcar ${label}`}
-          className={`flex size-11 shrink-0 items-center justify-center rounded-controle border-2 ${
+          className={`aperta flex size-11 shrink-0 items-center justify-center rounded-controle border-2 ${
             h.iVoted
               ? "border-amber-500 bg-amber-500 text-zinc-950"
               : "border-linha-campo text-transparent hover:border-amber-500 active:bg-amber-500/20"
           } disabled:cursor-not-allowed`}
         >
-          <Icon name="ok" className="size-6" />
+          <Icon key={String(h.iVoted)} name="ok" className={`size-6 ${h.iVoted ? "chega" : ""}`} />
         </button>
 
         <button
@@ -100,10 +100,10 @@ function HourRow({
           </span>
           <span aria-hidden className="block h-2 -skew-x-[24deg] overflow-hidden bg-zinc-700">
             <span
-              className={`block h-full transition-[width] duration-300 motion-reduce:transition-none ${
+              className={`block h-full origin-left transition-transform duration-300 ease-saida motion-reduce:transition-none ${
                 reached ? "bg-ok" : "bg-amber-500"
               }`}
-              style={{ width: `${pct}%` }}
+              style={{ transform: `scaleX(${pct / 100})` }}
             />
           </span>
         </button>
