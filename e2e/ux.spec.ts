@@ -184,13 +184,21 @@ test("troca de tela: avança, volta com a rolagem e não repete a entrada depois
     }) as typeof original;
   });
   const trocas = () => page.evaluate(() => (window as unknown as { trocas: string[] }).trocas.splice(0));
+  // A página nova já está no lugar um instante antes de o navegador começar a deslizar: espera.
+  const deslizou = async () => {
+    const vistas: string[] = [];
+    await expect.poll(async () => vistas.push(...(await trocas())) && vistas).toEqual(expect.arrayContaining(["rh-sai", "rh-vem"]));
+  };
   await page.goto("/privacidade");
+  // Com o esqueleto ainda na tela não há o que rolar, e o toque antes de a página ligar recarrega tudo.
+  await expect(page.locator("[data-surgir=espera]").first()).toBeAttached();
   await page.evaluate(() => scrollTo(0, 500));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(500);
   // Pelo menu de baixo, que continua na tela.
   await page.getByRole("link", { name: "Ranking" }).last().click();
   await expect(page.getByRole("heading", { level: 1, name: /ranking/i })).toBeVisible();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-  expect(await trocas()).toEqual(expect.arrayContaining(["rh-sai", "rh-vem"]));
+  await deslizou();
 
   // Gesto do aparelho: nenhuma animação nossa por cima, e a rolagem volta.
   await page.evaluate(() => {
@@ -218,7 +226,7 @@ test("troca de tela: avança, volta com a rolagem e não repete a entrada depois
   await trocas();
   await page.getByRole("button", { name: "Voltar" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /ranking/i })).toBeVisible();
-  expect(await trocas()).toEqual(expect.arrayContaining(["rh-sai", "rh-vem"]));
+  await deslizou();
   await expect(page.locator("html")).not.toHaveAttribute("data-voltando");
   await page.context().close();
 });

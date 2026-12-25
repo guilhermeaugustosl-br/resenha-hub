@@ -240,6 +240,8 @@ test("cartões: abrem um por vez, sem a lista pular, pelo teclado e pelo endere�
     await expect(p.locator("#\\31 6h-detalhes").getByText(resto[0].nick, { exact: true })).toBeVisible();
     // Abrir outro fecha o primeiro, e o cartão tocado fica onde estava.
     await card(20).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    // Espera o cartão terminar de surgir (`surgir.tsx`) para medir onde ele fica.
+    await expect.poll(() => p.evaluate(() => document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "rh-surge" && a.playState !== "finished").length)).toBe(0);
     const antes = (await card(20).boundingBox())!.y;
     await card(20).click();
     await expect(card(20)).toHaveAttribute("aria-expanded", "true");
