@@ -94,7 +94,7 @@ export const TOURS: Tour[] = [
         text: "Avisa quando abre lobby, quando começa o check-in e quando a partida é liberada. Fique de olho nele em dia de mix.",
       },
       {
-        target: 'header a[aria-label^="Meu perfil"]',
+        target: 'header a[href="/perfil"]',
         title: "Seu perfil",
         text: "Troque foto e nick, coloque seu SteamID64 e escolha suas funções. Sem o SteamID64 você não entra em lobby.",
       },
