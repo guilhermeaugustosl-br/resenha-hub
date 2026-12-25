@@ -51,7 +51,8 @@ const slowMotion = (page: Page) =>
       .filter((a) => {
         const el = (a.effect as KeyframeEffect).target;
         const t = a.effect!.getComputedTiming();
-        if (t.iterations === Infinity || el?.closest(".splash, .route-progress")) return false;
+        // `.cenarios` é o fundo de mapas dos lobbies: esmaece em 1 s de propósito e não segura ninguém.
+        if (t.iterations === Infinity || el?.closest(".splash, .route-progress, .cenarios")) return false;
         return Number(t.duration) > 300 || Number(t.delay) + Number(t.duration) > 400;
       })
       .map((a) => `${(a as CSSAnimation).animationName ?? "transição"} ${JSON.stringify(a.effect!.getTiming().duration)}`),
