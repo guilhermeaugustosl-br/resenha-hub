@@ -199,7 +199,8 @@ export default async function PartidaPage({
             {[...d.maps.map((m) => m.name), formatLabel[d.format]].join(", ")}
             {d.practice && <PracticeTag />}
           </p>
-          <h1 className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 min-[22.5rem]:gap-3 sm:gap-6">
+          {/* py-1: a animação do título recorta na borda dele e cortaria o anel da foto. */}
+          <h1 className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center py-1 gap-2 min-[22.5rem]:gap-3 sm:gap-6">
             {side(first)}
             <FinalScore
               first={scoreOf(first)}
@@ -215,7 +216,7 @@ export default async function PartidaPage({
             {[d.finishedAt && dateTimeBR.format(d.finishedAt), d.organizer && `por ${d.organizer}`, d.serverName].filter(Boolean).join(", ")}
           </p>
           {chance !== null && (
-            <p className="text-meta text-zinc-300">
+            <p className="text-meta text-zinc-300 text-balance">
               Previsão do balanceamento: {team[first]} {first === "A" ? chance : 100 - chance}%, {team[second]}{" "}
               {first === "A" ? 100 - chance : chance}%
             </p>
