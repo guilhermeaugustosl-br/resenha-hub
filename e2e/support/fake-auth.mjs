@@ -162,6 +162,18 @@ const server = createServer(async (req, res) => {
       return res.end();
     }
 
+    // Convite por e-mail (pedido de acesso aprovado). Como o SMTP de fábrica do
+    // Supabase, só "entrega" para endereços liberados: aqui, @entrega.local.
+    if (req.method === "POST" && url.pathname === "/auth/v1/invite") {
+      if ((req.headers.authorization ?? "") !== `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`)
+        return fail(res, 401, "no_authorization", "service role required");
+      const email = String((await readJson(req)).email ?? "").toLowerCase();
+      if (!email.endsWith("@entrega.local"))
+        return fail(res, 400, "email_address_not_authorized", "Email address not authorized");
+      const [u] = await sql`insert into auth.users (id, email, invited_at) values (gen_random_uuid(), ${email}, now()) returning id, email`;
+      return send(res, 200, userJson(u));
+    }
+
     // API admin (service_role): o cadastro por convite cria e, se der errado, apaga a conta.
     if (url.pathname.startsWith("/auth/v1/admin/users")) {
       if ((req.headers.authorization ?? "") !== `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`)

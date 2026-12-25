@@ -4,6 +4,7 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
+import { invitedLogin, requestForInvite } from "@/lib/access-requests";
 import { hashInviteCode } from "@/lib/crypto";
 import { isUniqueViolation } from "@/lib/db-errors";
 import {
@@ -119,6 +120,11 @@ export async function redeemInvite(
     return { error: "Este convite não vale mais. Peça um novo a um admin." };
   }
 
+  // Convite de um pedido aprovado só serve para o e-mail que o admin aprovou.
+  const request = await requestForInvite(db as AnyDb, invite.id);
+  if (request && request.email !== email)
+    return { fields: { email: "Este convite é do e-mail que você usou no pedido de acesso." } };
+
   const taken = await db
     .select({ id: schema.players.id })
     .from(schema.players)
@@ -129,12 +135,17 @@ export async function redeemInvite(
 
   // 1) Conta de login. O cadastro público está desligado; só o servidor cria contas.
   const admin = createSupabaseAdminClient();
+  // O convite por e-mail já deixou uma conta sem senha no Supabase: dá lugar à de
+  // verdade. Se a pessoa abriu aquele e-mail, ele já está confirmado.
+  const invited = await invitedLogin(db as AnyDb, email);
+  if (invited) await admin.auth.admin.deleteUser(invited.id);
+  const needsConfirm = confirm && !(request && invited?.confirmed);
   const created = await admin.auth.admin.createUser({
     email,
     password,
     // Com a confirmação ligada, a conta nasce sem e-mail confirmado e só
     // entra depois de abrir o link.
-    email_confirm: !confirm,
+    email_confirm: !needsConfirm,
   });
   if (created.error || !created.data.user) {
     const msg = created.error?.message ?? "";
@@ -192,7 +203,7 @@ export async function redeemInvite(
     return { error: "Não foi possível concluir o cadastro. Tente de novo." };
   }
 
-  if (confirm) return finishWithConfirmation(email);
+  if (needsConfirm) return finishWithConfirmation(email);
 
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signInWithPassword({ email, password });

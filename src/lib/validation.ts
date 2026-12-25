@@ -91,6 +91,16 @@ export const signupSchema = z
     error: "As senhas não conferem.",
   });
 
+/** Formulário público "Pedir acesso". */
+export const accessRequestSchema = z.object({
+  nickname: nicknameSchema,
+  email: emailSchema.pipe(z.string().max(254, { error: "E-mail inválido." })),
+  message: z
+    .string()
+    .transform((v) => visible(v).replace(/\s+/g, " ").trim() || null)
+    .pipe(z.string().max(200, { error: "O recado pode ter no máximo 200 caracteres." }).nullable()),
+});
+
 export const profileSchema = z.object({
   nickname: nicknameSchema,
   steamId: steamIdSchema,

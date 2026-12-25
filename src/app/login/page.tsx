@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentPlayer } from "@/lib/auth";
 import { Entrada } from "@/components/entrada";
-import { Alert, Card } from "@/components/ui";
+import { Alert, ButtonLink, Card } from "@/components/ui";
 import { LINK } from "@/components/data";
 import { LoginForm } from "./login-form";
 
@@ -38,7 +38,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             Esqueci minha senha
           </Link>
         </p>
-        <p className="mt-1 text-sm text-zinc-300">Ainda não tem conta? Peça um convite a um admin da Resenha.</p>
+        <div className="mt-4 flex flex-col gap-3 border-t border-zinc-700 pt-4">
+          <p className="text-sm text-zinc-300">Ainda não tem conta? Peça para entrar e um admin da Resenha olha o seu pedido.</p>
+          <ButtonLink href="/pedir-acesso" variant="secundario">
+            Pedir acesso
+          </ButtonLink>
+        </div>
       </Card>
     </Entrada>
   );

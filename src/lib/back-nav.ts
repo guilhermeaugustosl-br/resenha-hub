@@ -19,6 +19,7 @@ const TOP_LEVEL = new Set([
   "/perfil",
   "/admin",
   "/login",
+  "/pedir-acesso",
   "/esqueci-senha",
   "/redefinir-senha",
   "/confirmar-email",

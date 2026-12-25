@@ -16,7 +16,7 @@ export function inviteMessage(link: string) {
   );
 }
 
-function CopyButton({ text, label = "Copiar" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "Copiar" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <Button
