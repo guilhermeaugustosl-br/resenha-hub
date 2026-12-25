@@ -237,6 +237,27 @@ test("cartões: abrem um por vez, sem a lista pular, pelo teclado e pelo endere�
   }
 });
 
+test("na hora cheia a Agenda se atualiza sozinha, para o horário aparecer fechado", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const amanha = addDays(brNow().day, 1);
+  try {
+    await sql`delete from availability_votes`;
+    const p = await login(browser, players[1]);
+    const HOUR = 3_600_000;
+    await p.clock.install({ time: Math.ceil(Date.now() / HOUR) * HOUR - 5000 });
+    await p.goto(`/agenda?dia=${amanha}`);
+    const linha = p.locator('[id="20h"]');
+    await expect(linha.getByText("Ninguém marcou")).toBeVisible();
+    await sql`insert into availability_votes (day, hour, player_id) select ${amanha}, 20, id from players where nickname = ${players[2].nick}`;
+    await p.clock.runFor(8000);
+    await expect(linha.getByText("Faltam 9 pessoas")).toBeVisible();
+    await p.context().close();
+  } finally {
+    await sql`delete from availability_votes`;
+    await sql.end();
+  }
+});
+
 test("semana: escolhe o dia, troca de semana e mostra o movimento de cada dia, no celular", async ({ browser }) => {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   const [org, bala, ...resto] = players;
