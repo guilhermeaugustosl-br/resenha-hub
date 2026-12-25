@@ -49,8 +49,10 @@ import { DEMO_RETENTION_DAYS, demoConfig, demoDownloadUrl, demosForMatch } from 
 import type { AnyDb } from "@/lib/lobby-db";
 import { mapsWon } from "@/lib/result";
 import { sideLabel, type Team } from "@/lib/veto";
+import { shareResult } from "@/lib/share-result";
 import { ColumnGroups } from "./column-groups";
 import { Correction } from "./correction";
+import { ShareResultButton } from "./share-result";
 import { Rematch } from "@/components/rematch";
 import { rematchState } from "@/lib/rematch-db";
 import { Dica, RatingBadge } from "@/components/rating-badge";
@@ -152,6 +154,18 @@ export default async function PartidaPage({
         ? d.maps[0].scoreA
         : d.maps[0].scoreB
       : won[t];
+  // Imagem para compartilhar: sempre a série toda, mesmo com um mapa escolhido na página.
+  const seriesLines = mapOrder === null ? lines : scoreboard(players, d.stats, null, d.maps);
+  const share = shareResult({
+    match: d,
+    lines: seriesLines,
+    mvp: matchMvp(seriesLines),
+    situation,
+    estimated: estimated !== null,
+    rp: rpMatch,
+    teamName: team,
+    score: { A: scoreOf("A"), B: scoreOf("B") },
+  });
   const mapScore = (m: (typeof d.maps)[number], t: Team) => (t === "A" ? m.scoreA : m.scoreB);
   const chance = d.predictedWinA === null ? null : Math.round(d.predictedWinA * 100);
   const side = (t: Team) => (
@@ -233,6 +247,8 @@ export default async function PartidaPage({
           )}
         </div>
       </section>
+
+      {share && <ShareResultButton data={share} />}
 
       <Rematch
         lobbyId={d.lobbyId}
