@@ -62,8 +62,9 @@ export async function Header() {
     <>
       <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 md:pb-1">
-          <Link href="/" className="mr-auto" aria-label="RESENHA HUB, página inicial">
+          <Link href="/" className="mr-auto">
             <Logo />
+            <span className="sr-only">, página inicial</span>
           </Link>
           {me ? (
             <>
@@ -93,10 +94,10 @@ export async function Header() {
               <NotificationBell meId={me.id} initialUnread={unread} />
               <Link
                 href="/perfil"
-                aria-label={`Meu perfil (${me.nickname})`}
                 className="relative flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900 py-1 after:absolute after:-inset-1 pr-1 pl-1 text-sm font-medium text-zinc-200 hover:border-amber-500/60 sm:pr-3"
               >
                 <PlayerAvatar nickname={me.nickname} url={me.avatarUrl} className="size-7 bg-amber-500 text-sm text-zinc-950" />
+                <span className="sr-only">Meu perfil</span>
                 <span className="hidden max-w-[9rem] truncate sm:inline">{me.nickname}</span>
               </Link>
               <form action={logout} className="hidden md:block">
