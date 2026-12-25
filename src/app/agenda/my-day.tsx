@@ -2,14 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Button, Panel } from "@/components/ui";
-import { AGENDA, hourLabel, mySummary } from "@/lib/agenda";
+import { AGENDA, hourLabel, hoursText, mySummary } from "@/lib/agenda";
 import type { AgendaHour } from "@/lib/agenda-db";
-
-/** O que a pessoa quer em cada horário, só onde ela tocou. */
-type Draft = Record<number, boolean>;
-
-/** Seleção ainda não salva, por pessoa e dia: trocar de dia e voltar não perde. Só no navegador. */
-const drafts = new Map<string, Draft>();
+import { draftKey, forgetHours, setDraft, useDraft } from "./draft";
 
 const GOLD = "border-amber-500 bg-linear-to-b from-amber-400 to-amber-500 text-zinc-950";
 const NEUTRAL = "border-zinc-700 bg-zinc-950/60 text-zinc-100 not-disabled:hover:border-linha-campo";
@@ -31,22 +26,21 @@ export function MyDay({
   hours: AgendaHour[];
   past: boolean;
   busy: boolean;
-  /** Devolve se gravou. */
-  onSave: (mark: number[], unmark: number[]) => Promise<boolean>;
+  /** Termina quando o servidor respondeu, tendo gravado ou não. */
+  onSave: (mark: number[], unmark: number[]) => Promise<void>;
 }) {
-  const key = `${meId}:${day}`;
-  const [draft, setDraftState] = useState<Draft>(() => drafts.get(key) ?? {});
-  const setDraft = (d: Draft) => {
-    drafts.set(key, d);
-    setDraftState(d);
-  };
+  const key = draftKey(meId, day);
+  const draft = useDraft(key);
+  const [saving, setSaving] = useState(false);
 
   const open = hours.filter((h) => h.open);
   const wanted = (h: AgendaHour) => (h.open ? (draft[h.hour] ?? h.iVoted) : h.iVoted);
-  // Só o que difere do salvo. Horário que fechou ou que já ficou como pedido sai sozinho.
+  // Só o que difere do salvo.
   const mark = open.filter((h) => wanted(h) && !h.iVoted).map((h) => h.hour);
   const unmark = open.filter((h) => !wanted(h) && h.iVoted).map((h) => h.hour);
   const changes = mark.length + unmark.length;
+  // Escolha que o relógio atropelou: não dá mais para salvar, e a pessoa precisa saber.
+  const lost = past ? [] : hours.filter((h) => !h.open && h.hour in draft && draft[h.hour] !== h.iVoted).map((h) => h.hour);
 
   useEffect(() => {
     if (!changes) return;
@@ -55,7 +49,15 @@ export function MyDay({
     return () => window.removeEventListener("beforeunload", warn);
   }, [changes]);
 
-  const setAll = (marked: boolean) => setDraft(Object.fromEntries(open.map((h) => [h.hour, marked])));
+  /** Guarda só o que difere do salvo: voltar atrás num toque não vira um pedido escondido. */
+  const choose = (targets: AgendaHour[], marked: boolean) => {
+    const next = { ...draft };
+    for (const h of targets) {
+      if (h.iVoted === marked) delete next[h.hour];
+      else next[h.hour] = marked;
+    }
+    setDraft(key, next);
+  };
 
   return (
     <Panel aria-label="Meus horários" className="flex flex-col gap-3">
@@ -67,6 +69,17 @@ export function MyDay({
           <p className="mt-1 text-sm text-zinc-300">Marcar não garante vaga: a vaga é de quem entra no lobby quando ele abrir.</p>
         )}
       </div>
+
+      {lost.length > 0 && (
+        <div role="status" className="flex items-center gap-2 rounded-controle border border-amber-700 bg-zinc-950/60 py-1 pr-1 pl-3 text-sm text-zinc-100">
+          <p className="min-w-0 flex-1 py-1">
+            <strong>{hoursText(lost)}</strong> {lost.length === 1 ? "fechou" : "fecharam"} antes de você salvar. Essa escolha não foi gravada.
+          </p>
+          <Button type="button" variant="leve" className="px-3!" onClick={() => forgetHours(key, lost)}>
+            Entendi
+          </Button>
+        </div>
+      )}
 
       {open.length > 0 && (
         <>
@@ -80,7 +93,7 @@ export function MyDay({
                   type="button"
                   aria-pressed={on}
                   disabled={!h.open || busy}
-                  onClick={() => setDraft({ ...draft, [h.hour]: !on })}
+                  onClick={() => choose([h], !on)}
                   className={`aperta relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-controle border-2 ${on ? GOLD : NEUTRAL} ${
                     h.open ? "" : "opacity-45"
                   } disabled:cursor-not-allowed`}
@@ -100,10 +113,10 @@ export function MyDay({
             })}
           </div>
           <div className="-mb-2 flex justify-between gap-2">
-            <Button type="button" variant="leve" className="px-3!" disabled={busy || open.every(wanted)} onClick={() => setAll(true)}>
+            <Button type="button" variant="leve" className="px-3!" disabled={busy || open.every(wanted)} onClick={() => choose(open, true)}>
               Todos
             </Button>
-            <Button type="button" variant="leve" className="px-3!" disabled={busy || !open.some(wanted)} onClick={() => setAll(false)}>
+            <Button type="button" variant="leve" className="px-3!" disabled={busy || !open.some(wanted)} onClick={() => choose(open, false)}>
               Limpar
             </Button>
           </div>
@@ -111,17 +124,24 @@ export function MyDay({
       )}
 
       {/* Presa embaixo da tela: o que falta salvar não some quando a pessoa rola a lista. */}
-      {changes > 0 && (
+      {(changes > 0 || saving) && (
         <div
           role="region"
           aria-label="Mudanças não salvas"
+          data-barra-fixa
           className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 border-t border-amber-700 bg-zinc-900 px-4 py-3 md:bottom-0"
         >
           <div className="mx-auto flex max-w-xl items-center gap-2">
             <p role="status" className="min-w-0 flex-1 text-sm leading-tight text-zinc-100">
-              <strong>{changes === 1 ? "1 mudança" : `${changes} mudanças`}</strong> sem salvar
+              {saving ? (
+                "Salvando…"
+              ) : (
+                <>
+                  <strong>{changes === 1 ? "1 mudança" : `${changes} mudanças`}</strong> sem salvar
+                </>
+              )}
             </p>
-            <Button type="button" variant="leve" className="px-3!" disabled={busy} onClick={() => setDraft({})}>
+            <Button type="button" variant="leve" className="px-3!" disabled={busy} onClick={() => setDraft(key, {})}>
               Descartar
             </Button>
             <Button
@@ -129,7 +149,9 @@ export function MyDay({
               disabled={busy}
               onClick={async () => {
                 // Se não gravou, a seleção continua aqui para tentar de novo.
-                if (await onSave(mark, unmark)) setDraft({});
+                setSaving(true);
+                await onSave(mark, unmark);
+                setSaving(false);
               }}
             >
               Salvar

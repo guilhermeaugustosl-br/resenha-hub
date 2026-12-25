@@ -3,7 +3,7 @@ import { LoadingMark, Skeleton } from "@/components/skeleton";
 /** Esqueleto do lobby: cabeçalho, ações e a lista de 10 vagas. */
 export default function Loading() {
   return (
-    <div role="status" aria-live="polite" className="ambiente flex flex-col gap-6">
+    <div role="status" aria-live="polite" className="flex flex-col gap-6">
       <span className="sr-only">Carregando lobby…</span>
       <LoadingMark label="Abrindo o lobby" />
       <div className="flex items-end justify-between gap-4">
