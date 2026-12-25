@@ -6,11 +6,12 @@ import { useEffect } from "react";
 const MIN_DELAY_MS = 300;
 const JITTER_MS = 700;
 const MIN_GAP_MS = 1500;
+const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * Atualiza a agenda quando alguém marca ou desmarca, ou quando um lobby abre,
- * enche ou muda (Supabase Realtime), e ao voltar para a aba (no celular a
- * conexão cai ao trocar para o WhatsApp/CS).
+ * enche ou muda (Supabase Realtime), na hora cheia, quando um horário fecha, e ao
+ * voltar para a aba (no celular a conexão cai ao trocar para o WhatsApp/CS).
  */
 export function AgendaLive() {
   const router = useRouter();
@@ -33,6 +34,15 @@ export function AgendaLive() {
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };
+    // Sem isso, um horário só aparecia fechado quando outra pessoa mexesse na agenda.
+    let hourTimer: ReturnType<typeof setTimeout>;
+    const atNextHour = () => {
+      hourTimer = setTimeout(() => {
+        onVisible();
+        atNextHour();
+      }, HOUR_MS - (Date.now() % HOUR_MS) + 500);
+    };
+    atNextHour();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", refresh);
     import("@/lib/supabase/realtime")
@@ -55,6 +65,7 @@ export function AgendaLive() {
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      clearTimeout(hourTimer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", refresh);
       stop();

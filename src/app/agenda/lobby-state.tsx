@@ -1,6 +1,6 @@
 import type { AgendaLobby } from "@/lib/agenda-db";
 
-const LABEL: Record<string, string> = {
+export const LOBBY_LABEL: Record<string, string> = {
   open: "Lobby aberto",
   full: "Lobby cheio",
   balancing: "Montando times",
@@ -15,10 +15,19 @@ const joinable = (l: AgendaLobby) => l.mine === null && (l.status === "open" || 
 export function LobbyState({ lobby: l }: { lobby: AgendaLobby }) {
   return (
     <span className="min-w-0">
-      <strong>{LABEL[l.status] ?? "Lobby"}</strong> · {l.players}/{l.maxPlayers} no lobby
+      <strong>{LOBBY_LABEL[l.status] ?? "Lobby"}</strong> · {l.players}/{l.maxPlayers} no lobby
       {l.waiting > 0 && ` · ${l.waiting} na fila`}
     </span>
   );
+}
+
+/** Vagas de verdade, que só existem com o lobby aberto. */
+export function lobbyPlaces(l: AgendaLobby): string {
+  const free = l.maxPlayers - l.players;
+  const parts = [`${l.players}/${l.maxPlayers} no lobby`];
+  if (l.status === "open" && free > 0) parts.push(free === 1 ? "1 vaga livre" : `${free} vagas livres`);
+  if (l.waiting > 0) parts.push(`${l.waiting} na fila`);
+  return parts.join(" · ");
 }
 
 /** O que o jogador precisa saber ou fazer sobre a vaga dele. */
@@ -30,4 +39,4 @@ export function myPlaceText(l: AgendaLobby): string | null {
   return null;
 }
 
-export const lobbyCta = (l: AgendaLobby) => (joinable(l) ? (l.status === "open" ? "Entrar" : "Entrar na fila") : "Ver");
+export const lobbyCta = (l: AgendaLobby) => (joinable(l) ? (l.status === "open" ? "Entrar no lobby" : "Entrar na fila de espera") : "Ver lobby");

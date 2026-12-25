@@ -57,11 +57,15 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     expect(n.title).toContain("das 20h");
     expect(n.body).toContain("não garante vaga");
     await p.goto(`/agenda?dia=${day}`);
-    await expect(p.getByRole("link", { name: /Lobby aberto · 0\/10 no lobby.*disputar sua vaga/ })).toBeVisible();
+    // Quem marcou e quem entrou no lobby são números separados, cada um com o seu nome.
+    await p.getByRole("button", { name: /^20h Lobby aberto 0\/10 no lobby.*10 marcaram$/ }).click();
+    const lobby20 = p.getByRole("region", { name: "Lobby das 20h" });
+    await expect(lobby20.getByText("0/10 no lobby · 10 vagas livres")).toBeVisible();
+    await expect(lobby20.getByText("disputar sua vaga")).toBeVisible();
     await o.goto(`/agenda?dia=${day}`);
     await expect(painel.getByRole("link", { name: "Ver lobby das 20h" })).toBeVisible();
     await expect(painel.getByRole("link", { name: /Abrir lobby/ })).toHaveCount(0);
-    await p.getByRole("link", { name: /Lobby aberto/ }).click();
+    await lobby20.getByRole("link", { name: "Entrar no lobby" }).click();
     await expect(p.getByRole("button", { name: "Entrar no lobby" })).toBeVisible();
 
     // Registro dos votos: num dia que já passou, os horários estão fechados e
@@ -177,6 +181,82 @@ test("sem internet: a Agenda e o sininho avisam e a página continua no lugar", 
   await p.getByRole("button", { name: "Desmarcar 20h" }).click();
   await expect(p.getByRole("button", { name: "Marcar 20h" })).toBeEnabled();
   await p.context().close();
+});
+
+test("cartões: abrem um por vez, sem a lista pular, pelo teclado e pelo endereço do aviso", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const [, bala, ...resto] = players;
+  const amanha = addDays(brNow().day, 1);
+  try {
+    const ids = await sql`select id, nickname from players`;
+    const id = (nick: string) => ids.find((r) => r.nickname === nick)!.id;
+    await sql`delete from availability_votes`;
+    for (const r of resto.slice(0, 9)) for (const hour of [16, 20]) await sql`insert into availability_votes (day, hour, player_id) values (${amanha}, ${hour}, ${id(r.nick)})`;
+
+    const p = await login(browser, bala);
+    await p.setViewportSize({ width: 375, height: 700 });
+    await p.goto(`/agenda?dia=${amanha}`);
+    const card = (hour: number) => p.locator(`[id="${hour}h"] button[aria-expanded]`);
+    // Tudo começa recolhido.
+    await expect(p.locator('li button[aria-expanded="true"]')).toHaveCount(0);
+    await expect(card(16)).toHaveAccessibleName(/^16h Falta 1 pessoa 9\/10 marcaram/);
+
+    await card(16).click();
+    await expect(p.locator("#\\31 6h-detalhes").getByText(resto[0].nick, { exact: true })).toBeVisible();
+    // Abrir outro fecha o primeiro, e o cartão tocado fica onde estava.
+    await card(20).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const antes = (await card(20).boundingBox())!.y;
+    await card(20).click();
+    await expect(card(20)).toHaveAttribute("aria-expanded", "true");
+    await expect(card(16)).toHaveAttribute("aria-expanded", "false");
+    await p.waitForTimeout(300);
+    expect(Math.abs((await card(20).boundingBox())!.y - antes)).toBeLessThan(3);
+
+    // Marcar com o cartão aberto já mostra a pessoa na lista.
+    await p.getByRole("button", { name: "Marcar 20h" }).click();
+    await expect(p.locator("#\\32 0h-detalhes").getByText("10 interessados")).toBeVisible();
+    await expect(p.locator("#\\32 0h-detalhes").getByText("um organizador pode abrir o lobby")).toBeVisible();
+
+    // Teclado: Enter fecha e o foco continua no cartão.
+    await card(20).focus();
+    await p.keyboard.press("Enter");
+    await expect(card(20)).toHaveAttribute("aria-expanded", "false");
+    await expect(card(20)).toBeFocused();
+
+    // Ninguém marcou: abre do mesmo jeito.
+    await card(23).click();
+    await expect(p.getByText("Ninguém marcou ainda. Seja a primeira pessoa.")).toBeVisible();
+
+    // O aviso do organizador leva a `#20h`: já chega aberto.
+    await p.goto("/");
+    await p.goto(`/agenda?dia=${amanha}#20h`);
+    await expect(card(20)).toHaveAttribute("aria-expanded", "true");
+    await p.context().close();
+  } finally {
+    await sql`delete from availability_votes`;
+    await sql.end();
+  }
+});
+
+test("na hora cheia a Agenda se atualiza sozinha, para o horário aparecer fechado", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const amanha = addDays(brNow().day, 1);
+  try {
+    await sql`delete from availability_votes`;
+    const p = await login(browser, players[1]);
+    const HOUR = 3_600_000;
+    await p.clock.install({ time: Math.ceil(Date.now() / HOUR) * HOUR - 5000 });
+    await p.goto(`/agenda?dia=${amanha}`);
+    const linha = p.locator('[id="20h"]');
+    await expect(linha.getByText("Ninguém marcou")).toBeVisible();
+    await sql`insert into availability_votes (day, hour, player_id) select ${amanha}, 20, id from players where nickname = ${players[2].nick}`;
+    await p.clock.runFor(8000);
+    await expect(linha.getByText("Faltam 9 pessoas")).toBeVisible();
+    await p.context().close();
+  } finally {
+    await sql`delete from availability_votes`;
+    await sql.end();
+  }
 });
 
 test("semana: escolhe o dia, troca de semana e mostra o movimento de cada dia, no celular", async ({ browser }) => {

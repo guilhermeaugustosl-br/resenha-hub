@@ -42,7 +42,7 @@ test("agenda ao vivo: voto, lote e lobby chegam sozinhos para quem está olhando
     // Lobby aberto por outra pessoa também aparece.
     await sql`insert into lobbies (created_by, scheduled_at)
       select id, (${day}::date + time '20:00') at time zone 'America/Sao_Paulo' from players where nickname = ${org.nick}`;
-    await expect(p.getByRole("link", { name: /Lobby aberto · 0\/10 no lobby/ })).toBeVisible();
+    await expect(p.getByRole("button", { name: /^20h Lobby aberto/ })).toBeVisible();
   } finally {
     await sql`update lobbies set status = 'cancelled' where scheduled_at is not null and status = 'open'`;
     await sql`delete from availability_votes`;

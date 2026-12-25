@@ -204,12 +204,12 @@ export const TOURS: Tour[] = [
         target: "main ul button[aria-pressed]:not([disabled])",
         optional: true,
         title: "Marque seus horários",
-        text: "Depois do tour, toque no círculo de cada hora em que você pode jogar. Para desmarcar, toque de novo.",
+        text: "Depois do tour, toque no quadrado de cada hora em que você pode jogar. Para desmarcar, toque de novo.",
       },
       {
         target: "main ul button[aria-expanded]",
         title: "Quantos já marcaram",
-        text: "A barra enche conforme a galera marca. Toque nela para ver os nomes. Quando completa, um organizador pode abrir o lobby.",
+        text: "A barra enche conforme a galera marca. Toque no horário para ver os nomes e o lobby. Quando completa, um organizador pode abrir o lobby.",
       },
       {
         target: 'main a[href^="https://wa.me"]',
