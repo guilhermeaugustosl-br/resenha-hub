@@ -504,6 +504,7 @@ export default async function LobbyPage({
           // Draft refeito é outra partida: nada da tela anterior sobra.
           key={match.id}
           lobbyId={id}
+          matchId={match.id}
           meId={me.id}
           room={room}
           cards={cards}

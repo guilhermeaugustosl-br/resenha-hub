@@ -135,12 +135,22 @@ export async function resetParityTx(db: AnyDb, lobbyId: string, actorId: string,
   });
 }
 
-/** Capitão da vez escolhe um jogador disponível do lobby. */
+/**
+ * O que o capitão tinha na tela ao escolher: a partida (draft refeito é outra)
+ * e o número da escolha (1 a 8).
+ */
+export type DraftPick = { playerId: string; matchId: string; pickNo: number };
+
+/**
+ * Capitão da vez escolhe um jogador disponível do lobby. "É a sua vez" não
+ * basta: um pedido que atrasou no caminho pode chegar na vez seguinte do mesmo
+ * capitão, então ele só vale para a escolha em que foi feito.
+ */
 export async function draftPickTx(
   db: AnyDb,
   lobbyId: string,
   actorId: string,
-  playerId: string,
+  { playerId, matchId, pickNo }: DraftPick,
   now = new Date(),
 ): Promise<Result> {
   return db.transaction(async (t) => {
@@ -158,6 +168,8 @@ export async function draftPickTx(
       .where(eq(schema.matchDraftPicks.matchId, match.id));
     const turn = pickTurn(draft.firstPick, n);
     if (turn !== mine) return fail("Não é a sua vez.");
+    if (matchId !== match.id || pickNo !== n + 1)
+      return fail("Esta escolha chegou atrasada e não valeu. Confira os times e escolha de novo.");
 
     const [target] = await tx
       .select({ mu: schema.players.ratingMu, sigma: schema.players.ratingSigma })
