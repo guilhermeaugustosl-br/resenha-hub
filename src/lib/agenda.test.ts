@@ -10,6 +10,7 @@ import {
   defaultDay,
   interestText,
   isViewableDay,
+  lastOpenDay,
   mySummary,
   organizerBoard,
   slotLocalValue,
@@ -45,12 +46,20 @@ describe("agenda", () => {
     expect(slotLocalValue({ day: "2026-12-14", hour: 20 })).toBe("2026-12-14T20:00");
   });
 
-  it("vota até o horário começar, só hoje e amanhã", () => {
+  it("vota até o horário começar, de hoje até o domingo da semana que vem", () => {
     expect(canVote({ day: "2026-12-14", hour: 15 }, manha)).toBe(true);
     expect(canVote({ day: "2026-12-14", hour: 15 }, new Date("2026-12-14T18:00:00Z"))).toBe(false); // 15:00 em ponto
     expect(canVote({ day: "2026-12-15", hour: 20 }, manha)).toBe(true);
-    expect(canVote({ day: "2026-12-16", hour: 20 }, manha)).toBe(false);
+    expect(canVote({ day: "2026-12-13", hour: 20 }, manha)).toBe(false);
+    expect(canVote({ day: "2026-12-27", hour: 23 }, manha)).toBe(true);
+    expect(canVote({ day: "2026-12-28", hour: 15 }, manha)).toBe(false);
     expect(canVote({ day: "2026-12-14", hour: 14 }, manha)).toBe(false);
+  });
+
+  it("último dia aberto: anda na segunda de Brasília, não na de UTC, e atravessa o ano", () => {
+    expect(lastOpenDay(manha)).toBe("2026-12-27");
+    expect(lastOpenDay(new Date("2026-12-21T01:00:00Z"))).toBe("2026-12-27"); // domingo, 22h
+    expect(lastOpenDay(new Date("2026-12-21T03:05:00Z"))).toBe("2027-01-03"); // segunda, 00h05
   });
 
   it("depois que 23h começa, a agenda mostra amanhã", () => {
@@ -65,12 +74,12 @@ describe("agenda", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
   });
 
-  it("consulta dias passados até 30 dias, nunca depois de amanhã", () => {
+  it("consulta dias passados até 30 dias, e à frente até onde dá para marcar", () => {
     expect(isViewableDay("2026-12-13", manha)).toBe(true);
     expect(isViewableDay("2026-11-14", manha)).toBe(true);
     expect(isViewableDay("2026-11-13", manha)).toBe(false);
-    expect(isViewableDay("2026-12-15", manha)).toBe(true);
-    expect(isViewableDay("2026-12-16", manha)).toBe(false);
+    expect(isViewableDay("2026-12-27", manha)).toBe(true);
+    expect(isViewableDay("2026-12-28", manha)).toBe(false);
     expect(isViewableDay("lixo", manha)).toBe(false);
   });
 
@@ -156,17 +165,17 @@ describe("semana", () => {
   });
 
   it("só troca para semana que tem dia para ver", () => {
-    expect(weekJump("2026-12-14", 1, manha)).toBeNull();
+    expect(weekJump("2026-12-14", 1, manha)).toBe("2026-12-21");
+    expect(weekJump("2026-12-21", 1, manha)).toBeNull();
     expect(weekJump("2026-12-14", -1, manha)).toBe("2026-12-07");
-    // No domingo, amanhã já é a outra semana.
+    // No domingo ainda há a semana seguinte inteira.
     const domingo = new Date("2026-12-20T13:00:00Z");
-    expect(weekJump("2026-12-20", 1, domingo)).toBe("2026-12-21");
+    expect(weekJump("2026-12-20", 1, domingo)).toBe("2026-12-27");
     expect(weekJump("2026-12-21", 1, domingo)).toBeNull();
     // Fim do histórico (30 dias atrás é sábado, 14/11): para no dia mais antigo.
     expect(weekJump("2026-11-17", -1, manha)).toBe("2026-11-14");
     expect(weekJump("2026-11-14", -1, manha)).toBeNull();
-    // Voltando do passado, o mesmo dia da semana ainda não abriu: vai para o mais perto.
-    expect(weekJump("2026-12-10", 1, manha)).toBe("2026-12-15");
+    expect(weekJump("2026-12-10", 1, manha)).toBe("2026-12-17");
   });
 
   it("movimento do dia pelo horário mais cheio", () => {
@@ -188,5 +197,14 @@ describe("filtros da lista", () => {
   it("mais procurados primeiro; empate fica na ordem do dia, sem mexer na lista original", () => {
     expect(horas("todos", true)).toEqual([20, 22, 21, 18, 23]);
     expect(dia[0].hour).toBe(18);
+  });
+});
+
+describe("aviso de lobby para quem marcou", () => {
+  it("diz o dia quando o lobby não é hoje", async () => {
+    const { agendaLobbyText } = await import("./notifications");
+    const title = (day: string) => agendaLobbyText({ lobbyId: "x", slot: { day, hour: 20 }, format: "bo1" }, manha).title;
+    expect(title("2026-12-14")).toMatch(/das 20h aberto!$/);
+    expect(title("2026-12-20")).toMatch(/das 20h \(domingo, 20\/12\) aberto!$/);
   });
 });

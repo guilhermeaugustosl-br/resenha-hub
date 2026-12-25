@@ -9,6 +9,7 @@
  * - Votar NÃO garante vaga: a vaga é de quem entra no lobby criado.
  * - Na hora cheia o horário fecha (ninguém marca nem desmarca mais) e o
  *   registro de quando cada um votou fica visível, para conferência (15/12).
+ * - Dá para marcar de hoje até o domingo da semana que vem (25/12).
  */
 
 export const AGENDA = {
@@ -65,11 +66,13 @@ export function slotOf(date: Date): Slot | null {
   return { day: local.toISOString().slice(0, 10), hour };
 }
 
-/** Dá para marcar/desmarcar até o horário começar. Só hoje e amanhã. */
+/** Último dia que aceita marcação: o domingo da semana que vem. Sempre sobra ao menos uma semana à frente. */
+export const lastOpenDay = (now: Date = new Date()): string => weekOf(addDays(brNow(now).day, 7))[6];
+
+/** Dá para marcar/desmarcar até o horário começar, de hoje até `lastOpenDay`. */
 export function canVote(slot: Slot, now: Date = new Date()): boolean {
   if (!isAgendaHour(slot.hour) || !isDay(slot.day)) return false;
-  const today = brNow(now).day;
-  if (slot.day !== today && slot.day !== addDays(today, 1)) return false;
+  if (slot.day > lastOpenDay(now)) return false;
   return now.getTime() < slotStart(slot).getTime();
 }
 
@@ -87,11 +90,10 @@ export function agendaHref(day: string, now: Date = new Date()): string {
   return day === brNow(now).day && day === defaultDay(now) ? "/agenda" : `/agenda?dia=${day}`;
 }
 
-/** Hoje, amanhã ou um dos últimos AGENDA.historyDays dias (só consulta). */
+/** Um dia que aceita marcação ou um dos últimos AGENDA.historyDays dias (só consulta). */
 export function isViewableDay(day: string, now: Date = new Date()): boolean {
   if (!isDay(day)) return false;
-  const today = brNow(now).day;
-  return day <= addDays(today, 1) && day >= addDays(today, -AGENDA.historyDays);
+  return day <= lastOpenDay(now) && day >= addDays(brNow(now).day, -AGENDA.historyDays);
 }
 
 /** Os sete dias da semana do dia dado, de segunda a domingo. */

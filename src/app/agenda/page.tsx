@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/page-header";
 import { buttonClass } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { addDays, AGENDA, agendaHref, brNow, dayLabel, defaultDay, isDay, isViewableDay, shareText, weekJump, weekLabel, weekOf } from "@/lib/agenda";
+import { addDays, AGENDA, agendaHref, brNow, dayLabel, defaultDay, isDay, isViewableDay, lastOpenDay, shareText, weekJump, weekLabel, weekOf } from "@/lib/agenda";
 import { siteOrigin } from "@/lib/site";
 import { agendaDay, agendaWeek, myHours } from "@/lib/agenda-db";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -16,7 +16,7 @@ export const metadata = { title: "Agenda · RESENHA HUB" };
 
 const noon = (day: string) => new Date(`${day}T12:00:00Z`);
 const shortDay = new Intl.DateTimeFormat("pt-BR", { weekday: "short", timeZone: "UTC" });
-const longDay = new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "UTC" });
+const dayMonth = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: "UTC" });
 const month = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
 
 export default async function AgendaPage({ searchParams }: PageProps<"/agenda">) {
@@ -26,7 +26,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
   const tomorrow = addDays(today, 1);
   const q = (await searchParams).dia;
   const asked = typeof q === "string" && isDay(q) ? q : null;
-  // Hoje, amanhã ou um dia passado recente (só para conferir o registro dos votos).
+  // De hoje até o fim da semana que vem, ou um dia passado recente (só para conferir o registro dos votos).
   const day = asked && isViewableDay(asked, now) ? asked : defaultDay(now);
   const past = day < today;
   const week = weekOf(day);
@@ -63,7 +63,6 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
           month: month.format(noon(d.day)),
           isToday: d.day === today,
           viewable: isViewableDay(d.day, now),
-          opens: d.day > tomorrow ? longDay.format(noon(addDays(d.day, -1))) : null,
         }))}
       />
       <p className="-mt-3 text-center text-sm text-zinc-300">
@@ -71,7 +70,7 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
           "Só consulta: os horários já fecharam."
         ) : (
           <>
-            {openCount === 1 ? "1 horário aberto" : `${openCount} horários abertos`}. Cada dia abre na véspera.
+            {openCount === 1 ? "1 horário aberto" : `${openCount} horários abertos`}. Dá para marcar até {dayMonth.format(noon(lastOpenDay(now)))}.
           </>
         )}
       </p>

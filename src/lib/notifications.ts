@@ -226,11 +226,14 @@ export function agendaFullText(slot: Slot, count: number, now: Date = new Date()
 }
 
 /** Para quem marcou o horário na agenda: o lobby saiu, entre para garantir a vaga. */
-export function agendaLobbyText(v: { lobbyId: string; slot: Slot; format: "bo1" | "bo3" }): NotificationText {
+export function agendaLobbyText(v: { lobbyId: string; slot: Slot; format: "bo1" | "bo3" }, now: Date = new Date()): NotificationText {
   const h = hourLabel(v.slot.hour);
+  // Dá para marcar com dias de antecedência: fora de hoje, o aviso precisa dizer o dia.
+  const day = dayLabel(v.slot.day, now);
+  const when = day === "hoje" ? h : `${h} (${day})`;
   return {
     kind: "lobby_open",
-    title: cut(`Lobby ${formatLabel[v.format]} das ${h} aberto!`, 120),
+    title: cut(`Lobby ${formatLabel[v.format]} das ${when} aberto!`, 120),
     body: cut(`Você marcou ${h} na agenda. Marcar não garante vaga: entre no lobby para garantir a sua.`, 300),
     href: lobbyHref(v.lobbyId),
   };
