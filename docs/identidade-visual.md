@@ -4,7 +4,7 @@ Base: o cartaz da comunidade (fundo preto, dourado e o "RESENHA" em pincel creme
 Referência funcional: plataformas de mix como a ACEMIX, sem copiar o visual delas.
 
 ## Símbolo
-Mira do CS com a xícara da resenha no meio: competitividade (mira) + resenha sem tilt (cafezinho).
+Mira do CS com a xícara da resenha no meio: competitividade (mira) + comunidade, a resenha sem tilt (cafezinho).
 Arquivo: `src/components/logo.tsx` (`<LogoMark />` e `<Logo />`). Ícones gerados: `src/app/icon.svg`,
 `favicon.ico`, `apple-icon.png`, `opengraph-image.jpg` (prévia do link no WhatsApp) e `public/logo-512.png`.
 
@@ -43,7 +43,9 @@ não use `emerald-*`, `red-*` nem `sky-*`. A exceção são as cores de fora: fa
 - **Permanent Marker** (`font-brush`): só no logo e em destaques grandes, como o "RESENHA" do cartaz.
 - **Saira Condensed** (`font-display`): títulos, menu e botões, em caixa alta.
 - **Geist** (`font-sans`): textos corridos e formulários.
-- Lema: classe `tagline` ("COMPETITIVIDADE E EVOLUÇÃO").
+- Lema: "Onde a competitividade encontra a comunidade" (`LEMA` em `src/lib/marca.ts`), classe `tagline`.
+  Quer dizer: dá para querer vencer, subir no ranking e melhorar sem abrir mão do respeito, das amizades e da diversão.
+  Está no rodapé, na página de chegada, na imagem do resultado e na prévia do link (na arte e no texto).
 
 ## Componentes visuais (dez/2026)
 Classes utilitárias em `src/app/globals.css`, para não repetir cor e fonte página a página:

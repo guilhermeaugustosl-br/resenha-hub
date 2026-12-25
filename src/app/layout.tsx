@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { lerRecado } from "@/lib/recado";
 import { fixedSiteUrl } from "@/lib/site-url";
+import { LEMA } from "@/lib/marca";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono, Permanent_Marker, Saira_Condensed } from "next/font/google";
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
   applicationName: "RESENHA HUB",
   openGraph: {
     title: "RESENHA HUB",
-    description: "Competitividade e evolução. O mix da comunidade Resenha CS2.",
+    description: `${LEMA}. O mix de CS2 da Resenha.`,
     locale: "pt_BR",
     type: "website",
   },
@@ -76,7 +77,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         {/* No celular, espaço para o menu fixo de baixo */}
         <footer className="[view-transition-name:rodape] border-t border-zinc-900 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-center md:pb-5">
-          <p className="tagline text-meta text-balance text-zinc-400">RØGUE · Resenha CS2 · Competitividade e evolução</p>
+          {/* No celular o lema desce inteiro para a linha de baixo. */}
+          <p className="tagline px-4 text-meta text-balance text-zinc-400">
+            <span className="max-lg:block">RØGUE · Resenha CS2</span>
+            <span className="max-lg:hidden"> · </span>
+            <span className="max-lg:block">{LEMA}</span>
+          </p>
           {/* O slogan: o que cada letra da RØGUE quer dizer. */}
           <p className="mx-auto mt-3 flex flex-wrap justify-center gap-y-0.5 font-display text-base font-bold tracking-wide text-cream uppercase">
             {SLOGAN.map((valor, i) => (

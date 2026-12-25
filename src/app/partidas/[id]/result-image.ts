@@ -2,6 +2,7 @@ import { mapImage } from "@/components/map-art";
 import { signed } from "@/lib/history";
 import { faixaRating } from "@/lib/rating-faixas";
 import type { SharePlayer, ShareResult, ShareTeam } from "@/lib/share-result";
+import { LEMA } from "@/lib/marca";
 
 /*
  * Arte do resultado, desenhada em canvas no próprio navegador: sem dependência,
@@ -337,7 +338,7 @@ export async function drawResultImage(data: ShareResult, marks: ArtMarks): Promi
     }
   }
   text(ctx, "RESENHA HUB", PAD, height - 38, { font: t.display, weight: 800, size: 32, color: gold, spacing: 3 });
-  text(ctx, "COMPETITIVIDADE E EVOLUÇÃO", IMAGE_WIDTH - PAD, height - 39, { font: t.display, weight: 600, size: 26, color: c("zinc-300"), align: "right", spacing: 4 });
+  text(ctx, LEMA.toUpperCase(), IMAGE_WIDTH - PAD, height - 39, { font: t.display, weight: 600, size: 26, color: c("zinc-300"), align: "right", spacing: 2 });
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("a imagem não foi gerada"))), "image/png"),
