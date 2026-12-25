@@ -54,6 +54,7 @@ const { releaseMatch, resendToServer } = await import("./matchzy");
 const { correctMatchResult, voidMatchResult } = await import("./corrections");
 const { createServer } = await import("./servers");
 const { updateProfile, deleteMyAccount } = await import("./profile");
+const { setAllAgendaVotes, toggleAgendaVote } = await import("./agenda");
 const { requirePlayer } = await import("@/lib/auth");
 const { hashInviteCode, newInviteCode } = await import("@/lib/crypto");
 
@@ -523,6 +524,27 @@ describe("agenda: lobby no horário marcado", () => {
     expect(a.title).toContain("das 20h");
     expect(a.body).toContain("não garante vaga");
     expect(b.title).not.toContain("das 20h");
+  });
+
+  it("ações em lote: só para quem está logado, só nos próprios votos e com dados válidos", async () => {
+    const { addDays, brNow } = await import("@/lib/agenda");
+    const tomorrow = addDays(brNow().day, 1);
+    const outro = await loggedAs("member", "outro");
+    await db.insert(schema.availabilityVotes).values({ day: tomorrow, hour: 20, playerId: outro.id });
+    const me = await loggedAs("member", "eu");
+    const mine = () => db.select().from(schema.availabilityVotes).where(eq(schema.availabilityVotes.playerId, me.id));
+
+    expect((await setAllAgendaVotes("lixo", true)).error).toBeTruthy();
+
+    expect(await setAllAgendaVotes(tomorrow, true)).toEqual({});
+    expect(await mine()).toHaveLength(9);
+    expect(await setAllAgendaVotes(tomorrow, false)).toEqual({});
+    expect(await mine()).toHaveLength(0);
+    expect(await db.select().from(schema.availabilityVotes)).toHaveLength(1);
+
+    h.auth.state.currentUser = null;
+    expect(await redirectOf(setAllAgendaVotes(tomorrow, true))).toBe("/login");
+    expect(await redirectOf(toggleAgendaVote(tomorrow, 20))).toBe("/login");
   });
 });
 

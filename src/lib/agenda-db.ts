@@ -201,3 +201,42 @@ export async function toggleVoteTx(db: AnyDb, playerId: string, slot: Slot, now:
     return { ok: true as const, voted, count, reached: voted && count >= AGENDA.minPlayers };
   });
 }
+
+export type BatchResult = { ok: true; changed: number[] } | { ok: false; error: string };
+
+/**
+ * Deixa vários horários do dia no estado pedido (marcados ou desmarcados), tudo
+ * ou nada. Não alterna: horário que já está como pedido fica intacto, com a hora
+ * original do voto. Horários fechados são ignorados. `changed` = o que mudou.
+ */
+export async function setVotesTx(
+  db: AnyDb,
+  playerId: string,
+  day: string,
+  hours: number[],
+  marked: boolean,
+  now: Date = new Date(),
+): Promise<BatchResult> {
+  // Sempre na mesma ordem: duas operações em lote não travam uma à outra.
+  const open = [...new Set(hours)].filter((hour) => canVote({ day, hour }, now)).sort((a, b) => a - b);
+  if (!open.length) return { ok: false, error: "Esses horários já fecharam." };
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    for (const hour of open) await lockSlot(tx, { day, hour });
+    if (!(await canParticipate(tx, playerId))) return { ok: false as const, error: NOT_ELIGIBLE };
+    const rows = marked
+      ? await tx
+          .insert(v)
+          .values(open.map((hour) => ({ day, hour, playerId })))
+          .onConflictDoNothing()
+          .returning({ hour: v.hour })
+      : await tx
+          .delete(v)
+          .where(and(eq(v.day, day), eq(v.playerId, playerId), inArray(v.hour, open)))
+          .returning({ hour: v.hour });
+    const changed = rows.map((r) => r.hour).sort((a, b) => a - b);
+    if (marked)
+      for (const hour of changed) await notifyIfReachedTx(tx, { day, hour }, (await slotVoterIds(tx, { day, hour })).length, now);
+    return { ok: true as const, changed };
+  });
+}

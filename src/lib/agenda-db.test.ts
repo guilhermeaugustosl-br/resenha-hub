@@ -2,8 +2,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
-import { slotStart } from "./agenda";
-import { agendaDay, agendaSummary, slotVoterIds, toggleVoteTx } from "./agenda-db";
+import { agendaHours, slotStart } from "./agenda";
+import { agendaDay, agendaSummary, setVotesTx, slotVoterIds, toggleVoteTx } from "./agenda-db";
 import type { AnyDb } from "./lobby-db";
 
 // 14/12/2026 10:00 em Brasília.
@@ -133,6 +133,13 @@ const rawVotes = (players: string[], at = slot) =>
 const setPlayer = (id: string, data: Partial<typeof schema.players.$inferInsert>) =>
   db.update(schema.players).set(data).where(eq(schema.players.id, id));
 
+/** Horários que o jogador tem marcados no dia, como estão no banco. */
+const hoursOf = async (day: string, id: string) =>
+  (await db.select().from(schema.availabilityVotes))
+    .filter((r) => r.day === day && r.playerId === id)
+    .map((r) => r.hour)
+    .sort((a, b) => a - b);
+
 describe("quem conta na agenda", () => {
   it("teste, suspenso, excluído e sem conta não contam em lugar nenhum; o voto fica guardado", async () => {
     await rawVotes(ids.slice(0, 6));
@@ -165,9 +172,10 @@ describe("quem conta na agenda", () => {
     expect(await orgNotices()).toHaveLength(1);
   });
 
-  it("quem não participa não marca", async () => {
+  it("quem não participa não marca, nem um a um nem em lote", async () => {
     await setPlayer(ids[0], { status: "suspended" });
     expect((await toggleVoteTx(db, ids[0], slot, now)).ok).toBe(false);
+    expect((await setVotesTx(db, ids[0], slot.day, agendaHours(), true, now)).ok).toBe(false);
     expect(await db.select().from(schema.availabilityVotes)).toHaveLength(0);
   });
 
@@ -182,6 +190,53 @@ describe("quem conta na agenda", () => {
     await db.update(schema.lobbies).set({ status: "cancelled" }).where(eq(schema.lobbies.id, l.id));
     await toggleVoteTx(db, ids[10], slot, now);
     expect(await orgNotices()).toHaveLength(1);
+  });
+});
+
+describe("marcar e desmarcar todos", () => {
+  // 17:30 em Brasília: 15h, 16h e 17h já fecharam.
+  const tarde = new Date("2026-12-14T20:30:00Z");
+  const at = (hour: number) => ({ day: slot.day, hour });
+
+  it("marca só os abertos, sem alternar nem duplicar, e guarda a hora do voto antigo", async () => {
+    const antes = new Date("2026-12-14T12:00:00Z");
+    await db.insert(schema.availabilityVotes).values({ ...slot, playerId: ids[0], createdAt: antes });
+    const r = await setVotesTx(db, ids[0], slot.day, agendaHours(), true, tarde);
+    expect(r).toEqual({ ok: true, changed: [18, 19, 21, 22, 23] });
+    expect(await hoursOf(slot.day, ids[0])).toEqual([18, 19, 20, 21, 22, 23]);
+    const [old] = await db.select().from(schema.availabilityVotes).where(eq(schema.availabilityVotes.hour, 20));
+    expect(old.createdAt).toEqual(antes);
+    expect(await setVotesTx(db, ids[0], slot.day, agendaHours(), true, tarde)).toEqual({ ok: true, changed: [] });
+  });
+
+  it("desmarca só os meus e só os abertos", async () => {
+    await rawVotes([ids[0]], at(16));
+    await rawVotes([ids[0], ids[1]], at(19));
+    await rawVotes([ids[0], ids[1]], at(20));
+    const r = await setVotesTx(db, ids[0], slot.day, agendaHours(), false, tarde);
+    expect(r).toEqual({ ok: true, changed: [19, 20] });
+    expect(await hoursOf(slot.day, ids[0])).toEqual([16]);
+    expect(await hoursOf(slot.day, ids[1])).toEqual([19, 20]);
+  });
+
+  it("dia todo fechado: recusa e não muda nada", async () => {
+    await rawVotes([ids[0]]);
+    const fim = new Date("2026-12-15T02:30:00Z");
+    expect((await setVotesTx(db, ids[0], slot.day, agendaHours(), false, fim)).ok).toBe(false);
+    expect(await hoursOf(slot.day, ids[0])).toEqual([20]);
+  });
+
+  it("em lote também avisa o organizador, uma vez por horário que bateu 10", async () => {
+    await rawVotes(ids.slice(0, 9), at(20));
+    await rawVotes(ids.slice(0, 9), at(21));
+    await setVotesTx(db, ids[9], slot.day, agendaHours(), true, now);
+    expect((await orgNotices()).map((n) => n.href).sort()).toEqual([
+      "/agenda?dia=2026-12-14#20h",
+      "/agenda?dia=2026-12-14#21h",
+    ]);
+    await setVotesTx(db, ids[9], slot.day, agendaHours(), false, now);
+    await setVotesTx(db, ids[9], slot.day, agendaHours(), true, now);
+    expect(await orgNotices()).toHaveLength(2);
   });
 });
 

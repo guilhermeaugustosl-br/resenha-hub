@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
-import { toggleAgendaVote } from "@/app/actions/agenda";
+import { setAllAgendaVotes, toggleAgendaVote } from "@/app/actions/agenda";
 import { Icon } from "@/components/icons";
 import { Alert, ButtonLink } from "@/components/ui";
 import { interestText, slotLocalValue } from "@/lib/agenda";
@@ -163,7 +163,7 @@ function HourRow({
 }
 
 /**
- * Agenda do dia: resumo pessoal e a lista de horários
+ * Agenda do dia: resumo pessoal, ações em lote e a lista de horários
  * estilo enquete (toque no quadrado para marcar/desmarcar). Tudo lê
  * o mesmo estado, então um toque atualiza os números juntos, antes do servidor.
  */
@@ -183,27 +183,26 @@ export function AgendaList({
   past: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [pendingHour, setPendingHour] = useState<number | null>(null);
+  const [busy, setBusy] = useState<number | "all" | null>(null);
   const [, startTransition] = useTransition();
-  const [optimistic, toggle] = useOptimistic(hours, (state, hour: number) =>
+  const [optimistic, setMarks] = useOptimistic(hours, (state, change: { hours: number[]; marked: boolean }) =>
     state.map((h) => {
-      if (h.hour !== hour) return h;
-      const iVoted = !h.iVoted;
-      const voters = iVoted
+      if (!h.open || !change.hours.includes(h.hour) || h.iVoted === change.marked) return h;
+      const voters = change.marked
         ? [...h.voters, { id: meId, nickname: "Você", avatarUrl: null }]
         : h.voters.filter((v) => v.id !== meId);
-      return { ...h, iVoted, voters, count: voters.length };
+      return { ...h, iVoted: change.marked, voters, count: voters.length };
     }),
   );
 
-  const onToggle = (hour: number) => {
+  const run = (what: number | "all", change: { hours: number[]; marked: boolean }, action: () => Promise<{ error?: string }>) => {
     setError(null);
-    setPendingHour(hour);
+    setBusy(what);
     startTransition(async () => {
-      toggle(hour);
-      const r = await toggleAgendaVote(day, hour);
+      setMarks(change);
+      const r = await action();
       if (r.error) setError(r.error);
-      setPendingHour(null);
+      setBusy(null);
     });
   };
 
@@ -212,7 +211,12 @@ export function AgendaList({
       {error && (
         <Alert kind="error">{error}</Alert>
       )}
-      <MyDay hours={optimistic} past={past} />
+      <MyDay
+        hours={optimistic}
+        past={past}
+        busy={busy !== null}
+        onSetAll={(marked) => run("all", { hours: optimistic.map((h) => h.hour), marked }, () => setAllAgendaVotes(day, marked))}
+      />
       <ul className="flex flex-col gap-2">
         {optimistic.map((h) => (
           <HourRow
@@ -222,8 +226,8 @@ export function AgendaList({
             me={meId}
             min={min}
             canOpenLobby={canOpenLobby}
-            pending={pendingHour === h.hour}
-            onToggle={() => onToggle(h.hour)}
+            pending={busy === "all" || busy === h.hour}
+            onToggle={() => run(h.hour, { hours: [h.hour], marked: !h.iVoted }, () => toggleAgendaVote(day, h.hour))}
           />
         ))}
       </ul>
