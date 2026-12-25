@@ -317,7 +317,7 @@ export default async function LobbyPage({
       )}
 
       {editable && !mine && !canJoinLobby(me) && (
-        <Alert novo kind="error">
+        <Alert kind="error">
           <strong className="block">Falta o SteamID64 no seu perfil</strong>
           {STEAM_REQUIRED_MSG}
           <ButtonLink href="/bem-vindo" className="mt-3 flex w-fit">
@@ -326,7 +326,7 @@ export default async function LobbyPage({
         </Alert>
       )}
       {mine && !me.steamId64 && editable && (
-        <Alert novo kind="error">
+        <Alert kind="error">
           Falta o SteamID64 no seu perfil: sem ele o servidor não te deixa entrar.{" "}
           <Link href="/bem-vindo" className="font-semibold underline">
             Preencher agora
@@ -334,12 +334,12 @@ export default async function LobbyPage({
         </Alert>
       )}
       {mine?.waitlist && editable && (
-        <Alert novo kind="info">
+        <Alert kind="info">
           Você é o {waitlist.findIndex((w) => w.playerId === me.id) + 1}º da fila. Se alguém sair, você sobe sozinho.
         </Alert>
       )}
       {needsTs && (
-        <Alert novo kind="info">
+        <Alert kind="info">
           <Link href="/perfil#teamspeak" className="font-semibold text-amber-300 underline">
             Ligue seu TS
           </Link>{" "}
@@ -347,7 +347,7 @@ export default async function LobbyPage({
         </Alert>
       )}
       {mine && !mine.waitlist && !l.serverId && !matchOver && (
-        <Alert novo kind="info">O organizador ainda não definiu o servidor deste lobby.</Alert>
+        <Alert kind="info">O organizador ainda não definiu o servidor deste lobby.</Alert>
       )}
 
       {inCheckin && settings && (

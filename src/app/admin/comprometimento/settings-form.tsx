@@ -13,7 +13,7 @@ export function SettingsForm({ settings }: { settings: DisciplineSettings }) {
     <form action={action} className="flex flex-col gap-4">
       {state.error && <Alert kind="error">{state.error}</Alert>}
       {state.ok && <Alert kind="ok">{state.ok}</Alert>}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Prazo do check-in (min)"
           name="checkinWindowMinutes"

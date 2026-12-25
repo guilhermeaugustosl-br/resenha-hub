@@ -1,5 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { chipClass, Empty, LINK } from "@/components/data";
+import { Icon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
+import { ButtonLink, buttonClass, Panel } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { groupBySection, siteName, youtubeId, type CommunityLink, type SectionId } from "@/lib/community-links";
@@ -58,21 +62,19 @@ const isExternalApp = (url: string) => /^(steam|ts3server):/i.test(url);
 function CopyItem({ l }: { l: CommunityLink }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="eyebrow text-zinc-400">{l.label}</span>
-        {l.note && <span className="truncate text-xs text-zinc-500">{l.note}</span>}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="text-sm font-medium text-zinc-100">{l.label}</span>
+        {l.note && <span className="text-meta text-zinc-400">{l.note}</span>}
       </div>
       <CopyField value={l.value!} label={l.label} />
       {l.url && (
         <a
           href={l.url}
           {...(isExternalApp(l.url) ? {} : ext)}
-          className="btn btn-glow min-h-11 self-start rounded-md bg-amber-500 px-4 text-sm text-zinc-950 hover:bg-amber-400"
+          className={`${buttonClass("principal")} self-start`}
         >
           {/^steam:/i.test(l.url) ? "Abrir no CS2" : /^ts3server:/i.test(l.url) ? "Abrir no TeamSpeak" : "Abrir"}
-          <Svg className="size-4">
-            <path d="M7 17 17 7M9 7h8v8" />
-          </Svg>
+          <Icon name="externo" className="size-4" />
         </a>
       )}
     </div>
@@ -81,15 +83,15 @@ function CopyItem({ l }: { l: CommunityLink }) {
 
 function PasswordItem({ l }: { l: CommunityLink }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
+    <div className="flex flex-col gap-1.5 rounded-controle border border-zinc-700 p-3">
       <div className="flex items-center gap-2">
-        <Svg className="size-4 text-amber-500">
+        <Svg className="size-4 text-amber-300">
           <rect x="5" y="11" width="14" height="9" rx="2" />
           <path d="M8 11V8a4 4 0 0 1 8 0v3" />
         </Svg>
-        <span className="font-display font-bold tracking-wide text-zinc-100 uppercase">{l.label}</span>
+        <span className="font-semibold text-zinc-100">{l.label}</span>
       </div>
-      {l.note && <span className="text-xs text-zinc-500">{l.note}</span>}
+      {l.note && <span className="text-meta text-zinc-400">{l.note}</span>}
       <CopyField value={l.value!} label={`senha de ${l.label}`} secret />
     </div>
   );
@@ -101,20 +103,20 @@ function VideoItem({ l }: { l: CommunityLink }) {
     <a
       href={id ? `https://www.youtube.com/watch?v=${id}` : l.url!}
       {...ext}
-      className="group relative flex min-h-28 items-center gap-4 overflow-hidden rounded-xl border border-zinc-800 bg-[radial-gradient(120%_120%_at_0%_0%,rgb(232_159_26/0.18),transparent_55%),linear-gradient(135deg,#1a140e,#0b0907)] p-4 transition-colors hover:border-amber-500/60"
+      className="group flex min-h-16 items-center gap-4 rounded-controle border border-zinc-700 p-4 hover:border-linha-campo"
     >
       <span
         aria-hidden
-        className="flex size-14 shrink-0 items-center justify-center rounded-full bg-amber-500 text-zinc-950 shadow-[0_0_0_6px_rgb(232_159_26/0.15),0_8px_24px_-6px_rgb(232_159_26/0.7)] transition-transform group-hover:scale-105"
+        className="flex size-11 shrink-0 items-center justify-center rounded-controle bg-amber-500 text-zinc-950"
       >
-        <svg viewBox="0 0 24 24" className="ml-1 size-6" fill="currentColor" aria-hidden>
+        <svg viewBox="0 0 24 24" className="ml-0.5 size-5" fill="currentColor" aria-hidden>
           <path d="M7 4.5v15l12.5-7.5z" />
         </svg>
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="eyebrow text-amber-500">Vídeo</span>
-        <span className="font-display text-lg leading-tight font-bold tracking-wide text-cream uppercase">{l.label}</span>
-        <span className="text-xs text-zinc-500">{l.note ?? "Assistir no YouTube"}</span>
+        <span className="text-meta text-zinc-400">Vídeo</span>
+        <span className="font-semibold text-zinc-100 group-hover:text-amber-300">{l.label}</span>
+        <span className="text-meta text-zinc-400">{l.note ?? "Assistir no YouTube"}</span>
       </span>
     </a>
   );
@@ -125,16 +127,14 @@ function LinkItem({ l }: { l: CommunityLink }) {
     <a
       href={l.url!}
       {...(isExternalApp(l.url!) ? {} : ext)}
-      className="group flex min-h-16 items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 transition-colors hover:border-amber-500/60 hover:bg-zinc-900"
+      className="group flex min-h-16 items-center gap-3 rounded-controle border border-zinc-700 p-4 hover:border-linha-campo"
     >
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold text-zinc-100">{l.label}</span>
-        <span className="truncate text-xs text-zinc-500">{l.note ?? siteName(l.url!)}</span>
-        {l.note && <span className="truncate text-xs text-zinc-600">{siteName(l.url!)}</span>}
+        <span className="truncate text-meta text-zinc-400">{l.note ?? siteName(l.url!)}</span>
+        {l.note && <span className="truncate text-meta text-zinc-400">{siteName(l.url!)}</span>}
       </span>
-      <Svg className="size-5 shrink-0 text-zinc-500 transition-colors group-hover:text-amber-400">
-        <path d="M7 17 17 7M9 7h8v8" />
-      </Svg>
+      <Icon name="externo" className="size-5 text-zinc-400 group-hover:text-amber-300" />
     </a>
   );
 }
@@ -147,27 +147,27 @@ export default async function ComunidadePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow text-amber-500">Resenha CS2</p>
-          <h1 className="text-3xl font-bold">Comunidade</h1>
-          <p className="text-sm text-zinc-400">TeamSpeak, servidor e links da galera num lugar só. Toque para copiar ou abrir.</p>
-        </div>
-        {admin && (
-          <Link href="/admin/comunidade" className="btn rounded-md border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:border-amber-500/60">
-            Editar
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title="Comunidade"
+        actions={
+          admin && (
+            <ButtonLink variant="secundario" href="/admin/comunidade">
+              Editar
+            </ButtonLink>
+          )
+        }
+      >
+        TeamSpeak, servidor e links da galera num lugar só. Toque para copiar ou abrir.
+      </PageHeader>
 
       {links === null && (
-        <p className="surface p-4 text-sm text-zinc-400">
+        <Empty>
           Esta página ainda está sendo preparada. {admin && "Falta aplicar a migração 0022 no Supabase."}
-        </p>
+        </Empty>
       )}
 
       {links !== null && sections.length === 0 && (
-        <p className="surface p-4 text-sm text-zinc-400">Nenhum link cadastrado ainda.</p>
+        <Empty>Nenhum link cadastrado ainda.</Empty>
       )}
 
       {sections.length > 1 && (
@@ -176,7 +176,7 @@ export default async function ComunidadePage() {
             <a
               key={s.id}
               href={`#${s.id}`}
-              className="btn min-h-9 rounded-full border border-zinc-800 bg-zinc-900/60 px-3 text-xs text-zinc-300 hover:border-amber-500/60 hover:text-amber-400"
+              className={chipClass(false)}
             >
               {s.title}
             </a>
@@ -189,21 +189,20 @@ export default async function ComunidadePage() {
         const passwords = s.links.filter((l) => l.kind === "password");
         const cards = s.links.filter((l) => l.kind === "video" || l.kind === "link");
         return (
-          <section key={s.id} id={s.id} className="relative scroll-mt-28 overflow-hidden surface p-5 sm:p-6">
-            <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
+          <Panel key={s.id} id={s.id} className="scroll-mt-28">
             <header className="mb-5 flex items-start gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-controle bg-amber-500/15 text-amber-300">
                 {SECTION_ICONS[s.id]}
               </span>
               <div>
-                <h2 className="font-display text-2xl leading-none font-bold tracking-wide text-cream uppercase">{s.title}</h2>
-                <p className="mt-1 text-sm text-zinc-400">{s.subtitle}</p>
+                <h2 className="text-2xl leading-tight font-bold">{s.title}</h2>
+                <p className="text-sm text-zinc-300">{s.subtitle}</p>
               </div>
             </header>
 
             {s.links.length === 0 && (
-              <p className="text-sm text-zinc-500">
-                Vazio. <Link href="/admin/comunidade" className="text-amber-400 underline">Adicionar itens</Link>
+              <p className="text-sm text-zinc-300">
+                Vazio. <Link href="/admin/comunidade" className={LINK}>Adicionar itens</Link>
               </p>
             )}
 
@@ -217,8 +216,8 @@ export default async function ComunidadePage() {
               )}
               {passwords.length > 0 && (
                 <div>
-                  <h3 className="eyebrow mb-2 text-zinc-400">Salas com senha</h3>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <h3 className="mb-2 text-sm font-medium text-zinc-100">Salas com senha</h3>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {passwords.map((l) => (
                       <PasswordItem key={l.id} l={l} />
                     ))}
@@ -226,16 +225,16 @@ export default async function ComunidadePage() {
                 </div>
               )}
               {cards.length > 0 && (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {cards.map((l) => (l.kind === "video" ? <VideoItem key={l.id} l={l} /> : <LinkItem key={l.id} l={l} />))}
                 </div>
               )}
             </div>
-          </section>
+          </Panel>
         );
       })}
 
-      <p className="text-center text-xs text-zinc-600">
+      <p className="text-center text-sm text-zinc-400">
         Só quem está logado vê esta página. Não repasse as senhas fora da Resenha.
       </p>
     </div>

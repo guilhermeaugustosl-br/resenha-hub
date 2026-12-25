@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { purgeTestData } from "@/app/actions/admin";
+import { TableBox } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
+import { Badge, Button, ButtonLink, Field, Panel, Select } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { RP_BASE } from "@/lib/balance";
@@ -12,12 +15,7 @@ import { UserRowActions } from "./user-actions";
 
 export const metadata = { title: "Usuários · RESENHA HUB" };
 
-const roleTone: Record<Role, string> = {
-  superadmin: "border-fuchsia-600/60 text-fuchsia-300",
-  admin: "border-amber-600/60 text-amber-300",
-  organizer: "border-sky-700/60 text-sky-300",
-  member: "border-zinc-700 text-zinc-400",
-};
+const roleTone = { superadmin: "azul", admin: "ouro", organizer: "neutro", member: null } as const;
 
 export default async function UsersPage({
   searchParams,
@@ -34,114 +32,108 @@ export default async function UsersPage({
     countTestPlayers(db),
     rpLedger(db),
   ]);
-  const input = "rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-amber-500";
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-2xl font-bold">Usuários</h1>
-        <p className="text-sm text-zinc-400">
-          Engrenagem edita apelido, SteamID64, papel e nível inicial. O X exclui: a pessoa não entra mais e o
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Usuários">
+        <p>
+          O botão de ajustes edita apelido, SteamID64, papel e nível inicial. O X exclui: a pessoa não entra mais e o
           histórico de partidas continua. Admin cuida de jogadores e organizadores; só o superadmin mexe em admins.
         </p>
-      </div>
+      </PageHeader>
 
-      <form className="flex flex-wrap gap-2" role="search">
-        <input
-          name="q"
-          defaultValue={q}
-          placeholder="Pesquisar por apelido, e-mail ou SteamID64"
-          aria-label="Pesquisar"
-          className={`${input} w-full sm:w-auto sm:min-w-0 sm:flex-1`}
-        />
-        <select name="papel" defaultValue={papel ?? ""} aria-label="Filtrar por papel" className={`${input} flex-1 sm:flex-none`}>
+      <form className="grid gap-4 sm:grid-cols-[1fr_14rem_auto] sm:items-end" role="search">
+        <Field label="Apelido, e-mail ou SteamID64" name="q" type="search" defaultValue={q} />
+        <Select label="Mostrar papel" name="papel" defaultValue={papel ?? ""}>
           <option value="">Todos os papéis</option>
           {[...ROLES].reverse().map((r) => (
             <option key={r} value={r}>
               {roleLabel[r]}
             </option>
           ))}
-        </select>
-        <button className="rounded-md border border-zinc-700 px-4 py-2 text-sm font-semibold hover:border-amber-500">
-          Filtrar
-        </button>
-        {(q || papel) && (
-          <Link href="/admin/usuarios" className="self-center text-sm text-zinc-400 hover:text-white">
-            Limpar
-          </Link>
-        )}
+        </Select>
+        <div className="flex gap-3">
+          <Button variant="secundario" className="flex-1">
+            Filtrar
+          </Button>
+          {(q || papel) && (
+            <ButtonLink variant="leve" href="/admin/usuarios">
+              Limpar
+            </ButtonLink>
+          )}
+        </div>
       </form>
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-800">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-zinc-900/80 font-display text-xs uppercase tracking-wider text-zinc-400">
+      <TableBox>
+        <table className="tabela">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">Ações</th>
-              <th scope="col" className="px-3 py-2.5">Apelido</th>
-              <th scope="col" className="hidden px-3 py-2.5 md:table-cell">E-mail</th>
-              <th scope="col" className="px-3 py-2.5">Papel</th>
-              <th scope="col" className="hidden px-3 py-2.5 sm:table-cell">Nível</th>
+              <th scope="col" className="text-left">Ações</th>
+              <th scope="col" className="text-left">Apelido</th>
+              <th scope="col" className="hidden text-left md:table-cell">E-mail</th>
+              <th scope="col" className="text-left">Papel</th>
+              <th scope="col" className="hidden sm:table-cell">Nível</th>
+              <th scope="col" className="hidden sm:table-cell">RP</th>
+              <th scope="col" className="hidden sm:table-cell">Partidas</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800">
+          <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="hover:bg-zinc-900/40">
-                <td className="px-3 py-2">
+              <tr key={r.id}>
+                <td className="text-left">
                   <UserRowActions id={r.id} nickname={r.nickname} canManage={canManageUser(me, r)} />
                 </td>
-                <td className="px-3 py-2">
-                  <Link href={`/jogadores/${r.id}`} className="font-semibold hover:text-amber-300">
+                <td className="text-left">
+                  <Link href={`/jogadores/${r.id}`} className="inline-flex min-h-11 items-center font-semibold hover:text-amber-300">
                     {r.nickname}
                   </Link>
-                  {r.id === me.id && <span className="ml-1 text-xs text-zinc-500">(você)</span>}
-                  {r.status === "suspended" && <span className="ml-1 text-xs text-red-400">suspenso</span>}
-                  <span className="block truncate text-xs text-zinc-500 md:hidden">{r.email ?? "sem login"}</span>
+                  {r.id === me.id && <span className="ml-1 text-meta text-zinc-400">(você)</span>}
+                  {r.status === "suspended" && <span className="ml-1 text-meta text-ruim">suspenso</span>}
+                  <span className="-mt-3 block max-w-32 truncate pb-1 text-meta text-zinc-400 md:hidden">{r.email ?? "sem login"}</span>
                 </td>
-                <td className="hidden max-w-64 truncate px-3 py-2 text-zinc-400 md:table-cell">
-                  {r.email ?? <span className="text-zinc-600">sem login</span>}
+                <td className="hidden max-w-64 truncate text-left text-zinc-300 md:table-cell">
+                  {r.email ?? <span className="text-zinc-400">sem login</span>}
                 </td>
-                <td className="px-3 py-2">
-                  <span className={`inline-block rounded-full border px-2 py-0.5 text-xs font-semibold ${roleTone[r.role]}`}>
-                    {roleLabel[r.role]}
-                  </span>
+                <td className="text-left">
+                  {roleTone[r.role] ? (
+                    <Badge tone={roleTone[r.role]!}>{roleLabel[r.role]}</Badge>
+                  ) : (
+                    <span className="text-zinc-300">{roleLabel[r.role]}</span>
+                  )}
                 </td>
-                <td className="hidden px-3 py-2 tabular-nums text-zinc-400 sm:table-cell">
-                  Nível {ratingToLevel(r.mu)} · {ledger.total.get(r.id) ?? RP_BASE} RP · {r.games}{" "}
-                  {r.games === 1 ? "jogo" : "jogos"}
-                </td>
+                <td className="hidden sm:table-cell">{ratingToLevel(r.mu)}</td>
+                <td className="hidden sm:table-cell">{ledger.total.get(r.id) ?? RP_BASE}</td>
+                <td className="hidden sm:table-cell">{r.games}</td>
               </tr>
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-3 py-6 text-center text-zinc-500">
+                <td colSpan={7} className="py-6 text-center text-zinc-300">
                   Ninguém encontrado.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
-      </div>
-      <p className="text-center text-sm text-zinc-500">
+      </TableBox>
+      <p className="text-center text-sm text-zinc-400">
         {rows.length} {rows.length === 1 ? "usuário" : "usuários"}
         {q || papel ? " no filtro" : ""}
       </p>
 
-      <section className="rounded-xl border border-zinc-800 p-4">
-        <h2 className="section-title mb-1">Jogadores de teste</h2>
-        <p className="mb-3 text-sm text-zinc-400">
+      <Panel>
+        <h2 className="mb-2 text-xl font-bold">Jogadores de teste</h2>
+        <p className="mb-4 max-w-prose text-sm text-zinc-300">
           Existem {tests} jogadores de teste. Para criá-los, abra um lobby e use “Completar com jogadores de teste”.
           Apagar remove os jogadores de teste, os lobbies e as partidas em que eles estavam, e devolve o RP dos
           jogadores reais ao valor de antes.
         </p>
         <form action={purgeTestData}>
-          <button
-            disabled={tests === 0}
-            className="rounded-md border border-red-800 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-500/10 disabled:opacity-40"
-          >
+          <Button variant="perigo" disabled={tests === 0}>
             Apagar dados de teste
-          </button>
+          </Button>
         </form>
-      </section>
+      </Panel>
     </div>
   );
 }

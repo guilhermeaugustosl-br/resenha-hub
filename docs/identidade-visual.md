@@ -75,12 +75,16 @@ Nada novo muda o valor de `zinc`, `amber`, `surface` ou `btn`.
 3. Imersivo: só a Draft Room. Nela o movimento pode ir até 600 ms (`draft-motion.tsx`).
 
 ### Peças (`src/components/ui.tsx`)
-- `<Button variant>` e `<ButtonLink variant>`: `principal` (um por bloco), `secundario`, `leve`, `confirmar`, `perigo`;
-  `size="lg"` para a ação da página. Sem `variant`, o `Button` é o de sempre e não aceita `size`.
-  Link não trava: ação indisponível é `<Button variant disabled>`. No `SubmitButton`, use `buttonClass("principal")`.
-- `<Field novo>`, `<Select>` e `<Textarea>`: rótulo sempre visível; dica e erro aparecem juntos e ligados ao campo;
-  `required` já escreve "(obrigatório)". Migre o formulário inteiro de uma vez, para não misturar os dois visuais.
-- `<Alert novo kind>`: `error`, `ok` ou `info`.
+- `<Button variant>` e `<ButtonLink variant>`: `principal` (o padrão, um por bloco), `secundario`, `leve`, `confirmar`, `perigo`;
+  `size="lg"` para a ação da página. Ação que apaga ou anula é `perigo`, nunca `principal`.
+  Link não trava: ação indisponível é `<Button disabled>`. No `SubmitButton`, use `buttonClass("principal")`.
+- `<Field>`, `<Select>`, `<Textarea>` e `<Check>` (caixa de marcar): rótulo sempre visível; dica e erro aparecem juntos e ligados ao campo;
+  `required` já escreve "(obrigatório)", fora do rótulo. Não monte `<input>` ou `<select>` na mão.
+- `<Alert kind>`: `error`, `ok` ou `info`.
+- `<Card title>`: cartão com título `<h2>`; use `as="h1"` quando o cartão é a página inteira (entrar, criar lobby).
+  Página com vários cartões abre com `<PageHeader>`.
+- Listas: `<ul className={LIST}>`; link no meio do texto: `className={LINK}` (`data.tsx`).
+- Páginas de texto: `HelpSection`, `PageNav`, `Steps`, `Tip` e `Faq` (`help.tsx`).
 - `<Badge tone>`: selo de estado, com `dot` para "acontecendo agora".
 - `<PageHeader title actions>` (`page-header.tsx`): topo de página.
 - `<Icon name>` (`icons.tsx`): enfeite por padrão; `label` só quando o ícone é a única informação.

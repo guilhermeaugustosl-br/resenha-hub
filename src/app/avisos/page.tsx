@@ -1,4 +1,6 @@
 import { NotificationRow } from "@/components/notification-bell";
+import { Empty } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -14,20 +16,17 @@ export default async function AvisosPage() {
   // Abrir a página conta como ler.
   await markReadTx(db, me.id);
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">Avisos</h1>
-        <p className="text-sm text-zinc-400">
+    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      <PageHeader title="Avisos">
+        <p>
           Lobby aberto, vaga liberada, check-in, partida liberada, resultado, conquistas e faltas (comprometimento).
           Ficam aqui por {KEEP_DAYS} dias.
         </p>
-      </div>
+      </PageHeader>
       {rows.length === 0 ? (
-        <p className="surface p-6 text-center text-sm text-zinc-400">
-          Nenhum aviso ainda.
-        </p>
+        <Empty>Nenhum aviso ainda.</Empty>
       ) : (
-        <ul className="divide-y divide-zinc-800/80 overflow-hidden surface">
+        <ul className="painel divide-y divide-zinc-700 overflow-hidden">
           {rows.map((r) => (
             <NotificationRow
               key={r.id}

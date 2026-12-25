@@ -56,8 +56,8 @@ export default async function PartidasPage({
                 </option>
               ))}
           </Select>
-          <Field novo type="date" label="De" name="de" defaultValue={f.from ?? ""} />
-          <Field novo type="date" label="Até" name="ate" defaultValue={f.to ?? ""} />
+          <Field type="date" label="De" name="de" defaultValue={f.from ?? ""} />
+          <Field type="date" label="Até" name="ate" defaultValue={f.to ?? ""} />
           <Select label="Tipo" name="tipo" defaultValue={f.kind ?? ""}>
             <option value="">Todas</option>
             <option value="valendo">Valendo</option>

@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { InstallAppButton } from "@/components/install-app";
+import { chipClass, LINK } from "@/components/data";
 import { TourList } from "@/components/help-menu";
-import { Faq, HelpSection, Steps, SteamIdGuide, Tip } from "@/components/help";
+import { Faq, HelpSection, PageNav, Steps, SteamIdGuide, Tip } from "@/components/help";
+import { PageHeader } from "@/components/page-header";
+import { Badge, buttonClass } from "@/components/ui";
 import { TeamspeakGuide } from "@/components/teamspeak-guide";
 import { getDb } from "@/db";
 import { getCurrentPlayer } from "@/lib/auth";
@@ -45,32 +48,17 @@ export default async function HelpPage() {
   const organizer = me && hasRole(me.role, "organizer");
 
   return (
-    <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-bold">Ajuda</h1>
-        <p className="text-zinc-400">
-          Tudo o que você precisa para jogar o mix da Resenha. Leva 3 minutos.
-        </p>
-        <nav aria-label="Nesta página" className="flex flex-wrap gap-2">
-          {sections.filter(([id]) => ts || id !== "teamspeak").map(([id, label]) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className="rounded-full border border-zinc-800 px-3 py-1 text-xs text-zinc-300 hover:border-amber-500/60 hover:text-amber-300"
-            >
-              {label}
-            </a>
-          ))}
+    <div className="mx-auto flex max-w-3xl flex-col gap-12">
+      <div className="flex flex-col gap-6">
+        <PageHeader title="Ajuda">Tudo o que você precisa para jogar o mix da Resenha. Leva 3 minutos.</PageHeader>
+        <PageNav items={sections.filter(([id]) => ts || id !== "teamspeak")}>
           {organizer && (
-            <Link
-              href="/ajuda/organizadores"
-              className="rounded-full border border-amber-600/60 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
-            >
+            <Link href="/ajuda/organizadores" className={chipClass(true)}>
               Guia do organizador
             </Link>
           )}
-        </nav>
-      </header>
+        </PageNav>
+      </div>
 
       {me && (
         <HelpSection id="tour" title="Tour guiado">
@@ -89,23 +77,23 @@ export default async function HelpPage() {
             entrar: é assim que a Resenha fica só entre a gente.
           </li>
           <li>
-            No seu <Link href="/perfil" className="text-amber-400 underline">perfil</Link>, preencha o{" "}
-            <a href="#steamid" className="text-amber-400 underline">SteamID64</a>. Sem ele o servidor não te reconhece.
+            No seu <Link href="/perfil" className={LINK}>perfil</Link>, preencha o{" "}
+            <a href="#steamid" className={LINK}>SteamID64</a>. Sem ele o servidor não te reconhece.
           </li>
           {ts && (
             <li>
-              Ligue seu <a href="#teamspeak" className="text-amber-400 underline">TeamSpeak</a>, para o site te levar
+              Ligue seu <a href="#teamspeak" className={LINK}>TeamSpeak</a>, para o site te levar
               sozinho ao canal do seu time.
             </li>
           )}
           <li>
-            Leia as <a href="#regras" className="text-amber-400 underline">regras</a>.
+            Leia as <a href="#regras" className={LINK}>regras</a>.
           </li>
           <li>
-            Abra <Link href="/lobbies" className="text-amber-400 underline">Lobbies</Link> e entre no próximo jogo.
+            Abra <Link href="/lobbies" className={LINK}>Lobbies</Link> e entre no próximo jogo.
           </li>
         </Steps>
-        <p className="text-sm text-zinc-400">
+        <p className="text-zinc-300">
           Seu e-mail fica só com a gente: ninguém da comunidade vê. Para entrar de novo, use{" "}
           <strong>Entrar</strong> com e-mail e senha.
         </p>
@@ -116,7 +104,7 @@ export default async function HelpPage() {
           A Resenha vira app no celular (ícone na tela inicial, abre em tela cheia) e programa no computador (janela
           própria, atalho na área de trabalho). Não ocupa espaço e se atualiza sozinho.
         </p>
-        <InstallAppButton className="btn flex min-h-11 w-fit items-center gap-2 rounded-lg bg-amber-500 px-4 font-display font-bold uppercase tracking-wider text-zinc-950 hover:bg-amber-400" />
+        <InstallAppButton className={`${buttonClass("principal")} self-start`} />
         <Faq q="O botão não aparece">
           Ou o app já está instalado (você está nele agora), ou o navegador não deixa instalar. No iPhone use o Safari:
           Compartilhar &gt; Adicionar à Tela de Início. No Android use o Chrome: três pontinhos &gt; Instalar app. No PC
@@ -157,15 +145,15 @@ export default async function HelpPage() {
       </HelpSection>
 
       <HelpSection id="presenca" title="Horário e presença">
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           Entrar no lobby é um compromisso com outros 9. Esteja com o CS2 aberto uns <strong>10 minutos antes</strong>{" "}
           do horário marcado. Se for atrasar, avise no grupo.
         </p>
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           <strong>Check-in:</strong> quando o lobby lota (ou 15 minutos antes do horário marcado), aparece o botão{" "}
           <strong>Estou pronto</strong>. Você tem 5 minutos para tocar nele. Quem não confirmar a tempo sai do lobby, o
           primeiro da fila entra no lugar e você perde pontos de{" "}
-          <a href="#comprometimento" className="text-amber-400 underline">
+          <a href="#comprometimento" className={LINK}>
             comprometimento
           </a>
           . Ninguém é suspenso.
@@ -173,7 +161,7 @@ export default async function HelpPage() {
       </HelpSection>
 
       <HelpSection id="comprometimento" title="Nível de Comprometimento">
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           A Resenha é entre amigos e todo mundo ajuda a pagar o servidor, então aqui não tem advertência nem suspensão.
           Quem marca e não aparece perde pontos de comprometimento, e isso pesa no RP.
         </p>
@@ -205,7 +193,7 @@ export default async function HelpPage() {
       </HelpSection>
 
       <HelpSection id="conectar" title="Entrar no servidor">
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           Quando o organizador libera a partida, o lobby vira a <strong>página da partida</strong> (o sininho avisa).
         </p>
         <Steps>
@@ -247,24 +235,24 @@ export default async function HelpPage() {
             lança o placar na mão.
           </li>
         </Steps>
-        <p className="text-sm text-zinc-400">
+        <p className="text-zinc-300">
           Caiu a conexão? Use o mesmo botão PARTIDA LIBERADA de novo. Se travar de vez, avise no chat do jogo e no grupo: o
           organizador pode pausar.
         </p>
       </HelpSection>
 
       <HelpSection id="ranking" title="RP e ranking">
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           Cada jogador tem RP (Resenha Points). Todo mundo começa com 1000. Cada vitória vale <strong>+30</strong> e cada
           derrota <strong>−25</strong>, ajustados pelo seu Rating na partida: na vitória, de +10 (Rating 0,50 ou menos) a +50
           (Rating 1,50 ou mais); na derrota, de −35 a −15. Sem Rating que conte (sem stats, menos da metade dos rounds,
-          rendição ou W.O.), vale o fixo. O <Link href="/ranking" className="text-amber-400 underline">Ranking</Link> mostra todo mundo
+          rendição ou W.O.), vale o fixo. O <Link href="/ranking" className={LINK}>Ranking</Link> mostra todo mundo
           que já jogou.
         </p>
-        <p className="text-sm text-zinc-400">
+        <p className="text-zinc-300">
           O nível inicial (1 a 10) é só um ponto de partida para os primeiros times não saírem desequilibrados.
         </p>
-        <p className="text-sm text-zinc-400">
+        <p className="text-zinc-300">
           A vitória é o que mais conta. O <strong>Rating</strong> da partida (1,00 é a média) ajusta até 20 RP na vitória e
           até 10 na derrota. Na página da partida o Rating aparece por cor: <span className="text-ruim">Ruim</span> (até 0,89),
           Ok (0,9 a 1,29), <span className="text-ok">Bom</span> (1,3 a 1,79) e{" "}
@@ -272,7 +260,7 @@ export default async function HelpPage() {
           sobrevivência e rounds com multi-kill (a base do HLTV 1.0) com dano por round, assistências e MVPs de round,
           cada um comparado com a média da galera. Assim quem ajuda com flash, dano e assistência também é valorizado.
         </p>
-        <p className="text-sm text-zinc-400">
+        <p className="text-zinc-300">
           O <strong>Rating médio</strong> do perfil e do ranking é a média das suas últimas 20 partidas válidas,
           pesada pelos rounds que você jogou. Partida válida: completa (todas as stats do servidor e fim normal) e
           com pelo menos metade dos rounds jogados por você. O destaque
@@ -287,7 +275,7 @@ export default async function HelpPage() {
           <li>
             <strong>Sininho:</strong> o sino no topo avisa quando abre lobby, quando você sobe da fila para a vaga,
             quando começa o check-in, quando os times saem e quando acaba a partida. Os avisos ficam em{" "}
-            <Link href="/avisos" className="text-amber-400 underline">Avisos</Link> por 30 dias.
+            <Link href="/avisos" className={LINK}>Avisos</Link> por 30 dias.
           </li>
           <li>
             <strong>Como app:</strong> no celular, abra o site e use <strong>Adicionar à tela inicial</strong> (no
@@ -303,8 +291,8 @@ export default async function HelpPage() {
           </li>
           <li>
             <strong>Temporadas e conquistas:</strong> cada{" "}
-            <Link href="/temporadas" className="text-amber-400 underline">temporada</Link> tem a sua tabela, que
-            começa do zero. As <Link href="/conquistas" className="text-amber-400 underline">conquistas</Link> são
+            <Link href="/temporadas" className={LINK}>temporada</Link> tem a sua tabela, que
+            começa do zero. As <Link href="/conquistas" className={LINK}>conquistas</Link> são
             medalhas por marcos: primeira vitória, sequência de vitórias, MVP e outras.
           </li>
           <li>
@@ -315,10 +303,10 @@ export default async function HelpPage() {
       </HelpSection>
 
       <HelpSection id="regras" title="Regras da Resenha">
-        <p className="self-start rounded-full border border-amber-600/60 bg-amber-500/10 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-300">
-          Rascunho · em revisão pela administração
+        <p>
+          <Badge tone="ouro">Rascunho · em revisão pela administração</Badge>
         </p>
-        <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm leading-relaxed text-zinc-300 marker:font-bold marker:text-amber-500">
+        <ol className="flex list-decimal flex-col gap-2 pl-5 leading-relaxed text-zinc-300 marker:font-bold marker:text-amber-300">
           <li>
             <strong>Respeito acima de tudo.</strong> Zoeira faz parte, ofensa pessoal não. Racismo, homofobia, machismo
             ou qualquer preconceito é expulsão na hora.
@@ -356,7 +344,7 @@ export default async function HelpPage() {
             <strong>Problemas se resolvem com a administração.</strong> Denúncias com print ou clipe ajudam muito.
           </li>
         </ol>
-        <p className="text-sm text-zinc-400">
+        <p className="text-zinc-300">
           Falta e abandono só mexem no comprometimento. Casos graves (trapaça, preconceito) a administração resolve e podem tirar a pessoa da Resenha.
         </p>
       </HelpSection>
@@ -372,7 +360,7 @@ export default async function HelpPage() {
           <Faq q="Esqueci minha senha. E agora?">
             <p>
               Na tela de login, toque em{" "}
-              <Link href="/esqueci-senha" className="text-amber-400 underline">
+              <Link href="/esqueci-senha" className={LINK}>
                 Esqueci minha senha
               </Link>{" "}
               e digite seu e-mail. Chega um link para criar uma senha nova. Se o e-mail não chegar (olhe o spam), fale
@@ -381,7 +369,7 @@ export default async function HelpPage() {
           </Faq>
           <Faq q="Posso trocar meu nick?">
             <p>
-              Pode, no seu <Link href="/perfil" className="text-amber-400 underline">perfil</Link>. Ele aparece nos
+              Pode, no seu <Link href="/perfil" className={LINK}>perfil</Link>. Ele aparece nos
               lobbies e no ranking. Não pode repetir o nick de outra pessoa.
             </p>
           </Faq>

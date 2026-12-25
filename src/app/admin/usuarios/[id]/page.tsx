@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { setPlayerLevel } from "@/app/actions/admin";
-import { Card } from "@/components/ui";
+import { MoreLink } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
+import { Alert, Badge, Button, Card, Select } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { RP_BASE } from "@/lib/balance";
@@ -27,33 +28,31 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
   const level = ratingToLevel(u.mu);
 
   return (
-    <div className="flex flex-col gap-5">
-      <section className="surface flex flex-wrap items-center gap-x-6 gap-y-1 p-5">
-        <h1 className="text-2xl font-bold">{u.nickname}</h1>
-        <span className="text-sm text-zinc-400">{roleLabel[u.role]}</span>
-        <span className="text-sm text-zinc-400">{u.email ?? "sem login"}</span>
-        <span className="text-sm text-zinc-500">
-          Desde {fmt.format(u.createdAt)} · Nível {level} · {ledger.total.get(u.id) ?? RP_BASE} RP · {u.games}{" "}
-          {u.games === 1 ? "jogo" : "jogos"}
-        </span>
-        <Link href={`/jogadores/${u.id}`} className="text-sm text-amber-400 hover:text-amber-300">
-          Ver perfil público
-        </Link>
-      </section>
+    <div className="flex flex-col gap-6">
+      <PageHeader title={u.nickname} actions={<MoreLink href={`/jogadores/${u.id}`}>Ver perfil público</MoreLink>}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <Badge>{roleLabel[u.role]}</Badge>
+          <span className="wrap-anywhere">{u.email ?? "sem login"}</span>
+          <span>
+            Desde {fmt.format(u.createdAt)} · Nível {level} · {ledger.total.get(u.id) ?? RP_BASE} RP · {u.games}{" "}
+            {u.games === 1 ? "partida" : "partidas"}
+          </span>
+        </div>
+      </PageHeader>
 
       {!can ? (
-        <p className="rounded-xl border border-zinc-800 p-4 text-sm text-zinc-400">
+        <Alert kind="info">
           {u.id === me.id
             ? "Para mudar seus próprios dados, use Meu perfil. Seu papel só outro superior pode mudar."
             : `Você não pode editar um ${roleLabel[u.role].toLowerCase()}. Só quem está acima na hierarquia mexe aqui.`}
-        </p>
+        </Alert>
       ) : (
         <>
           <Card title="Dados">
             <EditDataForm id={u.id} nickname={u.nickname} steamId64={u.steamId64} />
           </Card>
           <Card title="Papel">
-            <p className="mb-3 text-sm text-zinc-400">
+            <p className="mb-4 max-w-prose text-sm text-zinc-300">
               {me.role === "superadmin"
                 ? "Como superadmin, você pode tornar alguém jogador, organizador ou admin."
                 : "Admin alterna entre jogador e organizador. Para promover a admin, fale com um superadmin."}
@@ -61,32 +60,27 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
             <RoleForm id={u.id} role={u.role} roles={assignableRoles(me.role)} />
           </Card>
           <Card title="Nível inicial">
-            <p className="mb-3 text-sm text-zinc-400">
+            <p className="mb-4 max-w-prose text-sm text-zinc-300">
               {u.games === 0
                 ? "Antes da primeira partida, o nível só troca o RP."
                 : "Já jogou: refazer troca o RP de antes da 1ª partida e refaz as contas de todas as partidas desde então (fica na auditoria)."}
             </p>
-            <form action={setPlayerLevel} className="flex items-center gap-2">
+            <form action={setPlayerLevel} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="playerId" value={u.id} />
-              <select
-                name="level"
-                defaultValue={level}
-                aria-label="Nível inicial"
-                className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-100"
-              >
-                {Array.from({ length: 10 }, (_, i) => i + 1).map((l) => (
-                  <option key={l} value={l}>
-                    Nível {l}
-                  </option>
-                ))}
-              </select>
-              <button className="rounded-md border border-amber-600/70 px-4 py-2 text-sm font-semibold text-amber-300 hover:bg-amber-500/10">
-                {u.games === 0 ? "Salvar nível" : "Refazer"}
-              </button>
+              <div className="w-40">
+                <Select label="Nível" name="level" defaultValue={level}>
+                  {Array.from({ length: 10 }, (_, i) => i + 1).map((l) => (
+                    <option key={l} value={l}>
+                      Nível {l}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Button variant="secundario">{u.games === 0 ? "Salvar nível" : "Refazer"}</Button>
             </form>
           </Card>
           <Card title="Excluir">
-            <p className="mb-3 text-sm text-zinc-400">
+            <p className="mb-4 max-w-prose text-sm text-zinc-300">
               A pessoa sai da lista e não consegue mais entrar. Partidas, ranking antigo e auditoria continuam com o
               apelido dela. Se estiver num lobby em andamento, tire do lobby antes.
             </p>

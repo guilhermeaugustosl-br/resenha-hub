@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { toggleAgendaVote } from "@/app/actions/agenda";
+import { Icon } from "@/components/icons";
+import { Alert, Badge, ButtonLink } from "@/components/ui";
 import { slotLocalValue } from "@/lib/agenda";
 import type { AgendaHour, AgendaVoter } from "@/lib/agenda-db";
 
@@ -12,7 +14,7 @@ function Avatar({ v }: { v: AgendaVoter }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={v.avatarUrl} alt="" className={`${cls} object-cover`} loading="lazy" />
   ) : (
-    <span className={`${cls} flex items-center justify-center bg-zinc-700 font-display text-xs font-bold uppercase text-zinc-200`}>
+    <span className={`${cls} flex items-center justify-center bg-zinc-700 font-display text-meta font-bold text-zinc-100 uppercase`}>
       {v.nickname.slice(0, 1)}
     </span>
   );
@@ -51,7 +53,7 @@ function HourRow({
   const label = `${h.hour}h`;
 
   return (
-    <li className={`surface p-3 transition-colors ${h.iVoted ? "border-amber-500/50" : ""}`}>
+    <li className={`painel p-3 ${h.iVoted ? "border-amber-700!" : ""}`}>
       <div className={`flex items-center gap-3 ${closed ? "opacity-60" : ""}`}>
         <button
           type="button"
@@ -59,15 +61,13 @@ function HourRow({
           disabled={closed || pending}
           aria-pressed={h.iVoted}
           aria-label={h.iVoted ? `Desmarcar ${label}` : `Marcar ${label}`}
-          className={`flex size-11 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+          className={`flex size-11 shrink-0 items-center justify-center rounded-controle border-2 ${
             h.iVoted
               ? "border-amber-500 bg-amber-500 text-zinc-950"
-              : "border-zinc-600 text-transparent hover:border-amber-500 active:bg-amber-500/20"
+              : "border-linha-campo text-transparent hover:border-amber-500 active:bg-amber-500/20"
           } disabled:cursor-not-allowed`}
         >
-          <svg viewBox="0 0 24 24" aria-hidden className="size-6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m5 12.5 4.5 4.5L19 7.5" />
-          </svg>
+          <Icon name="ok" className="size-6" />
         </button>
 
         <button
@@ -75,17 +75,15 @@ function HourRow({
           onClick={() => setShowNames((s) => !s)}
           aria-expanded={showNames}
           disabled={h.count === 0}
-          className="flex min-w-0 flex-1 flex-col gap-1.5 text-left"
+          className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-1.5 text-left"
         >
           <span className="flex items-center gap-2">
             <span className="font-display text-2xl leading-none font-bold text-cream tabular-nums">{label}</span>
             {reached && !h.lobby && (
-              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-display text-xs font-bold uppercase tracking-wider text-emerald-300 ring-1 ring-emerald-500/30 ring-inset">
-                Bateu {min}!
-              </span>
+              <Badge tone="ok">Bateu {min}!</Badge>
             )}
-            {closed && !h.lobby && <span className="text-xs text-zinc-500">fechado</span>}
-            {closed && h.count > 0 && !showNames && <span className="text-xs text-zinc-500 underline">ver registro</span>}
+            {closed && !h.lobby && <span className="text-meta text-zinc-400">fechado</span>}
+            {closed && h.count > 0 && !showNames && <span className="text-meta text-zinc-300 underline">ver registro</span>}
             <span className="ml-auto flex items-center gap-2">
               {h.voters.length > 0 && (
                 <span className="flex -space-x-2">
@@ -94,16 +92,16 @@ function HourRow({
                   ))}
                 </span>
               )}
-              <span className={`font-display text-lg font-bold tabular-nums ${reached ? "text-emerald-300" : "text-zinc-300"}`}>
+              <span className={`font-display text-lg font-bold tabular-nums ${reached ? "text-ok" : "text-zinc-100"}`}>
                 {h.count}
-                <span className="text-sm text-zinc-500">/{min}</span>
+                <span className="text-sm text-zinc-400">/{min}</span>
               </span>
             </span>
           </span>
-          <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-zinc-800">
+          <span aria-hidden className="block h-2 -skew-x-[24deg] overflow-hidden bg-zinc-700">
             <span
-              className={`block h-full rounded-full transition-[width] duration-300 ${
-                reached ? "bg-emerald-500 shadow-[0_0_10px_rgb(16_185_129/0.5)]" : "bg-amber-500"
+              className={`block h-full transition-[width] duration-300 motion-reduce:transition-none ${
+                reached ? "bg-ok" : "bg-amber-500"
               }`}
               style={{ width: `${pct}%` }}
             />
@@ -113,15 +111,15 @@ function HourRow({
 
       {showNames && h.count > 0 && closed && (
         <div className="mt-2 pl-14">
-          <p className="eyebrow text-zinc-500">Registro dos votos · fechou às {label}</p>
+          <p className="text-meta text-zinc-400">Registro dos votos · fechou às {label}</p>
           <ol className="mt-1 flex flex-col text-sm">
             {h.voters.map((v, i) => (
-              <li key={v.id} className="flex items-baseline gap-2 border-b border-zinc-800/70 py-1 last:border-0">
-                <span className="w-5 shrink-0 text-right text-xs text-zinc-600 tabular-nums">{i + 1}.</span>
+              <li key={v.id} className="flex items-baseline gap-2 border-b border-zinc-700 py-1.5 last:border-0">
+                <span className="w-5 shrink-0 text-right text-meta text-zinc-400 tabular-nums">{i + 1}.</span>
                 <span className={`min-w-0 flex-1 truncate ${v.id === me ? "font-bold text-amber-300" : "text-zinc-300"}`}>
                   {v.nickname}
                 </span>
-                <span className="shrink-0 text-xs text-zinc-400 tabular-nums">{v.votedAt}</span>
+                <span className="shrink-0 text-meta text-zinc-400 tabular-nums">{v.votedAt}</span>
               </li>
             ))}
           </ol>
@@ -129,7 +127,7 @@ function HourRow({
       )}
 
       {showNames && h.count > 0 && !closed && (
-        <p className="mt-2 pl-14 text-sm text-zinc-400">
+        <p className="mt-2 pl-14 text-sm text-zinc-300">
           {h.voters.map((v, i) => (
             <span key={v.id} className={v.id === me ? "font-bold text-amber-300" : undefined}>
               {i > 0 && ", "}
@@ -142,25 +140,23 @@ function HourRow({
       {h.lobby ? (
         <Link
           href={`/lobbies/${h.lobby.id}`}
-          className="mt-3 ml-14 flex min-h-11 items-center justify-between gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200 hover:bg-emerald-500/20"
+          className="mt-3 ml-14 flex min-h-11 items-center justify-between gap-2 rounded-controle border border-linha-campo bg-zinc-900 px-3 py-2 text-sm text-zinc-100 hover:border-amber-500"
         >
           <span>
             <strong>{LOBBY_STATUS[h.lobby.status] ?? "Lobby"}</strong> · {h.lobby.players}/{h.lobby.maxPlayers}
           </span>
-          <span className="font-display font-bold uppercase tracking-wider">
-            {h.lobby.status === "open" ? "Entrar →" : "Ver →"}
+          <span className="flex items-center gap-1 font-medium text-amber-300">
+            {h.lobby.status === "open" ? "Entrar" : "Ver"}
+            <Icon name="seta" className="size-4" />
           </span>
         </Link>
       ) : (
         reached &&
         canOpenLobby &&
         !closed && (
-          <Link
-            href={`/lobbies/novo?horario=${slotLocalValue({ day, hour: h.hour })}`}
-            className="btn btn-glow mt-3 ml-14 flex min-h-11 items-center justify-center rounded-md bg-amber-500 px-4 py-2 text-zinc-950 hover:bg-amber-400"
-          >
+          <ButtonLink href={`/lobbies/novo?horario=${slotLocalValue({ day, hour: h.hour })}`} className="mt-3 ml-14">
             Abrir lobby das {label}
-          </Link>
+          </ButtonLink>
         )
       )}
     </li>
@@ -209,9 +205,7 @@ export function AgendaList({
   return (
     <div className="flex flex-col gap-3">
       {error && (
-        <p role="alert" className="rounded-md border border-red-800 bg-red-950/50 px-3 py-2 text-sm text-red-300">
-          {error}
-        </p>
+        <Alert kind="error">{error}</Alert>
       )}
       <ul className="flex flex-col gap-2">
         {optimistic.map((h) => (

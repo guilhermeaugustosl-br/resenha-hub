@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { chipClass } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
+import { Alert, buttonClass } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { addDays, AGENDA, brNow, dayLabel, defaultDay, isDay, isViewableDay, shareText } from "@/lib/agenda";
@@ -29,25 +32,20 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(shareText(day, hours, link, now))}`;
   const best = hours.reduce((a, b) => (b.count > a.count ? b : a), hours[0]);
 
-  const tab = (d: string) =>
-    `flex-1 rounded-md px-3 py-2 text-center font-display text-sm font-bold uppercase tracking-wider ${
-      d === day || (d === yesterday && past) ? "bg-amber-500 text-zinc-950" : "text-zinc-400 hover:text-zinc-100"
-    }`;
+  const tab = (d: string) => `flex-1 ${chipClass(d === day || (d === yesterday && past))}`;
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-5">
+    <div className="mx-auto flex max-w-xl flex-col gap-6">
       <AgendaLive />
-      <div>
-        <p className="eyebrow text-amber-500">Agenda da Resenha</p>
-        <h1 className="text-4xl font-bold">Mix {dayLabel(day, now)}</h1>
-        <p className="mt-1 text-sm text-zinc-400">
+      <PageHeader title={`Mix ${dayLabel(day, now)}`}>
+        <p>
           {past
             ? "Registro dos votos: toque num horário para ver quem marcou e quando."
             : `Marque todos os horários que você pode. Ao bater ${AGENDA.minPlayers}, um organizador abre o lobby.`}
         </p>
-      </div>
+      </PageHeader>
 
-      <nav aria-label="Dia" className="flex gap-1 rounded-lg border border-zinc-800 bg-zinc-900 p-1">
+      <nav aria-label="Dia" className="flex gap-2">
         <Link href="/agenda" replace scroll={false} className={tab(today)} aria-current={day === today ? "page" : undefined}>
           Hoje
         </Link>
@@ -74,15 +72,15 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
       {past && (
         <nav aria-label="Dias anteriores" className="flex items-center justify-between gap-2 text-sm">
           {day > oldest ? (
-            <Link href={`/agenda?dia=${addDays(day, -1)}`} replace scroll={false} className="rounded-md px-3 py-2 text-zinc-300 hover:text-amber-400">
+            <Link href={`/agenda?dia=${addDays(day, -1)}`} replace scroll={false} className="flex min-h-11 items-center px-3 text-zinc-300 hover:text-amber-300">
               ‹ Dia anterior
             </Link>
           ) : (
             <span />
           )}
-          <span className="text-zinc-500">Só consulta: os horários já fecharam.</span>
+          <span className="text-center text-zinc-300">Só consulta: os horários já fecharam.</span>
           {day < yesterday ? (
-            <Link href={`/agenda?dia=${addDays(day, 1)}`} replace scroll={false} className="rounded-md px-3 py-2 text-zinc-300 hover:text-amber-400">
+            <Link href={`/agenda?dia=${addDays(day, 1)}`} replace scroll={false} className="flex min-h-11 items-center px-3 text-zinc-300 hover:text-amber-300">
               Próximo dia ›
             </Link>
           ) : (
@@ -92,11 +90,11 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
       )}
 
       {!past && (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+        <Alert kind="info">
           <strong>Marcar não garante vaga.</strong> A vaga é de quem entra no lobby quando ele abrir. Quem marcou o
           horário recebe aviso no sininho na hora. Na hora cheia o horário fecha e aparece o registro de quando cada
           um marcou (toque no horário).
-        </p>
+        </Alert>
       )}
 
       <AgendaList
@@ -112,15 +110,15 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
           href={whatsapp}
           target="_blank"
           rel="noopener noreferrer"
-          className="btn flex min-h-12 items-center justify-center gap-2 rounded-md border border-emerald-500/50 bg-emerald-500/10 px-4 py-2 text-emerald-200 hover:bg-emerald-500/20"
+          className={buttonClass("secundario")}
         >
           Mandar a parcial no grupo do WhatsApp
         </a>
       )}
 
       {best && best.count > 0 && (
-        <p className="text-center text-sm text-zinc-500">
-          Horário mais pedido: <span className="font-bold text-zinc-300">{best.hour}h</span> ({best.count}{" "}
+        <p className="text-center text-sm text-zinc-300">
+          Horário mais pedido: <span className="font-bold text-zinc-100">{best.hour}h</span> ({best.count}{" "}
           {best.count === 1 ? "pessoa" : "pessoas"})
         </p>
       )}

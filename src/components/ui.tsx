@@ -4,9 +4,8 @@ import { Icon, type IconName } from "@/components/icons";
 import { PasswordInput } from "@/components/password-input";
 
 /*
- * Peças base do site. `Field`, `Button`, `Alert` e `Card` sem opção nenhuma têm a
- * aparência de sempre; `novo` e `variant` ligam o visual do Design System, e a troca é
- * feita tela por tela. Guia de uso: docs/identidade-visual.md.
+ * Peças base do site: campos, botões, avisos, cartões e selos.
+ * Guia de uso: docs/identidade-visual.md.
  */
 
 /* ---------------------------------------------------------------- campos */
@@ -47,16 +46,17 @@ function FieldShell({
 }: Omit<FieldText, "name"> & { id: string; required?: boolean; children: ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block text-sm font-medium text-zinc-100">
-        {label}
-        {/* O leitor de tela já avisa pelo `required` do campo. */}
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-1.5 text-sm">
+        <label htmlFor={id} className="font-medium text-zinc-100">
+          {label}
+        </label>
+        {/* Fora do rótulo, para o nome do campo ficar limpo. O leitor de tela já avisa pelo `required`. */}
         {required && (
-          <span aria-hidden className="font-normal text-zinc-400">
-            {" "}
+          <span aria-hidden className="text-zinc-400">
             (obrigatório)
           </span>
         )}
-      </label>
+      </div>
       {children}
       {hint && (
         <p id={`${id}-hint`} className="mt-2 text-meta text-zinc-400">
@@ -76,47 +76,13 @@ function FieldShell({
   );
 }
 
-function NewField({ label, error, hint, ...input }: ComponentProps<"input"> & FieldText) {
+export function Field({ label, error, hint, ...input }: ComponentProps<"input"> & FieldText) {
   const control = useControl({ ...input, label, error, hint });
   const Input = input.type === "password" ? PasswordInput : "input";
   return (
     <FieldShell id={control.id} label={label} error={error} hint={hint} required={input.required}>
       <Input {...input} {...control} />
     </FieldShell>
-  );
-}
-
-export function Field({
-  label,
-  name,
-  error,
-  hint,
-  novo,
-  ...input
-}: ComponentProps<"input"> & FieldText & { novo?: boolean }) {
-  if (novo) return <NewField label={label} name={name} error={error} hint={hint} {...input} />;
-  const id = input.id ?? `f-${name}`;
-  const Input = input.type === "password" ? PasswordInput : "input";
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-zinc-300">
-        {label}
-      </label>
-      <Input
-        id={id}
-        name={name}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-err` : undefined}
-        className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-zinc-100 outline-none focus:border-amber-500 aria-invalid:border-red-500"
-        {...input}
-      />
-      {hint && !error && <p className="text-xs text-zinc-500">{hint}</p>}
-      {error && (
-        <p id={`${id}-err`} className="text-xs text-red-400">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 
@@ -138,6 +104,38 @@ export function Textarea({ label, error, hint, ...textarea }: ComponentProps<"te
   );
 }
 
+/** Caixa de marcar. A linha inteira é tocável. */
+export function Check({ label, error, hint, className = "", ...input }: Omit<ComponentProps<"input">, "type"> & { label: ReactNode; error?: string; hint?: ReactNode }) {
+  const auto = useId();
+  const id = input.id ?? auto;
+  return (
+    <div className={className}>
+      <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 py-1 text-sm text-zinc-100 has-disabled:cursor-not-allowed has-disabled:opacity-50">
+        <input
+          {...input}
+          type="checkbox"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={[hint && `${id}-hint`, error && `${id}-err`].filter(Boolean).join(" ") || undefined}
+          className="size-5 shrink-0 accent-amber-500"
+        />
+        <span className="min-w-0">{label}</span>
+      </label>
+      {hint && (
+        <p id={`${id}-hint`} className="pl-8 text-meta text-zinc-400">
+          {hint}
+        </p>
+      )}
+      <div aria-live="polite">
+        {error && (
+          <p id={`${id}-err`} className="mt-1 pl-8 text-sm text-ruim">
+            {error}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ---------------------------------------------------------------- botões */
 
 /* `not-disabled` e não `enabled`: as mesmas classes vão no ButtonLink, que é um <a>. */
@@ -154,25 +152,24 @@ const VARIANT = {
 
 export type ButtonVariant = keyof typeof VARIANT;
 
-/** Classes do botão novo, para usar também no `SubmitButton`. */
+/** Classes do botão, para usar também no `SubmitButton`. */
 export function buttonClass(variant: ButtonVariant = "principal", size: "md" | "lg" = "md") {
   const tamanho = size === "lg" ? "min-h-13 px-8 py-2 text-[1.375rem]" : "min-h-11 px-4 py-2 text-lg";
   return `btn max-w-full rounded-controle text-center leading-tight motion-reduce:transform-none! disabled:cursor-not-allowed disabled:opacity-50 ${tamanho} ${VARIANT[variant]}`;
 }
 
-/** `size` só existe junto de `variant`: o botão de sempre tem um tamanho só. */
-type ButtonLook = { variant: ButtonVariant; size?: "md" | "lg" } | { variant?: undefined; size?: never };
-
-export function Button({ variant, size, className = "", ...props }: ComponentProps<"button"> & ButtonLook) {
-  const look = variant
-    ? buttonClass(variant, size)
-    : "rounded-md bg-amber-500 px-4 py-2 font-display text-base font-bold uppercase tracking-wider text-zinc-950 shadow-[0_0_0_1px_rgb(0_0_0/0.2),0_6px_20px_-8px_rgb(232_159_26/0.6)] hover:bg-amber-400 disabled:opacity-50";
-  return <button className={`${look} ${className}`} {...props} />;
+export function Button({
+  variant,
+  size,
+  className = "",
+  ...props
+}: ComponentProps<"button"> & { variant?: ButtonVariant; size?: "md" | "lg" }) {
+  return <button className={`${buttonClass(variant, size)} ${className}`} {...props} />;
 }
 
 /**
  * Link com cara de botão: para navegar, não para executar ação.
- * Link não trava: quando a ação não está disponível, use `<Button variant disabled>`.
+ * Link não trava: quando a ação não está disponível, use `<Button disabled>`.
  */
 export function ButtonLink({
   variant,
@@ -195,41 +192,27 @@ const ALERT: Record<"error" | "ok" | "info", { icon: IconName; border: string; t
   info: { icon: "info", border: "border-azul/60", text: "text-azul-hi" },
 };
 
-type AlertProps =
-  | { kind: "error" | "ok"; novo?: boolean; children: ReactNode }
-  /** Informação só existe no visual novo. */
-  | { kind: "info"; novo: true; children: ReactNode };
-
-export function Alert({ kind, novo, children }: AlertProps) {
-  const role = kind === "error" ? "alert" : "status";
-  if (novo) {
-    const a = ALERT[kind];
-    return (
-      <div role={role} className={`flex items-start gap-3 rounded-controle border bg-zinc-900 px-4 py-3 text-sm text-zinc-100 ${a.border}`}>
-        <Icon name={a.icon} className={`size-5 ${a.text}`} />
-        <div className="min-w-0 wrap-anywhere">{children}</div>
-      </div>
-    );
-  }
-  const cls = kind === "error" ? "border-red-800 bg-red-950/50 text-red-300" : "border-emerald-800 bg-emerald-950/50 text-emerald-300";
+export function Alert({ kind, children }: { kind: keyof typeof ALERT; children: ReactNode }) {
+  const a = ALERT[kind];
   return (
-    <p role={role} className={`rounded-md border px-3 py-2 text-sm ${cls}`}>
-      {children}
-    </p>
+    <div role={kind === "error" ? "alert" : "status"} className={`flex items-start gap-3 rounded-controle border bg-zinc-900 px-4 py-3 text-sm text-zinc-100 ${a.border}`}>
+      <Icon name={a.icon} className={`size-5 ${a.text}`} />
+      <div className="min-w-0 wrap-anywhere">{children}</div>
+    </div>
   );
 }
 
-export function Card({ title, children }: { title: string; children: ReactNode }) {
+/** Cartão com título. `as="h1"` quando o cartão é a página inteira (entrar, criar lobby). */
+export function Card({ title, as: Title = "h2", children }: { title: string; as?: "h1" | "h2"; children: ReactNode }) {
   return (
-    <section className="relative overflow-hidden surface p-5 sm:p-6">
-      <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
-      <h1 className="mb-4 text-2xl font-bold">{title}</h1>
+    <Panel>
+      <Title className={`mb-4 leading-tight font-bold ${Title === "h1" ? "text-3xl" : "text-xl"}`}>{title}</Title>
       {children}
-    </section>
+    </Panel>
   );
 }
 
-/** Cartão novo. `destaque` é o bloco principal da página: no máximo um. */
+/** Cartão. `destaque` é o bloco principal da página: no máximo um. */
 export function Panel({ destaque, className = "", ...props }: ComponentProps<"section"> & { destaque?: boolean }) {
   return <section className={`${destaque ? "painel-destaque" : "painel"} p-4 sm:p-6 ${className}`} {...props} />;
 }

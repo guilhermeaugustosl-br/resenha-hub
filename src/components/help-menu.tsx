@@ -27,13 +27,13 @@ export function TourList({ role, ts, onStart, here }: { role: Role; ts: boolean;
                 onStart?.();
                 startTour(t.id);
               }}
-              className="flex min-h-14 w-full items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-left hover:border-amber-500/60"
+              className="flex min-h-14 w-full items-center gap-3 rounded-controle border border-zinc-700 bg-zinc-900 px-3 py-2 text-left hover:border-linha-campo"
             >
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-zinc-100">{t.title}</span>
-                <span className="block text-sm text-zinc-400">{t.summary}</span>
+                <span className="block text-sm text-zinc-300">{t.summary}</span>
               </span>
-              <span className={`shrink-0 text-sm font-semibold ${p?.done ? "text-emerald-400" : "text-amber-400"}`}>
+              <span className={`shrink-0 text-sm font-semibold ${p?.done ? "text-ok" : "text-amber-300"}`}>
                 {p?.done ? "Feito ✓" : paused ? `Continuar ${p.step + 1}/${t.steps.length}` : "Começar"}
               </span>
             </button>

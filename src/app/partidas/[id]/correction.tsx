@@ -4,10 +4,10 @@ import { useActionState } from "react";
 import { correctMatchResult, voidMatchResult } from "@/app/actions/corrections";
 import type { FormState } from "@/app/actions/types";
 import { Disclosure } from "@/components/data";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, Check, Field, Select } from "@/components/ui";
 import type { Team } from "@/lib/veto";
 
-const input = "rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-zinc-100";
+const score = "min-h-11 w-18 rounded-controle border border-linha-campo bg-zinc-950 px-3 text-base text-zinc-100 tabular-nums";
 
 type MapRow = { order: number; name: string; scoreA: number | null; scoreB: number | null };
 
@@ -43,15 +43,15 @@ export function Correction({
         </div>
       )}
 
-      <form action={fixAction} className="mt-4 flex flex-col gap-3">
+      <form action={fixAction} className="mt-6 flex flex-col gap-4">
         <input type="hidden" name="matchId" value={matchId} />
-        <h3 className="text-sm font-semibold">{voided ? "Restaurar com este resultado" : "Corrigir placar"}</h3>
+        <h3 className="text-lg font-semibold text-zinc-100">{voided ? "Restaurar com este resultado" : "Corrigir placar"}</h3>
         {fix.error && <Alert kind="error">{fix.error}</Alert>}
         {fix.ok && <Alert kind="ok">{fix.ok}</Alert>}
         <ul className="flex flex-col gap-2">
           {maps.map((m) => (
             <li key={m.order} className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="w-28 truncate text-zinc-400">
+              <span className="w-28 truncate text-zinc-300">
                 {m.order}. {m.name}
               </span>
               <input
@@ -61,7 +61,7 @@ export function Correction({
                 max={99}
                 defaultValue={m.scoreA ?? ""}
                 aria-label={`${team.A}, mapa ${m.order}`}
-                className={`${input} w-16`}
+                className={score}
               />
               <span className="text-zinc-400">x</span>
               <input
@@ -71,55 +71,60 @@ export function Correction({
                 max={99}
                 defaultValue={m.scoreB ?? ""}
                 aria-label={`${team.B}, mapa ${m.order}`}
-                className={`${input} w-16`}
+                className={score}
               />
             </li>
           ))}
         </ul>
-        <p className="text-xs text-zinc-400">
+        <p className="text-zinc-300">
           {team.A} à esquerda, {team.B} à direita. Deixe em branco o mapa que não foi jogado.
         </p>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-zinc-300">Vencedor</span>
-          <select name="winner" defaultValue="" className={`${input} self-start`}>
+        <div className="max-w-64">
+          <Select
+            label="Vencedor"
+            name="winner"
+            defaultValue=""
+            hint="Só precisa escolher se o placar estiver incompleto."
+          >
             <option value="">Pelo placar</option>
             <option value="A">{team.A}</option>
             <option value="B">{team.B}</option>
-          </select>
-          <span className="text-xs text-zinc-400">Só precisa escolher se o placar estiver incompleto.</span>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-zinc-300">Motivo</span>
-          <input name="reason" required minLength={3} maxLength={200} className={input} placeholder="Ex.: placar do mapa 2 lançado invertido" />
-        </label>
+          </Select>
+        </div>
+        <Field
+          label="Motivo"
+          name="reason"
+          required
+          minLength={3}
+          maxLength={200}
+          placeholder="Ex.: placar do mapa 2 lançado invertido"
+        />
         <Button disabled={fixing} className="self-start">
           {fixing ? "Recalculando…" : voided ? "Restaurar partida" : "Salvar correção"}
         </Button>
       </form>
 
       {!voided && (
-        <form action={voidAction} className="mt-6 flex flex-col gap-3 border-t border-zinc-800 pt-4">
+        <form action={voidAction} className="mt-6 flex flex-col gap-4 border-t border-zinc-700 pt-6">
           <input type="hidden" name="matchId" value={matchId} />
-          <h3 className="text-sm font-semibold text-red-400">Anular partida</h3>
-          <p className="text-xs text-zinc-400">
+          <h3 className="text-lg font-semibold text-zinc-100">Anular partida</h3>
+          <p className="text-zinc-300">
             A partida continua no histórico como anulada, mas deixa de valer para RP, ranking,
             stats e temporada. Dá para restaurar depois.
           </p>
           {vd.error && <Alert kind="error">{vd.error}</Alert>}
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-zinc-300">Motivo</span>
-            <input name="reason" required minLength={3} maxLength={200} className={input} placeholder="Ex.: servidor caiu e a partida não terminou" />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="confirm" required />
-            Confirmo que esta partida não deve valer
-          </label>
-          <button
-            disabled={voiding}
-            className="self-start rounded-md border border-red-700 px-4 py-2 text-sm font-semibold text-red-300 hover:bg-red-950/60 disabled:opacity-50"
-          >
+          <Field
+            label="Motivo"
+            name="reason"
+            required
+            minLength={3}
+            maxLength={200}
+            placeholder="Ex.: servidor caiu e a partida não terminou"
+          />
+          <Check name="confirm" required label="Confirmo que esta partida não deve valer" />
+          <Button variant="perigo" disabled={voiding} className="self-start">
             {voiding ? "Anulando…" : "Anular partida"}
-          </button>
+          </Button>
         </form>
       )}
     </Disclosure>

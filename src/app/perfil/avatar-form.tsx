@@ -4,7 +4,7 @@ import { startTransition, useActionState, useRef, useState, useTransition } from
 import { applySteamAvatar, removeAvatar, uploadAvatar } from "@/app/actions/profile";
 import type { FormState } from "@/app/actions/types";
 import { PlayerAvatar } from "@/components/player-avatar";
-import { Alert } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { AVATAR_SIZE } from "@/lib/avatar";
 
 /** Recorta no centro, reduz para AVATAR_SIZE e gera WebP (ou JPEG se o navegador não gerar WebP). */
@@ -26,8 +26,6 @@ async function shrink(file: File): Promise<Blob> {
   if (!jpeg) throw new Error("encode");
   return jpeg;
 }
-
-const linkBtn = "text-sm text-amber-400 underline disabled:opacity-50";
 
 export function AvatarForm({
   nickname,
@@ -77,32 +75,32 @@ export function AvatarForm({
   }
 
   return (
-    <div className="mb-5 flex items-center gap-4 border-b border-zinc-800 pb-5">
+    <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-zinc-700 pb-6">
       <PlayerAvatar
         nickname={nickname}
         url={avatarUrl}
-        className="size-20 bg-amber-500 text-4xl text-zinc-950 ring-4 ring-amber-500/25"
+        className="size-20 bg-amber-500 text-4xl text-zinc-950"
       />
-      <div className="flex min-w-0 flex-col items-start gap-1.5">
-        <span className="text-sm font-medium text-zinc-300">Foto de perfil</span>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+        <span className="text-sm font-medium text-zinc-100">Foto de perfil</span>
         <input ref={input} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={onPick} aria-label="Escolher foto" />
-        <button type="button" className={linkBtn} disabled={busy} onClick={() => input.current?.click()}>
+        <Button type="button" variant="secundario" disabled={busy} onClick={() => input.current?.click()}>
           {preparing || upPending ? "Enviando…" : avatarUrl ? "Trocar foto" : "Enviar foto"}
-        </button>
+          </Button>
         {hasSteamId ? (
           <form action={steamAction} onSubmit={() => setLast("steam")}>
-            <button className={linkBtn} disabled={busy}>
-              {steamPending ? "Buscando…" : "Usar a foto da Steam"}
-            </button>
+            <Button variant="leve" disabled={busy}>
+                {steamPending ? "Buscando…" : "Usar a foto da Steam"}
+              </Button>
           </form>
         ) : (
-          <span className="text-xs text-zinc-500">Salve o SteamID64 abaixo para usar a foto da Steam.</span>
+          <span className="text-meta text-zinc-400">Salve o SteamID64 abaixo para usar a foto da Steam.</span>
         )}
         {avatarUrl && (
           <form action={rmAction} onSubmit={() => setLast("rm")}>
-            <button className="text-sm text-zinc-500 underline hover:text-zinc-300 disabled:opacity-50" disabled={busy}>
+            <Button variant="leve" disabled={busy}>
               Remover foto
-            </button>
+            </Button>
           </form>
         )}
         {localError && <Alert kind="error">{localError}</Alert>}

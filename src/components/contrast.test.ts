@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Delta, Disclosure, ResultMark, Score, Stat, StatPanel } from "@/components/data";
 import { RatingBadge } from "@/components/rating-badge";
-import { Alert, Badge, Button, Field, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Check, Field, Select, Textarea } from "@/components/ui";
 
 // Mede o contraste das peças de verdade: desenha cada uma, lê as classes de cor que ela usa
 // e busca os valores no globals.css. Trocar a cor de uma peça ou de um token passa por aqui.
@@ -108,7 +108,7 @@ const PIECES: [string, ReactElement][] = [
   ]),
   ...(["error", "ok", "info"] as const).map((kind): [string, ReactElement] => [
     `Alert ${kind}`,
-    h(Alert, { kind, novo: true, children: "Aviso" }),
+    h(Alert, { kind, children: "Aviso" }),
   ]),
   ...[true, false].flatMap((won): [string, ReactElement][] => [
     [`ResultMark ${won ? "V" : "D"}`, h(ResultMark, { won })],
@@ -120,10 +120,11 @@ const PIECES: [string, ReactElement][] = [
   ["Stat", h(StatPanel, null, h(Stat, { label: "ADR", hint: "dano por round", children: "97,5" }), h(Stat, { mini: true, label: "Rounds", children: "135" }))],
   ["Disclosure", h(Disclosure, { title: "Como funciona", children: "Texto" })],
   ...[undefined, "Erro"].flatMap((error): [string, ReactElement][] => [
-    [`Field ${error ?? "normal"}`, h(Field, { ...text, error, novo: true })],
-    [`Field senha ${error ?? "normal"}`, h(Field, { ...text, error, novo: true, type: "password" })],
+    [`Field ${error ?? "normal"}`, h(Field, { ...text, error })],
+    [`Field senha ${error ?? "normal"}`, h(Field, { ...text, error, type: "password" })],
     [`Select ${error ?? "normal"}`, h(Select, { ...text, error }, h("option", null, "Opção"))],
     [`Textarea ${error ?? "normal"}`, h(Textarea, { ...text, error, defaultValue: "Texto" })],
+    [`Check ${error ?? "normal"}`, h(Check, { label: "Entendi", name: "x", hint: "Dica", error })],
   ]),
 ];
 

@@ -27,12 +27,12 @@ export default async function InvitePage({ params }: PageProps<"/convite/[code]"
       : null;
 
   return (
-    <div className="mx-auto max-w-sm">
-      <Card title="Entrar na Resenha">
+    <div className="mx-auto max-w-md">
+      <Card as="h1" title="Entrar na Resenha">
         {invite ? (
           <>
-            <p className="mb-4 text-sm text-zinc-400">
-              Você foi convidado como <strong className="text-zinc-200">{roleLabel[invite.role]}</strong>. Crie sua conta
+            <p className="mb-4 text-sm text-zinc-300">
+              Você foi convidado como <strong className="text-zinc-100">{roleLabel[invite.role]}</strong>. Crie sua conta
               com e-mail e senha.
             </p>
             <SignupForm code={code} />
@@ -46,7 +46,7 @@ export default async function InvitePage({ params }: PageProps<"/convite/[code]"
             <div className="mb-6">
               <ResendConfirmation />
             </div>
-            <p className="mb-4 text-sm text-zinc-400">
+            <p className="mb-4 text-sm text-zinc-300">
               Errou o e-mail? Refaça o cadastro abaixo. A conta antiga é trocada por esta e o convite continua valendo.
             </p>
             <SignupForm code={code} />

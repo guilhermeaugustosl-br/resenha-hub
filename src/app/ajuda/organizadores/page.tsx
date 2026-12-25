@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { LINK } from "@/components/data";
+import { PageHeader } from "@/components/page-header";
 import { Faq, HelpSection, Steps, Tip } from "@/components/help";
 import { requirePlayer } from "@/lib/auth";
 
@@ -8,21 +10,15 @@ export default async function OrganizerGuidePage() {
   await requirePlayer("organizer");
 
   return (
-    <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-2">
-        <Link href="/ajuda" className="text-sm text-zinc-500 hover:text-amber-400">
-          ‹ Ajuda
-        </Link>
-        <h1 className="text-3xl font-bold">Guia do organizador</h1>
-        <p className="text-zinc-400">
-          Do lobby vazio ao ranking atualizado, em 6 passos. A tela do lobby atualiza sozinha para todo mundo.
-        </p>
-      </header>
+    <div className="mx-auto flex max-w-3xl flex-col gap-12">
+      <PageHeader title="Guia do organizador">
+        Do lobby vazio ao ranking atualizado, em 6 passos. A tela do lobby atualiza sozinha para todo mundo.
+      </PageHeader>
 
       <HelpSection id="criar" title="1. Criar o lobby">
         <Steps>
           <li>
-            Em <Link href="/lobbies" className="text-amber-400 underline">Lobbies</Link>, toque em{" "}
+            Em <Link href="/lobbies" className={LINK}>Lobbies</Link>, toque em{" "}
             <strong>Criar lobby</strong>.
           </li>
           <li>
@@ -46,7 +42,7 @@ export default async function OrganizerGuidePage() {
       </HelpSection>
 
       <HelpSection id="lista" title="2. Cuidar da lista">
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           A galera entra sozinha. Passou de 10, vai para a fila de espera, que sobe sozinha quando alguém sai. Você pode{" "}
           <strong>remover</strong> alguém da lista ou da fila (link ao lado do nome) enquanto os times não foram montados.
         </p>
@@ -88,21 +84,21 @@ export default async function OrganizerGuidePage() {
       </HelpSection>
 
       <HelpSection id="mapas" title="4. Veto ou sorteio de mapas">
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           <strong>Veto:</strong> os capitães tocam nos mapas, na vez de cada um. MD1: bans alternados até sobrar 1
           mapa. MD3: ban, ban, pick, pick e bans alternados até sobrar o desempate.
         </p>
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           Capitão sumiu? Você pode jogar a vez dele. Errou? <strong>Recomeçar o veto</strong>.
         </p>
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           <strong>Sorteio:</strong> prefere deixar na sorte? Antes do primeiro ban, toque em{" "}
           <strong>Sortear mapa</strong> (ou mapas, no MD3).
         </p>
       </HelpSection>
 
       <HelpSection id="servidor" title="5. Partida liberada">
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           Com os mapas definidos, o lobby fica <strong>Em jogo</strong> e aparece o botão <strong>Partida liberada</strong>.
         </p>
         <Steps>
@@ -129,16 +125,16 @@ export default async function OrganizerGuidePage() {
       </HelpSection>
 
       <HelpSection id="placar" title="6. Placar e encerramento">
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           Normalmente você não precisa fazer nada: no fim do jogo o servidor manda placar, abates, mortes e ADR para o
           site, encerra a partida e atualiza os ratings e o ranking.
         </p>
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           <strong>Se não chegar sozinho:</strong> no quadro de resultado, digite o placar de cada mapa, toque em{" "}
           <strong>Salvar</strong> e depois em <strong>Encerrar partida</strong>. Confira antes: encerrar mexe no RP
           de todo mundo.
         </p>
-        <p className="text-sm text-zinc-300">
+        <p className="text-zinc-300">
           <strong>Querem jogar outra?</strong> Na página da partida encerrada, toque em <strong>Bora mais uma</strong>{" "}
           (vale até 3 horas depois do fim). Abre um lobby novo com os mesmos jogadores e a mesma fila, e cada um só
           confirma presença. Quem não confirmar perde a vaga para o próximo da fila, sem levar falta.

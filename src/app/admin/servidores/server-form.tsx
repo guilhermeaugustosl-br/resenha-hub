@@ -22,7 +22,7 @@ export function ServerForm() {
         required
         error={f.name}
       />
-      <div className="grid grid-cols-[1fr_7rem] gap-3">
+      <div className="grid gap-4 sm:grid-cols-[1fr_9rem]">
         <Field
           label="IP ou domínio"
           name="host"

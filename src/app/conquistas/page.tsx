@@ -1,4 +1,5 @@
 import { Achievements } from "@/components/achievements";
+import { PageHeader } from "@/components/page-header";
 import { requirePlayer } from "@/lib/auth";
 
 export const metadata = { title: "Conquistas · RESENHA HUB" };
@@ -6,14 +7,10 @@ export const metadata = { title: "Conquistas · RESENHA HUB" };
 export default async function AchievementsPage() {
   const me = await requirePlayer();
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">Minhas conquistas</h1>
-        <p className="text-sm text-zinc-400">
-          Medalhas que você ganha jogando. Ace e MVP da partida dependem das
-          estatísticas que o servidor manda.
-        </p>
-      </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Minhas conquistas">
+        Medalhas que você ganha jogando. Ace e MVP da partida dependem das estatísticas que o servidor manda.
+      </PageHeader>
       <Achievements playerId={me.id} />
     </div>
   );

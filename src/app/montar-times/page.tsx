@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/page-header";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -19,14 +20,13 @@ export default async function MontarTimesPage() {
   const calibrando = nomePatente(patente({ ...DEFAULT_RATING, jogadas: 0 }));
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">Montar times</h1>
-        <p className="text-sm text-zinc-400">
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Montar times">
+        <p>
           Marque quem vai jogar e sorteie dois times equilibrados pelo RP. Nada fica salvo: serve para combinar no
           grupo. Para jogar valendo ranking, crie um lobby.
         </p>
-      </div>
+      </PageHeader>
       <MontarTimes
         meId={me.id}
         pessoas={rows.map((r) => ({

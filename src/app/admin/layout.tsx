@@ -8,17 +8,11 @@ import { AdminTabs } from "./admin-tabs";
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const me = await requirePlayer("organizer");
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-amber-500">
-            Gerenciamento interno
-          </p>
-          <p className="text-sm text-zinc-500">
-            Você entra como <strong className="text-zinc-300">{roleLabel[me.role]}</strong>.
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-6">
+      <p className="text-sm text-zinc-400">
+        <span className="font-semibold text-amber-300">Gerenciamento interno</span> · você entra como{" "}
+        <strong className="text-zinc-100">{roleLabel[me.role]}</strong>
+      </p>
       <AdminTabs tabs={adminTabsFor(me.role)} />
       {children}
     </div>

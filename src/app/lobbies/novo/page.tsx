@@ -18,7 +18,7 @@ export default async function NewLobbyPage({ searchParams }: PageProps<"/lobbies
     .orderBy(asc(schema.gameServers.name));
   return (
     <div className="mx-auto max-w-md">
-      <Card title="Criar lobby">
+      <Card as="h1" title="Criar lobby">
         <LobbyForm servers={servers} scheduledAt={horario} />
       </Card>
     </div>

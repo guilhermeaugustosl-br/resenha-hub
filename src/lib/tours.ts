@@ -383,7 +383,7 @@ export const TOURS: Tour[] = [
       },
       {
         path: "/lobbies/novo",
-        target: 'main label:has(select[name="format"])',
+        target: 'main div:has(> select[name="format"])',
         title: "Formato",
         text: "MD1 é um mapa só. MD3 é melhor de três.",
       },
@@ -395,7 +395,7 @@ export const TOURS: Tour[] = [
       },
       {
         path: "/lobbies/novo",
-        target: 'main label:has(input[name="practice"])',
+        target: 'main div:has(> label > input[name="practice"])',
         title: "Treino",
         text: "Marque para jogar sem mexer em RP, ranking, temporada e conquistas.",
       },

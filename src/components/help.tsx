@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { CHIP_ROW, chipClass, Disclosure } from "@/components/data";
+import { Icon } from "@/components/icons";
 
 /** Bloco de seção das páginas de ajuda, com âncora para linkar direto. */
 export function HelpSection({
@@ -11,30 +13,40 @@ export function HelpSection({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 flex flex-col gap-3">
-      <h2 className="text-xl font-bold text-amber-400">{title}</h2>
+    <section id={id} className="flex scroll-mt-24 flex-col gap-3 wrap-anywhere">
+      <h2 className="section-title text-2xl">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/** Atalhos para as seções da página. */
+export function PageNav({ items, children }: { items: readonly (readonly [string, string])[]; children?: ReactNode }) {
+  return (
+    <nav aria-label="Nesta página" className={CHIP_ROW}>
+      {items.map(([id, label]) => (
+        <a key={id} href={`#${id}`} className={chipClass(false)}>
+          {label}
+        </a>
+      ))}
+      {children}
+    </nav>
   );
 }
 
 /** Pergunta que abre e fecha (sem JavaScript, funciona em qualquer celular). */
 export function Faq({ q, children }: { q: string; children: ReactNode }) {
   return (
-    <details className="group rounded-lg border border-zinc-800 bg-zinc-900/60 px-4 py-3 open:border-zinc-700">
-      <summary className="cursor-pointer list-none font-semibold text-zinc-100 marker:hidden">
-        <span className="mr-2 inline-block text-amber-500 transition-transform group-open:rotate-90">›</span>
-        {q}
-      </summary>
-      <div className="mt-2 flex flex-col gap-2 text-sm leading-relaxed text-zinc-300">{children}</div>
-    </details>
+    <Disclosure title={<span className="text-base">{q}</span>}>
+      <div className="flex max-w-prose flex-col gap-2">{children}</div>
+    </Disclosure>
   );
 }
 
 /** Passo numerado. */
 export function Steps({ children }: { children: ReactNode }) {
   return (
-    <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-relaxed text-zinc-300 marker:font-bold marker:text-amber-500">
+    <ol className="flex list-decimal flex-col gap-2 pl-5 text-base leading-relaxed text-zinc-300 marker:font-bold marker:text-amber-300">
       {children}
     </ol>
   );
@@ -42,16 +54,17 @@ export function Steps({ children }: { children: ReactNode }) {
 
 export function Tip({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-lg border border-amber-700/50 bg-amber-500/5 px-3 py-2 text-sm text-zinc-300">
-      {children}
-    </p>
+    <div className="flex items-start gap-3 rounded-controle border border-azul/60 bg-zinc-900 px-4 py-3 text-sm text-zinc-100">
+      <Icon name="info" className="size-5 text-azul-hi" />
+      <p className="min-w-0">{children}</p>
+    </div>
   );
 }
 
 /** Como achar o SteamID64: usado na Ajuda e no Bem-vindo. */
 export function SteamIdGuide() {
   return (
-    <div className="flex flex-col gap-3 text-sm text-zinc-300">
+    <div className="flex flex-col gap-3 text-zinc-300">
       <p>
         O SteamID64 é um número de <strong>17 dígitos</strong> que começa com <code className="text-amber-300">7656</code>.
         Ele é público (qualquer um vê no seu perfil da Steam) e é o que o servidor usa para saber que é você. Sem ele o

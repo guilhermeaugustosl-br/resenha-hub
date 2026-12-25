@@ -143,3 +143,9 @@ export function MoreLink({ className = "", children, ...props }: ComponentProps<
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-cartao border border-dashed border-zinc-700 px-4 py-8 text-center text-sm text-zinc-300">{children}</p>;
 }
+
+/** Quadro de lista: um `<li>` por linha, com divisória. */
+export const LIST = "painel divide-y divide-zinc-700";
+
+/** Link no meio de um texto. */
+export const LINK = "text-amber-300 underline underline-offset-2 hover:text-amber-200";

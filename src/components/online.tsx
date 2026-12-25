@@ -69,7 +69,7 @@ export function OnlineBadge({ meId }: { meId: string }) {
       className="flex items-center gap-1.5 text-zinc-400 hover:text-white"
       title="Quem está no site agora"
     >
-      <span className="size-2 rounded-full bg-emerald-400" aria-hidden />
+      <span className="size-2 rounded-full bg-ok" aria-hidden />
       <span className="tabular-nums">{online.size}</span>
       <span className="sr-only sm:not-sr-only">online</span>
     </Link>
@@ -85,15 +85,15 @@ export function OnlineList({
   const online = useOnline();
   const lista = nicks.filter((n) => online.has(n.id));
   if (online.size === 0)
-    return <p className="text-sm text-zinc-500">Conectando…</p>;
+    return <p className="text-sm text-zinc-300">Conectando…</p>;
   return (
-    <ul className="flex flex-col gap-1.5">
+    <ul className="painel divide-y divide-zinc-700">
       {lista.map((n) => (
         <li
           key={n.id}
-          className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-sm"
+          className="flex min-h-11 items-center gap-3 px-4 text-zinc-100"
         >
-          <span className="size-2 rounded-full bg-emerald-400" aria-hidden />
+          <span className="size-2 rounded-full bg-ok" aria-hidden />
           {n.nickname}
         </li>
       ))}
