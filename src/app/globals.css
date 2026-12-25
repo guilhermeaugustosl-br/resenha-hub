@@ -519,13 +519,15 @@ body:has(.chegada) > footer,
 }
 ::view-transition-group(topo),
 ::view-transition-group(menu),
+::view-transition-group(faixa),
 ::view-transition-group(recado) {
   z-index: 10;
 }
 ::view-transition-old(root),
 ::view-transition-new(root),
 ::view-transition-image-pair(topo),
-::view-transition-image-pair(menu) {
+::view-transition-image-pair(menu),
+::view-transition-image-pair(faixa) {
   animation-duration: 180ms;
 }
 ::view-transition-old(.troca),
@@ -1096,6 +1098,25 @@ html:has([data-barra-fixa]) {
 }
 html:has([data-barra-fixa]) body > footer {
   margin-bottom: 5rem;
+}
+
+/*
+ * Faixa do mix ao vivo: o card de "realizado", o foco do teclado e o fim da página param acima dela.
+ * Com a barra da Agenda (mudanças sem salvar) no mesmo lugar, a faixa dá a vez.
+ */
+html:has([data-faixa][data-aberto]):not(:has([data-barra-fixa])) {
+  --faixa: 5.5rem;
+  /* Celular estreito: o título da faixa ocupa duas linhas. */
+  @media (width < 23rem) {
+    --faixa: 7rem;
+  }
+  scroll-padding-bottom: calc(4.5rem + var(--faixa));
+  body > footer {
+    margin-bottom: var(--faixa);
+  }
+}
+html:has([data-barra-fixa]) [data-faixa] {
+  display: none;
 }
 
 /* Busca em tela cheia no celular: a página de trás não rola junto. */

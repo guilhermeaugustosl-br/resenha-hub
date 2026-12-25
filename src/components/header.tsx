@@ -8,6 +8,7 @@ import { MobileNav, type NavGroup, type NavItem } from "@/components/mobile-nav"
 import { ButtonLink } from "@/components/ui";
 import { NavLink } from "@/components/nav-link";
 import { NavMore } from "@/components/nav-more";
+import { FaixaDoMix } from "@/components/faixa-do-mix";
 import { GlobalSearch, SearchBarButton, SearchIconButton } from "@/components/global-search";
 import { OnlineBadge } from "@/components/online";
 import { HelpMenu } from "@/components/help-menu";
@@ -134,6 +135,7 @@ export async function Header() {
         )}
       </header>
       {me && <GlobalSearch role={me.role} />}
+      {me && <FaixaDoMix meId={me.id} />}
       {me && (
         <MobileNav
           main={[{ href: "/", label: "Início" }, lobbies, agenda, rankingItem]}
