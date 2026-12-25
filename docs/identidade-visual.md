@@ -103,6 +103,8 @@ A base de todas as telas.
 - `<ChipLink>` ou `chipClass` dentro de `CHIP_ROW`: escolher uma opção entre várias.
 - `<Disclosure>`: explicação longa e ferramenta de pouco uso, fechadas por padrão.
 - Sem dado é `<Dash>`, nunca zero.
+- Imagem do resultado (`src/app/partidas/[id]/result-image.ts`): canvas de 1080 px que lê as cores e as fontes
+  do `globals.css`. Vencedor primeiro e em verde; só entra Rating e MVP oficial. Dados em `src/lib/share-result.ts`.
 
 Navegação: no celular, barra fixa embaixo (`src/components/mobile-nav.tsx`) com Início, Lobbies,
 Agenda, Ranking e "Mais" (gaveta com o resto, por assunto, e o Sair). No computador, menu no topo com cinco links e
