@@ -79,6 +79,14 @@ export function defaultDay(now: Date = new Date()): string {
   return hour >= AGENDA.lastHour ? addDays(day, 1) : day;
 }
 
+/**
+ * Endereço de um dia. Hoje fica sem data, para a página aberta não envelhecer; depois das
+ * 23h `/agenda` já abre em amanhã, então hoje precisa dizer o dia.
+ */
+export function agendaHref(day: string, now: Date = new Date()): string {
+  return day === brNow(now).day && day === defaultDay(now) ? "/agenda" : `/agenda?dia=${day}`;
+}
+
 /** Hoje, amanhã ou um dos últimos AGENDA.historyDays dias (só consulta). */
 export function isViewableDay(day: string, now: Date = new Date()): boolean {
   if (!isDay(day)) return false;

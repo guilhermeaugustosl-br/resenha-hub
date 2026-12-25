@@ -1,6 +1,6 @@
 import { devices, expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { addDays, brNow, weekOf } from "../src/lib/agenda";
+import { addDays, agendaHref, brNow, weekOf } from "../src/lib/agenda";
 import { E2E_PASSWORD } from "./support/db.mjs";
 import { login, players } from "./support/flow";
 
@@ -256,7 +256,7 @@ test("semana: escolhe o dia, troca de semana e mostra o movimento de cada dia, n
     const p = await login(browser, bala);
     await p.setViewportSize({ width: 375, height: 800 });
     const faixa = p.getByRole("navigation", { name: "Semana" });
-    const dia = (d: string) => faixa.locator(`ul a[href="${d === hoje ? "/agenda" : `/agenda?dia=${d}`}"]`);
+    const dia = (d: string) => faixa.locator(`ul a[href="${agendaHref(d)}"]`);
     // Depois das 23h a Agenda abre em amanhã: escolhe o dia pelo endereço.
     await p.goto(`/agenda?dia=${hoje}`);
     await expect(p.getByRole("heading", { name: "Mix hoje" })).toBeVisible();
@@ -295,7 +295,7 @@ test("semana: escolhe o dia, troca de semana e mostra o movimento de cada dia, n
       expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), `sobra em ${width}`).toBeLessThanOrEqual(0);
     }
     await faixa.getByRole("link", { name: "Hoje", exact: true }).click();
-    await expect(p).toHaveURL(/\/agenda$/);
+    await expect(p.getByRole("heading", { name: "Mix hoje" })).toBeVisible();
 
     // O histórico tem fim: não dá para voltar além dele.
     await p.goto(`/agenda?dia=${addDays(hoje, -30)}`);

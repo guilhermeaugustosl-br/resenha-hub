@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { FUNDOS, clipeDaCena, fundoDoMapa, temClipe } from "./fundos";
+import { createPortal, flushSync } from "react-dom";
+import { FUNDOS, clipeDaCena, fundoDoMapa } from "./fundos";
 
 /** Tempo de cada cenário, e quanto antes da troca o próximo é baixado. */
 const TROCA = 6_000;
 const ANTES = 3_000;
-/** Quanto a troca espera um clipe começar antes de usar a foto da cena. */
-const PACIENCIA = 1_500;
+/** Quanto a troca espera um clipe começar antes de usar a foto. O da chegada tem mais folga: o primeiro quadro já está na tela. */
+const PACIENCIA = 3_000;
+const PACIENCIA_CHEGADA = 10_000;
 
 type Cena = { mapa: string; clipe?: string; entrou: boolean };
 type Conexao = { saveData?: boolean; effectiveType?: string };
@@ -24,20 +25,33 @@ const parado = () =>
 const redeBoa = () => (conexao()?.effectiveType ?? "4g") === "4g";
 
 /** Foto: pronta para pintar. Clipe: já tocando. */
-async function pronta(el: HTMLImageElement | HTMLVideoElement | null) {
+async function pronta(el: HTMLImageElement | HTMLVideoElement | null, paciencia: number) {
   if (!el) return false;
+  el.dataset.vez = "sim";
   const inicio = el instanceof HTMLVideoElement ? el.play() : el.decode();
   const limite = new Promise<boolean>((fim) => {
-    if (el instanceof HTMLVideoElement) setTimeout(() => fim(false), PACIENCIA);
+    if (el instanceof HTMLVideoElement) setTimeout(() => fim(false), paciencia);
   });
   return Promise.race([inicio.then(() => true, () => false), limite]);
 }
 
+/** O iPhone só baixa o clipe quando mandam tocar: toca escondido, e volta ao começo para esperar a vez. */
+function aquece(video: HTMLVideoElement) {
+  video.play().then(
+    () => {
+      if (video.dataset.vez) return;
+      video.pause();
+      video.currentTime = 0;
+    },
+    () => {},
+  );
+}
+
 /**
- * Mapas e cenas de jogo atrás da lista de lobbies, trocando sozinhos. É decoração: não indica o mapa de
+ * Voos pelos mapas e cenas de jogo atrás da lista de lobbies e da sala, trocando sozinhos. É decoração: não indica o mapa de
  * nenhum lobby. O primeiro já vem do servidor, no fundo do body (`.ambiente`, globals.css); os
  * seguintes entram por cima dele. São no máximo duas cenas na página, e só a próxima é baixada.
- * Cena de jogo é um clipe mudo; se ele não tocar (iPhone com pouca bateria, rede ruim), vale a foto.
+ * Cada cena é um clipe mudo; se ele não tocar (iPhone com pouca bateria, rede ruim), vale a foto.
  */
 export function FundoMapas({ inicio }: { inicio: number }) {
   // Fica com o valor da chegada: a lista se atualiza sozinha e não pode trocar o cenário junto.
@@ -46,9 +60,11 @@ export function FundoMapas({ inicio }: { inicio: number }) {
   const proxima = useRef<HTMLImageElement & HTMLVideoElement>(null);
 
   useEffect(() => {
-    let vez = primeiro;
+    // A primeira cena é a que já está na tela, agora em movimento.
+    let vez = primeiro - 1;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let vivo = true;
+    let chegada = true;
     let clipes = redeBoa();
 
     const espera = (fn: () => void, ms: number) => {
@@ -58,20 +74,24 @@ export function FundoMapas({ inicio }: { inicio: number }) {
     const prepara = () => {
       vez = (vez + 1) % FUNDOS.length;
       const mapa = FUNDOS[vez];
-      const clipe = clipes && temClipe(mapa) ? clipeDaCena(mapa, matchMedia(fundoDoMapa(mapa).telaEmPe).matches) : undefined;
-      setCenas((c) => [...c.filter((x) => x.entrou).slice(-1), { mapa, clipe, entrou: false }]);
+      const clipe = clipes ? clipeDaCena(mapa, matchMedia(fundoDoMapa(mapa).telaEmPe).matches) : undefined;
+      // Na hora, e não no próximo desenho: o vídeo precisa existir para tocar na linha de baixo.
+      flushSync(() => setCenas((c) => [...c.filter((x) => x.entrou).slice(-1), { mapa, clipe, entrou: false }]));
+      if (chegada) return void mostra();
+      if (proxima.current instanceof HTMLVideoElement) aquece(proxima.current);
       espera(mostra, ANTES);
     };
     const mostra = async () => {
       // Só troca com a cena pronta. Se a foto falhou, tenta a seguinte e fica na atual.
       const el = proxima.current;
-      const ok = await pronta(el);
+      const ok = await pronta(el, chegada ? PACIENCIA_CHEGADA : PACIENCIA);
+      chegada = false;
       if (!vivo || document.hidden) return;
       if (!ok && el instanceof HTMLVideoElement) {
         // Se um clipe não tocou, os outros também não vão: o resto da visita segue com as fotos.
         clipes = false;
         setCenas((c) => c.map((x) => (x.entrou ? x : { ...x, clipe: undefined })));
-        espera(mostra, PACIENCIA);
+        espera(mostra, 1_000);
         return;
       }
       if (ok) setCenas((c) => c.map((x) => ({ ...x, entrou: true })));
@@ -80,7 +100,7 @@ export function FundoMapas({ inicio }: { inicio: number }) {
     // Aba escondida ou menos movimento: para tudo. Na volta, o cenário atual ganha o tempo inteiro.
     const liga = () => {
       clearTimeout(timer);
-      if (!document.hidden && !parado()) espera(proxima.current ? mostra : prepara, TROCA - ANTES);
+      if (!document.hidden && !parado()) espera(proxima.current ? mostra : prepara, chegada ? 0 : TROCA - ANTES);
     };
 
     const menos = matchMedia("(prefers-reduced-motion: reduce)");
@@ -95,7 +115,7 @@ export function FundoMapas({ inicio }: { inicio: number }) {
     };
   }, [primeiro]);
 
-  const base = fundoDoMapa(FUNDOS[primeiro]);
+  const base = fundoDoMapa(`${FUNDOS[primeiro]}-inicio`);
   return (
     <>
       <style>{`body:has(.ambiente)::after{--ambiente:url(${base.largo})}@media ${base.telaEmPe}{body:has(.ambiente)::after{--ambiente:url(${base.emPe})}}`}</style>
