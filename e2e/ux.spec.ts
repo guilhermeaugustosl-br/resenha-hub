@@ -60,6 +60,8 @@ const slowMotion = (page: Page) =>
 test("celular: tudo que se toca tem 44 px e as entradas são rápidas", async ({ browser }) => {
   const page = await open(browser, devices["Pixel 7"]);
   const lobby = await createLobby(page, "bo1");
+  // O card de "Lobby criado" cobre um pedaço da página por alguns segundos.
+  await page.getByTestId("recado").getByRole("button", { name: "Fechar" }).click();
   for (const path of [...PAGES, lobby]) {
     await page.goto(path);
     await expect(page.locator("main h1").first()).toBeVisible();
@@ -153,4 +155,58 @@ test("perfil: erro não apaga o que a pessoa digitou, e o colado sai limpo", asy
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByText(/salv|atualizad/i).first()).toBeVisible();
   await page.context().close();
+});
+
+test("card de realizado: sair, entrar, cancelar, trocar de página e sair da conta", async ({ browser }) => {
+  for (const opts of [devices["Pixel 7"], { viewport: { width: 1280, height: 720 } }]) {
+    const page = await open(browser, opts);
+    const card = page.getByTestId("recado");
+    await createLobby(page, "bo1");
+    // Depois de um redirect.
+    await expect(card).toContainText("Lobby criado");
+    await page.getByRole("button", { name: "Sair do lobby" }).click();
+    await expect(card).toContainText("Você saiu do lobby");
+    // Fica acima do menu do celular e dentro da tela.
+    await page.waitForTimeout(400);
+    const box = (await card.boundingBox())!;
+    const { width, height } = page.viewportSize()!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    const menu = page.locator("nav").filter({ has: page.getByRole("button", { name: "Mais" }) }).last();
+    if (width < 768) expect(box.y + box.height).toBeLessThanOrEqual((await menu.boundingBox())!.y);
+    // Recarregar não repete.
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Entrar no lobby" })).toBeVisible();
+    await expect(card).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Entrar no lobby" }).click();
+    await expect(card).toContainText("Você está no lobby");
+    await card.getByRole("button", { name: "Fechar" }).click();
+    await expect(card).toBeHidden();
+
+    await page.getByRole("button", { name: "Cancelar este lobby" }).click();
+    // Pergunta antes, e "Voltar" não cancela nada.
+    await page.getByRole("dialog", { name: "Cancelar este lobby?" }).getByRole("button", { name: "Voltar" }).click();
+    await expect(page.getByRole("dialog", { name: "Cancelar este lobby?" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Sair do lobby" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar este lobby" }).click();
+
+    await page.getByRole("button", { name: "Sim, cancelar" }).click();
+    await expect(card).toContainText("Lobby cancelado");
+    await expect(page.getByRole("heading", { name: "Este lobby foi cancelado" })).toBeVisible();
+    await expect(page.getByText("Vaga livre")).toHaveCount(0);
+    // Continua na tela ao trocar de página, e some sozinho.
+    await page.getByRole("link", { name: "Ver outros lobbies" }).click();
+    await page.waitForURL("/lobbies");
+    await expect(card).toBeVisible();
+    await page.mouse.move(5, 300);
+    await expect(card).toBeHidden({ timeout: 7000 });
+    if (width >= 768) {
+      await page.getByRole("button", { name: "Sair", exact: true }).click();
+      await page.waitForURL("/login");
+      await expect(card).toContainText("Você saiu da conta");
+    }
+    await page.context().close();
+  }
 });

@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { endOnServer } from "@/lib/server-control";
@@ -32,6 +32,7 @@ import { slotVoterIds } from "@/lib/agenda-db";
 import { notifyAllMembersTx, notifyManyTx } from "@/lib/notifications-db";
 import { gatherOnTs, splitTeamsOnTs } from "@/lib/teamspeak-hooks";
 import { startRematchTx } from "@/lib/rematch-db";
+import { recado, recadoErro } from "@/lib/recado";
 import { finishMatchTx, saveMapScoreTx } from "@/lib/result-db";
 import {
   drawMapsTx,
@@ -117,6 +118,7 @@ export async function createLobby(
   });
   revalidatePath("/lobbies");
   revalidatePath("/agenda");
+  await recado("Lobby criado");
   redirect(`/lobbies/${lobbyId}`);
 }
 
@@ -128,6 +130,7 @@ export async function startRematch(_prev: FormState, form: FormData): Promise<Fo
   const r = await startRematchTx(getDb() as AnyDb, id, me);
   if (!r.ok) return { error: r.error };
   revalidatePath("/lobbies");
+  await recado("Lobby novo aberto");
   redirect(`/lobbies/${r.lobbyId}`);
 }
 
@@ -140,7 +143,17 @@ export async function joinLobby(form: FormData): Promise<void> {
     revalidatePath(`/lobbies/${id}`);
     return;
   }
-  await joinLobbyTx(getDb() as AnyDb, id, me.id);
+  const db = getDb();
+  if (await joinLobbyTx(db as AnyDb, id, me.id)) {
+    const lp = schema.lobbyPlayers;
+    const [row] = await db
+      .select({ waitlist: lp.waitlist })
+      .from(lp)
+      .where(and(eq(lp.lobbyId, id), eq(lp.playerId, me.id)))
+      .limit(1);
+    if (row?.waitlist) await recado("Você está na fila", { texto: "Se alguém sair, você sobe sozinho.", tom: "neutro" });
+    else await recado("Você está no lobby");
+  } else await recadoErro("Você já estava no lobby ou ele não aceita mais entrada.");
   revalidatePath(`/lobbies/${id}`);
 }
 
@@ -148,7 +161,8 @@ export async function leaveLobby(form: FormData): Promise<void> {
   const me = await requirePlayer();
   const id = idFrom(form);
   if (!id) return;
-  await leaveLobbyTx(getDb() as AnyDb, id, me.id);
+  if (await leaveLobbyTx(getDb() as AnyDb, id, me.id)) await recado("Você saiu do lobby", { tom: "neutro" });
+  else await recadoErro("Você já não estava no lobby ou ele não aceita mais mudança.");
   revalidatePath(`/lobbies/${id}`);
 }
 
@@ -159,7 +173,7 @@ export async function kickFromLobby(form: FormData): Promise<void> {
   if (!id || !playerId) return;
   const me = await requireLobbyManager(id);
   if (!me) return;
-  await withAuditTx(
+  const removed = await withAuditTx(
     getDb() as AnyDb,
     async (tx) => {
       const left = await leaveLobbyTx(tx, id, playerId);
@@ -176,6 +190,8 @@ export async function kickFromLobby(form: FormData): Promise<void> {
         data: { playerId },
       },
   );
+  if (removed) await recado("Jogador removido", { tom: "neutro" });
+  else await recadoErro("Esse jogador já não estava no lobby.");
   revalidatePath(`/lobbies/${id}`);
 }
 
@@ -206,22 +222,35 @@ export async function cancelLobby(form: FormData): Promise<void> {
       console.info(`[matchzy] lobby ${id} cancelado: ${await endOnServer(serverId, released.serverMatchId)}`);
     });
   }
-  if (done) gatherOnTs(id);
+  if (done) {
+    gatherOnTs(id);
+    await recado("Lobby cancelado", { tom: "neutro" });
+  } else await recadoErro("Este lobby já tinha acabado.");
   revalidatePath(`/lobbies/${id}`);
   revalidatePath("/lobbies");
 }
 
 // ---------- Etapa 3: montar times ----------
 
-type TeamResult = { ok: boolean };
+type TeamResult = { ok: true } | { ok: false; error: string };
 
 async function teamAction(
   form: FormData,
   run: (id: string) => Promise<TeamResult>,
-  audit?: string,
-  data?: Record<string, unknown>,
-  onlyOwner = false,
-  onOk?: (id: string) => void,
+  {
+    audit,
+    data,
+    onlyOwner,
+    onOk,
+    feito,
+  }: {
+    audit?: string;
+    data?: Record<string, unknown>;
+    onlyOwner?: boolean;
+    onOk?: (id: string) => void;
+    /** Título do card de "realizado". Sem ele, a mudança já aparece onde a pessoa tocou. */
+    feito?: string;
+  } = {},
 ) {
   await requirePlayer("organizer");
   const id = idFrom(form);
@@ -249,6 +278,8 @@ async function teamAction(
       data,
     });
   }
+  if (!r.ok) await recadoErro(r.error);
+  else if (feito) await recado(feito);
   revalidatePath(`/lobbies/${id}`);
 }
 
@@ -283,12 +314,13 @@ export async function makeTeams(_prev: FormState, form: FormData): Promise<FormS
       data: { captains: [c1, c2], mode },
     });
   }
+  if (r.ok) await recado(mode === "draft" ? "Draft começou" : "Times montados");
   revalidatePath(`/lobbies/${id}`);
   return r.ok ? { ok: mode === "draft" ? "Draft começou." : "Times montados." } : { error: r.error };
 }
 
 export async function reshuffleTeams(form: FormData): Promise<void> {
-  await teamAction(form, (id) => reshuffleTx(getDb() as AnyDb, id));
+  await teamAction(form, (id) => reshuffleTx(getDb() as AnyDb, id), { feito: "Times refeitos" });
 }
 
 export async function swapTeamPlayers(form: FormData): Promise<void> {
@@ -306,9 +338,7 @@ export async function setTeamCaptain(form: FormData): Promise<void> {
   await teamAction(
     form,
     (id) => setCaptainTx(getDb() as AnyDb, id, playerId),
-    "match.captain_set",
-    { playerId },
-    true,
+    { audit: "match.captain_set", data: { playerId }, onlyOwner: true },
   );
 }
 
@@ -316,10 +346,7 @@ export async function confirmTeams(form: FormData): Promise<void> {
   await teamAction(
     form,
     (id) => confirmTeamsTx(getDb() as AnyDb, id),
-    "match.teams_confirmed",
-    undefined,
-    false,
-    splitTeamsOnTs,
+    { audit: "match.teams_confirmed", onOk: splitTeamsOnTs, feito: "Times confirmados" },
   );
 }
 
@@ -327,7 +354,7 @@ export async function undoTeams(form: FormData): Promise<void> {
   await teamAction(
     form,
     (id) => undoBalancingTx(getDb() as AnyDb, id),
-    "match.teams_undone",
+    { audit: "match.teams_undone", feito: "Times desfeitos" },
   );
 }
 
@@ -341,7 +368,7 @@ export async function vetoMove(form: FormData): Promise<void> {
   const sideRaw = String(form.get("side") ?? "");
   const side = sideRaw === "CT" || sideRaw === "T" ? sideRaw : undefined;
   // Só os dois capitães jogam (ninguém joga por eles; o timer cobre quem some).
-  await withAuditTx(
+  const r = await withAuditTx(
     getDb() as AnyDb,
     (tx) => vetoMoveTx(tx, id, { id: me.id }, { mapId, side }),
     (r) =>
@@ -353,6 +380,8 @@ export async function vetoMove(form: FormData): Promise<void> {
         entityId: id,
       },
   );
+  // Deu certo: o mapa já muda na tela. Só o que não passou precisa de recado.
+  if (!r.ok) await recadoErro(r.error);
   revalidatePath(`/lobbies/${id}`);
 }
 
@@ -360,7 +389,7 @@ export async function resetVeto(form: FormData): Promise<void> {
   await teamAction(
     form,
     (id) => resetVetoTx(getDb() as AnyDb, id),
-    "match.veto_reset",
+    { audit: "match.veto_reset", feito: "Veto recomeçado" },
   );
 }
 
@@ -371,7 +400,7 @@ export async function setVetoTimer(form: FormData): Promise<void> {
   await teamAction(
     form,
     (id) => setVetoTimerTx(getDb() as AnyDb, id, seconds),
-    "match.veto_timer",
+    { audit: "match.veto_timer", feito: "Tempo do veto salvo" },
   );
 }
 
@@ -379,7 +408,7 @@ export async function drawMatchMaps(form: FormData): Promise<void> {
   await teamAction(
     form,
     (id) => drawMapsTx(getDb() as AnyDb, id),
-    "match.maps_drawn",
+    { audit: "match.maps_drawn", feito: "Mapa sorteado" },
   );
 }
 
@@ -392,6 +421,7 @@ export async function saveMapScore(form: FormData): Promise<void> {
   if (!Number.isInteger(order)) return;
   await teamAction(form, (id) =>
     saveMapScoreTx(getDb() as AnyDb, id, order, a, b),
+    { feito: "Placar salvo" },
   );
 }
 
@@ -399,10 +429,7 @@ export async function finishMatch(form: FormData): Promise<void> {
   await teamAction(
     form,
     (id) => finishMatchTx(getDb() as AnyDb, id),
-    "match.finished",
-    undefined,
-    false,
-    gatherOnTs,
+    { audit: "match.finished", onOk: gatherOnTs, feito: "Partida encerrada" },
   );
   revalidatePath("/lobbies");
 }

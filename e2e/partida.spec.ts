@@ -367,6 +367,7 @@ test("fila de espera: quem não faz check-in sai, leva advertência e o 1º da f
   await test.step("organizador cancela o lobby", async () => {
     await org.goto(lobby);
     await org.getByRole("button", { name: "Cancelar este lobby" }).click();
+    await org.getByRole("button", { name: "Sim, cancelar" }).click();
     await expect(org.getByText(/^Cancelado/)).toBeVisible();
     await expect(org.getByRole("button", { name: "Estou pronto" })).toHaveCount(0);
     const r = pageOf(reserve.nick);
@@ -437,6 +438,7 @@ test("timer do veto: capitão some e o sistema bane sozinho", async () => {
 
   await test.step("organizador cancela o lobby", async () => {
     await org.getByRole("button", { name: "Cancelar este lobby" }).click();
+    await org.getByRole("button", { name: "Sim, cancelar" }).click();
     await expect(org.getByText(/^Cancelado/)).toBeVisible();
   });
 });

@@ -29,7 +29,7 @@ describe("movimento", () => {
 
   it("todo efeito tem saída para quem pede menos movimento", () => {
     const reduced = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join();
-    for (const name of ["chega", "enche", "carimbo", "nao", "sino", "cai-do-sino", "confirmado", "gaveta", "stagger", "rh-pop", "page-enter"])
+    for (const name of ["chega", "enche", "carimbo", "nao", "sino", "cai-do-sino", "confirmado", "gaveta", "recado", "stagger", "rh-pop", "page-enter"])
       expect(reduced, name).toContain(`.${name}`);
   });
 });

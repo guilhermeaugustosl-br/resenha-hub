@@ -753,6 +753,27 @@ body[data-stats-focus] [data-stats-row]:not([data-stats-active]) {
   }
 }
 
+/* Card de "realizado": sobe da borda de baixo, passa do ponto e assenta; sai mais rápido do que entrou. */
+@utility recado {
+  transition:
+    opacity 200ms,
+    transform 280ms var(--ease-mola),
+    display 280ms allow-discrete;
+  &:not([data-aberto]) {
+    display: none;
+    opacity: 0;
+    transform: translateY(1rem) scale(0.96);
+    transition:
+      opacity 160ms,
+      transform 180ms ease-in,
+      display 180ms allow-discrete;
+  }
+  @starting-style {
+    opacity: 0;
+    transform: translateY(3rem) scale(0.92);
+  }
+}
+
 dialog {
   opacity: 0;
   transform: translateY(8px) scale(0.96);
@@ -798,6 +819,7 @@ dialog {
   }
   .gaveta,
   .gaveta > [data-folha],
+  .recado,
   dialog,
   dialog::backdrop {
     transition: none !important;

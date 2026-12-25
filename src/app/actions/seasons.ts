@@ -7,6 +7,7 @@ import { withAuditTx } from "@/lib/audit";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
 import { closeSeasonTx, openSeasonTx } from "@/lib/seasons-db";
+import { recado } from "@/lib/recado";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,5 +55,6 @@ export async function closeSeason(form: FormData): Promise<void> {
   );
   if (!r.ok) back(r.error);
   revalidatePath("/temporadas");
+  await recado("Temporada encerrada");
   redirect(`/temporadas/${id}`);
 }

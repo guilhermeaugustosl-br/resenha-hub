@@ -26,6 +26,7 @@ import { canManageLobby, canPickCaptains, hasRole } from "@/lib/permissions";
 import { turnDeadline, type Action, type PlayMap } from "@/lib/veto";
 import { Checkin } from "./checkin";
 import { MakeTeams } from "./make-teams";
+import { ConfirmButton } from "./confirm-button";
 import { KickButton } from "./kick-button";
 import { ReportAbandon } from "./report-abandon";
 import { LiveRefresh } from "./live-refresh";
@@ -266,10 +267,9 @@ export default async function LobbyPage({
   const ts = await tsServer(db as AnyDb);
   const needsTs = !!ts && !!mine && editable && !(await tsLinkOf(db as AnyDb, me.id));
 
-  const slots = Array.from(
-    { length: l.maxPlayers },
-    (_, i) => confirmed.at(i) ?? null,
-  );
+  // Lobby cancelado não tem vaga para oferecer: mostra só quem estava nele.
+  const cancelled = l.status === "cancelled";
+  const slots = cancelled ? confirmed : Array.from({ length: l.maxPlayers }, (_, i) => confirmed.at(i) ?? null);
 
   return (
     <div className="ambiente flex flex-col gap-6">
@@ -307,6 +307,16 @@ export default async function LobbyPage({
           {l.status !== "cancelled" && <LobbySteps status={l.status} />}
         </div>
       </Panel>
+
+      {cancelled && (
+        <Panel className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <div className="flex-1">
+            <h2 className="text-xl font-bold">Este lobby foi cancelado</h2>
+            <p className="mt-1 text-sm text-zinc-300">Nada dele conta para RP nem ranking.</p>
+          </div>
+          <ButtonLink href="/lobbies">Ver outros lobbies</ButtonLink>
+        </Panel>
+      )}
 
       {rematch && (
         <Rematch
@@ -527,7 +537,7 @@ export default async function LobbyPage({
         />
       )}
 
-      {!match && (
+      {!match && slots.length > 0 && (
         <section>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="section-title text-xl">Jogadores</h2>
@@ -552,7 +562,7 @@ export default async function LobbyPage({
             {slots.map((p, i) => (
               <li
                 key={p?.playerId ?? `vaga-${i}`}
-                className={`flex min-h-16 min-w-0 items-center gap-3 border-b border-zinc-700/50 py-2 pr-2 pl-4 first:rounded-t-[0.9375rem] last:rounded-b-[0.9375rem] last:border-b-0 sm:first:rounded-tr-none sm:last:rounded-bl-none sm:odd:border-r sm:nth-2:rounded-tr-[0.9375rem] sm:nth-last-2:rounded-bl-[0.9375rem] sm:nth-last-2:border-b-0 ${
+                className={`flex min-h-16 min-w-0 items-center gap-3 border-b border-zinc-700/50 py-2 pr-2 pl-4 first:rounded-t-[0.9375rem] last:rounded-b-[0.9375rem] last:border-b-0 sm:first:rounded-tr-none sm:last:rounded-bl-none sm:last:odd:rounded-br-none sm:last:odd:rounded-bl-[0.9375rem] sm:odd:border-r sm:nth-2:rounded-tr-[0.9375rem] sm:nth-last-2:rounded-bl-[0.9375rem] sm:nth-last-2:border-b-0 ${
                   p?.playerId === me.id ? "bg-amber-500/10 pr-4" : ""
                 }`}
               >
@@ -647,12 +657,20 @@ export default async function LobbyPage({
       )}
 
       {canCancel && (
-        <form action={cancelLobby}>
-          <input type="hidden" name="id" value={id} />
-          <SubmitButton pending="Cancelando…" className={buttonClass("perigo")}>
+        <div>
+          <ConfirmButton
+            action={cancelLobby}
+            fields={{ id }}
+            title="Cancelar este lobby?"
+            text="Não dá para desfazer. Quem está nele recebe um aviso no sininho."
+            yes="Sim, cancelar"
+            pending="Cancelando…"
+            no="Voltar"
+            className={buttonClass("perigo")}
+          >
             Cancelar este lobby
-          </SubmitButton>
-        </form>
+          </ConfirmButton>
+        </div>
       )}
     </div>
   );
