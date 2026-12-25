@@ -45,7 +45,7 @@ test("todo cenário tem os dois recortes", () => {
 
 test("troca de cenário baixando só o próximo, sem mexer na página", async ({ browser }) => {
   for (const [opts, recorte] of [
-    [{ viewport: { width: 1920, height: 1080 } }, /^[a-z0-9]+\.webp$/],
+    [{ viewport: { width: 1920, height: 1080 } }, /^(?!.*-em-pe)[a-z0-9-]+\.webp$/],
     [devices["Pixel 7"], /-em-pe\.webp$/],
   ] as const) {
     const { page, baixados } = await open(browser, opts);
