@@ -34,28 +34,32 @@ export function maskEmail(email: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Freio de reenvio. O Supabase já limita (1 por minuto por e-mail e um teto por
-// hora no projeto), mas quem chama é o servidor do site, então também contamos
-// por e-mail e por IP de quem pede, como no login.
+// Freio de e-mails pedidos sem login (confirmação e troca de senha). O Supabase já
+// limita (1 por minuto por e-mail e um teto por hora no projeto), mas quem chama é
+// o servidor do site: sem contar por e-mail e por IP de quem pede, uma pessoa só
+// gastaria o teto de todos.
 
 export const RESEND_WINDOW_MIN = 15;
 const MAX_RESEND_PER_EMAIL = 3;
 const MAX_RESEND_PER_IP = 10;
 
-function resendKeys(email: string, ip: string | null) {
+export type EmailKind = "confirm" | "reset";
+
+function resendKeys(kind: EmailKind, email: string, ip: string | null) {
   return {
-    email: lookupHash(`confirm-email:${email.trim().toLowerCase()}`),
-    ip: ip ? lookupHash(`confirm-ip:${ip}`) : null,
+    email: lookupHash(`${kind}-email:${email.trim().toLowerCase()}`),
+    ip: ip ? lookupHash(`${kind}-ip:${ip}`) : null,
   };
 }
 
-/** Pode mandar mais um e-mail de confirmação agora? Se sim, já conta este. */
+/** Pode mandar mais um e-mail deste tipo agora? Se sim, já conta este. */
 export async function takeResendSlot(
   db: AnyDb,
   email: string,
   ip: string | null,
+  kind: EmailKind = "confirm",
 ): Promise<boolean> {
-  const k = resendKeys(email, ip);
+  const k = resendKeys(kind, email, ip);
   const la = schema.loginAttempts;
   const keys = k.ip ? [k.email, k.ip] : [k.email];
   const rows = await db

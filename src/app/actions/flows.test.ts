@@ -46,6 +46,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 
 const { redeemInvite, login, resendConfirmation } = await import("./auth");
+const { requestPasswordReset } = await import("./password");
 const { createInvite, revokeInvite, confirmEmailManually } = await import("./invites");
 const { setPlayerRole, purgeTestData, updatePlayer, deletePlayer } = await import("./admin");
 const { cancelLobby, kickFromLobby, createLobby, makeTeams, saveMapScore } = await import("./lobbies");
@@ -459,6 +460,18 @@ describe("cadastro com confirmação de e-mail ligada", () => {
     const blocked = await resendConfirmation({}, form({ email: "novato@exemplo.com" }));
     expect(blocked.error).toMatch(/Espere 15 minutos/);
     expect(h.auth.state.sentConfirmations).toHaveLength(4); // cadastro + 3 reenvios
+  });
+
+  it("esqueci minha senha: mesma resposta com ou sem conta, e trava por e-mail", async () => {
+    const other = await requestPasswordReset({}, form({ email: "ninguem@exemplo.com" }));
+    expect(other.ok).toMatch(/Se esse e-mail tiver conta/);
+    for (let n = 0; n < 3; n++)
+      expect((await requestPasswordReset({}, form({ email: "gui@exemplo.com" }))).ok).toBe(other.ok);
+    const blocked = await requestPasswordReset({}, form({ email: "GUI@exemplo.com" }));
+    expect(blocked.error).toMatch(/Espere 15 minutos/);
+    expect(h.auth.state.sentResets).toHaveLength(4);
+    // O freio da troca de senha não gasta o da confirmação de cadastro.
+    expect((await resendConfirmation({}, form({ email: "gui@exemplo.com" }))).ok).toBeTruthy();
   });
 
   it("errou o e-mail: o mesmo convite refaz o cadastro na mesma conta, sem gastar outro", async () => {

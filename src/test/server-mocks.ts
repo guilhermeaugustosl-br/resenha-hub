@@ -40,6 +40,8 @@ export function fakeAuth(client: () => PGlite) {
     sentConfirmations: [] as { email: string; redirectTo?: string }[],
     /** E-mails de convite "enviados" (pedido de acesso aprovado). */
     sentInvites: [] as { email: string; redirectTo?: string }[],
+    /** Links de troca de senha pedidos ao Supabase. */
+    sentResets: [] as string[],
     failInvite: null as null | { status: number; message: string },
     failResend: null as null | { status: number; message: string },
   };
@@ -136,6 +138,10 @@ export function fakeAuth(client: () => PGlite) {
           const u = users.get(email);
           // Como o Supabase: responde ok sempre, só manda para conta não confirmada.
           if (u && !u.confirmed) state.sentConfirmations.push({ email, redirectTo: options?.emailRedirectTo });
+          return { data: {}, error: null };
+        },
+        async resetPasswordForEmail(email: string) {
+          state.sentResets.push(email);
           return { data: {}, error: null };
         },
         async signOut() {

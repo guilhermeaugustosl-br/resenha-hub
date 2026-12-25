@@ -1,6 +1,11 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getDb } from "@/db";
+import { RESEND_WINDOW_MIN, takeResendSlot } from "@/lib/email-confirmation";
+import type { AnyDb } from "@/lib/lobby-db";
+import { clientIp } from "@/lib/login-limit";
 import { siteOrigin } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fieldErrors, forgotPasswordSchema, newPasswordSchema } from "@/lib/validation";
@@ -12,8 +17,8 @@ const SENT =
 
 /**
  * Manda o link de troca de senha. A resposta é sempre a mesma, exista a conta
- * ou não, para não revelar quem tem cadastro. O próprio Supabase limita
- * quantos e-mails saem por hora.
+ * ou não, para não revelar quem tem cadastro. Freio por e-mail e por IP: o
+ * limite do Supabase é um só para o site inteiro.
  */
 export async function requestPasswordReset(
   _prev: FormState,
@@ -21,6 +26,20 @@ export async function requestPasswordReset(
 ): Promise<FormState> {
   const parsed = forgotPasswordSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { fields: fieldErrors(parsed.error) };
+
+  const allowed = await takeResendSlot(
+    getDb() as AnyDb,
+    parsed.data.email,
+    clientIp(await headers()),
+    "reset",
+  ).catch((e) => {
+    console.error("takeResendSlot", e);
+    return true;
+  });
+  if (!allowed)
+    return {
+      error: `Você já pediu vários links. Espere ${RESEND_WINDOW_MIN} minutos e confira o spam antes de pedir outro.`,
+    };
 
   const supabase = await createSupabaseServerClient();
   const redirectTo = `${await siteOrigin()}/auth/confirm?next=/redefinir-senha`;
