@@ -16,7 +16,7 @@ const parado = () =>
   (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
 /**
- * Cenários de mapa atrás da lista de lobbies, trocando sozinhos. É decoração: não indica o mapa de
+ * Mapas e cenas de jogo atrás da lista de lobbies, trocando sozinhos. É decoração: não indica o mapa de
  * nenhum lobby. O primeiro já vem do servidor, no fundo do body (`.ambiente`, globals.css); os
  * seguintes entram por cima dele. São no máximo duas imagens na página, e só a próxima é baixada.
  */
