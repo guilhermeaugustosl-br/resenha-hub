@@ -5,10 +5,11 @@
  * Avisos de jogadores sem conta (jogadores de teste) ou fora da comunidade
  * não são gravados.
  */
-import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, ne, notInArray, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { playerAchievements } from "./achievements-db";
 import type { AnyDb } from "./lobby-db";
+import { isActiveMember } from "./members";
 import {
   achievementText,
   KEEP_DAYS,
@@ -26,7 +27,7 @@ export async function notifyTx(tx: AnyDb, items: NewNotification[]): Promise<num
   const ok = await tx
     .select({ id: p.id })
     .from(p)
-    .where(and(inArray(p.id, ids), isNotNull(p.userId), eq(p.status, "active"), eq(p.isTest, false)));
+    .where(and(inArray(p.id, ids), isActiveMember()));
   const allowed = new Set(ok.map((r) => r.id));
   const rows = items
     .filter((i) => allowed.has(i.playerId))
@@ -57,12 +58,7 @@ export async function notifyAllMembersTx(tx: AnyDb, except: string | string[], t
     .select({ id: p.id })
     .from(p)
     .where(
-      and(
-        ex.length === 1 ? ne(p.id, ex[0]) : notInArray(p.id, ex),
-        isNotNull(p.userId),
-        eq(p.status, "active"),
-        eq(p.isTest, false),
-      ),
+      and(ex.length === 1 ? ne(p.id, ex[0]) : notInArray(p.id, ex), isActiveMember()),
     );
   return notifyManyTx(
     tx,

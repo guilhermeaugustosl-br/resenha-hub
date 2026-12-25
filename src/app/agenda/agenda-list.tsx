@@ -53,7 +53,7 @@ function HourRow({
   const label = `${h.hour}h`;
 
   return (
-    <li className={`painel p-3 ${h.iVoted ? "border-amber-700!" : ""}`}>
+    <li id={label} className={`painel scroll-mt-24 p-3 ${h.iVoted ? "border-amber-700!" : ""}`}>
       <div className={`flex items-center gap-3 ${closed ? "opacity-60" : ""}`}>
         <button
           type="button"
