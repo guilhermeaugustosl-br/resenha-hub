@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { toggleAgendaVote } from "@/app/actions/agenda";
 import { Icon } from "@/components/icons";
-import { Alert, Badge, ButtonLink } from "@/components/ui";
-import { slotLocalValue } from "@/lib/agenda";
+import { Alert, ButtonLink } from "@/components/ui";
+import { interestText, slotLocalValue } from "@/lib/agenda";
 import type { AgendaHour, AgendaVoter } from "@/lib/agenda-db";
+import { lobbyCta, LobbyState, myPlaceText } from "./lobby-state";
+import { MyDay } from "./my-day";
 
 function Avatar({ v }: { v: AgendaVoter }) {
   const cls = "size-7 rounded-full ring-2 ring-zinc-900";
@@ -19,15 +21,6 @@ function Avatar({ v }: { v: AgendaVoter }) {
     </span>
   );
 }
-
-const LOBBY_STATUS: Record<string, string> = {
-  open: "Lobby aberto",
-  full: "Lobby cheio",
-  balancing: "Montando times",
-  veto: "Veto de mapas",
-  live: "Em jogo",
-  finished: "Encerrado",
-};
 
 function HourRow({
   h,
@@ -51,6 +44,7 @@ function HourRow({
   const pct = Math.min(100, (h.count / min) * 100);
   const closed = !h.open;
   const label = `${h.hour}h`;
+  const place = h.lobby && myPlaceText(h.lobby);
 
   return (
     <li id={label} className={`painel scroll-mt-24 p-3 ${h.iVoted ? "border-amber-700!" : ""}`}>
@@ -79,11 +73,6 @@ function HourRow({
         >
           <span className="flex items-center gap-2">
             <span className="font-display text-2xl leading-none font-bold text-cream tabular-nums">{label}</span>
-            {reached && !h.lobby && (
-              <Badge tone="ok">Bateu {min}!</Badge>
-            )}
-            {closed && !h.lobby && <span className="text-meta text-zinc-400">fechado</span>}
-            {closed && h.count > 0 && !showNames && <span className="text-meta text-zinc-300 underline">ver registro</span>}
             <span className="ml-auto flex items-center gap-2">
               {h.voters.length > 0 && (
                 <span className="flex -space-x-2">
@@ -95,6 +84,7 @@ function HourRow({
               <span className={`font-display text-lg font-bold tabular-nums ${reached ? "text-ok" : "text-zinc-100"}`}>
                 {h.count}
                 <span className="text-sm text-zinc-400">/{min}</span>
+                <span className="sr-only"> marcaram. </span>
               </span>
             </span>
           </span>
@@ -105,6 +95,14 @@ function HourRow({
               }`}
               style={{ transform: `scaleX(${pct / 100})` }}
             />
+          </span>
+          <span className="flex gap-2 text-meta">
+            {closed ? (
+              <span className="text-zinc-400">Fechado</span>
+            ) : (
+              <span className={reached ? "font-semibold text-ok" : "text-zinc-300"}>{interestText(h.count)}</span>
+            )}
+            {closed && h.count > 0 && !showNames && <span className="text-zinc-300 underline">ver registro</span>}
           </span>
         </button>
       </div>
@@ -140,13 +138,14 @@ function HourRow({
       {h.lobby ? (
         <Link
           href={`/lobbies/${h.lobby.id}`}
-          className="mt-3 ml-14 flex min-h-11 items-center justify-between gap-2 rounded-controle border border-linha-campo bg-zinc-900 px-3 py-2 text-sm text-zinc-100 hover:border-amber-500"
+          className="mt-3 ml-14 flex min-h-11 items-center justify-between gap-3 rounded-controle border border-linha-campo bg-zinc-900 px-3 py-2 text-sm text-zinc-100 hover:border-amber-500"
         >
-          <span>
-            <strong>{LOBBY_STATUS[h.lobby.status] ?? "Lobby"}</strong> · {h.lobby.players}/{h.lobby.maxPlayers}
+          <span className="min-w-0">
+            <LobbyState lobby={h.lobby} />
+            {place && <span className="block text-meta text-zinc-300">{place}</span>}
           </span>
-          <span className="flex items-center gap-1 font-medium text-amber-300">
-            {h.lobby.status === "open" ? "Entrar" : "Ver"}
+          <span className="flex shrink-0 items-center gap-1 font-medium text-amber-300">
+            {lobbyCta(h.lobby)}
             <Icon name="seta" className="size-4" />
           </span>
         </Link>
@@ -163,19 +162,25 @@ function HourRow({
   );
 }
 
-/** Lista de horários estilo enquete: toque no círculo para marcar/desmarcar. */
+/**
+ * Agenda do dia: resumo pessoal e a lista de horários
+ * estilo enquete (toque no quadrado para marcar/desmarcar). Tudo lê
+ * o mesmo estado, então um toque atualiza os números juntos, antes do servidor.
+ */
 export function AgendaList({
   day,
   hours,
   meId,
   canOpenLobby,
   min,
+  past,
 }: {
   day: string;
   hours: AgendaHour[];
   meId: string;
   canOpenLobby: boolean;
   min: number;
+  past: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pendingHour, setPendingHour] = useState<number | null>(null);
@@ -203,10 +208,11 @@ export function AgendaList({
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {error && (
         <Alert kind="error">{error}</Alert>
       )}
+      <MyDay hours={optimistic} past={past} />
       <ul className="flex flex-col gap-2">
         {optimistic.map((h) => (
           <HourRow

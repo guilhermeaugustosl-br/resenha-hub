@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { chipClass } from "@/components/data";
+import { chipClass, Disclosure } from "@/components/data";
 import { PageHeader } from "@/components/page-header";
-import { Alert, buttonClass } from "@/components/ui";
+import { buttonClass } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import { addDays, AGENDA, brNow, dayLabel, defaultDay, isDay, isViewableDay, shareText } from "@/lib/agenda";
@@ -89,20 +89,14 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
         </nav>
       )}
 
-      {!past && (
-        <Alert kind="info">
-          <strong>Marcar não garante vaga.</strong> A vaga é de quem entra no lobby quando ele abrir. Quem marcou o
-          horário recebe aviso no sininho na hora. Na hora cheia o horário fecha e aparece o registro de quando cada
-          um marcou (toque no horário).
-        </Alert>
-      )}
-
       <AgendaList
+        key={day}
         day={day}
         hours={hours}
         meId={me.id}
         canOpenLobby={hasRole(me.role, "organizer")}
         min={AGENDA.minPlayers}
+        past={past}
       />
 
       {!past && (
@@ -121,6 +115,14 @@ export default async function AgendaPage({ searchParams }: PageProps<"/agenda">)
           Horário mais pedido: <span className="font-bold text-zinc-100">{best.hour}h</span> ({best.count}{" "}
           {best.count === 1 ? "pessoa" : "pessoas"})
         </p>
+      )}
+
+      {!past && (
+        <Disclosure title="Como funciona a Agenda">
+          O número de cada horário é de interessados, não de vagas. Quando o lobby abre, quem marcou recebe aviso no
+          sininho e precisa entrar para garantir a vaga. Na hora cheia o horário fecha e, tocando nele, aparece o
+          registro de quando cada um marcou.
+        </Disclosure>
       )}
     </div>
   );

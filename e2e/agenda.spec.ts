@@ -31,7 +31,7 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     await p.reload();
     await p.getByRole("button", { name: "Marcar 20h" }).click();
     await expect(p.getByRole("button", { name: "Desmarcar 20h" })).toBeEnabled();
-    await expect(p.getByText("Bateu 10!")).toBeVisible();
+    await expect(p.getByText("Mínimo atingido")).toBeVisible();
     // Jogador comum não abre lobby.
     await expect(p.getByRole("link", { name: /Abrir lobby/ })).toHaveCount(0);
 
@@ -51,7 +51,7 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     expect(n.title).toContain("das 20h");
     expect(n.body).toContain("não garante vaga");
     await p.goto(`/agenda?dia=${day}`);
-    await expect(p.getByRole("link", { name: /Lobby aberto · 0\/10/ })).toBeVisible();
+    await expect(p.getByRole("link", { name: /Lobby aberto · 0\/10 no lobby.*disputar sua vaga/ })).toBeVisible();
     await p.getByRole("link", { name: /Lobby aberto/ }).click();
     await expect(p.getByRole("button", { name: "Entrar no lobby" })).toBeVisible();
 
