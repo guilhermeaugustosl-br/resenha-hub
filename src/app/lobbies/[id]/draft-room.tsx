@@ -111,7 +111,7 @@ export function DraftRoom({
       phase={room.phase}
       aria-labelledby="draft-room"
       // As margens de rolagem deixam o foco do teclado longe do menu do topo e das barras de baixo.
-      className="relative isolate -mx-4 border-y border-zinc-700 px-3 py-5 sm:mx-0 sm:rounded-palco sm:border sm:px-6 sm:py-6 lg:mx-[calc(50%-min(50vw-1rem,40rem))] [&_:is(button,summary)]:scroll-mt-32 [&_:is(button,summary)]:scroll-mb-44"
+      className="relative isolate -mx-4 border-y border-zinc-700 px-3 py-5 sm:mx-0 sm:rounded-palco sm:border sm:px-6 sm:py-6 lg:mx-[calc(50%-min(50vw-1rem,40rem))] [&_:is(button,summary)]:scroll-mt-16 [&_:is(button,summary)]:scroll-mb-44"
     >
       <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden bg-zinc-950 sm:rounded-[inherit]">
         <span className="absolute inset-x-0 top-0 h-80 bg-[url(/maps/mirage.webp)] mask-b-from-20% bg-cover bg-center opacity-20" />

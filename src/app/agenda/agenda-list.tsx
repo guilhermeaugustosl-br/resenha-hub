@@ -124,7 +124,7 @@ export function AgendaList({
   return (
     <div className="flex flex-col gap-4">
       {error && (
-        <div ref={alert} className="scroll-mt-24">
+        <div ref={alert} className="scroll-mt-8">
           <Alert kind="error">{error}</Alert>
         </div>
       )}

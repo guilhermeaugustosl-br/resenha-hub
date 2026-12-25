@@ -189,7 +189,7 @@ export default async function ComunidadePage() {
         const passwords = s.links.filter((l) => l.kind === "password");
         const cards = s.links.filter((l) => l.kind === "video" || l.kind === "link");
         return (
-          <Panel key={s.id} id={s.id} className="scroll-mt-28">
+          <Panel key={s.id} id={s.id} className="scroll-mt-12">
             <header className="mb-5 flex items-start gap-3">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-controle bg-amber-500/15 text-amber-300">
                 {SECTION_ICONS[s.id]}
