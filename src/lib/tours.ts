@@ -196,9 +196,9 @@ export const TOURS: Tour[] = [
     min: "member",
     steps: [
       {
-        target: 'main nav[aria-label="Dia"]',
+        target: 'main nav[aria-label="Semana"]',
         title: "Escolha o dia",
-        text: "Hoje, amanhã ou os dias anteriores, para ver quem marcou.",
+        text: "Hoje e amanhã aceitam marcação. As barrinhas mostram o movimento, e os dias anteriores guardam quem marcou.",
       },
       {
         target: "main ul button[aria-pressed]:not([disabled])",

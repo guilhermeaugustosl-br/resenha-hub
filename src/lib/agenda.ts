@@ -79,12 +79,56 @@ export function defaultDay(now: Date = new Date()): string {
   return hour >= AGENDA.lastHour ? addDays(day, 1) : day;
 }
 
+/**
+ * Endereço de um dia. Hoje fica sem data, para a página aberta não envelhecer; depois das
+ * 23h `/agenda` já abre em amanhã, então hoje precisa dizer o dia.
+ */
+export function agendaHref(day: string, now: Date = new Date()): string {
+  return day === brNow(now).day && day === defaultDay(now) ? "/agenda" : `/agenda?dia=${day}`;
+}
+
 /** Hoje, amanhã ou um dos últimos AGENDA.historyDays dias (só consulta). */
 export function isViewableDay(day: string, now: Date = new Date()): boolean {
   if (!isDay(day)) return false;
   const today = brNow(now).day;
   return day <= addDays(today, 1) && day >= addDays(today, -AGENDA.historyDays);
 }
+
+/** Os sete dias da semana do dia dado, de segunda a domingo. */
+export function weekOf(day: string): string[] {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  const monday = addDays(day, -((weekday + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+/**
+ * Dia que abre ao ir para a semana anterior (-1) ou seguinte (1): o mesmo dia da
+ * semana, ou o mais perto dele que dá para ver. `null` quando não há nada para ver lá.
+ */
+export function weekJump(day: string, dir: -1 | 1, now: Date = new Date()): string | null {
+  const days = weekOf(addDays(day, 7 * dir)).filter((d) => isViewableDay(d, now));
+  if (!days.length) return null;
+  const same = addDays(day, 7 * dir);
+  if (days.includes(same)) return same;
+  return dir === 1 ? days[days.length - 1] : days[0];
+}
+
+/** "21 a 27 de dezembro" ou "28 de dezembro a 3 de janeiro". */
+export function weekLabel(days: string[]): string {
+  const [first, last] = [days[0], days[days.length - 1]];
+  const month = (d: string) => monthBR.format(new Date(`${d}T12:00:00Z`));
+  const from = month(first) === month(last) ? "" : ` de ${month(first)}`;
+  return `${Number(first.slice(8))}${from} a ${Number(last.slice(8))} de ${month(last)}`;
+}
+
+/** Movimento de um dia pelo horário mais cheio: 0 (ninguém), 1 (até 4), 2 (5 a 9) ou 3 (bateu o mínimo). */
+export function activityLevel(peak: number): 0 | 1 | 2 | 3 {
+  if (peak <= 0) return 0;
+  if (peak >= AGENDA.minPlayers) return 3;
+  return peak >= AGENDA.minPlayers / 2 ? 2 : 1;
+}
+
+const monthBR = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
 
 const voteTimeBR = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",

@@ -1,5 +1,6 @@
 import { devices, expect, test } from "@playwright/test";
 import postgres from "postgres";
+import { addDays, agendaHref, brNow, weekOf } from "../src/lib/agenda";
 import { E2E_PASSWORD } from "./support/db.mjs";
 import { login, players } from "./support/flow";
 
@@ -69,8 +70,7 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     await sql`insert into availability_votes (day, hour, player_id, created_at)
       values (${ontem}, 20, ${id(bala.nick)}, (${ontem}::date + time '18:30:15') at time zone 'America/Sao_Paulo'),
              (${ontem}, 20, ${id(resto[0].nick)}, (${ontem}::date + time '19:58:07') at time zone 'America/Sao_Paulo')`;
-    await p.goto("/agenda");
-    await p.getByRole("link", { name: "Anteriores" }).click();
+    await p.goto(`/agenda?dia=${ontem}`);
     await expect(p.getByRole("heading", { name: "Mix ontem" })).toBeVisible();
     await expect(p.getByRole("button", { name: "Desmarcar 20h" })).toBeDisabled();
     await p.getByRole("button", { name: /^20h/ }).click();
@@ -156,8 +156,7 @@ test("agenda: marcar todos, desmarcar todos e copiar para amanhã, no celular", 
 
 test("sem internet: a Agenda e o sininho avisam e a página continua no lugar", async ({ browser }) => {
   const p = await login(browser, players[1]);
-  await p.goto("/agenda");
-  await p.getByRole("link", { name: "Amanhã" }).click();
+  await p.goto(`/agenda?dia=${addDays(brNow().day, 1)}`);
   await expect(p.getByRole("heading", { name: "Mix amanhã" })).toBeVisible();
   await p.context().setOffline(true);
   await p.getByRole("button", { name: "Marcar 20h" }).click();
@@ -178,4 +177,77 @@ test("sem internet: a Agenda e o sininho avisam e a página continua no lugar", 
   await p.getByRole("button", { name: "Desmarcar 20h" }).click();
   await expect(p.getByRole("button", { name: "Marcar 20h" })).toBeEnabled();
   await p.context().close();
+});
+
+test("semana: escolhe o dia, troca de semana e mostra o movimento de cada dia, no celular", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const [org, bala, ...resto] = players;
+  const { day: hoje } = brNow();
+  const [ontem, amanha] = [addDays(hoje, -1), addDays(hoje, 1)];
+  const passada = addDays(hoje, -7);
+  try {
+    const ids = await sql`select id, nickname from players`;
+    const id = (nick: string) => ids.find((r) => r.nickname === nick)!.id;
+    await sql`delete from availability_votes`;
+    const vote = (day: string, hour: number, nicks: string[]) =>
+      Promise.all(nicks.map((n) => sql`insert into availability_votes (day, hour, player_id) values (${day}, ${hour}, ${id(n)})`));
+    await vote(amanha, 20, [org.nick, bala.nick, ...resto.slice(0, 8).map((r) => r.nick)]);
+    await vote(amanha, 21, [bala.nick]);
+    await vote(passada, 20, resto.slice(0, 6).map((r) => r.nick));
+
+    const p = await login(browser, bala);
+    await p.setViewportSize({ width: 375, height: 800 });
+    const faixa = p.getByRole("navigation", { name: "Semana" });
+    const dia = (d: string) => faixa.locator(`ul a[href="${agendaHref(d)}"]`);
+    // Depois das 23h a Agenda abre em amanhã: escolhe o dia pelo endereço.
+    await p.goto(`/agenda?dia=${hoje}`);
+    await expect(p.getByRole("heading", { name: "Mix hoje" })).toBeVisible();
+    await expect(faixa.locator('[aria-current="page"]')).toHaveAccessibleName(/^hoje \d+ de /);
+    // Só dá para abrir até amanhã: o resto da semana aparece trancado.
+    const abertos = weekOf(hoje).filter((d) => d <= amanha).length;
+    await expect(faixa.locator("ul a")).toHaveCount(abertos);
+    await expect(faixa.getByText("Abre para marcar no dia anterior")).toHaveCount(7 - abertos);
+
+    // No domingo, amanhã já é a semana seguinte.
+    const outraSemana = !weekOf(hoje).includes(amanha);
+    if (outraSemana) await faixa.getByRole("link", { name: "Próxima semana" }).click();
+    else {
+      await expect(faixa.getByRole("link", { name: "Próxima semana" })).toHaveCount(0);
+      await dia(amanha).focus();
+      await p.keyboard.press("Enter");
+    }
+    await expect(p.getByRole("heading", { name: "Mix amanhã" })).toBeVisible();
+    await expect(faixa.locator('[aria-current="page"]')).toHaveAccessibleName(/Horário mais cheio com 10 de 10\. Você marcou 2 horários\./);
+    if (outraSemana) await p.goto(`/agenda?dia=${hoje}`);
+
+    // Uma marcação minha aparece na faixa sem recarregar a página.
+    else {
+      await p.getByRole("button", { name: "Desmarcar 21h" }).click();
+      await expect(faixa.locator('[aria-current="page"]')).toHaveAccessibleName(/Você marcou 1 horário\./);
+      await dia(hoje).click();
+    }
+    await expect(p.getByRole("heading", { name: "Mix hoje" })).toBeVisible();
+
+    // Semana anterior: mesmo dia da semana, só consulta, e "Hoje" traz de volta.
+    await faixa.getByRole("link", { name: "Semana anterior" }).click();
+    await expect(faixa.locator('[aria-current="page"]')).toHaveAccessibleName(/Horário mais cheio com 6 de 10\.$/);
+    await expect(p.getByText("Só consulta: os horários já fecharam.")).toBeVisible();
+    for (const width of [320, 375, 768, 1280]) {
+      await p.setViewportSize({ width, height: 800 });
+      expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), `sobra em ${width}`).toBeLessThanOrEqual(0);
+    }
+    await faixa.getByRole("link", { name: "Hoje", exact: true }).click();
+    await expect(p.getByRole("heading", { name: "Mix hoje" })).toBeVisible();
+
+    // O histórico tem fim: não dá para voltar além dele.
+    await p.goto(`/agenda?dia=${addDays(hoje, -30)}`);
+    await expect(faixa.locator('[aria-current="page"]')).toBeVisible();
+    await expect(faixa.getByRole("link", { name: "Semana anterior" })).toHaveCount(0);
+    await p.goto(`/agenda?dia=${ontem}`);
+    await expect(p.getByRole("heading", { name: "Mix ontem" })).toBeVisible();
+    await p.context().close();
+  } finally {
+    await sql`delete from availability_votes`;
+    await sql.end();
+  }
 });

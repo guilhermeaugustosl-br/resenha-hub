@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  agendaHref,
+  activityLevel,
   addDays,
   agendaHours,
   brNow,
@@ -15,6 +17,9 @@ import {
   slotOf,
   slotStart,
   voteTimeLabel,
+  weekJump,
+  weekLabel,
+  weekOf,
 } from "./agenda";
 
 // 14/12/2026 10:00 em Brasília = 13:00 UTC.
@@ -69,6 +74,14 @@ describe("agenda", () => {
     expect(isViewableDay("lixo", manha)).toBe(false);
   });
 
+  it("endereço do dia: hoje fica sem data, menos depois das 23h, quando a Agenda abre em amanhã", () => {
+    expect(agendaHref("2026-12-14", manha)).toBe("/agenda");
+    expect(agendaHref("2026-12-15", manha)).toBe("/agenda?dia=2026-12-15");
+    const tarde = new Date("2026-12-15T02:10:00Z"); // 23h10 do dia 14
+    expect(defaultDay(tarde)).toBe("2026-12-15");
+    expect(agendaHref("2026-12-14", tarde)).toBe("/agenda?dia=2026-12-14");
+  });
+
   it("horário do voto em Brasília, com segundos", () => {
     // 22:58:07 UTC = 19:58:07 em Brasília.
     expect(voteTimeLabel(new Date("2026-12-14T22:58:07Z"))).toBe("14/12 às 19:58:07");
@@ -116,5 +129,34 @@ describe("textos e painel do organizador", () => {
     ];
     expect(organizerSlots(hours).map((x) => x.hour)).toEqual([16, 19, 20]);
     expect(hours.filter(needsLobby).map((x) => x.hour)).toEqual([19]);
+  });
+});
+
+describe("semana", () => {
+  // 14/12/2026 é segunda; 20/12 é domingo.
+  it("vai de segunda a domingo, inclusive na virada do ano", () => {
+    expect(weekOf("2026-12-14")[0]).toBe("2026-12-14");
+    expect(weekOf("2026-12-20")).toEqual(weekOf("2026-12-14"));
+    expect(weekOf("2027-01-01")).toEqual(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
+    expect(weekLabel(weekOf("2026-12-14"))).toBe("14 a 20 de dezembro");
+    expect(weekLabel(weekOf("2027-01-01"))).toBe("28 de dezembro a 3 de janeiro");
+  });
+
+  it("só troca para semana que tem dia para ver", () => {
+    expect(weekJump("2026-12-14", 1, manha)).toBeNull();
+    expect(weekJump("2026-12-14", -1, manha)).toBe("2026-12-07");
+    // No domingo, amanhã já é a outra semana.
+    const domingo = new Date("2026-12-20T13:00:00Z");
+    expect(weekJump("2026-12-20", 1, domingo)).toBe("2026-12-21");
+    expect(weekJump("2026-12-21", 1, domingo)).toBeNull();
+    // Fim do histórico (30 dias atrás é sábado, 14/11): para no dia mais antigo.
+    expect(weekJump("2026-11-17", -1, manha)).toBe("2026-11-14");
+    expect(weekJump("2026-11-14", -1, manha)).toBeNull();
+    // Voltando do passado, o mesmo dia da semana ainda não abriu: vai para o mais perto.
+    expect(weekJump("2026-12-10", 1, manha)).toBe("2026-12-15");
+  });
+
+  it("movimento do dia pelo horário mais cheio", () => {
+    expect([0, 1, 4, 5, 9, 10, 14].map(activityLevel)).toEqual([0, 1, 1, 2, 2, 3, 3]);
   });
 });
