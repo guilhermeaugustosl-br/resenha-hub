@@ -70,6 +70,8 @@ function StepOverlay({ tour, index, dir }: { tour: Tour; index: number; dir: 1 |
   const last = index === total - 1;
 
   const [phase, setPhase] = useState<"busca" | "alvo" | "centro">("busca");
+  // Já estava nesta página: o que não está na tela não vai aparecer sozinho.
+  const [settled] = useState(here);
   const target = useRef<HTMLElement | null>(null);
   const arrived = useRef(false);
   const dim = useRef<HTMLDivElement>(null);
@@ -106,7 +108,10 @@ function StepOverlay({ tour, index, dir }: { tour: Tour; index: number; dir: 1 |
         } else {
           const waited = performance.now() - since;
           const loading = !!document.querySelector("main .shimmer");
-          if (waited < (loading ? WAIT_LOADING_MS : WAIT_MS)) return;
+          // Passo opcional numa página pronta some na hora: esperar aqui, passo a
+          // passo, deixava a tela escura e sem balão, como se tivesse travado.
+          const wait = loading ? WAIT_LOADING_MS : settled && step.optional ? 0 : WAIT_MS;
+          if (waited < wait) return;
           // Passo opcional some; o primeiro não tem para onde voltar, então segue.
           if (step.optional) return moveTour(index === 0 ? 1 : dir);
           given = true;
@@ -146,7 +151,7 @@ function StepOverlay({ tour, index, dir }: { tour: Tour; index: number; dir: 1 |
       cancelAnimationFrame(frame);
       cancelAnimationFrame(start);
     };
-  }, [here, step, index, dir]);
+  }, [here, step, index, dir, settled]);
 
   // Passo de fazer: tocar no próprio alvo avança.
   useEffect(() => {
