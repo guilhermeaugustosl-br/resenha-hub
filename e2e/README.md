@@ -64,7 +64,7 @@ eval "$(bash e2e/support/realtime.sh)"
 npm run e2e -- draft-dois-capitaes agenda-tempo-real
 ```
 
-`e2e/agenda-tempo-real.spec.ts` usa a mesma montagem: votos e lobby
+`e2e/agenda-tempo-real.spec.ts` usa a mesma montagem: voto, marcar todos e lobby
 novo aparecem para quem está com a Agenda aberta, sem recarregar.
 
 ## Rodar na sua máquina

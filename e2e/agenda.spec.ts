@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 import postgres from "postgres";
+import { E2E_PASSWORD } from "./support/db.mjs";
 import { login, players } from "./support/flow";
 
 // Agenda de disponibilidade (substitui a enquete "Mix hj" do WhatsApp):
@@ -75,6 +76,62 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
   } finally {
     // Não deixa lobby aberto para os outros fluxos.
     await sql`update lobbies set status = 'cancelled' where scheduled_at is not null and status = 'open'`;
+    await sql`delete from availability_votes`;
+    await sql.end();
+  }
+});
+
+test("agenda: marcar todos e desmarcar todos, no celular", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const [, bala, cacau] = players;
+  try {
+    const [{ amanha }] = await sql`select ((now() at time zone 'America/Sao_Paulo')::date + 1)::text as amanha`;
+    const ids = await sql`select id, nickname from players`;
+    const id = (nick: string) => ids.find((r) => r.nickname === nick)!.id;
+    await sql`delete from availability_votes`;
+    const votes = async (nick: string) =>
+      (await sql`select hour from availability_votes where day = ${amanha} and player_id = ${id(nick)} order by hour`).map((r) => r.hour);
+    await sql`insert into availability_votes (day, hour, player_id) values (${amanha}, 20, ${id(cacau.nick)})`;
+
+    const p = await (await browser.newContext({ ...devices["Pixel 7"], locale: "pt-BR" })).newPage();
+    await p.goto("/login");
+    await p.getByLabel("E-mail", { exact: true }).fill(bala.email);
+    await p.getByLabel("Senha", { exact: true }).fill(E2E_PASSWORD);
+    await p.getByRole("button", { name: "Entrar" }).click();
+    await p.waitForURL((u) => u.pathname === "/");
+    await p.goto(`/agenda?dia=${amanha}`);
+    const resumo = p.getByRole("region", { name: "Meus horários" });
+
+    await expect(resumo.getByText("Você ainda não marcou nenhum horário.")).toBeVisible();
+
+    for (const hour of [15, 18, 20, 21]) await sql`insert into availability_votes (day, hour, player_id) values (${amanha}, ${hour}, ${id(bala.nick)})`;
+    await p.reload();
+    await expect(resumo.getByText("Você marcou 4 horários: 15h, 18h, 20h e 21h.")).toBeVisible();
+
+    // Marcar todos: pergunta antes, "Voltar" não muda nada e os já marcados ficam.
+    await resumo.getByRole("button", { name: "Marcar todos", exact: true }).click();
+    await expect(resumo.getByText("Marcar 16h, 17h, 19h, 22h e 23h?")).toBeVisible();
+    await resumo.getByRole("button", { name: "Voltar" }).click();
+    expect(await votes(bala.nick)).toHaveLength(4);
+    await resumo.getByRole("button", { name: "Marcar todos", exact: true }).click();
+    await resumo.getByRole("button", { name: "Sim, marcar" }).click();
+    await expect(resumo.getByText(/Você marcou 9 horários/)).toBeVisible();
+    await expect(p.getByRole("button", { name: /^Desmarcar \d+h$/ })).toHaveCount(9);
+    await expect.poll(() => votes(bala.nick)).toHaveLength(9);
+
+    // Desmarcar todos: só os meus.
+    await resumo.getByRole("button", { name: "Desmarcar todos" }).click();
+    await resumo.getByRole("button", { name: "Sim, desmarcar" }).click();
+    await expect(resumo.getByText("Você ainda não marcou nenhum horário.")).toBeVisible();
+    await expect.poll(() => votes(bala.nick)).toEqual([]);
+    expect(await votes(cacau.nick)).toEqual([20]);
+
+    // Nada sobra para o lado, do celular estreito ao computador.
+    for (const width of [320, 375, 412, 768, 1280]) {
+      await p.setViewportSize({ width, height: 800 });
+      expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), `sobra em ${width}`).toBeLessThanOrEqual(0);
+    }
+  } finally {
     await sql`delete from availability_votes`;
     await sql.end();
   }

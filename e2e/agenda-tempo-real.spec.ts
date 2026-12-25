@@ -6,7 +6,7 @@ import { login, players } from "./support/flow";
 // o que uma marca aparece para a outra sem recarregar.
 test.skip(!process.env.E2E_REALTIME_URL, "precisa do Realtime local: e2e/support/realtime.sh");
 
-test("agenda ao vivo: votos e lobby chegam sozinhos para quem está olhando", async ({ browser }) => {
+test("agenda ao vivo: voto, lote e lobby chegam sozinhos para quem está olhando", async ({ browser }) => {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   const [org, bala] = players;
   try {
@@ -27,16 +27,17 @@ test("agenda ao vivo: votos e lobby chegam sozinhos para quem está olhando", as
     await p.getByRole("button", { name: "Marcar 20h" }).click();
     await expect(row(20).getByText("Faltam 9 pessoas")).toBeVisible();
 
-    // Vários votos juntos viram poucas recargas.
     reloads = 0;
-    for (const { nick } of players.slice(2, 10))
-      await sql`insert into availability_votes (day, hour, player_id) select ${day}, 20, id from players where nickname = ${nick}`;
-    await expect(row(20).getByText("Falta 1 pessoa")).toBeVisible();
+    await p.getByRole("button", { name: "Marcar todos", exact: true }).click();
+    await p.getByRole("button", { name: "Sim, marcar" }).click();
+    await expect(row(23).getByText("Faltam 9 pessoas")).toBeVisible();
     await o.waitForTimeout(3000);
+    // Oito votos de uma vez não viram oito recargas.
     expect(reloads).toBeLessThanOrEqual(3);
 
-    await p.getByRole("button", { name: "Desmarcar 20h" }).click();
-    await expect(row(20).getByText("Faltam 2 pessoas")).toBeVisible();
+    await p.getByRole("button", { name: "Desmarcar todos" }).click();
+    await p.getByRole("button", { name: "Sim, desmarcar" }).click();
+    await expect(row(20).getByText("Ninguém marcou")).toBeVisible();
 
     // Lobby aberto por outra pessoa também aparece.
     await sql`insert into lobbies (created_by, scheduled_at)
