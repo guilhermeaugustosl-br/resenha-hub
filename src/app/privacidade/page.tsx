@@ -193,6 +193,10 @@ export default function PrivacyPage() {
             <B>Supabase</B>: banco de dados, login e armazenamento das fotos, com servidores em São Paulo.
           </li>
           <li>
+            <B>Cloudflare</B>: guarda as demos das partidas e a cópia de segurança diária do banco. A cópia sai do site
+            já criptografada, e a Cloudflare não consegue abrir. Os servidores podem ficar fora do Brasil.
+          </li>
+          <li>
             <B>Vercel</B>: hospedagem do site. Os acessos passam pelos servidores dela, que podem ficar fora do Brasil
             (transferência internacional permitida pelo art. 33 da LGPD, para executar o serviço).
           </li>
@@ -228,6 +232,10 @@ export default function PrivacyPage() {
           <li>
             <B>Pedidos de acesso:</B> apagados 90 dias depois da resposta do admin, ou junto com a conta se você a
             excluir. Quer que apague antes? É só pedir.
+          </li>
+          <li>
+            <B>Cópias de segurança:</B> cada uma é apagada depois de 30 dias. Um dado que você excluiu ainda fica
+            nelas, criptografado, até esse prazo acabar.
           </li>
           <li>
             <B>Avisos do sininho:</B> apagados depois de 30 dias.

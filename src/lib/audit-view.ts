@@ -47,6 +47,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "season.opened": "Abriu temporada",
   "season.closed": "Encerrou temporada",
   "settings.checkin_saved": "Mudou regras do check-in",
+  "backup.saved": "Guardou o backup do banco",
   "test.purged": "Apagou dados de teste",
   "community_link.created": "Adicionou link da comunidade",
   "community_link.updated": "Editou link da comunidade",
