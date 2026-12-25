@@ -61,7 +61,7 @@ export async function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur">
+      <header className="[view-transition-name:topo] sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 md:pb-1">
           <Link href="/" className="mr-auto" aria-label="RESENHA HUB, página inicial">
             <Logo />

@@ -41,7 +41,7 @@ export function RecadoCard({ recado }: { recado: Recado | null }) {
     // A região fica sempre na página: assim o leitor de tela anuncia quando o texto chega.
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 md:bottom-8"
+      className="[view-transition-name:recado] pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 md:bottom-8"
     >
       {atual && t && (
         <div

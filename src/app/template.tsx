@@ -1,4 +1,13 @@
-/** Recria a cada troca de página, então a animação de entrada roda sempre. */
+import { ViewTransition } from "react";
+
+/**
+ * Recria a cada troca de página, então a animação de entrada roda sempre. Onde o navegador sabe fazer, a página
+ * antiga sai para a esquerda enquanto a nova chega da direita. O voltar é do `back-button.tsx`. CSS em `troca`.
+ */
 export default function Template({ children }: { children: React.ReactNode }) {
-  return <div className="page-enter">{children}</div>;
+  return (
+    <ViewTransition enter="troca" exit="troca" default="none">
+      <div className="page-enter">{children}</div>
+    </ViewTransition>
+  );
 }
