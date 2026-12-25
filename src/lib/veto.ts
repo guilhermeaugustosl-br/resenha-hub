@@ -243,3 +243,11 @@ export function randomMove(
   if (step.kind === "side") return { side: randomInt(2) === 0 ? "CT" : "T" };
   return { mapId: state.available[randomInt(state.available.length)] };
 }
+
+/**
+ * Identifica a vez aberta: o começo dela muda a cada jogada e quando o veto
+ * recomeça. Vai junto com a jogada para o servidor saber de qual vez ela é.
+ */
+export function turnId(startedAt: Date | null): number {
+  return startedAt?.getTime() ?? 0;
+}

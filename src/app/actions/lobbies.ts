@@ -367,10 +367,12 @@ export async function vetoMove(form: FormData): Promise<void> {
   const mapId = idFrom(form, "mapId") ?? undefined;
   const sideRaw = String(form.get("side") ?? "");
   const side = sideRaw === "CT" || sideRaw === "T" ? sideRaw : undefined;
+  // A vez que estava na tela. Sem ela (página aberta de antes), não vale.
+  const turn = Number(form.get("turn") || NaN);
   // Só os dois capitães jogam (ninguém joga por eles; o timer cobre quem some).
   const r = await withAuditTx(
     getDb() as AnyDb,
-    (tx) => vetoMoveTx(tx, id, { id: me.id }, { mapId, side }),
+    (tx) => vetoMoveTx(tx, id, { id: me.id }, { mapId, side, turn }),
     (r) =>
       r.ok &&
       !!r.done && {

@@ -8,6 +8,7 @@ import {
   drawMaps,
   randomMove,
   turnDeadline,
+  turnId,
   validTurnSeconds,
   vetoState,
   type Move,
@@ -161,13 +162,15 @@ export async function refreshVetoTx(
  * Jogada do veto. Só os dois capitães jogam, cada um pelo próprio time
  * (pedido do Gui, 14/12): organizador e admin não jogam por ninguém. Capitão
  * que some é coberto pelo timer da vez, que joga sozinho.
+ * `turn` diz de qual vez é a jogada (a que estava na tela): pedido preso no
+ * caminho não vale numa vez seguinte do mesmo capitão.
  * Antes, aplica o timer: se a vez já tinha vencido, a jogada não vale.
  */
 export async function vetoMoveTx(
   db: AnyDb,
   lobbyId: string,
   actor: { id: string },
-  move: Move,
+  { turn, ...move }: Move & { turn: number },
   now = new Date(),
   randomInt: RandomInt = cryptoRandomInt,
 ): Promise<Result> {
@@ -206,6 +209,11 @@ export async function vetoMoveTx(
 
     const r = applyMove(state, team, move);
     if (!r.ok) return r;
+    if (turn !== turnId(match.vetoTurnStartedAt))
+      return {
+        ok: false,
+        error: "Esta jogada chegou atrasada e não valeu. Confira os mapas e jogue de novo.",
+      };
     await tx
       .insert(schema.vetoActions)
       .values({ matchId: match.id, ...r.action, actorId: actor.id });

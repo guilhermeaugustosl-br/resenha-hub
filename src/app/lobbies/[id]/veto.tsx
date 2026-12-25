@@ -33,6 +33,7 @@ type Props = {
   canOverride: boolean;
   open: boolean; // status do lobby = veto
   played: PlayMap[]; // mapas gravados na partida (veto terminado ou sorteio)
+  turn: number; // qual vez está na tela (turnId), vai junto com a jogada
   turnSeconds: number; // tempo por jogada (0 = sem timer)
   deadline: string | null; // fim da vez atual (ISO), null sem timer
   serverNow: number;
@@ -50,6 +51,7 @@ export function Veto(p: Props) {
   // Só o capitão da vez joga (organizador não joga por ninguém).
   const canAct = !!next && p.myTeam === next.team;
   const hidden = <input type="hidden" name="id" value={p.lobbyId} />;
+  const turn = <input type="hidden" name="turn" value={p.turn} />;
   // Mapas sorteados: não houve veto, mas a partida já tem mapas.
   const drawn = p.actions.length === 0 && p.played.length > 0;
   const finalMaps = p.played.length ? p.played : s.maps;
@@ -114,6 +116,7 @@ export function Veto(p: Props) {
               {(["CT", "T"] as const).map((side) => (
                 <form key={side} action={vetoMove}>
                   {hidden}
+                  {turn}
                   <input type="hidden" name="side" value={side} />
                   <SubmitButton className={buttonClass()}>
                     Começar de {sideLabel[side]}
@@ -178,6 +181,7 @@ export function Veto(p: Props) {
                 {clickable ? (
                   <form action={vetoMove}>
                     {hidden}
+                    {turn}
                     <input type="hidden" name="mapId" value={m.id} />
                     <SubmitButton
                       style={bg}
