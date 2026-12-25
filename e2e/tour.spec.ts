@@ -61,6 +61,28 @@ for (const [nome, viewport] of [
   });
 }
 
+// Quem já ligou o TS não tem na tela os passos de ligar: o tour pula os quatro
+// na hora, sem deixar a tela escura e sem balão.
+test("tour do TeamSpeak com o TS já ligado não trava", async ({ browser }) => {
+  await withSql(
+    (sql) => sql`insert into teamspeak_links (player_id, uid, nickname, linked_at)
+      select id, 'e2e-tour', nickname, now() from players where nickname = ${players[0].nick}`,
+  );
+  try {
+    const p = await login(browser, players[0]);
+    await open(p, "Ligar meu TeamSpeak");
+    const titulo = card(p).getByRole("heading");
+    await expect(titulo).toHaveText("Para que serve");
+    // Com a espera antiga eram 6 s; o limite tem folga para máquina lenta.
+    await card(p).getByRole("button", { name: "Próximo" }).click();
+    await expect(titulo).toHaveText("É só isso", { timeout: 1_400 });
+    await card(p).getByRole("button", { name: "Anterior" }).click();
+    await expect(titulo).toHaveText("Para que serve", { timeout: 1_400 });
+  } finally {
+    await withSql((sql) => sql`delete from teamspeak_links where uid = 'e2e-tour'`);
+  }
+});
+
 test("treino do mix: tocar no destaque avança; continuar depois e pular", async ({ browser }) => {
   const p = await login(browser, players[2]);
   await p.getByRole("button", { name: "Agora não" }).first().click();
