@@ -11,16 +11,6 @@ export const LOBBY_LABEL: Record<string, string> = {
 
 const joinable = (l: AgendaLobby) => l.mine === null && (l.status === "open" || l.status === "full");
 
-/** Estado real do lobby: quem já entrou e a fila, nunca os votos da agenda. */
-export function LobbyState({ lobby: l }: { lobby: AgendaLobby }) {
-  return (
-    <span className="min-w-0">
-      <strong>{LOBBY_LABEL[l.status] ?? "Lobby"}</strong> · {l.players}/{l.maxPlayers} no lobby
-      {l.waiting > 0 && ` · ${l.waiting} na fila`}
-    </span>
-  );
-}
-
 /** Vagas de verdade, que só existem com o lobby aberto. */
 export function lobbyPlaces(l: AgendaLobby): string {
   const free = l.maxPlayers - l.players;

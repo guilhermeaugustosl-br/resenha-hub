@@ -12,7 +12,7 @@ import { draftKey, forgetHours } from "./draft";
 import { HourFilters, type View } from "./hour-filters";
 import { HourCard } from "./hour-card";
 import { MyDay } from "./my-day";
-import { OrganizerPanel } from "./organizer-panel";
+import { openLobbyHref, OrganizerPanel } from "./organizer-panel";
 
 /** Filtro e ordem escolhidos: valem ao trocar de dia. Só no navegador. */
 let lastView: View = { filter: "todos", popularFirst: false };
@@ -26,7 +26,7 @@ const EMPTY: Record<HourFilter, string> = {
 type Change = { mark?: number[]; unmark?: number[] };
 
 /**
- * Agenda do dia: resumo pessoal com a grade de escolha, painel do organizador e a lista
+ * Agenda do dia: resumo pessoal com a grade de escolha, central do organizador e a lista
  * de horários, com um cartão aberto por vez. Tudo lê
  * o mesmo estado, então um toque atualiza os números juntos, antes do servidor.
  */
@@ -167,6 +167,7 @@ export function AgendaList({
             me={meId}
             min={min}
             expanded={expanded === h.hour}
+            openHref={canOpenLobby ? openLobbyHref(day, h.hour) : null}
             onExpand={(button) => expand(h.hour, button)}
             pending={busy === "all" || busy === h.hour}
             onToggle={() => {
