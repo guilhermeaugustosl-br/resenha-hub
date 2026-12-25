@@ -18,12 +18,16 @@ async function open(browser: Browser, opts: Parameters<Browser["newContext"]>[0]
     const m = new URL(r.url()).pathname.match(/^\/maps\/fundo\/(.+)$/);
     if (m && !baixados.includes(m[1])) baixados.push(m[1]);
   });
+  // A aba abre escondida, então o rodízio espera: a demora para carregar não entra na conta.
   await page.clock.install();
+  await page.addInitScript(() => Object.defineProperty(document, "hidden", { configurable: true, get: () => true }));
   await page.goto("/lobbies");
   await expect(page.getByRole("heading", { name: "Lobbies", level: 1 })).toBeVisible();
   await expect.poll(() => baixados.length).toBe(1);
-  // O React já assumiu a página quando o menu responde; o relógio do rodízio começou.
   await page.waitForLoadState("networkidle");
+  // Daqui em diante o relógio só anda com runFor.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+  await esconde(page, false);
   return { page, baixados };
 }
 
@@ -49,22 +53,22 @@ test("troca de cenário baixando só o próximo, sem mexer na página", async ({
     const titulo = page.getByRole("heading", { name: "Lobbies", level: 1 });
     const antes = await titulo.boundingBox();
 
-    await page.clock.runFor(9_000);
+    await page.clock.runFor(2_500);
     expect(baixados).toHaveLength(1);
     await expect(cenas).toHaveCount(0);
-    // Quatro segundos antes, o próximo chega escondido.
-    await page.clock.runFor(1_500);
+    // Três segundos antes, o próximo chega escondido.
+    await page.clock.runFor(700);
     await expect.poll(() => baixados.length).toBe(2);
     await expect(cenas).toHaveCount(1);
     await expect(cenas).toHaveCSS("opacity", "0");
-    await page.clock.runFor(4_000);
+    await page.clock.runFor(3_000);
     await expect(cenas).toHaveCSS("opacity", "1");
     // Mais três voltas: nunca passa de duas imagens na página.
     for (let i = 3; i <= 5; i++) {
-      await page.clock.runFor(10_100);
+      await page.clock.runFor(3_050);
       await expect.poll(() => baixados.length).toBe(i);
       expect(await cenas.count()).toBeLessThanOrEqual(2);
-      await page.clock.runFor(4_100);
+      await page.clock.runFor(3_050);
       await expect(cenas.last()).toHaveCSS("opacity", "1");
     }
     for (const b of baixados) expect(b).toMatch(recorte);
@@ -84,7 +88,7 @@ test("aba escondida pausa o rodízio, e volta de onde parou", async ({ browser }
   await page.clock.runFor(120_000);
   expect(baixados).toHaveLength(1);
   await esconde(page, false);
-  await page.clock.runFor(10_500);
+  await page.clock.runFor(3_200);
   await expect.poll(() => baixados.length).toBe(2);
   await page.context().close();
 });
