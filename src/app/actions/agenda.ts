@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
-import { addDays, agendaHours, brNow, isAgendaHour, isDay } from "@/lib/agenda";
+import { agendaHours, isAgendaHour, isDay } from "@/lib/agenda";
 import { copyTodayTx, setVotesTx, toggleVoteTx } from "@/lib/agenda-db";
 import type { AnyDb } from "@/lib/lobby-db";
 
@@ -35,7 +35,6 @@ export async function copyAgendaToTomorrow(day: string, hours: number[]): Promis
   const me = await requirePlayer();
   if (!Array.isArray(hours) || !hours.every((h) => typeof h === "number" && isAgendaHour(h)))
     return { error: "Horário inválido." };
-  // Página aberta desde ontem: "amanhã" já é outro dia.
-  if (day !== addDays(brNow().day, 1)) return { error: "O dia virou. Recarregue a página e tente de novo." };
-  return done(await copyTodayTx(getDb() as AnyDb, me.id, hours));
+  if (typeof day !== "string" || !isDay(day)) return { error: "Dia inválido." };
+  return done(await copyTodayTx(getDb() as AnyDb, me.id, day, hours));
 }
