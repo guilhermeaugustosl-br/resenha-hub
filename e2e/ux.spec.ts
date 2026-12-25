@@ -137,7 +137,7 @@ test("reduzir movimento: nada anima", async ({ browser }) => {
     );
     expect(moving, path).toEqual([]);
   }
-  await page.getByRole("button", { name: "Mais" }).click();
+  await page.getByRole("button", { name: "Mais", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Mais opções" })).toBeVisible();
   await page.context().close();
 });

@@ -16,6 +16,7 @@ import {
   slotLocalValue,
   slotOf,
   slotStart,
+  viewHours,
   voteTimeLabel,
   weekJump,
   weekLabel,
@@ -158,5 +159,22 @@ describe("semana", () => {
 
   it("movimento do dia pelo horário mais cheio", () => {
     expect([0, 1, 4, 5, 9, 10, 14].map(activityLevel)).toEqual([0, 1, 1, 2, 2, 3, 3]);
+  });
+});
+
+describe("filtros da lista", () => {
+  const h = (hour: number, count: number, iVoted = false) => ({ hour, count, iVoted });
+  const dia = [h(18, 9, true), h(20, 12), h(21, 10, true), h(22, 12), h(23, 0)];
+  const horas = (...a: [Parameters<typeof viewHours>[1], boolean?]) => viewHours(dia, ...a).map((x) => x.hour);
+
+  it("todos, meus e prontos (a partir do mínimo)", () => {
+    expect(horas("todos")).toEqual([18, 20, 21, 22, 23]);
+    expect(horas("meus")).toEqual([18, 21]);
+    expect(horas("prontos")).toEqual([20, 21, 22]);
+  });
+
+  it("mais procurados primeiro; empate fica na ordem do dia, sem mexer na lista original", () => {
+    expect(horas("todos", true)).toEqual([20, 22, 21, 18, 23]);
+    expect(dia[0].hour).toBe(18);
   });
 });

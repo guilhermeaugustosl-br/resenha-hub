@@ -270,6 +270,56 @@ test("cartões: abrem um por vez, sem a lista pular, pelo teclado e pelo endere�
   }
 });
 
+test("filtros: todos, meus e prontos, e mais procurados primeiro, sem recarregar", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const [org, bala, ...resto] = players;
+  const amanha = addDays(brNow().day, 1);
+  try {
+    const ids = await sql`select id, nickname from players`;
+    const id = (nick: string) => ids.find((r) => r.nickname === nick)!.id;
+    await sql`delete from availability_votes`;
+    const vote = async (hour: number, nicks: string[]) => {
+      for (const n of nicks) await sql`insert into availability_votes (day, hour, player_id) values (${amanha}, ${hour}, ${id(n)})`;
+    };
+    await vote(17, [bala.nick]);
+    await vote(19, resto.slice(0, 5).map((r) => r.nick));
+    await vote(21, [org.nick, bala.nick, ...resto.slice(0, 8).map((r) => r.nick)]);
+
+    const p = await login(browser, bala);
+    await p.goto(`/agenda?dia=${amanha}`);
+    const shown = () => p.locator("main li[id$=h]").evaluateAll((els) => els.map((e) => e.id));
+    const filtros = p.getByRole("group", { name: "Filtrar horários" });
+    expect(await shown()).toHaveLength(9);
+    let recargas = 0;
+    p.on("request", (r) => r.url().includes("/agenda") && !r.headers()["next-router-prefetch"] && recargas++);
+
+    await filtros.getByRole("button", { name: "Meus 2" }).click();
+    expect(await shown()).toEqual(["17h", "21h"]);
+    await filtros.getByRole("button", { name: "Prontos 1" }).click();
+    expect(await shown()).toEqual(["21h"]);
+    await filtros.getByRole("button", { name: "Todos 9" }).click();
+    await p.getByRole("button", { name: "Mais procurados" }).click();
+    expect((await shown()).slice(0, 4)).toEqual(["21h", "19h", "17h", "15h"]);
+    await p.getByRole("button", { name: "Mais procurados" }).click();
+    expect(recargas).toBe(0);
+
+    // Desmarcar pelo cartão tira o horário de "Meus" e atualiza o número.
+    await filtros.getByRole("button", { name: "Meus 2" }).click();
+    await rowOf(p, 17).click();
+    await p.getByRole("button", { name: "Desmarcar 17h" }).click();
+    await expect(filtros.getByRole("button", { name: "Meus 1" })).toBeVisible();
+    await expect.poll(shown).toEqual(["21h"]);
+    await expect.poll(async () => (await sql`select count(*)::int as n from availability_votes where player_id = ${id(bala.nick)}`)[0].n).toBe(1);
+    await cell(p, 21).click();
+    await save(p).click();
+    await expect(p.getByText("Você não marcou nenhum horário neste dia.")).toBeVisible();
+    await p.context().close();
+  } finally {
+    await sql`delete from availability_votes`;
+    await sql.end();
+  }
+});
+
 test("na hora cheia a Agenda se atualiza sozinha, para o horário aparecer fechado", async ({ browser }) => {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   const amanha = addDays(brNow().day, 1);
