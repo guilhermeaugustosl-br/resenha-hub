@@ -129,7 +129,7 @@ test("gaveta do celular: abre, fecha pelo fundo, pelo Esc e puxando para baixo",
 
 test("reduzir movimento: nada anima", async ({ browser }) => {
   const page = await open(browser, { ...devices["Pixel 7"], reducedMotion: "reduce" });
-  for (const path of ["/", "/lobbies", "/agenda"]) {
+  for (const path of ["/", "/lobbies", "/agenda", "/ranking"]) {
     await page.goto(path);
     await expect(page.locator("main h1").first()).toBeVisible();
     const moving = await page.evaluate(() =>

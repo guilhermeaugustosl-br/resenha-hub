@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AoVer } from "@/components/ao-ver";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -61,7 +62,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
           <PlayerAvatar
             nickname={p.nickname}
             url={p.avatarUrl}
-            className="size-16 bg-zinc-900 text-2xl text-zinc-100 ring-2 ring-amber-500 sm:size-20"
+            className="chega size-16 bg-zinc-900 text-2xl text-zinc-100 ring-2 ring-amber-500 sm:size-20"
           />
           <div className="min-w-0 flex-1 basis-40">
             <h1 className="text-3xl leading-tight font-bold wrap-anywhere sm:text-titulo">{p.nickname}</h1>
@@ -104,7 +105,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
             )}
             <div className="ml-auto text-right">
               <dt className="text-sm text-zinc-300">RP</dt>
-              <dd className="mt-1 font-display text-heroi leading-none font-bold text-amber-300 tabular-nums">{toRp(p.rating)}</dd>
+              <dd className="chega mt-1 origin-right font-display text-heroi leading-none font-bold text-amber-300 tabular-nums [animation-delay:100ms]">{toRp(p.rating)}</dd>
               {p.rating !== p.skillRating && (
                 <dd className="mt-1 text-meta text-zinc-300" title="RP de jogo menos o desconto do comprometimento">
                   {toRp(p.skillRating)} − {toRp(p.skillRating) - toRp(p.rating)} compr.
@@ -124,7 +125,7 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
       </div>
 
       <div className="flex flex-col gap-2">
-        <StatPanel className="grid-cols-2 md:grid-cols-4">
+        <StatPanel className="stagger grid-cols-2 md:grid-cols-4">
           <Stat label="Vitórias" hint={`${p.wins} de ${p.played} ${p.played === 1 ? "partida" : "partidas"}`}>
             {winPct === null ? "–" : `${winPct}%`}
           </Stat>
@@ -186,7 +187,9 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
         <section className="flex min-w-0 flex-col gap-3">
           <h2 className="section-title text-xl">Evolução do RP</h2>
           <div className="painel p-4">
-            <RatingChart points={p.ratingSeries.map((x) => toRp(x.rating))} />
+            <AoVer>
+              <RatingChart points={p.ratingSeries.map((x) => toRp(x.rating))} />
+            </AoVer>
           </div>
         </section>
       </div>

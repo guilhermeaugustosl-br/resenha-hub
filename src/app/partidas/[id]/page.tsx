@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { rpAsRating, rpLedger } from "@/lib/rp";
 import { mapImage } from "@/components/map-art";
+import { AoVer } from "@/components/ao-ver";
 import { PlayerAvatar } from "@/components/player-avatar";
 import {
   CHIP_ROW,
@@ -176,7 +177,9 @@ export default async function PartidaPage({
   const side = (t: Team) => {
     const left = t === first;
     return (
-      <span className={`flex min-w-0 items-center gap-3 max-sm:flex-col-reverse max-sm:justify-end max-sm:gap-2 max-sm:text-center sm:gap-4 ${left ? "sm:text-right" : "sm:flex-row-reverse sm:text-left"}`}>
+      <span
+        style={{ "--de": left ? "-2.5rem" : "2.5rem" } as React.CSSProperties}
+        className={`do-lado flex min-w-0 items-center gap-3 max-sm:flex-col-reverse max-sm:justify-end max-sm:gap-2 max-sm:text-center sm:gap-4 ${left ? "sm:text-right" : "sm:flex-row-reverse sm:text-left"}`}>
         <span className="min-w-0 max-w-full sm:flex-1">
           <span className={`block text-base leading-tight font-bold wrap-break-word min-[22.5rem]:text-xl sm:text-titulo ${t === myTeam ? "text-amber-300" : "text-zinc-100"}`}>
             {team[t]}
@@ -220,21 +223,21 @@ export default async function PartidaPage({
             {[...d.maps.map((m) => m.name), formatLabel[d.format]].join(", ")}
             {d.practice && <PracticeTag />}
           </p>
-          {/* py-1: a animação do título recorta na borda dele e cortaria o anel da foto. */}
-          <h1 className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center py-1 gap-2 min-[22.5rem]:gap-3 sm:gap-6">
+          {/* Os capitães chegam pelos lados e o placar bate no meio, no lugar da máscara do título. */}
+          <h1 data-placar className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center py-1 gap-2 min-[22.5rem]:gap-3 sm:gap-6">
             {side(first)}
             <Score
               first={scoreOf(first)}
               second={scoreOf(second)}
               won={myWin}
               firstWon={d.winner ? d.winner === first : null}
-              className="text-4xl min-[22.5rem]:text-5xl sm:text-6xl"
+              className="carimbo text-4xl [animation-delay:110ms] min-[22.5rem]:text-5xl sm:text-6xl"
             />
             {side(second)}
           </h1>
           {d.voided && <p className="text-sm text-ruim">Partida anulada: não vale para RP, ranking, stats nem temporada.</p>}
           {d.winner && (
-            <p className="flex items-center justify-center gap-2 text-sm sm:text-base">
+            <p className="chega flex items-center justify-center gap-2 text-sm [animation-delay:140ms] sm:text-base">
               {myWin !== null && <ResultMark won={myWin} />}
               <Icon name="trofeu" className={`size-5 text-amber-300 ${myWin === null ? "" : "max-sm:hidden"}`} />
               <span>
@@ -275,14 +278,14 @@ export default async function PartidaPage({
           <h2 className="section-title text-xl">
             Destaques{mapOrder !== null && `, ${d.maps.find((m) => m.order === mapOrder)?.name}`}
           </h2>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <AoVer className="stagger grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
             <MvpCard line={mvp} teamName={team[mvp.team]} mapImg={mvpImg} showDelta={mapOrder === null && !d.practice} estimated={estimated} />
             <ul className="painel flex flex-col overflow-hidden">
               {highlights.map((h) => (
                 <HighlightRow key={h.key} h={h} mine={h.line.playerId === me.id} />
               ))}
             </ul>
-          </div>
+          </AoVer>
         </section>
       )}
 
@@ -513,7 +516,7 @@ function MvpCard({
           <PlayerAvatar
             nickname={line.nickname}
             url={line.avatarUrl}
-            className="size-24 bg-zinc-950 text-5xl text-amber-300 ring-3 ring-amber-500 sm:size-32 sm:text-6xl"
+            className="chega size-24 bg-zinc-950 text-5xl text-amber-300 ring-3 ring-amber-500 [animation-delay:120ms] sm:size-32 sm:text-6xl"
           />
           <span className="max-w-full">
             <h3 className="font-display text-xl leading-tight font-bold wrap-anywhere text-zinc-100 uppercase min-[22.5rem]:text-2xl group-hover/mvp:underline sm:text-3xl">
@@ -524,7 +527,7 @@ function MvpCard({
         </Link>
         <div className="flex flex-col items-end justify-between gap-3 sm:flex-row-reverse sm:items-start">
           <p className="text-right">
-            <span className="flex items-center justify-end gap-1.5 font-display text-5xl leading-none font-bold text-amber-300 sm:text-6xl">
+            <span className="carimbo origin-right flex items-center justify-end gap-1.5 font-display text-5xl leading-none font-bold text-amber-300 [animation-delay:120ms] sm:text-6xl">
               <Icon name="estrela" className="size-7 fill-current sm:size-9" />
               MVP
             </span>
@@ -549,6 +552,7 @@ function MvpCard({
           {estimated && <p className="text-meta text-zinc-300">{estimated}</p>}
         </div>
       </div>
+      <span aria-hidden className="brilho" />
     </div>
   );
 }

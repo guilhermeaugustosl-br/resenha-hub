@@ -15,7 +15,7 @@ tempo real das entradas, opções no menu, "reduzir movimento").
 | 2 | Recuo antes do movimento | A seta puxa para trás antes de avançar | `ARROW` (`data.tsx`), `ease-recuo` |
 | 3 | Um foco por vez | Um `<Panel destaque>` por página; gaveta e janela escurecem o resto | `gaveta`, `dialog` |
 | 4 | Poses-chave | Cada efeito tem começo, impacto e fim definidos no `@keyframes` | `globals.css` |
-| 5 | Partes assentam depois | O que chega passa do ponto e volta; no check-in, o risco e o anel vêm depois do selo | `chega`, `confirmado` |
+| 5 | Partes assentam depois | O que chega passa do ponto e volta; no check-in, o risco e o anel vêm depois do selo; o pódio sobe do 3º ao 1º | `chega`, `confirmado`, `sobe` |
 | 6 | Nunca velocidade constante | `ease-saida`, `ease-mola` ou `ease-recuo`. `linear` é proibido, também nas rodinhas | teste |
 | 7 | Curvas | O aviso sai do sininho em arco; na Draft Room a foto voa em arco | `cai-do-sino`, `draft-motion.tsx` |
 | 8 | Floreio que reforça | O sininho balança junto com o aviso | `sino` |
@@ -44,7 +44,7 @@ tempo real das entradas, opções no menu, "reduzir movimento").
 | O tempo todo | Nada, ou só a cor | Linha de tabela, link do menu, digitar |
 | Toda hora | Até 200 ms, quase sem deslocar | Entrada da página, botão, abrir "Mais" |
 | Algumas vezes por mix | Até 300 ms, com mola ou carimbo | Vaga ocupada, ban, placar que muda |
-| Raro | Até 600 ms | Sininho tocando, presença confirmada, Draft Room |
+| Raro | Até 600 ms | Sininho tocando, presença confirmada, brilho na carta do MVP, linha do RP no perfil, Draft Room |
 
 A abertura com a mira (`splash.tsx`) aparece uma vez por sessão e não bloqueia a página.
 
@@ -67,6 +67,7 @@ Atrás da página, mapas e cenas de jogo se revezam a cada 6 s: o próximo esmae
 ## Regras
 
 - Só `transform` e `opacity` (e `clip-path` no título): largura, altura e posição travam celular fraco.
+- O que fica abaixo da tela e tem efeito vai dentro de `<AoVer>`: ele espera a pessoa rolar até lá. Um ou dois por página.
 - Todo efeito novo entra no bloco `prefers-reduced-motion` do `globals.css`.
 - Efeito de retorno roda quando o elemento **entra**: para repetir, troque a `key` do que mudou (só do número, não do cartão).
 

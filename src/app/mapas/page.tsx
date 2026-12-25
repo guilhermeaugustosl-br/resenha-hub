@@ -20,6 +20,8 @@ function Numero({ label, valor }: { label: string; valor: ReactNode }) {
   );
 }
 
+const num = (x: number, casas = 0) =>
+  x.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: Math.max(casas, 1) });
 const pct = (x: number | null) => (x === null ? <Dash /> : `${Math.round(x)}%`);
 
 export default async function MapasPage() {
@@ -51,7 +53,7 @@ export default async function MapasPage() {
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
               <Numero label="Escolhido" valor={String(m.picks)} />
               <Numero label="Banido" valor={String(m.bans)} />
-              <Numero label="Rounds" valor={m.mediaRounds === null ? <Dash /> : m.mediaRounds} />
+              <Numero label="Rounds" valor={m.mediaRounds === null ? <Dash /> : num(m.mediaRounds)} />
               <Numero label="Começou CT e ganhou" valor={pct(m.vitoriaComecouCT)} />
               <Numero label="Quem escolheu ganhou" valor={pct(m.vitoriaQuemEscolheu)} />
               <Numero label="Você" valor={m.meu ? `${m.meu.v}V ${m.meu.d}D` : <Dash />} />
@@ -73,7 +75,7 @@ export default async function MapasPage() {
                         <span className="text-zinc-400">{i + 1}.</span> {d.nickname}
                       </span>
                       <span className="text-zinc-300 tabular-nums">
-                        {d.kd.toFixed(2)} · ADR {d.adr ?? "–"}
+                        {num(d.kd, 2)} · ADR {d.adr === null ? "–" : num(d.adr)}
                       </span>
                     </li>
                   ))}

@@ -140,7 +140,9 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
               <Link
                 key={r.id}
                 href={`/jogadores/${r.id}`}
-                className={`flex min-w-0 flex-col items-center gap-2 px-2 text-center sm:px-3 ${
+                // Do 3º ao 1º: o campeão chega por último.
+                style={{ animationDelay: `${(2 - i) * 60}ms` }}
+                className={`sobe flex min-w-0 flex-col items-center gap-2 px-2 text-center sm:px-3 ${
                   first ? "painel-destaque pt-6 pb-4 sm:pt-8 sm:pb-6" : "painel py-4 hover:border-linha-campo"
                 }`}
               >
@@ -152,7 +154,7 @@ export default async function RankingPage({ searchParams }: { searchParams: Prom
                   url={r.avatarUrl}
                   className={
                     first
-                      ? "size-16 bg-zinc-900 text-2xl text-zinc-100 ring-2 ring-amber-500 sm:size-18"
+                      ? "chega size-16 bg-zinc-900 text-2xl text-zinc-100 ring-2 ring-amber-500 [animation-delay:140ms] sm:size-18"
                       : "size-10 bg-zinc-900 text-base text-zinc-100 ring-1 ring-linha-campo"
                   }
                 />
