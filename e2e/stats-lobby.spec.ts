@@ -234,7 +234,7 @@ test("celular: perfil com partidas cabe na largura da tela", async ({ browser })
   const vw = page.viewportSize()!.width;
   for (const path of [`/jogadores/${id}`, `/jogadores/${id}/partidas`]) {
     await page.goto(path);
-    await expect(page.getByRole("columnheader", { name: "Ações" })).toBeAttached();
+    await expect(page.getByRole("columnheader", { name: "Placar" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(vw);
   }
   await ctx.close();

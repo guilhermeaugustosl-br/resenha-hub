@@ -72,8 +72,8 @@ export function commitmentLabel(score: number): string {
 
 /** Classe de cor do número (mesma paleta do resto do site). */
 export function commitmentColor(score: number): string {
-  if (score >= 100) return "text-emerald-400";
+  if (score >= 100) return "text-ok";
   if (score >= 80) return "text-amber-300";
-  if (score >= 50) return "text-orange-400";
-  return "text-red-400";
+  if (score >= 50) return "text-amber-500";
+  return "text-ruim";
 }

@@ -16,10 +16,10 @@ export type FaixaRating = {
 export const RATING_EXPLICACAO = "Estatística de desempenho baseada no impacto na partida. 1,00 é a média.";
 
 const FAIXAS: FaixaRating[] = [
-  { key: "ruim", nome: "Ruim", intervalo: "0 - 0,89", texto: "text-red-400", fundo: "bg-red-500/15", barra: "bg-red-500", estrela: false },
-  { key: "ok", nome: "Ok", intervalo: "0,9 - 1,29", texto: "text-cream", fundo: "bg-zinc-800", barra: "bg-zinc-200", estrela: false },
-  { key: "bom", nome: "Bom", intervalo: "1,3 - 1,79", texto: "text-emerald-400", fundo: "bg-emerald-500/15", barra: "bg-emerald-500", estrela: false },
-  { key: "alto", nome: "Alto impacto", intervalo: "Acima de 1,8", texto: "text-orange-400", fundo: "bg-orange-500/15", barra: "bg-orange-500", estrela: true },
+  { key: "ruim", nome: "Ruim", intervalo: "0 - 0,89", texto: "text-ruim", fundo: "bg-ruim/12", barra: "bg-ruim", estrela: false },
+  { key: "ok", nome: "Ok", intervalo: "0,9 - 1,29", texto: "text-zinc-100", fundo: "bg-superficie-alta", barra: "bg-zinc-100", estrela: false },
+  { key: "bom", nome: "Bom", intervalo: "1,3 - 1,79", texto: "text-ok", fundo: "bg-ok/12", barra: "bg-ok", estrela: false },
+  { key: "alto", nome: "Alto impacto", intervalo: "Acima de 1,8", texto: "text-impacto", fundo: "bg-impacto/12", barra: "bg-impacto", estrela: true },
 ];
 
 /** Faixa de um Rating já arredondado em 2 casas (como aparece na tela). */

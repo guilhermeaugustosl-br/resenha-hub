@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { correctMatchResult, voidMatchResult } from "@/app/actions/corrections";
 import type { FormState } from "@/app/actions/types";
+import { Disclosure } from "@/components/data";
 import { Alert, Button } from "@/components/ui";
 import type { Team } from "@/lib/veto";
 
@@ -26,11 +27,11 @@ export function Correction({
   const [vd, voidAction, voiding] = useActionState<FormState, FormData>(voidMatchResult, {});
   const voided = winner === null;
   return (
-    <details className="surface p-4" open={!!(fix.error || fix.ok || vd.error || vd.ok)}>
-      <summary className="cursor-pointer text-sm font-semibold text-zinc-300">
-        {voided ? "Restaurar partida anulada (admin)" : "Corrigir ou anular resultado (admin)"}
-      </summary>
-      <p className="mt-2 text-xs text-zinc-500">
+    <Disclosure
+      title={voided ? "Restaurar partida anulada (admin)" : "Corrigir ou anular resultado (admin)"}
+      open={!!(fix.error || fix.ok || vd.error || vd.ok)}
+    >
+      <p className="max-w-prose">
         Os ratings são refeitos nesta partida e em todas as que terminaram depois dela, na ordem.
         Ranking, stats, rivalidades, conquistas e temporada se ajustam. Fica registrado
         quem mudou e por quê.
@@ -62,7 +63,7 @@ export function Correction({
                 aria-label={`${team.A}, mapa ${m.order}`}
                 className={`${input} w-16`}
               />
-              <span className="text-zinc-500">x</span>
+              <span className="text-zinc-400">x</span>
               <input
                 name={`b${m.order}`}
                 type="number"
@@ -75,7 +76,7 @@ export function Correction({
             </li>
           ))}
         </ul>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-zinc-400">
           {team.A} à esquerda, {team.B} à direita. Deixe em branco o mapa que não foi jogado.
         </p>
         <label className="flex flex-col gap-1 text-sm">
@@ -85,7 +86,7 @@ export function Correction({
             <option value="A">{team.A}</option>
             <option value="B">{team.B}</option>
           </select>
-          <span className="text-xs text-zinc-500">Só precisa escolher se o placar estiver incompleto.</span>
+          <span className="text-xs text-zinc-400">Só precisa escolher se o placar estiver incompleto.</span>
         </label>
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-zinc-300">Motivo</span>
@@ -100,7 +101,7 @@ export function Correction({
         <form action={voidAction} className="mt-6 flex flex-col gap-3 border-t border-zinc-800 pt-4">
           <input type="hidden" name="matchId" value={matchId} />
           <h3 className="text-sm font-semibold text-red-400">Anular partida</h3>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-zinc-400">
             A partida continua no histórico como anulada, mas deixa de valer para RP, ranking,
             stats e temporada. Dá para restaurar depois.
           </p>
@@ -121,6 +122,6 @@ export function Correction({
           </button>
         </form>
       )}
-    </details>
+    </Disclosure>
   );
 }

@@ -1,8 +1,22 @@
 import Link from "next/link";
 import { rpAsRating, rpLedger } from "@/lib/rp";
-import { mapArtStyle, mapImage } from "@/components/map-art";
+import { mapImage } from "@/components/map-art";
 import { PlayerAvatar } from "@/components/player-avatar";
-import { PracticeBadge } from "@/components/practice-badge";
+import {
+  CHIP_ROW,
+  ChipLink,
+  Dash,
+  Delta,
+  Disclosure,
+  MoreLink,
+  MY_ROW,
+  ResultMark,
+  Score,
+  TableBox,
+} from "@/components/data";
+import { Icon } from "@/components/icons";
+import { PracticeTag } from "@/components/lobby-card";
+import { Badge } from "@/components/ui";
 import { notFound, redirect } from "next/navigation";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
@@ -17,7 +31,6 @@ import {
   matchSituation,
   officialMatch,
   scoreboard,
-  signed,
   type Highlight,
   type ScoreLine,
 } from "@/lib/history";
@@ -36,6 +49,7 @@ import { DEMO_RETENTION_DAYS, demoConfig, demoDownloadUrl, demosForMatch } from 
 import type { AnyDb } from "@/lib/lobby-db";
 import { mapsWon } from "@/lib/result";
 import { sideLabel, type Team } from "@/lib/veto";
+import { ColumnGroups } from "./column-groups";
 import { Correction } from "./correction";
 import { Rematch } from "@/components/rematch";
 import { rematchState } from "@/lib/rematch-db";
@@ -128,6 +142,9 @@ export default async function PartidaPage({
   const mvp = hasStats ? matchMvp(lines) : null;
   const highlights = hasStats ? matchHighlights(lines) : [];
   const myWin = myTeam && d.winner ? myTeam === d.winner : null;
+  // O time de quem vê vem primeiro; quem não jogou vê a ordem A x B, sem destaque de cor.
+  const first: Team = myTeam ?? "A";
+  const second: Team = first === "A" ? "B" : "A";
   const heroImg = d.maps[0] ? mapImage(d.maps[0].slug) ?? mapImage(d.maps[0].name) : null;
   const scoreOf = (t: Team) =>
     d.format === "bo1" && d.maps[0]?.scoreA != null
@@ -135,91 +152,83 @@ export default async function PartidaPage({
         ? d.maps[0].scoreA
         : d.maps[0].scoreB
       : won[t];
+  const mapScore = (m: (typeof d.maps)[number], t: Team) => (t === "A" ? m.scoreA : m.scoreB);
+  const chance = d.predictedWinA === null ? null : Math.round(d.predictedWinA * 100);
+  const side = (t: Team) => (
+    <span className={`min-w-0 ${t === first ? "text-right" : "text-left"}`}>
+      <span className={`block text-base leading-tight font-bold wrap-break-word min-[22.5rem]:text-xl sm:text-titulo ${t === myTeam ? "text-amber-300" : "text-zinc-100"}`}>
+        {team[t]}
+      </span>
+      {myTeam && (
+        <span className="mt-1 block font-sans text-meta font-normal tracking-normal text-zinc-300 normal-case sm:text-sm">
+          {t === myTeam ? "Seu time" : "Adversário"}
+        </span>
+      )}
+    </span>
+  );
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <p className="text-sm text-zinc-400">
-          {d.finishedAt && dateTimeBR.format(d.finishedAt)} · {formatLabel[d.format]}
-          {d.serverName && ` · ${d.serverName}`}
-          {d.organizer && ` · por ${d.organizer}`}
-          {d.practice && <PracticeBadge className="ml-2" />}
-        </p>
-        {d.practice && (
-          <p className="text-sm text-zinc-500">
-            Partida de treino: não mexe em RP, ranking, temporada, conquistas nem comprometimento.
-          </p>
-        )}
-      </div>
-
+    <div className="flex flex-col gap-8">
       <section
-        className={`relative flex overflow-hidden rounded-2xl border bg-zinc-950 ${
-          myWin === null ? "border-amber-500/30" : myWin ? "border-emerald-500/40" : "border-red-500/40"
+        className={`relative overflow-hidden rounded-cartao border bg-zinc-950 ${
+          myWin === null ? "border-zinc-700" : myWin ? "border-vitoria/40" : "border-derrota/40"
         }`}
       >
         {heroImg && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={heroImg} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-60" />
+          <img src={heroImg} alt="" aria-hidden className="absolute inset-0 size-full object-cover opacity-50" />
         )}
         <span
           aria-hidden
-          className={`absolute inset-0 ${
-            myWin === null
-              ? "bg-[radial-gradient(80%_120%_at_50%_0%,rgb(232_159_26/0.22),transparent_60%),linear-gradient(180deg,rgb(11_9_7/0.55),#0b0907)]"
-              : myWin
-                ? "bg-[radial-gradient(80%_120%_at_50%_0%,rgb(52_211_153/0.22),transparent_60%),linear-gradient(180deg,rgb(11_9_7/0.55),#0b0907)]"
-                : "bg-[radial-gradient(80%_120%_at_50%_0%,rgb(239_68_68/0.22),transparent_60%),linear-gradient(180deg,rgb(11_9_7/0.55),#0b0907)]"
+          className={`absolute inset-0 bg-linear-to-b to-zinc-950 ${
+            myWin === null ? "from-zinc-950/60" : myWin ? "from-[#07291f]/85" : "from-[#350d10]/85"
           }`}
         />
         <span
           aria-hidden
-          className={`relative w-1.5 shrink-0 ${myWin === null ? "bg-amber-500" : myWin ? "bg-emerald-400" : "bg-red-500"}`}
+          className={`absolute inset-y-0 left-0 w-1.5 ${myWin === null ? "bg-linha-campo" : myWin ? "bg-vitoria" : "bg-derrota"}`}
         />
-        <div className="relative flex min-w-0 flex-1 flex-col gap-3 p-4 sm:p-6">
-          <p className="eyebrow text-center text-zinc-300/90">
-            {d.maps.map((m) => m.name).join(" · ")} · {formatLabel[d.format]}
+        <div className="relative flex flex-col items-center gap-3 py-5 pr-4 pl-5 text-center sm:p-6">
+          <p className="flex flex-wrap items-center justify-center gap-2 text-sm text-zinc-100">
+            {[...d.maps.map((m) => m.name), formatLabel[d.format]].join(", ")}
+            {d.practice && <PracticeTag />}
           </p>
-          <div className="flex items-center justify-between gap-3">
-            <span className={`min-w-0 flex-1 truncate font-display text-lg font-bold uppercase sm:text-2xl ${d.winner === "A" ? "text-amber-400" : "text-zinc-300"}`}>
-              {team.A}
-            </span>
-            <span className="shrink-0 font-display text-5xl leading-none font-bold tabular-nums drop-shadow sm:text-6xl">
-              <span className={d.winner === "A" ? "text-cream" : "text-zinc-400"}>{scoreOf("A")}</span>
-              <span className="mx-2 text-zinc-500">:</span>
-              <span className={d.winner === "B" ? "text-cream" : "text-zinc-400"}>{scoreOf("B")}</span>
-            </span>
-            <span className={`min-w-0 flex-1 truncate text-right font-display text-lg font-bold uppercase sm:text-2xl ${d.winner === "B" ? "text-amber-400" : "text-zinc-300"}`}>
-              {team.B}
-            </span>
-          </div>
-          {d.voided && (
-            <p className="text-center text-sm text-red-400">
-              Partida anulada: não vale para RP, ranking, stats nem temporada.
-            </p>
-          )}
+          <h1 className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 min-[22.5rem]:gap-3 sm:gap-6">
+            {side(first)}
+            <Score
+              first={scoreOf(first)}
+              second={scoreOf(second)}
+              won={myWin}
+              firstWon={d.winner ? d.winner === first : null}
+              className="text-3xl min-[22.5rem]:text-4xl sm:text-heroi"
+            />
+            {side(second)}
+          </h1>
+          {d.voided && <p className="text-sm text-ruim">Partida anulada: não vale para RP, ranking, stats nem temporada.</p>}
           {d.winner && (
-            <p className="flex flex-wrap items-center justify-center gap-2 text-center text-sm">
-              {myWin !== null && (
-                <span
-                  className={`flex size-6 items-center justify-center rounded font-display font-bold text-zinc-950 ${myWin ? "bg-emerald-400" : "bg-red-500"}`}
-                >
-                  {myWin ? "V" : "D"}
-                </span>
-              )}
+            <p className="flex items-center justify-center gap-2 text-sm sm:text-base">
+              {myWin !== null && <ResultMark won={myWin} />}
+              <Icon name="trofeu" className={`size-5 text-amber-300 ${myWin === null ? "" : "max-sm:hidden"}`} />
               <span>
-                🏆 Vitória do <span className="font-semibold">{team[d.winner]}</span>
-                {myTeam && (
-                  <span className={myWin ? "text-emerald-400" : "text-red-400"}>
-                    {" "}· você {myWin ? "ganhou" : "perdeu"}
-                  </span>
+                Vitória do <b className="font-semibold">{team[d.winner]}</b>
+                {myWin !== null && (
+                  <span className={myWin ? "text-vitoria" : "text-derrota-hi"}>, você {myWin ? "ganhou" : "perdeu"}</span>
                 )}
               </span>
             </p>
           )}
-          {d.predictedWinA !== null && (
-            <p className="text-center text-xs text-zinc-400">
-              Previsão do balanceamento: {team.A} {Math.round(d.predictedWinA * 100)}% ·{" "}
-              {team.B} {100 - Math.round(d.predictedWinA * 100)}%
+          <p className="text-sm text-zinc-300">
+            {[d.finishedAt && dateTimeBR.format(d.finishedAt), d.organizer && `por ${d.organizer}`, d.serverName].filter(Boolean).join(", ")}
+          </p>
+          {chance !== null && (
+            <p className="text-meta text-zinc-300">
+              Previsão do balanceamento: {team[first]} {first === "A" ? chance : 100 - chance}%, {team[second]}{" "}
+              {first === "A" ? 100 - chance : chance}%
+            </p>
+          )}
+          {d.practice && (
+            <p className="text-meta text-zinc-300">
+              Partida de treino: não mexe em RP, ranking, temporada, conquistas nem comprometimento.
             </p>
           )}
         </div>
@@ -233,12 +242,12 @@ export default async function PartidaPage({
 
       {mvp && (
         <section className="flex flex-col gap-3">
-          <h2 className="section-title text-lg">
-            Destaques{mapOrder !== null && ` · ${d.maps.find((m) => m.order === mapOrder)?.name}`}
+          <h2 className="section-title text-xl">
+            Destaques{mapOrder !== null && `, ${d.maps.find((m) => m.order === mapOrder)?.name}`}
           </h2>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
             <MvpCard line={mvp} teamName={team[mvp.team]} won={d.winner === mvp.team} showDelta={mapOrder === null && !d.practice} estimated={estimated} />
-            <ul className="stagger flex flex-col gap-2">
+            <ul className="painel overflow-hidden">
               {highlights.map((h) => (
                 <HighlightRow key={h.key} h={h} />
               ))}
@@ -247,165 +256,163 @@ export default async function PartidaPage({
         </section>
       )}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="section-title text-lg">Mapas</h2>
+      <section className="flex flex-col gap-3">
+        <h2 className="section-title text-xl">Mapas</h2>
         <ul className="flex flex-col gap-2">
           {d.maps.map((m) => {
-            const w = m.scoreA != null && m.scoreB != null ? (m.scoreA > m.scoreB ? "A" : m.scoreB > m.scoreA ? "B" : null) : null;
+            const mine = mapScore(m, first);
+            const theirs = mapScore(m, second);
+            const jogado = mine != null && theirs != null;
+            const ganhou = jogado && mine !== theirs ? mine > theirs : null;
+            const img = mapImage(m.slug) ?? mapImage(m.name);
             return (
-              <li
-                key={m.order}
-                style={mapArtStyle(m.name)}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-xl border border-zinc-800 px-4 py-3 shadow-[inset_70px_0_60px_-30px_rgb(0_0_0/0.55)]"
-              >
-                <span className="eyebrow text-zinc-300/80">Mapa {m.order}</span>
-                <span className="font-display text-xl font-bold uppercase text-cream">{m.name}</span>
-                <span className="text-xs text-zinc-300/80">
-                  {m.pickedBy
-                    ? `escolha do ${team[m.pickedBy]}`
-                    : d.veto.length
-                      ? decider(m.order) || d.format === "bo1"
-                        ? "sobrou no veto"
-                        : ""
-                      : "sorteado"}
-                  {m.teamAStartSide
-                    ? ` · ${team.A} começa ${sideLabel[m.teamAStartSide]}`
-                    : " · lado na faca"}
-                </span>
-                <span className="ml-auto font-display text-2xl font-bold tabular-nums text-cream drop-shadow">
-                  {m.scoreA != null && m.scoreB != null ? (
-                    <>
-                      <span className={w === "A" ? "text-amber-400" : ""}>{m.scoreA}</span>
-                      {" x "}
-                      <span className={w === "B" ? "text-amber-400" : ""}>{m.scoreB}</span>
-                    </>
+              <li key={m.order} className="painel relative flex min-h-20 items-center justify-between gap-4 overflow-hidden px-4 py-3">
+                {img && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={img} alt="" aria-hidden className="absolute inset-y-0 right-0 h-full w-3/5 mask-l-from-30% mask-l-to-100% object-cover opacity-35" />
+                )}
+                <div className="relative min-w-0">
+                  <h3 className="font-display text-2xl leading-tight font-bold text-zinc-100 uppercase">
+                    {m.order}. {m.name}
+                  </h3>
+                  <p className="text-sm text-zinc-300">
+                    {[
+                      m.pickedBy
+                        ? `escolha do ${team[m.pickedBy]}`
+                        : d.veto.length
+                          ? (decider(m.order) || d.format === "bo1") && "sobrou no veto"
+                          : "sorteado",
+                      m.teamAStartSide ? `${team.A} começa ${sideLabel[m.teamAStartSide]}` : "lado na faca",
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </p>
+                </div>
+                <span className="relative shrink-0">
+                  {jogado ? (
+                    <Score first={mine} second={theirs} won={myTeam ? ganhou : null} firstWon={ganhou} className="text-3xl sm:text-4xl" />
                   ) : (
-                    <span className="text-sm font-normal text-zinc-500">não jogado</span>
+                    <span className="text-sm text-zinc-300">não jogado</span>
                   )}
                 </span>
               </li>
             );
           })}
         </ul>
+        {!d.veto.length && (
+          <p className="text-sm text-zinc-300">
+            <b className="font-medium text-zinc-100">Escolha dos mapas:</b> sorteados pelo organizador, lado decidido na faca.
+          </p>
+        )}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="section-title text-lg">
-          {d.veto.length ? "Veto" : "Escolha dos mapas"}
-        </h2>
-        {d.veto.length ? (
-          <ol className="flex flex-col gap-1 text-sm">
+      {d.veto.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="section-title text-xl">Veto</h2>
+          <ol className="painel grid gap-x-6 gap-y-2 p-4 text-sm sm:grid-cols-2">
             {d.veto.map((v) => (
               <li key={v.step} className="flex gap-2">
-                <span className="w-5 text-right tabular-nums text-zinc-500">{v.step}.</span>
-                <span>
-                  {team[v.team]}{" "}
-                  <span className={v.kind === "ban" ? "text-red-400" : "text-emerald-400"}>
-                    {verb[v.kind]}
-                  </span>{" "}
-                  {v.kind === "side" && v.side
-                    ? `${sideLabel[v.side]} em ${v.mapName}`
-                    : v.mapName}
+                <span className="w-5 shrink-0 text-right text-zinc-400 tabular-nums">{v.step}.</span>
+                <span className="min-w-0 wrap-anywhere">
+                  <span className={v.team === myTeam ? "text-amber-300" : "text-zinc-300"}>{team[v.team]}</span>{" "}
+                  <span className={v.kind === "ban" ? "text-ruim" : "text-ok"}>{verb[v.kind]}</span>{" "}
+                  {v.kind === "side" && v.side ? `${sideLabel[v.side]} em ${v.mapName}` : v.mapName}
                 </span>
               </li>
             ))}
           </ol>
-        ) : (
-          <p className="text-sm text-zinc-400">
-            Mapas sorteados pelo organizador, lado decidido na faca.
-          </p>
-        )}
-      </section>
+        </section>
+      )}
 
       <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="section-title text-lg">Placar dos jogadores</h2>
-          {d.maps.length > 1 && hasStats && (
-            <nav className="flex gap-1 text-sm">
-              <Tab href={`/partidas/${d.id}`} active={mapOrder === null}>Série</Tab>
-              {d.maps.map((m) => (
-                <Tab key={m.order} href={`/partidas/${d.id}?mapa=${m.order}`} active={mapOrder === m.order}>
-                  {m.name}
-                </Tab>
-              ))}
-            </nav>
-          )}
-        </div>
+        <h2 className="section-title text-xl">Placar dos jogadores</h2>
+        {d.maps.length > 1 && hasStats && (
+          <nav aria-label="Placar por mapa" className={CHIP_ROW}>
+            <ChipLink href={`/partidas/${d.id}`} active={mapOrder === null}>Série</ChipLink>
+            {d.maps.map((m) => (
+              <ChipLink key={m.order} href={`/partidas/${d.id}?mapa=${m.order}`} active={mapOrder === m.order}>
+                {m.name}
+              </ChipLink>
+            ))}
+          </nav>
+        )}
         {!hasStats && (
-          <p className="text-xs text-zinc-500">
+          <p className="text-sm text-zinc-300">
             Sem stats do servidor nesta partida (só aparecem quando ela roda pelo MatchZy).
           </p>
         )}
-        {(["A", "B"] as const).map((t) => {
-          const sel = mapOrder === null ? null : d.maps.find((m) => m.order === mapOrder);
-          const sc = sel
-            ? t === "A"
-              ? sel.scoreA
-              : sel.scoreB
-            : scoreOf(t);
-          return (
-            <ScoreTable
-              key={t}
-              title={team[t]}
-              win={d.winner === t}
-              score={sc}
-              lines={lines.filter((l) => l.team === t)}
-              meId={me.id}
-              mvpId={mvp?.playerId ?? null}
-              estimated={estimated !== null}
-              showStats={hasStats}
-              showDelta={mapOrder === null && !d.practice}
-            />
-          );
-        })}
-        <p className="text-xs text-zinc-400">
-          <span className="sm:hidden">Arraste a tabela para o lado para ver tudo. </span>ADR = dano médio por round · HS% = kills com
-          headshot · KAST = rounds com kill, assist, sobrevivência ou trade · FK = first kills ·
-          3k+ = rounds com 3 kills ou mais · Rating = desempenho na partida (1,00 = média): abates,
-          sobrevivência, multi-kills, dano, assistências e MVPs de round · RP: vitória +30 e derrota −25, ajustados pelo Rating (vitória de +10 a +50, derrota de −35 a −15).
-        </p>
+        <ColumnGroups chips={hasStats}>
+          {[first, second].map((t) => {
+            const sel = mapOrder === null ? null : d.maps.find((m) => m.order === mapOrder);
+            return (
+              <ScoreTable
+                key={t}
+                title={team[t]}
+                mine={t === myTeam}
+                win={d.winner && (d.winner === t)}
+                score={sel ? mapScore(sel, t) : scoreOf(t)}
+                lines={lines.filter((l) => l.team === t)}
+                meId={me.id}
+                mvpId={mvp?.playerId ?? null}
+                estimated={estimated !== null}
+                showStats={hasStats}
+                showDelta={mapOrder === null && !d.practice}
+              />
+            );
+          })}
+        </ColumnGroups>
+        <Disclosure title="O que significa cada coluna">
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {COLUMNS.map(([sigla, texto]) => (
+              <div key={sigla}>
+                <dt className="inline font-medium text-zinc-100">{sigla}: </dt>
+                <dd className="inline">{texto}</dd>
+              </div>
+            ))}
+          </dl>
+        </Disclosure>
       </section>
 
       {demoCfg && (
-        <section className="flex flex-col gap-2">
-          <h2 className="section-title text-lg">Demos</h2>
+        <section className="flex flex-col gap-3">
+          <h2 className="section-title text-xl">Demos</h2>
           {demos.length ? (
             <ul className="flex flex-wrap gap-2">
               {demos.map((x) => (
                 <li key={x.mapNumber}>
                   <a
                     href={demoDownloadUrl(x.objectKey, demoCfg)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 px-3 py-2 text-sm text-cream hover:border-zinc-500"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-controle border border-linha-campo bg-zinc-900 px-4 text-sm text-zinc-100 hover:border-amber-500 hover:text-amber-300"
                     rel="nofollow"
                   >
-                    ⬇ Mapa {x.mapNumber + 1}
-                    {d.maps[x.mapNumber] ? ` · ${d.maps[x.mapNumber].name}` : ""}
-                    <span className="text-xs text-zinc-500">{Math.round(x.sizeBytes / 1_048_576)} MB</span>
+                    <Icon name="baixa" />
+                    Mapa {x.mapNumber + 1}
+                    {d.maps[x.mapNumber] ? `, ${d.maps[x.mapNumber].name}` : ""}
+                    <span className="text-meta text-zinc-300">{Math.round(x.sizeBytes / 1_048_576)} MB</span>
                   </a>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-zinc-500">Nenhuma demo desta partida.</p>
+            <p className="text-sm text-zinc-300">Nenhuma demo desta partida.</p>
           )}
-          <p className="text-xs text-zinc-500">
+          <p className="text-meta text-zinc-400">
             Demo do GOTV (abra no CS2 com playdemo). Fica guardada por {DEMO_RETENTION_DAYS} dias.
           </p>
         </section>
       )}
 
       {timeline.length > 0 && (
-        <details className="rounded-xl border border-zinc-800 p-4 text-sm">
-          <summary className="cursor-pointer font-semibold text-zinc-300">Eventos da partida ({timeline.length})</summary>
-          <ol className="mt-3 flex max-h-96 flex-col gap-1 overflow-y-auto">
+        <Disclosure title={`Eventos da partida (${timeline.length})`}>
+          <ol className="flex max-h-96 flex-col gap-1 overflow-y-auto">
             {timeline.map((e) => (
               <li key={e.id} className="flex gap-3">
-                <time className="w-12 shrink-0 font-mono text-xs text-zinc-500 tabular-nums">{timeBR.format(e.createdAt)}</time>
-                <span className="text-zinc-300">{eventLine(e.kind, e.playerId ? (nickOf.get(e.playerId) ?? null) : null, e.detail)}</span>
+                <time className="w-12 shrink-0 text-zinc-400 tabular-nums">{timeBR.format(e.createdAt)}</time>
+                <span>{eventLine(e.kind, e.playerId ? (nickOf.get(e.playerId) ?? null) : null, e.detail)}</span>
               </li>
             ))}
           </ol>
-        </details>
+        </Disclosure>
       )}
 
       {hasRole(me.role, "admin") && (
@@ -417,31 +424,24 @@ export default async function PartidaPage({
         />
       )}
 
-      <Link href={`/lobbies/${d.lobbyId}`} className="text-sm text-zinc-500 hover:text-zinc-300">
-        Ver o lobby desta partida →
-      </Link>
+      <MoreLink href={`/lobbies/${d.lobbyId}`} className="self-start">Ver o lobby desta partida</MoreLink>
     </div>
   );
 }
 
-function Tab({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={active ? "page" : undefined}
-      className={`rounded-md px-2.5 py-1 ${active ? "bg-amber-500 font-semibold text-zinc-950" : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"}`}
-    >
-      {children}
-    </Link>
-  );
-}
+const COLUMNS = [
+  ["ADR", "dano médio por round."],
+  ["HS%", "kills com headshot."],
+  ["KAST", "rounds com kill, assist, sobrevivência ou trade."],
+  ["FK", "first kills."],
+  ["3k+", "rounds com 3 kills ou mais."],
+  ["Rating", "desempenho na partida (1,00 = média): abates, sobrevivência, multi-kills, dano, assistências e MVPs de round."],
+  ["RP", "vitória +30 e derrota −25, ajustados pelo Rating (vitória de +10 a +50, derrota de −35 a −15)."],
+] as const;
 
-const dash = <span className="text-zinc-600">–</span>;
-const n = (v: number | null) => (v === null ? dash : v);
-const dec = (v: number | null) => (v === null ? dash : v.toFixed(1).replace(".", ","));
+const n = (v: number | null) => (v === null ? <Dash /> : v);
+const dec = (v: number | null) => (v === null ? <Dash /> : v.toFixed(1).replace(".", ","));
 const dec2 = (v: number) => v.toFixed(2).replace(".", ",");
-
 
 function MvpCard({
   line,
@@ -458,75 +458,83 @@ function MvpCard({
   estimated: string | null;
 }) {
   const stat = (label: string, value: React.ReactNode) => (
-    <div className="flex flex-col items-center">
-      <span className="font-display text-2xl font-bold tabular-nums text-cream">{value}</span>
-      <span className="text-xs text-zinc-400">{label}</span>
+    <div>
+      <dt className="text-sm text-zinc-300">{label}</dt>
+      <dd className="font-display text-xl leading-tight font-bold text-zinc-100 tabular-nums">{value}</dd>
     </div>
   );
   return (
-    <div className="relative flex flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-amber-500/40 bg-zinc-900 bg-[radial-gradient(120%_60%_at_50%_0%,rgb(232_159_26/0.2),transparent)] p-5">
-      <span className="flex items-center gap-1.5 font-display text-lg font-bold uppercase tracking-wide text-amber-400">
-        <span aria-hidden>★</span> {estimated ? "MVP estimado" : "MVP da partida"}
-      </span>
-      {estimated && <p className="text-center text-xs text-zinc-400">{estimated}</p>}
-      <Link href={`/jogadores/${line.playerId}`} className="flex flex-col items-center gap-2">
+    <div className="painel-destaque flex flex-col justify-between gap-5 p-4 sm:p-6">
+      <div className="flex items-center gap-3 sm:gap-4">
         <PlayerAvatar
           nickname={line.nickname}
           url={line.avatarUrl}
-          className="size-24 bg-zinc-800 text-4xl text-cream ring-2 ring-amber-500/70"
+          className="size-14 bg-zinc-900 text-2xl text-zinc-100 ring-2 min-[22.5rem]:size-18 ring-amber-500"
         />
-        <span className="max-w-full truncate font-display text-2xl font-bold text-cream hover:underline">
-          {line.nickname}
-        </span>
-      </Link>
-      <span className={`text-xs ${won ? "text-emerald-400" : "text-red-400"}`}>
-        {teamName} · {won ? "vitória" : "derrota"}
-      </span>
-      <div className="flex flex-col items-center">
-        <RatingBadge value={line.impact} size="lg" />
-        <Dica conteudo={RATING_EXPLICACAO}>
-          <span className="mt-1 text-xs text-zinc-400 underline decoration-dotted underline-offset-2">Rating</span>
-        </Dica>
+        <div className="min-w-0 flex-1">
+          <Badge tone="ouro">
+            <span className="inline-flex items-center gap-1">
+              <Icon name="estrela" className="size-3.5" />
+              {estimated ? "MVP estimado" : "MVP da partida"}
+            </span>
+          </Badge>
+          <h3 className="mt-1 font-display text-2xl leading-tight font-bold wrap-anywhere uppercase sm:text-3xl">
+            <Link href={`/jogadores/${line.playerId}`} className="hover:underline">
+              {line.nickname}
+            </Link>
+          </h3>
+          <p className="text-sm text-zinc-300">
+            {teamName}, <span className={won ? "text-vitoria" : "text-derrota-hi"}>{won ? "vitória" : "derrota"}</span>
+          </p>
+        </div>
+        <div className="flex flex-col items-center gap-1">
+          <RatingBadge value={line.impact} size="lg" />
+          <Dica conteudo={RATING_EXPLICACAO}>
+            <span className="text-meta text-zinc-300 underline decoration-dotted underline-offset-2">Rating</span>
+          </Dica>
+        </div>
       </div>
-      <div className="grid w-full grid-cols-2 gap-y-3 sm:grid-cols-3">
+      {estimated && <p className="text-meta text-zinc-300">{estimated}</p>}
+      <dl className="grid grid-cols-3 gap-x-4 gap-y-3 lg:flex lg:justify-between">
         {stat("K/D/A", `${line.kills}/${line.deaths}/${line.assists}`)}
         {stat("ADR", dec(line.adr))}
-        {stat("% de HS", line.hsPct === null ? "–" : `${dec(line.hsPct)}%`)}
-        {line.kastPct !== null && stat("KAST", `${dec(line.kastPct)}%`)}
-        {stat("K/D", line.kd === null ? "–" : dec2(line.kd))}
-        {showDelta && line.ratingDelta !== null &&
-          stat(
-            "RP",
-            <span className={line.ratingDelta > 0 ? "text-emerald-400" : line.ratingDelta < 0 ? "text-red-400" : ""}>
-              {signed(toRp(line.ratingAfter!) - toRp(line.ratingBefore), 0)}
-            </span>,
-          )}
-      </div>
+        {stat("HS%", line.hsPct === null ? <Dash /> : <>{dec(line.hsPct)}%</>)}
+        {line.kastPct !== null && stat("KAST", <>{dec(line.kastPct)}%</>)}
+        {stat("K/D", line.kd === null ? <Dash /> : dec2(line.kd))}
+        {showDelta && line.ratingDelta !== null && stat("RP", <Delta value={toRp(line.ratingAfter!) - toRp(line.ratingBefore)} />)}
+      </dl>
     </div>
   );
 }
 
 function HighlightRow({ h }: { h: Highlight }) {
   return (
-    <li>
-      <Link
-        href={`/jogadores/${h.line.playerId}`}
-        className="flex items-center gap-3 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/70 py-2 pr-4 hover:border-zinc-600"
-      >
-        <span aria-hidden className={`w-1 self-stretch ${h.line.team === "A" ? "bg-sky-400" : "bg-amber-500"}`} />
-        <PlayerAvatar nickname={h.line.nickname} url={h.line.avatarUrl} className="size-10 bg-zinc-800 text-base text-cream" />
-        <span className="min-w-0 flex-1 truncate font-semibold">{h.line.nickname}</span>
-        <span className="flex flex-col items-end leading-tight">
-          <span className="font-display text-2xl font-bold tabular-nums text-cream">{h.value}</span>
-          <span className="text-xs text-zinc-400">{h.label}</span>
+    <li className="border-t border-zinc-700/60 first:border-t-0">
+      <Link href={`/jogadores/${h.line.playerId}`} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-superficie-alta">
+        <PlayerAvatar nickname={h.line.nickname} url={h.line.avatarUrl} className="size-9 bg-zinc-900 text-sm text-zinc-100 ring-1 ring-linha-campo" />
+        <span className="min-w-0 flex-1 leading-snug">
+          <span className="block truncate font-medium text-zinc-100">{h.line.nickname}</span>
+          <span className="block text-sm text-zinc-300">{h.label}</span>
         </span>
+        <span className="font-display text-2xl font-bold text-zinc-100 tabular-nums">{h.value}</span>
       </Link>
     </li>
   );
 }
 
+/** Colunas por grupo no celular (ver ColumnGroups). No computador aparecem todas. */
+const COL = {
+  geral: "max-md:hidden max-md:group-data-[grupo=geral]/col:table-cell",
+  duelo: "max-md:hidden max-md:group-data-[grupo=duelo]/col:table-cell",
+  extras: "max-md:hidden max-md:group-data-[grupo=extras]/col:table-cell",
+  /** K, D e A separados: só no computador; no celular viram "K/D/A". */
+  pc: "max-md:hidden",
+  kda: "hidden max-md:group-data-[grupo=geral]/col:table-cell",
+};
+
 function ScoreTable({
   title,
+  mine,
   win,
   score,
   lines,
@@ -537,7 +545,10 @@ function ScoreTable({
   showDelta,
 }: {
   title: string;
-  win: boolean;
+  /** É o time de quem está vendo. */
+  mine: boolean;
+  /** Nulo = partida anulada, sem vencedor. */
+  win: boolean | null;
   score: number | null;
   lines: ScoreLine[];
   meId: string;
@@ -547,127 +558,128 @@ function ScoreTable({
   showStats: boolean;
   showDelta: boolean;
 }) {
-  const th = "whitespace-nowrap px-2 py-2 text-right font-normal";
-  const td = "whitespace-nowrap px-2 py-2.5 text-right tabular-nums";
   const hasKast = lines.some((l) => l.kastPct !== null);
   const hasDetail = lines.some((l) => (l.firstKills ?? 0) + (l.k3 ?? 0) + (l.clutchesWon ?? 0) > 0) || hasKast;
   const avgImpact = average(lines.map((l) => l.impact));
   const avgRating = average(lines.map((l) => l.ratingAfter ?? l.ratingBefore));
-  const sticky = "sticky left-0 z-10 bg-zinc-950";
+  const tone = win === null ? "text-zinc-100" : win ? "text-vitoria" : "text-derrota-hi";
   return (
-    <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
-      <div className={`flex items-center gap-3 border-b border-zinc-800 px-3 py-2.5 ${win ? "bg-emerald-500/10" : "bg-red-500/5"}`}>
-        {score !== null && (
-          <span className={`font-display text-3xl font-bold tabular-nums ${win ? "text-emerald-400" : "text-red-400"}`}>{score}</span>
-        )}
-        <span className={`min-w-0 flex-1 truncate font-semibold ${win ? "text-amber-400" : "text-zinc-300"}`}>
-          {title} {win && "🏆"}
-        </span>
-        <span className="flex shrink-0 flex-col items-end text-xs leading-tight text-zinc-400">
-          {avgRating !== null && <span>RP médio <b className="text-cream tabular-nums">{toRp(avgRating)}</b></span>}
-          {avgImpact !== null && <span>Rating médio <b className="tabular-nums text-cream">{dec2(avgImpact)}</b></span>}
-        </span>
+    <TableBox>
+      <div
+        className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-700 px-4 py-3 ${win === null ? "" : win ? "bg-vitoria/12" : "bg-derrota/12"}`}
+      >
+        {score !== null && <span className={`font-display text-3xl leading-none font-bold tabular-nums ${tone}`}>{score}</span>}
+        <h3 className={`min-w-0 font-display text-xl leading-tight font-bold wrap-anywhere ${mine ? "text-amber-300" : "text-zinc-100"}`}>{title}</h3>
+        {mine && <Badge tone="ouro">Seu time</Badge>}
+        {win !== null && <Badge tone={win ? "vitoria" : "derrota"}>{win ? "Venceu" : "Perdeu"}</Badge>}
+        <p className="ml-auto text-right text-meta text-zinc-300">
+          {avgRating !== null && <span className="block">RP médio <b className="text-zinc-100 tabular-nums">{toRp(avgRating)}</b></span>}
+          {avgImpact !== null && <span className="block">Rating médio <b className="text-zinc-100 tabular-nums">{dec2(avgImpact)}</b></span>}
+        </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-xs sm:text-sm">
-          <thead className="text-zinc-400">
-            <tr>
-              <th className={`${sticky} px-3 py-2 text-left font-normal`}>Jogador</th>
-              {showStats && (
-                <>
-                  <th className={th}>K</th>
-                  <th className={th}>D</th>
-                  <th className={th}>A</th>
-                  <th className={th}>+/−</th>
-                  <th className={th}>K/D</th>
-                  <th className={th}>ADR</th>
-                  <th className={th}>HS%</th>
-                  {hasKast && <th className={th}>KAST</th>}
-                  {hasDetail && (
-                    <>
-                      <th className={th}>FK</th>
-                      <th className={th}>3k+</th>
-                      <th className={th}>Clutch</th>
-                    </>
-                  )}
-                  <th className={th}>MVPs</th>
-                  <th className={th}>
-                    <Dica conteudo={RATING_EXPLICACAO}>
-                      <span className="underline decoration-dotted underline-offset-2">Rating</span>
-                    </Dica>
-                  </th>
-                </>
-              )}
-              {showDelta && <th className={`${th} pr-3`}>RP</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((l) => {
-              const mine = l.playerId === meId;
-              return (
-                <tr key={l.playerId} className={`border-t border-zinc-800/80 ${mine ? "bg-amber-500/10" : ""}`}>
-                  <td className={`${sticky} max-w-36 px-3 py-2 sm:max-w-48 ${mine ? "bg-[#1c160c]" : ""}`}>
-                    <Link href={`/jogadores/${l.playerId}`} className="flex items-center gap-2 hover:underline">
-                      <span className="relative">
-                        <PlayerAvatar nickname={l.nickname} url={l.avatarUrl} className="size-7 bg-zinc-800 text-xs text-cream" />
-                        {l.playerId === mvpId && (
-                          <span title={estimated ? "MVP estimado" : "MVP"} className="absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-sm bg-amber-400 text-[9px] leading-none text-zinc-950">
-                            ★
-                          </span>
-                        )}
-                      </span>
-                      <span className={`truncate ${mine ? "font-semibold text-amber-400" : ""}`}>{l.nickname}</span>
+      <table className="tabela">
+        <thead>
+          <tr>
+            <th className="text-left">Jogador</th>
+            {showStats && (
+              <>
+                <th className={COL.kda}>K/D/A</th>
+                <th className={COL.pc}>K</th>
+                <th className={COL.pc}>D</th>
+                <th className={COL.pc}>A</th>
+                <th className={COL.duelo}>+/−</th>
+                <th className={COL.duelo}>K/D</th>
+                <th className={COL.duelo}>ADR</th>
+                <th className={COL.duelo}>HS%</th>
+                {hasKast && <th className={COL.extras}>KAST</th>}
+                {hasDetail && (
+                  <>
+                    <th className={COL.extras}>FK</th>
+                    <th className={COL.extras}>3k+</th>
+                    <th className={COL.extras}>Clutch</th>
+                  </>
+                )}
+                <th className={COL.extras}>MVPs</th>
+                <th className={COL.geral}>
+                  <Dica conteudo={RATING_EXPLICACAO}>
+                    <span className="underline decoration-dotted underline-offset-2">Rating</span>
+                  </Dica>
+                </th>
+              </>
+            )}
+            {showDelta && <th className={COL.geral}>RP</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l) => {
+            const me = l.playerId === meId;
+            return (
+              <tr key={l.playerId} className={me ? MY_ROW : ""}>
+                <td className="relative h-14 w-full max-w-0 min-w-24 text-left md:h-12">
+                  <div className="flex items-center gap-2">
+                    <PlayerAvatar
+                      nickname={l.nickname}
+                      url={l.avatarUrl}
+                      className={`size-7 text-sm ${me ? "bg-amber-500 text-zinc-950" : "bg-zinc-900 text-zinc-100 ring-1 ring-linha-campo"}`}
+                    />
+                    <Link
+                      href={`/jogadores/${l.playerId}`}
+                      className={`truncate font-medium after:absolute after:inset-0 hover:underline ${me ? "text-amber-300" : "text-zinc-100"}`}
+                    >
+                      {l.nickname}
                     </Link>
-                  </td>
-                  {showStats && (
-                    <>
-                      <td className={`${td} font-semibold text-cream`}>{n(l.kills)}</td>
-                      <td className={td}>{n(l.deaths)}</td>
-                      <td className={td}>{n(l.assists)}</td>
-                      <td className={`${td} ${l.diff === null ? "" : l.diff > 0 ? "text-emerald-400" : l.diff < 0 ? "text-red-400" : ""}`}>
-                        {l.diff === null ? dash : l.diff > 0 ? `+${l.diff}` : l.diff < 0 ? `−${-l.diff}` : 0}
-                      </td>
-                      <td className={td}>{l.kd === null ? dash : dec2(l.kd)}</td>
-                      <td className={td}>{dec(l.adr)}</td>
-                      <td className={td}>{l.hsPct === null ? dash : `${Math.round(l.hsPct)}%`}</td>
-                      {hasKast && <td className={td}>{l.kastPct === null ? dash : `${Math.round(l.kastPct)}%`}</td>}
-                      {hasDetail && (
-                        <>
-                          <td className={td}>{n(l.firstKills)}</td>
-                          <td className={td}>{l.k3 === null ? dash : (l.k3 ?? 0) + (l.k4 ?? 0) + (l.aces ?? 0)}</td>
-                          <td className={td}>{n(l.clutchesWon)}</td>
-                        </>
-                      )}
-                      <td className={td}>{n(l.mvps)}</td>
-                      <td className={td}>
-                        <span className="inline-flex items-center gap-0.5" title={l.fewRounds ? "Jogou menos da metade dos rounds: não conta" : estimated ? "Rating estimado" : undefined}>
-                          <RatingBadge value={l.impact} />
-                          {estimated && l.impact !== null && <span className="text-zinc-400">*</span>}
-                        </span>
-                        {l.fewRounds && <span className="block text-[10px] text-zinc-500">poucos rounds, não conta</span>}
-                      </td>
-                    </>
-                  )}
-                  {showDelta && (
-                    <td className={`${td} pr-3`}>
-                      {l.ratingAfter === null ? (
-                        dash
-                      ) : (
-                        <>
-                          <span className="text-zinc-400">{toRp(l.ratingAfter)}</span>{" "}
-                          <span className={l.ratingDelta! > 0 ? "text-emerald-400" : l.ratingDelta! < 0 ? "text-red-400" : "text-zinc-500"}>
-                            ({signed(toRp(l.ratingAfter) - toRp(l.ratingBefore), 0)})
-                          </span>
-                        </>
-                      )}
+                    {l.playerId === mvpId && (
+                      <span className="shrink-0 max-[22.5rem]:hidden" title={estimated ? "MVP estimado" : "MVP da partida"}>
+                        <Badge tone="ouro">MVP</Badge>
+                      </span>
+                    )}
+                  </div>
+                </td>
+                {showStats && (
+                  <>
+                    <td className={COL.kda}>{l.kills === null ? <Dash /> : `${l.kills}/${l.deaths}/${l.assists}`}</td>
+                    <td className={COL.pc}>{n(l.kills)}</td>
+                    <td className={COL.pc}>{n(l.deaths)}</td>
+                    <td className={COL.pc}>{n(l.assists)}</td>
+                    <td className={COL.duelo}>{l.diff === null ? <Dash /> : <Delta value={l.diff} />}</td>
+                    <td className={COL.duelo}>{l.kd === null ? <Dash /> : dec2(l.kd)}</td>
+                    <td className={COL.duelo}>{dec(l.adr)}</td>
+                    <td className={COL.duelo}>{l.hsPct === null ? <Dash /> : `${Math.round(l.hsPct)}%`}</td>
+                    {hasKast && <td className={COL.extras}>{l.kastPct === null ? <Dash /> : `${Math.round(l.kastPct)}%`}</td>}
+                    {hasDetail && (
+                      <>
+                        <td className={COL.extras}>{n(l.firstKills)}</td>
+                        <td className={COL.extras}>{l.k3 === null ? <Dash /> : (l.k3 ?? 0) + (l.k4 ?? 0) + (l.aces ?? 0)}</td>
+                        <td className={COL.extras}>{n(l.clutchesWon)}</td>
+                      </>
+                    )}
+                    <td className={COL.extras}>{n(l.mvps)}</td>
+                    <td className={COL.geral}>
+                      <span className="inline-flex items-center gap-0.5" title={l.fewRounds ? "Jogou menos da metade dos rounds: não conta" : estimated ? "Rating estimado" : undefined}>
+                        <RatingBadge value={l.impact} />
+                        {estimated && l.impact !== null && <span className="text-zinc-300">*</span>}
+                      </span>
+                      {l.fewRounds && <span className="block pb-1 text-meta whitespace-normal text-zinc-400">poucos rounds, não conta</span>}
                     </td>
-                  )}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                  </>
+                )}
+                {showDelta && (
+                  <td className={COL.geral}>
+                    {l.ratingAfter === null ? (
+                      <Dash />
+                    ) : (
+                      <span className="inline-flex gap-x-1.5 max-md:flex-col-reverse max-md:items-end max-md:leading-snug">
+                        <span className="max-md:text-meta max-md:text-zinc-400">{toRp(l.ratingAfter)}</span>
+                        <Delta value={toRp(l.ratingAfter) - toRp(l.ratingBefore)} />
+                      </span>
+                    )}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </TableBox>
   );
 }

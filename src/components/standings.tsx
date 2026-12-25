@@ -1,7 +1,6 @@
+import { Empty, MY_ROW, TableBox } from "@/components/data";
 import type { StandingRow } from "@/lib/seasons-db";
 import { toRp } from "@/lib/balance";
-
-const medal = ["🥇", "🥈", "🥉"];
 
 /** Tabela de classificação de uma temporada. */
 export function Standings({
@@ -18,59 +17,45 @@ export function Standings({
   return (
     <div className="flex flex-col gap-3">
       {ranked.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-800 px-4 py-6 text-center text-sm text-zinc-500">
-          Ninguém chegou a {min} partidas ainda. A classificação aparece quando
-          alguém completar o mínimo.
-        </p>
+        <Empty>
+          Ninguém chegou a {min} partidas ainda. A classificação aparece quando alguém completar o mínimo.
+        </Empty>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-800">
-          <table className="w-full text-sm">
-            <thead className="bg-zinc-900 text-left text-zinc-500">
+        <TableBox>
+          <table className="tabela">
+            <thead>
               <tr>
-                <th className="px-3 py-2 font-normal">#</th>
-                <th className="px-3 py-2 font-normal">Jogador</th>
-                <th className="px-3 py-2 text-right font-normal">RP</th>
-                <th className="px-3 py-2 text-right font-normal">Jogos</th>
-                <th className="px-3 py-2 text-right font-normal">Vitórias</th>
+                <th className="w-px text-left">Pos.</th>
+                <th className="text-left">Jogador</th>
+                <th>Jogos</th>
+                <th>Vitórias</th>
+                <th>RP</th>
               </tr>
             </thead>
             <tbody>
               {ranked.map((r) => {
                 const mine = r.playerId === meId;
                 return (
-                  <tr
-                    key={r.playerId}
-                    className={`border-t border-zinc-800 ${mine ? "bg-amber-500/10" : ""}`}
-                  >
-                    <td className="px-3 py-2 tabular-nums text-zinc-500">
-                      {r.position! <= 3 ? medal[r.position! - 1] : r.position}
-                    </td>
-                    <td
-                      className={`px-3 py-2 ${mine ? "font-semibold text-amber-400" : ""}`}
-                    >
+                  <tr key={r.playerId} className={mine ? MY_ROW : ""}>
+                    <td className="text-left font-display text-lg font-bold text-zinc-100">{r.position}º</td>
+                    <td className={`w-full max-w-0 truncate text-left font-medium ${mine ? "text-amber-300" : ""}`}>
                       {r.nickname}
                     </td>
-                    <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                      {toRp(r.rating)}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {r.played}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
+                    <td>{r.played}</td>
+                    <td>
                       {r.wins}{" "}
-                      <span className="text-zinc-500">
-                        ({Math.round((r.wins / r.played) * 100)}%)
-                      </span>
+                      <span className="text-meta text-zinc-400">{Math.round((r.wins / r.played) * 100)}%</span>
                     </td>
+                    <td className="font-display text-lg font-bold text-amber-300">{toRp(r.rating)}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
-        </div>
+        </TableBox>
       )}
       {rest.length > 0 && (
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-zinc-300">
           Ainda sem {min} partidas:{" "}
           {rest
             .map((r) => `${r.nickname} (${r.played})`)

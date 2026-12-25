@@ -76,7 +76,7 @@ const dec2 = (v: number) => v.toFixed(2).replace(".", ",");
 
 /** Rating da partida com a cor da faixa, barrinha embaixo e dica com o nome e o intervalo. */
 export function RatingBadge({ value, size = "sm" }: { value: number | null; size?: "sm" | "lg" }) {
-  if (value === null) return <span className="text-zinc-600">–</span>;
+  if (value === null) return <span className="text-zinc-400">–</span>;
   const f = faixaRating(value);
   const grande = size === "lg";
   return (
@@ -90,15 +90,15 @@ export function RatingBadge({ value, size = "sm" }: { value: number | null; size
     >
       <span className="inline-flex items-center gap-1">
         <span
-          className={`relative inline-flex flex-col items-center overflow-hidden rounded font-display font-bold tabular-nums ${f.fundo} ${f.texto} ${
-            grande ? "px-3 pt-1 pb-1.5 text-4xl" : "px-1.5 pt-0.5 pb-1 text-sm"
+          className={`relative inline-flex flex-col items-center overflow-hidden rounded-controle font-display leading-tight font-bold tabular-nums ${f.fundo} ${f.texto} ${
+            grande ? "px-3 pt-1 pb-2.5 text-[1.75rem]" : "px-2 pt-0.5 pb-1.5 text-base"
           }`}
           aria-label={`Rating ${dec2(value)}, ${f.nome}`}
         >
           {dec2(value)}
-          <span aria-hidden className={`absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full ${f.barra} ${grande ? "h-1 w-2/3" : "h-0.5 w-1/2"}`} />
+          <span aria-hidden className={`absolute left-1/2 -translate-x-1/2 -skew-x-[14deg] ${f.barra} ${grande ? "bottom-1.5 h-[3px] w-1/2" : "bottom-1 h-0.5 w-1/2"}`} />
         </span>
-        {f.estrela && <span aria-hidden className={`text-orange-400 ${grande ? "text-2xl" : "text-xs"}`}>★</span>}
+        {f.estrela && <span aria-hidden className={`text-impacto ${grande ? "text-2xl" : "text-xs"}`}>★</span>}
       </span>
     </Dica>
   );

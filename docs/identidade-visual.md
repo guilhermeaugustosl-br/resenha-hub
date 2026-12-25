@@ -85,6 +85,19 @@ Nada novo muda o valor de `zinc`, `amber`, `surface` ou `btn`.
 - `<PageHeader title actions>` (`page-header.tsx`): topo de página.
 - `<Icon name>` (`icons.tsx`): enfeite por padrão; `label` só quando o ícone é a única informação.
 
+### Tabelas e números (`src/components/data.tsx`)
+- Tabela: `<TableBox><table className="tabela">`. Número à direita, texto com `text-left`, minha linha com `MY_ROW`.
+  No celular nada de arrastar: mostre as colunas que importam (`max-md:hidden` nas outras) e dê um jeito de ver o
+  resto: a ordem no ranking, os grupos Geral, Duelo e Extras na página da partida (`column-groups.tsx`).
+- `<StatPanel>` com `<Stat>` (`mini` = rótulo e valor na mesma linha): um quadro só, não um cartão por número.
+  Outra lista dividida em células usa a classe `CELL`.
+- `<Score>`: meu lado primeiro, na cor do resultado; o outro lado neutro. `<ResultMark>`: quadro V ou D.
+  `<Delta>`: variação com sinal, verde sobe e vermelho desce.
+- RP em dourado (`text-amber-300`). Rating sempre em `<RatingBadge>`: `ruim`, neutro, `ok` ou `impacto`, com barrinha.
+- `<ChipLink>` ou `chipClass` dentro de `CHIP_ROW`: escolher uma opção entre várias.
+- `<Disclosure>`: explicação longa e ferramenta de pouco uso, fechadas por padrão.
+- Sem dado é `<Dash>`, nunca zero.
+
 Navegação: no celular, barra fixa embaixo (`src/components/mobile-nav.tsx`) com Início, Lobbies,
 Agenda, Ranking e "Mais" (resto do menu + Sair). No computador, menu no topo com as telas de
 organização agrupadas em "Admin". Link novo vai no array `MAIN` de `header.tsx`.

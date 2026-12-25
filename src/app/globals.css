@@ -191,6 +191,51 @@
 }
 
 /*
+ * Tabela do site: números à direita, texto à esquerda (`text-left` na célula).
+ * Os valores ficam em :where() para qualquer classe da célula ganhar deles.
+ */
+@utility tabela {
+  width: 100%;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  :where(&) :where(th, td) {
+    padding-inline: 0.5rem;
+    text-align: right;
+  }
+  :where(&) :where(th) {
+    height: 2.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-zinc-400);
+  }
+  :where(&) :where(td) {
+    height: 3rem;
+    border-top: 1px solid rgb(59 51 41 / 0.6);
+  }
+  :where(&) :where(th, td):where(:first-child) {
+    padding-left: 1rem;
+  }
+  :where(&) :where(th, td):where(:last-child) {
+    padding-right: 1rem;
+  }
+  @media (width < 48rem) {
+    :where(&) :where(th, td) {
+      padding-inline: 0.3rem;
+    }
+    :where(&) :where(th, td):where(:first-child) {
+      padding-left: 0.75rem;
+    }
+    :where(&) :where(th, td):where(:last-child) {
+      padding-right: 0.75rem;
+    }
+  }
+  & tbody tr:hover {
+    background-color: rgb(243 230 208 / 0.04);
+  }
+}
+
+/*
  * Foto de mapa atrás da página (lista de lobbies e sala). Basta um elemento da página ter
  * `ambiente`. Fica no body porque o conteúdo tem transform, que prenderia o `fixed` nele.
  * É decoração: não indica o mapa do lobby.
