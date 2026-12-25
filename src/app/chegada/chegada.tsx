@@ -1,0 +1,233 @@
+import type { ReactNode } from "react";
+import { FundoMapas } from "@/app/lobbies/fundo-mapas";
+import { cenarioDaVez } from "@/app/lobbies/fundos";
+import { ICON, METAL } from "@/components/achievements";
+import { Faq } from "@/components/help";
+import { Icon, type IconName } from "@/components/icons";
+import { InstallAppButton } from "@/components/install-app";
+import { CartazRogue } from "@/components/rogue";
+import { ButtonLink, buttonClass } from "@/components/ui";
+import { ACHIEVEMENTS } from "@/lib/achievements";
+import { BarraAcesso } from "./barra-acesso";
+import { CartaoAgenda, CartaoMedalhas, CartaoRp } from "./cartoes";
+import { NoiteDeMix } from "./noite-de-mix";
+import { Valores } from "./valores";
+
+/** Verdades do produto, e não números da comunidade: quem chega pode conferir na demonstração. */
+const FATOS = [
+  ["126", "divisões de time testadas para achar a mais justa"],
+  ["10", "mapas no veto, com tempo para cada jogada"],
+  ["0", "senhas da Steam pedidas, em momento nenhum"],
+] as const;
+
+const COMPARA = [
+  ["Enquete no grupo, e na hora ninguém sabe quem vem", "Agenda por horário e presença confirmada antes de começar"],
+  ["Times no olho, 13 a 2 e metade da galera desanimada", "Times montados pelo nível de cada um"],
+  ["Vinte minutos discutindo qual mapa jogar", "Veto ao vivo entre os capitães, com relógio"],
+  ["O placar some no meio das figurinhas", "Placar, estatísticas e RP guardados no seu perfil"],
+] as const;
+
+const PASSOS: { icone: IconName; titulo: string; texto: string }[] = [
+  { icone: "ingresso", titulo: "Peça acesso", texto: "Só nick e e-mail. Leva menos de um minuto." },
+  { icone: "escudo", titulo: "Um admin aprova", texto: "Uma pessoa da Resenha olha o pedido e o link para criar sua senha chega no e-mail." },
+  { icone: "mira", titulo: "Cole seu SteamID64", texto: "É um número público, só para o servidor reconhecer você. Tem guia para achar." },
+  { icone: "gente", titulo: "Entre no lobby", texto: "Escolha o horário, confirme presença e jogue." },
+];
+
+const NO_BOLSO: [IconName, string][] = [
+  ["raio", "O sininho avisa quando o lobby abre e quando a partida é liberada"],
+  ["compartilha", "O resultado vira imagem pronta para mandar no grupo"],
+  ["baixa", "Instala no celular e no computador, sem loja de aplicativos"],
+];
+
+const MEDALHAS = ["estreia", "em-chamas", "zebra", "mvp", "ace", "campeao"].map((code) => {
+  const { title, description } = ACHIEVEMENTS.find((a) => a.code === code)!;
+  return { code, title, description, icon: ICON[code], metal: METAL[code] };
+});
+
+function Titulo({ id, titulo, children }: { id: string; titulo: string; children?: ReactNode }) {
+  return (
+    <div className="max-w-2xl">
+      <h2 id={id} className="text-[2rem] leading-[1.05] font-bold text-balance text-cream sm:text-heroi">
+        {titulo}
+      </h2>
+      {children && <p className="mt-3 text-base text-pretty text-zinc-300 sm:text-lg">{children}</p>}
+    </div>
+  );
+}
+
+/**
+ * Página inicial de quem ainda não entrou: apresenta a plataforma e leva para o pedido de acesso.
+ * A ordem é promessa, demonstração, diferença, detalhes, comunidade, passos, dúvidas e convite.
+ */
+export function Chegada() {
+  return (
+    <div className="chegada ambiente ambiente-mapas">
+      <FundoMapas inicio={cenarioDaVez()} enquanto="abertura" />
+
+      <section
+        id="abertura"
+        className="grid items-center gap-6 pb-12 md:min-h-[calc(100dvh-9rem)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-10 md:pb-16"
+      >
+        <div className="flex flex-col items-center text-center md:items-start md:text-left">
+          <h1 className="text-[2.75rem] leading-[0.95] font-extrabold text-balance sm:text-6xl lg:text-8xl">
+            Chega de mix bagunçado
+          </h1>
+          <p className="mt-4 max-w-lg text-base text-pretty text-zinc-100 drop-shadow-[0_1px_8px_rgb(0_0_0/0.9)] sm:text-lg">
+            A Resenha junta os 10, equilibra os times, abre o veto de mapas e guarda cada placar. Você entra e joga.
+          </p>
+          <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <ButtonLink href="/pedir-acesso" size="lg">
+              Pedir acesso
+            </ButtonLink>
+            <a href="#experimente" className={buttonClass("secundario", "lg")}>
+              Testar sem conta
+            </a>
+          </div>
+          <p className="mt-4 text-sm text-zinc-200 drop-shadow-[0_1px_6px_rgb(0_0_0/0.9)]">Hoje é de graça. Um admin aprova cada pedido.</p>
+        </div>
+        <CartazRogue
+          sizes="(min-width: 768px) 540px, 64vw"
+          className="mx-auto w-[58vw] max-w-[250px] max-md:-order-1 md:w-full md:max-w-[540px]"
+        />
+      </section>
+
+      <div className="chegada-corpo flex flex-col gap-20 pt-10 pb-16 sm:gap-28 sm:pb-24">
+        <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-3">
+          {FATOS.map(([numero, texto]) => (
+            <div key={numero} className="flex items-center gap-4 sm:flex-col sm:items-start sm:gap-1">
+              <dd className="w-20 shrink-0 font-display text-5xl leading-none font-extrabold text-amber-400 tabular-nums sm:w-auto sm:text-6xl">{numero}</dd>
+              <dt className="order-last max-w-64 text-sm text-zinc-300 sm:text-base">{texto}</dt>
+            </div>
+          ))}
+        </dl>
+
+        <section id="experimente" aria-labelledby="t-experimente" className="flex scroll-mt-20 flex-col gap-6 sm:gap-8">
+          <Titulo id="t-experimente" titulo="Jogue uma noite de mix aqui mesmo">
+            Do lobby ao placar em menos de um minuto. Os jogadores são de mentira; a conta dos times e do RP é a mesma do site.
+          </Titulo>
+          <NoiteDeMix />
+        </section>
+
+        <section aria-labelledby="t-diferenca" className="flex flex-col gap-6 sm:gap-8">
+          <Titulo id="t-diferenca" titulo="Você já viveu essa noite" />
+          <ul className="flex flex-col gap-3">
+            {COMPARA.map(([antes, depois]) => (
+              <li key={antes} className="painel grid overflow-hidden sm:grid-cols-2">
+                <p className="flex items-start gap-3 p-4 text-zinc-400 sm:p-5">
+                  <Icon name="x" className="mt-0.5 size-5 text-ruim" />
+                  <span>
+                    <span className="sr-only">No improviso: </span>
+                    {antes}
+                  </span>
+                </p>
+                <p className="flex items-start gap-3 border-t border-zinc-700 bg-amber-500/8 p-4 font-medium text-cream sm:border-t-0 sm:border-l sm:p-5">
+                  <Icon name="ok" className="mt-0.5 size-5 text-ok" />
+                  <span>
+                    <span className="sr-only">Na Resenha: </span>
+                    {depois}
+                  </span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="t-detalhes" className="flex flex-col gap-6 sm:gap-8">
+          <Titulo id="t-detalhes" titulo="Cada partida conta">Mexa nos cartões. É assim que funciona lá dentro.</Titulo>
+          <div className="grid gap-4 md:grid-cols-12">
+            <CartaoRp className="md:col-span-7" />
+            <CartaoAgenda className="md:col-span-5" />
+            <section className="painel flex flex-col gap-4 p-4 sm:p-6 md:col-span-5">
+              <h3 className="font-display text-2xl leading-tight font-bold text-cream uppercase">Leve no bolso</h3>
+              <ul className="flex flex-col gap-4 text-zinc-300">
+                {NO_BOLSO.map(([icone, texto]) => (
+                  <li key={icone} className="flex items-start gap-3">
+                    <Icon name={icone} className="mt-0.5 size-5 text-amber-400" />
+                    {texto}
+                  </li>
+                ))}
+              </ul>
+              <InstallAppButton className={`${buttonClass("secundario")} mt-auto self-start`} />
+            </section>
+            <CartaoMedalhas medalhas={MEDALHAS} className="md:col-span-7" />
+          </div>
+        </section>
+
+        <section aria-labelledby="rogue-valores" className="flex flex-col gap-6 sm:gap-8">
+          <Titulo id="rogue-valores" titulo="O que é ser RØGUE">Tecnologia organiza. Quem faz o mix valer a pena é a galera. Toque em cada letra.</Titulo>
+          <Valores />
+        </section>
+
+        <section aria-labelledby="t-passos" className="flex flex-col gap-6 sm:gap-8">
+          <Titulo id="t-passos" titulo="Do pedido ao primeiro round" />
+          <ol className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+            {PASSOS.map((p, i) => (
+              <li key={p.titulo} className="flex gap-4 border-t-2 border-amber-500/50 pt-4 lg:flex-col lg:gap-3">
+                <Icon name={p.icone} className="size-8 text-amber-400" />
+                <div>
+                  <h3 className="font-display text-xl leading-tight font-bold text-cream uppercase">
+                    {i + 1}. {p.titulo}
+                  </h3>
+                  <p className="mt-1 text-sm text-pretty text-zinc-300">{p.texto}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section aria-labelledby="t-duvidas" className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
+          <Titulo id="t-duvidas" titulo="Antes de você perguntar" />
+          <div className="flex flex-col gap-2">
+            <Faq q="Preciso pagar alguma coisa?">
+              <p>Não. Hoje, entrar na Resenha e jogar os mixes não custa nada.</p>
+            </Faq>
+            <Faq q="O que eu preciso para jogar? Roda no meu PC?">
+              <p>
+                O HUB abre no navegador, no celular ou no computador, sem instalar nada. Se quiser, ele também vira app. Se o CS2
+                roda na sua máquina, você está pronto.
+              </p>
+              <ul className="list-disc pl-5">
+                <li>Navegador atualizado</li>
+                <li>CS2 na Steam e o seu SteamID64, para entrar nas partidas</li>
+                <li>TeamSpeak, para a call com o time</li>
+              </ul>
+            </Faq>
+            <Faq q="Vocês pedem minha senha da Steam?">
+              <p>
+                Nunca. A conta daqui é só e-mail e uma senha que você cria. Da Steam, usamos o SteamID64, um número público que
+                o servidor precisa para reconhecer você.
+              </p>
+            </Faq>
+            <Faq q="Sou iniciante. Vou passar vergonha?">
+              <p>Os times são montados pelo nível de cada um, então quem está começando joga ao lado de quem carrega. E zerø toxicidade é regra.</p>
+            </Faq>
+            <Faq q="Preciso levar um time fechado?">
+              <p>Não. Entre sozinho no lobby e o site monta os dois times quando os 10 confirmarem.</p>
+            </Faq>
+            <Faq q="Quem vê meu e-mail?">
+              <p>Só os admins. Para o resto da galera aparece o seu nick, e você pode excluir a conta quando quiser.</p>
+            </Faq>
+          </div>
+        </section>
+
+        <section id="convite" aria-labelledby="t-convite" className="painel-destaque overflow-hidden px-4 py-12 text-center sm:px-6 sm:py-20">
+          <span aria-hidden className="absolute inset-0 bg-[url(/maps/fundo/jogo-banana.webp)] bg-cover bg-center opacity-25" />
+          <div className="relative flex flex-col items-center gap-4">
+            <h2 id="t-convite" className="text-[2.75rem] leading-none font-extrabold text-cream sm:text-7xl">
+              Só falta você
+            </h2>
+            <p className="max-w-md text-base text-pretty text-zinc-100 sm:text-lg">Peça acesso agora e entre no próximo lobby com a gente.</p>
+            <ButtonLink href="/pedir-acesso" size="lg" className="mt-2 max-sm:w-full">
+              Pedir acesso
+            </ButtonLink>
+            <ButtonLink href="/login" variant="leve">
+              Já tenho conta
+            </ButtonLink>
+          </div>
+        </section>
+      </div>
+      <BarraAcesso />
+    </div>
+  );
+}

@@ -14,7 +14,7 @@ export async function Achievements({ playerId }: { playerId: string }) {
 }
 
 /** Ícone de cada conquista. Os avisos continuam com o emoji de `achievements.ts`. */
-const ICON: Record<string, IconName> = {
+export const ICON: Record<string, IconName> = {
   estreia: "ingresso",
   "primeira-vitoria": "medalha",
   "em-chamas": "chama",
@@ -31,7 +31,7 @@ const ICON: Record<string, IconName> = {
 };
 
 /** O metal diz o quanto é difícil: bronze no começo, ouro para poucos. */
-const METAL: Record<string, Metal> = {
+export const METAL: Record<string, Metal> = {
   estreia: "bronze",
   "primeira-vitoria": "bronze",
   capitao: "bronze",

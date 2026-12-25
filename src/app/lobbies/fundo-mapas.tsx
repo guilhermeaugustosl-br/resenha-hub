@@ -48,12 +48,14 @@ function aquece(video: HTMLVideoElement) {
 }
 
 /**
+ * `enquanto` é o id do trecho da página em que o fundo aparece: rolou para longe dele, para de trocar e de baixar.
+ *
  * Voos pelos mapas e cenas de jogo atrás da lista de lobbies e da sala, trocando sozinhos. É decoração: não indica o mapa de
  * nenhum lobby. O primeiro já vem do servidor, no fundo do body (`.ambiente`, globals.css); os
  * seguintes entram por cima dele. São no máximo duas cenas na página, e só a próxima é baixada.
  * Cada cena é um clipe mudo; se ele não tocar (iPhone com pouca bateria, rede ruim), vale a foto.
  */
-export function FundoMapas({ inicio }: { inicio: number }) {
+export function FundoMapas({ inicio, enquanto }: { inicio: number; enquanto?: string }) {
   // Fica com o valor da chegada: a lista se atualiza sozinha e não pode trocar o cenário junto.
   const [primeiro] = useState(inicio);
   const [cenas, setCenas] = useState<Cena[]>([]);
@@ -66,6 +68,7 @@ export function FundoMapas({ inicio }: { inicio: number }) {
     let vivo = true;
     let chegada = true;
     let clipes = redeBoa();
+    let coberto = false;
 
     const espera = (fn: () => void, ms: number) => {
       clearTimeout(timer);
@@ -86,7 +89,7 @@ export function FundoMapas({ inicio }: { inicio: number }) {
       const el = proxima.current;
       const ok = await pronta(el, chegada ? PACIENCIA_CHEGADA : PACIENCIA);
       chegada = false;
-      if (!vivo || document.hidden) return;
+      if (!vivo || document.hidden || coberto) return;
       if (!ok && el instanceof HTMLVideoElement) {
         // Se um clipe não tocou, os outros também não vão: o resto da visita segue com as fotos.
         clipes = false;
@@ -100,20 +103,28 @@ export function FundoMapas({ inicio }: { inicio: number }) {
     // Aba escondida ou menos movimento: para tudo. Na volta, o cenário atual ganha o tempo inteiro.
     const liga = () => {
       clearTimeout(timer);
-      if (!document.hidden && !parado()) espera(proxima.current ? mostra : prepara, chegada ? 0 : TROCA - ANTES);
+      if (!document.hidden && !coberto && !parado()) espera(proxima.current ? mostra : prepara, chegada ? 0 : TROCA - ANTES);
     };
 
     const menos = matchMedia("(prefers-reduced-motion: reduce)");
+    const trecho = enquanto ? document.getElementById(enquanto) : null;
+    const visto = new IntersectionObserver(([e]) => {
+      if (coberto === !e.isIntersecting) return;
+      coberto = !e.isIntersecting;
+      liga();
+    });
+    if (trecho) visto.observe(trecho);
     liga();
     document.addEventListener("visibilitychange", liga);
     menos.addEventListener("change", liga);
     return () => {
       vivo = false;
       clearTimeout(timer);
+      visto.disconnect();
       document.removeEventListener("visibilitychange", liga);
       menos.removeEventListener("change", liga);
     };
-  }, [primeiro]);
+  }, [primeiro, enquanto]);
 
   const base = fundoDoMapa(`${FUNDOS[primeiro]}-inicio`);
   return (

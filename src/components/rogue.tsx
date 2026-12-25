@@ -48,27 +48,3 @@ export function CartazRogue({ sizes, className = "" }: { sizes: string; classNam
     </div>
   );
 }
-
-/** As cinco letras com o que significam. */
-export function ValoresRogue() {
-  return (
-    <section aria-labelledby="rogue-valores" className="w-full">
-      <h2 id="rogue-valores" className="mb-4 text-2xl font-bold text-cream">
-        O que é ser RØGUE
-      </h2>
-      <ul className="stagger grid gap-2 text-left sm:grid-cols-5 sm:text-center">
-        {VALORES.map(([letra, nome]) => (
-          <li
-            key={letra}
-            className="flex items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-2 sm:flex-col sm:gap-1 sm:px-2 sm:py-5"
-          >
-            <span aria-hidden className={`w-9 text-center font-brush text-4xl leading-none sm:w-auto sm:text-6xl ${letra === "Ø" ? "text-[#b81d19]" : "text-cream"}`}>
-              {letra}
-            </span>
-            <span className="font-display text-lg leading-tight font-bold text-amber-400 uppercase">{nome}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}

@@ -110,7 +110,9 @@ export async function Header() {
               <Link href="/ajuda" className="inline-flex min-h-11 items-center text-sm text-zinc-300 hover:text-zinc-100">
                 Ajuda
               </Link>
-              <ButtonLink href="/login">Entrar</ButtonLink>
+              <ButtonLink href="/login" variant="secundario">
+                Entrar
+              </ButtonLink>
             </>
           )}
         </div>
