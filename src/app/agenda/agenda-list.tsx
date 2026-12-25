@@ -3,7 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
-import { copyAgendaToTomorrow, setAllAgendaVotes, toggleAgendaVote } from "@/app/actions/agenda";
+import { copyAgendaToTomorrow, saveAgendaVotes, toggleAgendaVote } from "@/app/actions/agenda";
 import { Alert, Button } from "@/components/ui";
 import { hourLabel, hoursText } from "@/lib/agenda";
 import type { AgendaHour } from "@/lib/agenda-db";
@@ -11,8 +11,10 @@ import { HourCard } from "./hour-card";
 import { MyDay } from "./my-day";
 import { OrganizerPanel } from "./organizer-panel";
 
+type Change = { mark?: number[]; unmark?: number[] };
+
 /**
- * Agenda do dia: resumo pessoal, ações em lote, painel do organizador e a lista
+ * Agenda do dia: resumo pessoal com a grade de escolha, painel do organizador e a lista
  * de horários, com um cartão aberto por vez. Tudo lê
  * o mesmo estado, então um toque atualiza os números juntos, antes do servidor.
  */
@@ -38,13 +40,14 @@ export function AgendaList({
   const [busy, setBusy] = useState<number | "all" | null>(null);
   const [expanded, setExpanded] = useState<number | null>(null);
   const [, startTransition] = useTransition();
-  const [optimistic, setMarks] = useOptimistic(hours, (state, change: { hours: number[]; marked: boolean }) =>
+  const [optimistic, setMarks] = useOptimistic(hours, (state, change: Change) =>
     state.map((h) => {
-      if (!h.open || !change.hours.includes(h.hour) || h.iVoted === change.marked) return h;
-      const voters = change.marked
+      const marked = change.mark?.includes(h.hour) ?? false;
+      if (!h.open || h.iVoted === marked || (!marked && !change.unmark?.includes(h.hour))) return h;
+      const voters = marked
         ? [...h.voters, { id: meId, nickname: "Você", avatarUrl: null }]
         : h.voters.filter((v) => v.id !== meId);
-      return { ...h, iVoted: change.marked, voters, count: voters.length };
+      return { ...h, iVoted: marked, voters, count: voters.length };
     }),
   );
 
@@ -68,23 +71,28 @@ export function AgendaList({
     window.scrollBy({ top: button.getBoundingClientRect().top - before, behavior: "instant" });
   };
 
-  const run = (what: number | "all", change: { hours: number[]; marked: boolean }, action: () => Promise<{ error?: string }>) => {
-    setError(null);
-    setBusy(what);
-    startTransition(async () => {
-      setMarks(change);
-      try {
-        const r = await action();
-        if (r.error) setError(r.error);
-      } catch (e) {
-        // Sessão caiu: deixa o Next levar para o login.
-        unstable_rethrow(e);
-        // A marcação volta sozinha ao que estava; a página continua no lugar.
-        setError("Não deu para falar com o site. Confira a internet e tente de novo.");
-      }
-      setBusy(null);
+  /** Mostra a mudança na hora e grava. Devolve se gravou. */
+  const run = (what: number | "all", change: Change, action: () => Promise<{ error?: string }>) =>
+    new Promise<boolean>((resolve) => {
+      setError(null);
+      setBusy(what);
+      startTransition(async () => {
+        let saved = false;
+        setMarks(change);
+        try {
+          const r = await action();
+          if (r.error) setError(r.error);
+          else saved = true;
+        } catch (e) {
+          // Sessão caiu: deixa o Next levar para o login.
+          unstable_rethrow(e);
+          // A marcação volta sozinha ao que estava; a página continua no lugar.
+          setError("Não deu para falar com o site. Confira a internet e tente de novo.");
+        }
+        setBusy(null);
+        resolve(saved);
+      });
     });
-  };
 
   const toCopy = todayHours.filter((hour) => optimistic.some((h) => h.hour === hour && h.open && !h.iVoted));
 
@@ -94,10 +102,12 @@ export function AgendaList({
         <Alert kind="error">{error}</Alert>
       )}
       <MyDay
+        day={day}
+        meId={meId}
         hours={optimistic}
         past={past}
         busy={busy !== null}
-        onSetAll={(marked) => run("all", { hours: optimistic.map((h) => h.hour), marked }, () => setAllAgendaVotes(day, marked))}
+        onSave={(mark, unmark) => run("all", { mark, unmark }, () => saveAgendaVotes(day, mark, unmark))}
       />
       {toCopy.length > 0 && (
         <section
@@ -113,7 +123,7 @@ export function AgendaList({
             variant="secundario"
             className="shrink-0"
             disabled={busy !== null}
-            onClick={() => run("all", { hours: toCopy, marked: true }, () => copyAgendaToTomorrow(day, toCopy))}
+            onClick={() => run("all", { mark: toCopy }, () => copyAgendaToTomorrow(day, toCopy))}
           >
             Copiar para amanhã
           </Button>
@@ -130,7 +140,7 @@ export function AgendaList({
             expanded={expanded === h.hour}
             onExpand={(button) => expand(h.hour, button)}
             pending={busy === "all" || busy === h.hour}
-            onToggle={() => run(h.hour, { hours: [h.hour], marked: !h.iVoted }, () => toggleAgendaVote(day, h.hour))}
+            onToggle={() => run(h.hour, h.iVoted ? { unmark: [h.hour] } : { mark: [h.hour] }, () => toggleAgendaVote(day, h.hour))}
           />
         ))}
       </ul>

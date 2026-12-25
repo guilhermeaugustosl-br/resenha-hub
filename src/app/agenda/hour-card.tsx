@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { SlotsBar } from "@/components/lobby-card";
-import { buttonClass } from "@/components/ui";
+import { Button, buttonClass } from "@/components/ui";
 import { hourLabel, interestText, needsLobby } from "@/lib/agenda";
 import type { AgendaHour, AgendaLobby, AgendaVoter } from "@/lib/agenda-db";
 import { LOBBY_LABEL, lobbyCta, lobbyPlaces, myPlaceText } from "./lobby-state";
@@ -108,57 +108,42 @@ export function HourCard({
 
   return (
     <li id={label} className={`painel relative scroll-mt-24 overflow-hidden ${h.iVoted ? "border-amber-700!" : ""}`}>
-      <div className="flex items-center gap-1 pl-1.5">
-        <button
-          type="button"
-          onClick={onToggle}
-          disabled={!h.open || pending}
-          aria-pressed={h.iVoted}
-          aria-label={h.iVoted ? `Desmarcar ${label}` : `Marcar ${label}`}
-          className="group/marca aperta flex size-11 shrink-0 items-center justify-center rounded-controle disabled:cursor-not-allowed"
-        >
-          <span
-            className={`flex size-7 items-center justify-center rounded-controle border-2 ${
-              h.iVoted
-                ? "border-amber-500 bg-amber-500 text-zinc-950"
-                : "border-linha-campo text-transparent group-not-disabled/marca:group-hover/marca:border-amber-500"
-            } ${h.open ? "" : "opacity-50"}`}
-          >
-            <Icon key={String(h.iVoted)} name="ok" className={`size-5 ${h.iVoted ? "chega" : ""}`} />
+      <button
+        type="button"
+        onClick={(e) => onExpand(e.currentTarget)}
+        aria-expanded={expanded}
+        aria-controls={`${label}-detalhes`}
+        className="group/abre flex min-h-14 w-full items-center gap-3 px-3 text-left sm:px-4"
+      >
+        <span className={`w-10 shrink-0 font-display text-2xl leading-none font-bold tabular-nums ${h.open || h.lobby ? "text-cream" : "text-zinc-400"}`}>
+          {label}
+        </span>{" "}
+        <span className={`min-w-0 flex-1 text-sm leading-tight ${tone}`}>{text}</span>
+        {h.iVoted && (
+          <span className="chega flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-500 text-zinc-950">
+            <Icon name="ok" className="size-3.5" />
+            <span className="sr-only">Você marcou.</span>
           </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={(e) => onExpand(e.currentTarget)}
-          aria-expanded={expanded}
-          aria-controls={`${label}-detalhes`}
-          className="group/abre flex min-h-14 min-w-0 flex-1 items-center gap-3 pr-3 pl-1 text-left"
-        >
-          <span className={`w-10 shrink-0 font-display text-2xl leading-none font-bold tabular-nums ${h.open || h.lobby ? "text-cream" : "text-zinc-400"}`}>
-            {label}
+        )}
+        {h.voters.length > 0 && (
+          <span aria-hidden className="flex -space-x-2 max-sm:hidden">
+            {h.voters.slice(-4).map((v) => (
+              <Avatar key={v.id} v={v} className="size-7 ring-2 ring-zinc-900" />
+            ))}
           </span>
-          <span className={`min-w-0 flex-1 text-sm leading-tight ${tone}`}>{text}</span>
-          {h.voters.length > 0 && (
-            <span aria-hidden className="flex -space-x-2 max-sm:hidden">
-              {h.voters.slice(-4).map((v) => (
-                <Avatar key={v.id} v={v} className="size-7 ring-2 ring-zinc-900" />
-              ))}
-            </span>
-          )}
-          <span className={`font-display text-lg leading-none font-bold tabular-nums ${reached ? "text-ok" : h.count ? "text-zinc-100" : "text-zinc-400"}`}>
-            {h.count}
-            <span className="text-sm text-zinc-400">/{min}</span>
-            <span className="sr-only"> marcaram</span>
-          </span>
-          <Icon
-            name="seta"
-            className={`size-5 text-zinc-400 transition-transform duration-200 ease-saida group-hover/abre:text-amber-300 motion-reduce:transition-none ${
-              expanded ? "-rotate-90" : "rotate-90"
-            }`}
-          />
-        </button>
-      </div>
+        )}
+        <span className={`font-display text-lg leading-none font-bold tabular-nums ${reached ? "text-ok" : h.count ? "text-zinc-100" : "text-zinc-400"}`}>
+          {h.count}
+          <span className="text-sm text-zinc-400">/{min}</span>
+          <span className="sr-only"> marcaram</span>
+        </span>
+        <Icon
+          name="seta"
+          className={`size-5 text-zinc-400 transition-transform duration-200 ease-saida group-hover/abre:text-amber-300 motion-reduce:transition-none ${
+            expanded ? "-rotate-90" : "rotate-90"
+          }`}
+        />
+      </button>
 
       {expanded && (
         <div id={`${label}-detalhes`} className="rh-pop flex flex-col gap-4 px-4 pt-1 pb-5">
@@ -167,6 +152,11 @@ export function HourCard({
             <p className="text-sm text-zinc-300">O mínimo foi atingido. Agora um organizador pode abrir o lobby.</p>
           )}
           <Voters h={h} me={me} label={label} />
+          {h.open && (
+            <Button type="button" variant="secundario" disabled={pending} onClick={onToggle}>
+              {h.iVoted ? `Desmarcar ${label}` : `Marcar ${label}`}
+            </Button>
+          )}
         </div>
       )}
 

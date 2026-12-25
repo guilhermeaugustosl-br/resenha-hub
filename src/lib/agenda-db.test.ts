@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
 import { addDays, agendaHours, slotStart } from "./agenda";
-import { agendaDay, agendaSummary, agendaWeek, copyTodayTx, setVotesTx, slotVoterIds, toggleVoteTx } from "./agenda-db";
+import { agendaDay, agendaSummary, agendaWeek, copyTodayTx, saveVotesTx, setVotesTx, slotVoterIds, toggleVoteTx } from "./agenda-db";
 import type { AnyDb } from "./lobby-db";
 
 // 14/12/2026 10:00 em Brasília.
@@ -300,5 +300,44 @@ describe("estado do lobby no horário", () => {
     expect(await lobbyFor(ids[0])).toMatchObject({ count: 2, lobby: { players: 10, waiting: 1, mine: "in" } });
     expect((await lobbyFor(ids[10])).lobby).toMatchObject({ mine: "queue" });
     expect((await lobbyFor(org)).lobby).toMatchObject({ mine: null });
+  });
+});
+
+describe("salvar a seleção da grade", () => {
+  const minhas = async (p: string) =>
+    (await db.select().from(schema.availabilityVotes).where(eq(schema.availabilityVotes.playerId, p)))
+      .map((r) => r.hour)
+      .sort((a, b) => a - b);
+
+  it("marca e desmarca juntos, sem mexer no que ficou de fora nem no voto dos outros", async () => {
+    await setVotesTx(db, ids[0], slot.day, [18, 20], true, now);
+    await setVotesTx(db, ids[1], slot.day, [18], true, now);
+    expect(await saveVotesTx(db, ids[0], slot.day, { mark: [21, 22], unmark: [18] }, now)).toEqual({ ok: true, changed: [18, 21, 22] });
+    expect(await minhas(ids[0])).toEqual([20, 21, 22]);
+    expect(await minhas(ids[1])).toEqual([18]);
+    // Salvar de novo a mesma coisa (toque duplo, outra aba) não duplica nem avisa.
+    expect(await saveVotesTx(db, ids[0], slot.day, { mark: [21, 22], unmark: [18] }, now)).toEqual({ ok: true, changed: [] });
+  });
+
+  it("se um horário fechou enquanto a pessoa escolhia, nada é gravado", async () => {
+    await setVotesTx(db, ids[0], slot.day, [20], true, now);
+    const r = await saveVotesTx(db, ids[0], slot.day, { mark: [18, 22], unmark: [20] }, slotStart({ ...slot, hour: 18 }));
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("18h já fechou. Nada foi salvo") });
+    expect(await minhas(ids[0])).toEqual([20]);
+  });
+
+  it("quem não pode participar não grava nada", async () => {
+    await db.update(schema.players).set({ isTest: true }).where(eq(schema.players.id, ids[0]));
+    expect((await saveVotesTx(db, ids[0], slot.day, { mark: [20], unmark: [] }, now)).ok).toBe(false);
+    expect(await minhas(ids[0])).toEqual([]);
+  });
+
+  it("bater o mínimo pela grade avisa o organizador uma vez só", async () => {
+    for (const p of ids.slice(0, 9)) await setVotesTx(db, p, slot.day, [20, 21], true, now);
+    await saveVotesTx(db, ids[9], slot.day, { mark: [20, 21], unmark: [] }, now);
+    expect(await orgNotices()).toHaveLength(2);
+    await saveVotesTx(db, ids[9], slot.day, { mark: [22], unmark: [20] }, now);
+    await saveVotesTx(db, ids[9], slot.day, { mark: [20], unmark: [22] }, now);
+    expect(await orgNotices()).toHaveLength(2);
   });
 });

@@ -1,4 +1,4 @@
-import { devices, expect, test } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { addDays, brNow, weekOf } from "../src/lib/agenda";
 import { E2E_PASSWORD } from "./support/db.mjs";
@@ -7,6 +7,11 @@ import { login, players } from "./support/flow";
 // Agenda de disponibilidade (substitui a enquete "Mix hj" do WhatsApp):
 // marcar/desmarcar, bater 10, organizador abre o lobby do horário e quem
 // marcou recebe o aviso para entrar (marcar não garante vaga).
+/** Botão de um horário na grade "Escolher horários". */
+const cell = (p: Page, hour: number) => p.getByRole("group", { name: "Escolher horários" }).getByRole("button", { name: new RegExp(`^${hour}h`) });
+const save = (p: Page) => p.getByRole("region", { name: "Mudanças não salvas" }).getByRole("button", { name: "Salvar" });
+const rowOf = (p: Page, hour: number) => p.locator(`[id="${hour}h"] button[aria-expanded]`);
+
 test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", async ({ browser }) => {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   const [org, bala, ...resto] = players;
@@ -20,19 +25,22 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
     const p = await login(browser, bala);
     await p.goto(`/agenda?dia=${day}`);
     await expect(p.getByRole("heading", { name: "Mix amanhã" })).toBeVisible();
+    // Marcação de um horário só, pelo cartão.
+    await rowOf(p, 21).click();
     await p.getByRole("button", { name: "Marcar 21h" }).click();
     // A marcação aparece na hora (otimista); o botão volta a ficar ativo quando o servidor gravou.
     await expect(p.getByRole("button", { name: "Desmarcar 21h" })).toBeEnabled();
     await p.reload();
-    await expect(p.getByRole("button", { name: "Desmarcar 21h" })).toBeVisible();
+    await rowOf(p, 21).click();
     await p.getByRole("button", { name: "Desmarcar 21h" }).click();
     await expect(p.getByRole("button", { name: "Marcar 21h" })).toBeEnabled();
 
     // 9 marcam 20h direto no banco; Bala é o 10º pela tela.
     for (const r of resto.slice(0, 9)) await sql`insert into availability_votes (day, hour, player_id) values (${day}, 20, ${id(r.nick)})`;
     await p.reload();
-    await p.getByRole("button", { name: "Marcar 20h" }).click();
-    await expect(p.getByRole("button", { name: "Desmarcar 20h" })).toBeEnabled();
+    await cell(p, 20).click();
+    await save(p).click();
+    await expect(cell(p, 20)).toBeEnabled();
     await expect(p.getByText("Mínimo atingido")).toBeVisible();
     // Jogador comum não abre lobby nem vê o painel do organizador.
     await expect(p.getByRole("region", { name: "Prontos para o mix" })).toHaveCount(0);
@@ -75,8 +83,10 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
              (${ontem}, 20, ${id(resto[0].nick)}, (${ontem}::date + time '19:58:07') at time zone 'America/Sao_Paulo')`;
     await p.goto(`/agenda?dia=${ontem}`);
     await expect(p.getByRole("heading", { name: "Mix ontem" })).toBeVisible();
-    await expect(p.getByRole("button", { name: "Desmarcar 20h" })).toBeDisabled();
-    await p.getByRole("button", { name: /^20h/ }).click();
+    // Dia que passou: sem grade e sem botão de marcar.
+    await expect(p.getByRole("group", { name: "Escolher horários" })).toHaveCount(0);
+    await rowOf(p, 20).click();
+    await expect(p.getByRole("button", { name: /marcar 20h/i })).toHaveCount(0);
     const dm = `${ontem.slice(8, 10)}/${ontem.slice(5, 7)}`;
     await expect(p.getByText("Registro dos votos · fechou às 20h")).toBeVisible();
     await expect(p.getByText(`${dm} às 18:30:15`)).toBeVisible();
@@ -91,7 +101,7 @@ test("agenda: marca horário, bate 10 e o lobby do horário avisa quem marcou", 
   }
 });
 
-test("agenda: marcar todos, desmarcar todos e copiar para amanhã, no celular", async ({ browser }) => {
+test("agenda: escolher vários e salvar de uma vez, e copiar para amanhã, no celular", async ({ browser }) => {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   const [, bala, cacau] = players;
   try {
@@ -128,20 +138,38 @@ test("agenda: marcar todos, desmarcar todos e copiar para amanhã, no celular", 
     await expect(p.getByRole("button", { name: "Copiar para amanhã" })).toHaveCount(0);
     await expect.poll(() => votes(bala.nick)).toEqual([15, 18, 20, 21]);
 
-    // Marcar todos: pergunta antes, "Voltar" não muda nada e os já marcados ficam.
-    await resumo.getByRole("button", { name: "Marcar todos", exact: true }).click();
-    await expect(resumo.getByText("Marcar 16h, 17h, 19h, 22h e 23h?")).toBeVisible();
-    await resumo.getByRole("button", { name: "Voltar" }).click();
+    // Todos: só muda a seleção. Descartar volta ao que está salvo, sem gravar nada.
+    const barra = p.getByRole("region", { name: "Mudanças não salvas" });
+    await expect(barra).toHaveCount(0);
+    await resumo.getByRole("button", { name: "Todos", exact: true }).click();
+    await expect(barra.getByText("5 mudanças sem salvar")).toBeVisible();
+    await expect(resumo.getByText("Você marcou 4 horários")).toBeVisible();
     expect(await votes(bala.nick)).toHaveLength(4);
-    await resumo.getByRole("button", { name: "Marcar todos", exact: true }).click();
-    await resumo.getByRole("button", { name: "Sim, marcar" }).click();
-    await expect(resumo.getByText(/Você marcou 9 horários/)).toBeVisible();
-    await expect(p.getByRole("button", { name: /^Desmarcar \d+h$/ })).toHaveCount(9);
-    await expect.poll(() => votes(bala.nick)).toHaveLength(9);
+    await barra.getByRole("button", { name: "Descartar" }).click();
+    await expect(barra).toHaveCount(0);
 
-    // Desmarcar todos: só os meus.
-    await resumo.getByRole("button", { name: "Desmarcar todos" }).click();
-    await resumo.getByRole("button", { name: "Sim, desmarcar" }).click();
+    // Vários de uma vez: marca dois e tira um, e salva numa ação só.
+    for (const h of [22, 23, 15]) await cell(p, h).click();
+    await expect(cell(p, 22)).toHaveAccessibleName(/não salvo/);
+    await expect(cell(p, 15)).toHaveAttribute("aria-pressed", "false");
+    // Trocar de dia e voltar não perde a seleção.
+    if (weekOf(hoje).includes(amanha)) {
+      const faixa = p.getByRole("navigation", { name: "Semana" });
+      await faixa.locator('ul a[href="/agenda"]').click();
+      await expect(p.getByRole("heading", { name: "Mix hoje" })).toBeVisible();
+      await expect(barra).toHaveCount(0);
+      await faixa.locator(`ul a[href="/agenda?dia=${amanha}"]`).click();
+      await expect(p.getByRole("heading", { name: "Mix amanhã" })).toBeVisible();
+    }
+    await expect(barra.getByText("3 mudanças sem salvar")).toBeVisible();
+    await save(p).click();
+    await expect(barra).toHaveCount(0);
+    await expect(resumo.getByText("Você marcou 5 horários: 18h, 20h, 21h, 22h e 23h.")).toBeVisible();
+    await expect.poll(() => votes(bala.nick)).toEqual([18, 20, 21, 22, 23]);
+
+    // Limpar: só os meus.
+    await resumo.getByRole("button", { name: "Limpar" }).click();
+    await save(p).click();
     await expect(resumo.getByText("Você ainda não marcou nenhum horário.")).toBeVisible();
     await expect.poll(() => votes(bala.nick)).toEqual([]);
     expect(await votes(cacau.nick)).toEqual([20]);
@@ -162,10 +190,12 @@ test("sem internet: a Agenda e o sininho avisam e a página continua no lugar", 
   await p.goto(`/agenda?dia=${addDays(brNow().day, 1)}`);
   await expect(p.getByRole("heading", { name: "Mix amanhã" })).toBeVisible();
   await p.context().setOffline(true);
-  await p.getByRole("button", { name: "Marcar 20h" }).click();
+  await cell(p, 20).click();
+  await save(p).click();
   await expect(p.getByText("Não deu para falar com o site.")).toBeVisible();
-  // A marcação que não foi gravada não fica na tela.
-  await expect(p.getByRole("button", { name: "Marcar 20h" })).toBeEnabled();
+  // Não foi gravado: o resumo não conta, e a seleção continua ali para tentar de novo.
+  await expect(p.getByText("Você ainda não marcou nenhum horário.")).toBeVisible();
+  await expect(cell(p, 20)).toHaveAccessibleName(/não salvo/);
   await p.getByRole("button", { name: /^Avisos/ }).click();
   const avisos = p.getByRole("dialog", { name: "Avisos" });
   await expect(avisos.getByText("Não deu para carregar os avisos.")).toBeVisible();
@@ -175,10 +205,12 @@ test("sem internet: a Agenda e o sininho avisam e a página continua no lugar", 
   // Voltou a internet: o sininho carrega sozinho.
   await expect(avisos.getByText("Não deu para carregar os avisos.")).toHaveCount(0);
   await p.keyboard.press("Escape");
-  await p.getByRole("button", { name: "Marcar 20h" }).click();
-  await expect(p.getByRole("button", { name: "Desmarcar 20h" })).toBeEnabled();
-  await p.getByRole("button", { name: "Desmarcar 20h" }).click();
-  await expect(p.getByRole("button", { name: "Marcar 20h" })).toBeEnabled();
+  await save(p).click();
+  await expect(p.getByText("Você marcou 1 horário: 20h.")).toBeVisible();
+  await expect(p.getByText("Não deu para falar com o site.")).toHaveCount(0);
+  await cell(p, 20).click();
+  await save(p).click();
+  await expect(p.getByText("Você ainda não marcou nenhum horário.")).toBeVisible();
   await p.context().close();
 });
 
@@ -280,6 +312,7 @@ test("semana: escolhe o dia, troca de semana e mostra o movimento de cada dia, n
 
     // Uma marcação minha aparece na faixa sem recarregar a página.
     else {
+      await rowOf(p, 21).click();
       await p.getByRole("button", { name: "Desmarcar 21h" }).click();
       await expect(faixa.locator('[aria-current="page"]')).toHaveAccessibleName(/Você marcou 1 horário\./);
       await dia(hoje).click();
