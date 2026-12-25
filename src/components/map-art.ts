@@ -2,6 +2,7 @@
  * Imagem de cada mapa. As fotos em /public/maps são capturas do jogo (repositório
  * público ghostcap-gaming/cs2-map-images), reduzidas para 800x450 em WebP (~40 KB).
  * Uso autorizado pelo Gui em 14/12/2026, que assumiu a questão dos direitos.
+ * As mesmas em Full HD, para o fundo de /lobbies, estão em /public/maps/fundo (25/12/2026).
  * Mapa sem foto (ex.: um que saiu do pool) cai no fundo só de CSS:
  * duas cores que lembram o mapa e um padrão diagonal por cima.
  */

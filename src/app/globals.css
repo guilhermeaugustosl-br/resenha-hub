@@ -237,6 +237,11 @@
  * `ambiente`. Fica no body porque o conteúdo tem transform, que prenderia o `fixed` nele.
  * É decoração: não indica o mapa do lobby.
  */
+body:has(.ambiente) {
+  --sombreado:
+    linear-gradient(90deg, rgb(11 9 7 / 0.7), rgb(11 9 7 / 0.25) 55%, rgb(11 9 7 / 0.4)),
+    linear-gradient(rgb(11 9 7 / 0.66), rgb(11 9 7 / 0.78) 45%, rgb(11 9 7 / 0.97));
+}
 body:has(.ambiente)::after {
   content: "";
   position: fixed;
@@ -245,10 +250,53 @@ body:has(.ambiente)::after {
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgb(11 9 7 / 0.7), rgb(11 9 7 / 0.25) 55%, rgb(11 9 7 / 0.4)),
-    linear-gradient(rgb(11 9 7 / 0.66), rgb(11 9 7 / 0.78) 45%, rgb(11 9 7 / 0.97)),
-    url(/maps/mirage.webp) center / cover;
+    var(--sombreado),
+    var(--ambiente, url(/maps/mirage.webp)) center / cover;
   filter: saturate(0.7) sepia(0.25);
+}
+
+/* Em /lobbies a foto é Full HD e troca: o véu é mais leve, para dar para reconhecer o mapa. */
+body:has(.ambiente-mapas) {
+  --sombreado:
+    linear-gradient(90deg, rgb(11 9 7 / 0.55), rgb(11 9 7 / 0.12) 55%, rgb(11 9 7 / 0.25)),
+    linear-gradient(rgb(11 9 7 / 0.55), rgb(11 9 7 / 0.64) 45%, rgb(11 9 7 / 0.93));
+}
+body:has(.ambiente-mapas)::after {
+  z-index: -2;
+}
+
+/*
+ * Cenários que se revezam em cima da foto acima, só em /lobbies (lobbies/fundo-mapas.tsx). Cada um
+ * leva o mesmo sombreado e entra por cima do anterior, que continua inteiro embaixo: a luz da
+ * página não pisca no meio da troca.
+ */
+.cenarios {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  filter: saturate(0.7) sepia(0.25);
+}
+.cenarios picture {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.cenarios picture[data-entrou] {
+  opacity: 1;
+  transition: opacity 300ms var(--ease-saida);
+}
+.cenarios picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sombreado);
+}
+.cenarios img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Título de seção com o risco dourado na frente */
@@ -545,6 +593,9 @@ html.splash-seen .splash {
     transform: none !important;
   }
   .splash {
+    display: none;
+  }
+  .cenarios {
     display: none;
   }
   .route-progress {
