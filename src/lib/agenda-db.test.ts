@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb } from "@/test/pglite";
 import { slotStart } from "./agenda";
-import { agendaDay, slotVoterIds, toggleVoteTx } from "./agenda-db";
+import { agendaDay, agendaSummary, slotVoterIds, toggleVoteTx } from "./agenda-db";
 import type { AnyDb } from "./lobby-db";
 
 // 14/12/2026 10:00 em Brasília.
@@ -88,8 +88,14 @@ describe("agenda no banco", () => {
     const r = await toggleVoteTx(db, ids[9], slot, now);
     expect(r).toMatchObject({ ok: true, count: 10, reached: true });
     expect(await orgNotices()).toHaveLength(1);
-    // 11º não repete o aviso; sair e voltar ao 10 também não (só no cruzamento para cima).
+    // 11º não repete o aviso; cair para 9 e voltar ao 10 também não.
     await toggleVoteTx(db, ids[10], slot, now);
+    for (let i = 0; i < 3; i++) {
+      await toggleVoteTx(db, ids[9], slot, now);
+      await toggleVoteTx(db, ids[10], slot, now);
+      await toggleVoteTx(db, ids[9], slot, now);
+      await toggleVoteTx(db, ids[10], slot, now);
+    }
     expect(await orgNotices()).toHaveLength(1);
     expect(await slotVoterIds(db, slot)).toHaveLength(11);
   });
@@ -111,7 +117,6 @@ describe("agenda no banco", () => {
 
 describe("resumo da agenda (início)", () => {
   it("conta por horário e diz se eu marquei", async () => {
-    const { agendaSummary } = await import("./agenda-db");
     await toggleVoteTx(db, ids[0], slot, now);
     await toggleVoteTx(db, ids[1], slot, now);
     await toggleVoteTx(db, ids[1], { day: slot.day, hour: 21 }, now);
@@ -119,5 +124,63 @@ describe("resumo da agenda (início)", () => {
     expect(s.find((h) => h.hour === 20)).toMatchObject({ count: 2, iVoted: true, open: true });
     expect(s.find((h) => h.hour === 21)).toMatchObject({ count: 1, iVoted: false });
     expect(s.find((h) => h.hour === 15)).toMatchObject({ count: 0, iVoted: false });
+  });
+});
+
+/** Grava direto na tabela, como os votos que já estavam lá quando a conta mudou. */
+const rawVotes = (players: string[], at = slot) =>
+  db.insert(schema.availabilityVotes).values(players.map((playerId) => ({ ...at, playerId })));
+const setPlayer = (id: string, data: Partial<typeof schema.players.$inferInsert>) =>
+  db.update(schema.players).set(data).where(eq(schema.players.id, id));
+
+describe("quem conta na agenda", () => {
+  it("teste, suspenso, excluído e sem conta não contam em lugar nenhum; o voto fica guardado", async () => {
+    await rawVotes(ids.slice(0, 6));
+    await setPlayer(ids[1], { isTest: true });
+    await setPlayer(ids[2], { status: "suspended" });
+    await setPlayer(ids[3], { status: "deleted" });
+    await setPlayer(ids[4], { userId: null });
+    const ok = [ids[0], ids[5]].sort();
+
+    const h20 = (await agendaDay(db, slot.day, ids[0], now)).find((h) => h.hour === 20)!;
+    const s20 = (await agendaSummary(db, slot.day, ids[0], now)).find((h) => h.hour === 20)!;
+    expect(h20.voters.map((x) => x.id).sort()).toEqual(ok);
+    expect(h20.count).toBe(2);
+    expect(s20).toMatchObject({ count: 2, iVoted: true });
+    expect((await slotVoterIds(db, slot)).sort()).toEqual(ok);
+    expect(await toggleVoteTx(db, ids[6], slot, now)).toMatchObject({ count: 3 });
+    expect(await db.select().from(schema.availabilityVotes)).toHaveLength(7);
+
+    // Voltou a ficar ativo: o voto guardado volta a contar.
+    await setPlayer(ids[2], { status: "active" });
+    expect(await slotVoterIds(db, slot)).toHaveLength(4);
+  });
+
+  it("voto que não conta não completa o mínimo nem dispara aviso", async () => {
+    await rawVotes(ids.slice(0, 9));
+    await setPlayer(ids[0], { isTest: true });
+    expect(await toggleVoteTx(db, ids[9], slot, now)).toMatchObject({ count: 9, reached: false });
+    expect(await orgNotices()).toHaveLength(0);
+    expect(await toggleVoteTx(db, ids[10], slot, now)).toMatchObject({ count: 10, reached: true });
+    expect(await orgNotices()).toHaveLength(1);
+  });
+
+  it("quem não participa não marca", async () => {
+    await setPlayer(ids[0], { status: "suspended" });
+    expect((await toggleVoteTx(db, ids[0], slot, now)).ok).toBe(false);
+    expect(await db.select().from(schema.availabilityVotes)).toHaveLength(0);
+  });
+
+  it("lobby cancelado depois do mínimo: o próximo voto avisa, uma vez", async () => {
+    const [l] = await db
+      .insert(schema.lobbies)
+      .values({ createdBy: org, scheduledAt: slotStart(slot) })
+      .returning({ id: schema.lobbies.id });
+    await rawVotes(ids.slice(0, 9));
+    await toggleVoteTx(db, ids[9], slot, now);
+    expect(await orgNotices()).toHaveLength(0);
+    await db.update(schema.lobbies).set({ status: "cancelled" }).where(eq(schema.lobbies.id, l.id));
+    await toggleVoteTx(db, ids[10], slot, now);
+    expect(await orgNotices()).toHaveLength(1);
   });
 });

@@ -211,6 +211,9 @@ export function timeAgo(date: Date, now = new Date()): string {
   return d === 1 ? "ontem" : `há ${d} dias`;
 }
 
+/** Link de um horário da agenda. Também identifica o aviso daquele horário, para não repetir. */
+export const agendaSlotHref = (slot: Slot) => `/agenda?dia=${slot.day}#${hourLabel(slot.hour)}`;
+
 /** Para organizadores: um horário da agenda bateu o mínimo. */
 export function agendaFullText(slot: Slot, count: number, now: Date = new Date()): NotificationText {
   const h = hourLabel(slot.hour);
@@ -218,7 +221,7 @@ export function agendaFullText(slot: Slot, count: number, now: Date = new Date()
     kind: "agenda_full",
     title: cut(`Bateu ${count} às ${h} (${dayLabel(slot.day, now)})`, 120),
     body: cut(`A agenda chegou a ${AGENDA.minPlayers} para as ${h}. Bora abrir o lobby?`, 300),
-    href: `/agenda?dia=${slot.day}`,
+    href: agendaSlotHref(slot),
   };
 }
 

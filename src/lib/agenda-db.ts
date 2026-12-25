@@ -1,11 +1,16 @@
 /**
  * Agenda de disponibilidade no banco. Ver regras em ./agenda.ts.
+ *
+ * Todo voto lido aqui passa por `isActiveMember` (./members.ts): contagem,
+ * nomes, resumo do início, mínimo de 10 e quem recebe aviso usam a mesma regra.
+ * O voto de quem não passa fica guardado, só não conta.
  */
 import { and, asc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { addDays, AGENDA, agendaHours, canVote, slotOf, slotStart, voteTimeLabel, type Slot } from "./agenda";
 import type { AnyDb } from "./lobby-db";
-import { agendaFullText } from "./notifications";
+import { isActiveMember } from "./members";
+import { agendaFullText, agendaSlotHref } from "./notifications";
 import { notifyManyTx } from "./notifications-db";
 
 const v = schema.availabilityVotes;
@@ -69,7 +74,7 @@ export async function agendaDay(db: AnyDb, day: string, meId: string, now: Date 
     .select({ hour: v.hour, id: p.id, nickname: p.nickname, avatarUrl: p.avatarUrl, createdAt: v.createdAt })
     .from(v)
     .innerJoin(p, eq(p.id, v.playerId))
-    .where(and(eq(v.day, day), eq(p.status, "active")))
+    .where(and(eq(v.day, day), isActiveMember()))
     .orderBy(asc(v.createdAt));
   const lobbies = await lobbiesOfDay(db, day);
   return agendaHours().map((hour) => {
@@ -101,7 +106,8 @@ export async function agendaSummary(db: AnyDb, day: string, meId: string, now: D
       mine: sql<boolean>`bool_or(${v.playerId} = ${meId})`,
     })
     .from(v)
-    .where(eq(v.day, day))
+    .innerJoin(schema.players, eq(schema.players.id, v.playerId))
+    .where(and(eq(v.day, day), isActiveMember()))
     .groupBy(v.hour);
   return agendaHours().map((hour) => {
     const r = rows.find((x) => x.hour === hour);
@@ -114,48 +120,66 @@ export async function slotVoterIds(db: AnyDb, slot: Slot): Promise<string[]> {
   const rows = await db
     .select({ id: v.playerId })
     .from(v)
-    .where(and(eq(v.day, slot.day), eq(v.hour, slot.hour)));
+    .innerJoin(schema.players, eq(schema.players.id, v.playerId))
+    .where(and(eq(v.day, slot.day), eq(v.hour, slot.hour), isActiveMember()));
   return rows.map((r) => r.id);
+}
+
+const CLOSED = "Esse horário já fechou.";
+const NOT_ELIGIBLE = "Sua conta não pode marcar horários na agenda.";
+
+/** Um por vez por horário: contagem e aviso de "bateu 10" não se atropelam. */
+const lockSlot = (tx: AnyDb, slot: Slot) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`agenda:${slot.day}:${slot.hour}`}))`);
+
+async function canParticipate(tx: AnyDb, playerId: string): Promise<boolean> {
+  const p = schema.players;
+  const [row] = await tx.select({ id: p.id }).from(p).where(and(eq(p.id, playerId), isActiveMember()));
+  return !!row;
+}
+
+/**
+ * Depois de um voto novo: com o mínimo atingido e sem lobby no horário, avisa
+ * organizadores e admins. Cada um recebe no máximo um aviso por horário, mesmo
+ * que a contagem caia e volte a bater o mínimo.
+ */
+async function notifyIfReachedTx(tx: AnyDb, slot: Slot, count: number, now: Date): Promise<void> {
+  if (count < AGENDA.minPlayers) return;
+  const lobby = (await lobbiesOfDay(tx, slot.day)).get(slot.hour);
+  if (lobby && lobby.status !== "finished") return;
+  const p = schema.players;
+  const n = schema.notifications;
+  const orgs = await tx
+    .select({ id: p.id })
+    .from(p)
+    .where(and(inArray(p.role, ["organizer", "admin", "superadmin"]), isActiveMember()));
+  const told = await tx
+    .select({ id: n.playerId })
+    .from(n)
+    .where(and(eq(n.kind, "agenda_full"), eq(n.href, agendaSlotHref(slot))));
+  const already = new Set(told.map((r) => r.id));
+  await notifyManyTx(
+    tx,
+    orgs.map((o) => o.id).filter((id) => !already.has(id)),
+    agendaFullText(slot, count, now),
+  );
 }
 
 export type VoteResult = { ok: true; voted: boolean; count: number; reached: boolean } | { ok: false; error: string };
 
-/**
- * Marca ou desmarca o horário. Quando a marcação faz o horário chegar no
- * mínimo (e ainda não há lobby para ele), avisa organizadores e admins.
- */
+/** Marca ou desmarca um horário. */
 export async function toggleVoteTx(db: AnyDb, playerId: string, slot: Slot, now: Date = new Date()): Promise<VoteResult> {
-  if (!canVote(slot, now)) return { ok: false, error: "Esse horário já fechou." };
-  return db.transaction(async (tx) => {
-    // Um por vez por horário, para o aviso de "bateu 10" sair uma vez só.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`agenda:${slot.day}:${slot.hour}`}))`);
+  if (!canVote(slot, now)) return { ok: false, error: CLOSED };
+  return db.transaction(async (t) => {
+    const tx = t as AnyDb;
+    await lockSlot(tx, slot);
+    if (!(await canParticipate(tx, playerId))) return { ok: false as const, error: NOT_ELIGIBLE };
     const where = and(eq(v.day, slot.day), eq(v.hour, slot.hour), eq(v.playerId, playerId));
     const removed = await tx.delete(v).where(where).returning({ p: v.playerId });
-    if (!removed.length) await tx.insert(v).values({ day: slot.day, hour: slot.hour, playerId });
-    const [{ count }] = await tx
-      .select({ count: sql<number>`count(*)::int` })
-      .from(v)
-      .where(and(eq(v.day, slot.day), eq(v.hour, slot.hour)));
-    const n = Number(count);
     const voted = removed.length === 0;
-    const reached = voted && n === AGENDA.minPlayers;
-    if (reached) {
-      const lobbies = await lobbiesOfDay(tx as AnyDb, slot.day);
-      const lobby = lobbies.get(slot.hour);
-      if (!lobby || lobby.status === "finished") {
-        const p = schema.players;
-        const orgs = await tx
-          .select({ id: p.id })
-          .from(p)
-          .where(and(inArray(p.role, ["organizer", "admin", "superadmin"]), eq(p.status, "active")));
-        await notifyManyTx(
-          tx as AnyDb,
-          orgs.map((o) => o.id),
-          agendaFullText(slot, n, now),
-        );
-      }
-    }
-    return { ok: true as const, voted, count: n, reached };
+    if (voted) await tx.insert(v).values({ day: slot.day, hour: slot.hour, playerId });
+    const count = (await slotVoterIds(tx, slot)).length;
+    if (voted) await notifyIfReachedTx(tx, slot, count, now);
+    return { ok: true as const, voted, count, reached: voted && count >= AGENDA.minPlayers };
   });
 }
-
