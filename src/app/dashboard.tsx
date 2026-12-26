@@ -93,7 +93,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
   const { main: destaque, others } = splitLobbies(lobbies);
 
   const resumo = (
-    <section id="seu-resumo" aria-label="Seu resumo" className="painel overflow-hidden p-4 sm:p-6">
+    <section id="seu-resumo" aria-label="Seu resumo" className="painel relative overflow-hidden p-4 sm:p-6">
       {foto ? (
         // Foto do jogador "sombreada" no fundo do card, sumindo para a esquerda.
         // eslint-disable-next-line @next/next/no-img-element

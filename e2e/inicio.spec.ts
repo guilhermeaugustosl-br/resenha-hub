@@ -43,6 +43,8 @@ test("início: o mix vem primeiro; sem lobby, a agenda ocupa o lugar", async ({ 
     const barra = (await p.locator("nav:visible").last().boundingBox())!;
     expect(caixa.y + caixa.height).toBeLessThanOrEqual(barra.y);
     await expect(p.getByText("Nenhum lobby aberto agora")).toHaveCount(0);
+    // A mira do fundo fica dentro do cartão: nada alarga a página.
+    expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     expect((await p.locator("#seu-resumo").boundingBox())!.y).toBeGreaterThan(caixa.y);
   } finally {
     await sql`update lobbies set status = 'cancelled' where status = 'open'`;
