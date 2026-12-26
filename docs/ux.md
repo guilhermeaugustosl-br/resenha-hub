@@ -102,6 +102,17 @@ Título em até 5 palavras, no passado, dizendo o que aconteceu ("Lobby cancelad
 entra se contar algo novo. Um card por vez; some em 4,5 s (erro em 9 s) e espera com o mouse em cima.
 Tom `ok` para o que a pessoa ganhou ou fez, `neutro` para sair, apagar e cancelar.
 
+## Faixa do mix ao vivo
+
+Quem está num lobby leva o mix junto em toda página (`faixa-do-mix.tsx`), com o HUB aberto. O que ela diz em cada etapa está em
+`src/lib/faixa.ts`, com teste; ela só lê o banco (`/api/faixa`), e a única ação é o mesmo "Estou pronto" da sala.
+
+- Tem começo e fim: aparece 3 h antes do horário (ou na hora, sem horário) e some 10 min depois do resultado.
+- Uma informação e um passo por vez. Botão dourado só quando o próximo passo é da pessoa; fora isso, a faixa inteira é o link.
+- Some na página do próprio lobby e da própria partida, e dá a vez à barra de salvar da Agenda.
+- Fechada no X, só volta quando a etapa muda ou chega a vez da pessoa.
+- Barra nova presa embaixo precisa de `data-barra-fixa`, para as duas não disputarem o lugar.
+
 ## Página de chegada
 
 É a página inicial de quem não entrou (`src/app/chegada/`) e funciona como página de venda: promessa, demonstração,

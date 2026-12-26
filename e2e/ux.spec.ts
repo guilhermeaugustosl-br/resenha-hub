@@ -97,6 +97,7 @@ test("computador: alvos do topo", async ({ browser }) => {
   // A animação de entrada não pode atrapalhar o Next a abrir a página no topo.
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => scrollY)).toBe(0);
+  await rolaTudo(page); // card que surgiu pela metade ainda não tem a área de toque inteira
   expect.soft(await smallTargets(page)).toEqual([]);
   // Hick e Miller: poucas opções à vista, e nenhum grupo com mais de 7.
   const nav = page.getByRole("navigation", { name: "Menu principal" });

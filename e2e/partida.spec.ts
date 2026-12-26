@@ -185,7 +185,7 @@ test("MD1: lobby → check-in → times → veto → placar → ranking", async 
     }
 
     await p.goto("/partidas");
-    const item = p.locator('a[href^="/partidas/"]').first();
+    const item = p.locator('main a[href^="/partidas/"]').first();
     // O placar do cartão vem com o lado de quem está vendo primeiro.
     await expect(item).toContainText(/13\s*:\s*9|9\s*:\s*13/);
     await item.click();
@@ -262,7 +262,7 @@ test("MD3 com sorteio de mapas: série 2 x 0 encerra sem o 3º mapa", async () =
     await p.goto("/temporadas");
     await expect(p.getByText(/Ainda sem 5 partidas:/)).toContainText(`${players[1].nick} (2)`);
     await p.goto("/partidas");
-    await expect(p.locator('a[href^="/partidas/"]')).toHaveCount(2);
+    await expect(p.locator('main a[href^="/partidas/"]')).toHaveCount(2);
   });
 });
 
@@ -274,7 +274,7 @@ test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
     await expect(org.locator("main section:has(h1)").getByText("Treino", { exact: true })).toBeVisible();
     await expect(org.getByText(/não mexe em RP, ranking/).first()).toBeVisible();
     await org.goto("/lobbies");
-    await expect(org.locator(`a[href="${lobby}"]`)).toContainText("Treino");
+    await expect(org.locator(`main a[href="${lobby}"]`)).toContainText("Treino");
   });
 
   await test.step("lota, todos confirmam, times e sorteio de mapa", async () => {
@@ -314,14 +314,14 @@ test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
     await p.goto("/temporadas");
     await expect(p.getByText(/Ainda sem 5 partidas:/)).toContainText(`${players[1].nick} (2)`);
     await p.goto("/partidas");
-    await expect(p.locator('a[href^="/partidas/"]')).toHaveCount(3);
-    const first = p.locator('a[href^="/partidas/"]').first();
+    await expect(p.locator('main a[href^="/partidas/"]')).toHaveCount(3);
+    const first = p.locator('main a[href^="/partidas/"]').first();
     await expect(first).toContainText("Treino");
     await expect(first).toContainText(/13\s*:\s*3|3\s*:\s*13/);
     await p.goto("/partidas?tipo=treino");
-    await expect(p.locator('a[href^="/partidas/"]')).toHaveCount(1);
+    await expect(p.locator('main a[href^="/partidas/"]')).toHaveCount(1);
     await p.goto("/partidas?tipo=valendo");
-    await expect(p.locator('a[href^="/partidas/"]')).toHaveCount(2);
+    await expect(p.locator('main a[href^="/partidas/"]')).toHaveCount(2);
   });
 });
 
