@@ -97,7 +97,7 @@ export function Delta({ value, className = "" }: { value: number; className?: st
 export function Disclosure({ title, className = "", children, ...props }: Omit<ComponentProps<"details">, "title"> & { title: ReactNode }) {
   return (
     <details className={`painel group/abre ${className}`} {...props}>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-cartao px-4 py-2 text-sm font-medium text-zinc-100 hover:text-amber-300 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-cartao px-4 py-2 text-sm font-medium text-zinc-100 transition-colors hover:text-amber-300 active:bg-zinc-100/5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">{title}</span>
         <Icon name="seta" className="size-5 transition-transform duration-200 ease-mola group-open/abre:rotate-90 motion-reduce:transition-none" />
       </summary>

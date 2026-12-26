@@ -10,8 +10,11 @@ import { ButtonLink, buttonClass } from "@/components/ui";
 import { ACHIEVEMENTS } from "@/lib/achievements";
 import { LEMA } from "@/lib/marca";
 import { BarraAcesso } from "./barra-acesso";
+import { BotaoAcesso } from "./botao-acesso";
 import { CartaoAgenda, CartaoMedalhas, CartaoRp } from "./cartoes";
+import { Mira } from "./mira";
 import { NoiteDeMix } from "./noite-de-mix";
+import { LinkTrecho } from "./rolar";
 import { Valores } from "./valores";
 
 /** Verdades do produto, e não números da comunidade: quem chega pode conferir na demonstração. */
@@ -90,7 +93,7 @@ export function Chegada() {
         id="abertura"
         className="grid items-center gap-6 pb-12 md:min-h-[calc(100dvh-9rem)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-10 md:pb-16"
       >
-        <div className="flex flex-col items-center text-center md:items-start md:text-left">
+        <div className="stagger flex flex-col items-center text-center md:items-start md:text-left">
           <h1 className="text-[2.75rem] leading-[0.95] font-extrabold text-balance sm:text-6xl lg:text-8xl">
             Chega de mix bagunçado
           </h1>
@@ -98,20 +101,17 @@ export function Chegada() {
             Aqui a competitividade encontra a comunidade: times equilibrados, veto de mapas ao vivo e cada placar guardado. Você só
             entra e joga.
           </p>
-          <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <ButtonLink href="/pedir-acesso" size="lg">
-              Pedir acesso
-            </ButtonLink>
-            <a href="#experimente" className={buttonClass("secundario", "lg")}>
+          <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row md:max-lg:flex-col">
+            <BotaoAcesso size="lg" />
+            <LinkTrecho para="experimente" className={buttonClass("secundario", "lg")}>
               Testar sem conta
-            </a>
+            </LinkTrecho>
           </div>
           <p className="mt-4 text-sm text-zinc-200 drop-shadow-[0_1px_6px_rgb(0_0_0/0.9)]">Hoje é de graça. Um admin aprova cada pedido.</p>
         </div>
-        <CartazRogue
-          sizes="(min-width: 768px) 540px, 64vw"
-          className="mx-auto w-[58vw] max-w-[250px] max-md:-order-1 md:w-full md:max-w-[540px]"
-        />
+        <Mira trecho="abertura" className="mx-auto w-[58vw] max-w-[250px] max-md:-order-1 md:w-full md:max-w-[540px]">
+          <CartazRogue sizes="(min-width: 768px) 540px, 64vw" />
+        </Mira>
       </section>
 
       <div className="chegada-corpo flex flex-col gap-20 pt-10 pb-16 sm:gap-28 sm:pb-24">
@@ -124,7 +124,7 @@ export function Chegada() {
           ))}
         </dl>
 
-        <section id="experimente" aria-labelledby="t-experimente" className="flex scroll-mt-20 flex-col gap-6 sm:gap-8">
+        <section id="experimente" aria-labelledby="t-experimente" className="flex outline-none flex-col gap-6 sm:gap-8">
           <Titulo id="t-experimente" titulo="Jogue uma noite de mix aqui mesmo">
             Do lobby ao placar em menos de um minuto. Os jogadores são de mentira; a conta dos times e do RP é a mesma do site.
           </Titulo>
@@ -143,7 +143,7 @@ export function Chegada() {
                     {antes}
                   </span>
                 </p>
-                <p className="flex items-start gap-3 border-t border-zinc-700 bg-amber-500/8 p-4 font-medium text-cream sm:border-t-0 sm:border-l sm:p-5">
+                <p className="flex items-start gap-3 varre border-t border-zinc-700 bg-amber-500/8 p-4 font-medium text-cream sm:border-t-0 sm:border-l sm:p-5">
                   <Icon name="ok" className="mt-0.5 size-5 text-ok" />
                   <span>
                     <span className="sr-only">Na Resenha: </span>
@@ -155,7 +155,7 @@ export function Chegada() {
           </ul>
         </section>
 
-        <section aria-labelledby="t-detalhes" className="flex flex-col gap-6 sm:gap-8">
+        <section id="detalhes" aria-labelledby="t-detalhes" className="flex outline-none flex-col gap-6 sm:gap-8">
           <Titulo id="t-detalhes" titulo="Cada partida conta">Mexa nos cartões. É assim que funciona lá dentro.</Titulo>
           <div className="grid gap-4 md:grid-cols-12">
             <CartaoRp className="md:col-span-7" />
@@ -176,7 +176,7 @@ export function Chegada() {
           </div>
         </section>
 
-        <section aria-labelledby="t-lema" className="flex flex-col gap-6 sm:gap-8">
+        <section id="rogue" aria-labelledby="t-lema" className="overflow-x-clip flex outline-none flex-col gap-6 sm:gap-8">
           <h2 id="t-lema" className="sr-only">
             {LEMA}
           </h2>
@@ -184,7 +184,7 @@ export function Chegada() {
             {LADOS.map(({ metade, itens }, i) => (
               <div key={metade} className={i ? "md:pl-10" : "md:pr-10"}>
                 {/* O lema é lido inteiro no título escondido; aqui ele aparece em duas metades. */}
-                <p aria-hidden className={`font-display text-[2rem] leading-[1.05] font-bold text-balance uppercase sm:text-heroi ${i ? "text-amber-400" : "text-cream"}`}>
+                <p aria-hidden className={`encontra font-display text-[2rem] leading-[1.05] font-bold text-balance uppercase sm:text-heroi ${i ? "text-amber-400 [--de:1.5rem] md:[--de:4rem]" : "text-cream [--de:-1.5rem] md:[--de:-4rem]"}`}>
                   {metade}
                 </p>
                 <ul className="mt-5 flex flex-col gap-3 text-base text-zinc-300 sm:text-lg">
@@ -213,7 +213,7 @@ export function Chegada() {
           <Titulo id="t-passos" titulo="Do pedido ao primeiro round" />
           <ol className="grid gap-x-6 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
             {PASSOS.map((p, i) => (
-              <li key={p.titulo} className="flex gap-4 border-t-2 border-amber-500/50 pt-4 lg:flex-col lg:gap-3">
+              <li key={p.titulo} className="risca relative flex gap-4 pt-4.5 before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:origin-left before:bg-amber-500/50 lg:flex-col lg:gap-3">
                 <Icon name={p.icone} className="size-8 text-amber-400" />
                 <div>
                   <h3 className="font-display text-xl leading-tight font-bold text-cream uppercase">
@@ -226,7 +226,7 @@ export function Chegada() {
           </ol>
         </section>
 
-        <section aria-labelledby="t-duvidas" className="grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
+        <section id="duvidas" aria-labelledby="t-duvidas" className="grid outline-none gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-10">
           <Titulo id="t-duvidas" titulo="Antes de você perguntar" />
           <div className="flex flex-col gap-2">
             <Faq q="Preciso pagar alguma coisa?">
@@ -262,15 +262,21 @@ export function Chegada() {
         </section>
 
         <section id="convite" aria-labelledby="t-convite" className="painel-destaque overflow-hidden px-4 py-12 text-center sm:px-6 sm:py-20">
-          <span aria-hidden className="absolute inset-0 bg-[url(/maps/fundo/jogo-banana.webp)] bg-cover bg-center opacity-25" />
+          <span aria-hidden className="assenta absolute inset-0 bg-[url(/maps/fundo/jogo-banana.webp)] bg-cover bg-center opacity-25" />
           <div className="relative flex flex-col items-center gap-4">
             <h2 id="t-convite" className="text-[2.75rem] leading-none font-extrabold text-cream sm:text-7xl">
               Só falta você
             </h2>
+            {/* Nove vagas ocupadas e a sua: enche com o mouse, o foco ou o toque no botão. */}
+            <span aria-hidden className="flex w-full max-w-72 gap-1.5 sm:max-w-96">
+              {Array.from({ length: 10 }, (_, i) => (
+                <span key={i} className={`h-4 flex-1 -skew-x-20 overflow-hidden rounded-[2px] ${i < 9 ? "bg-linear-to-b from-amber-300 to-amber-500" : "outline-2 -outline-offset-2 outline-amber-400 outline-dashed"}`}>
+                  {i === 9 && <span className="convite-vaga block size-full bg-linear-to-b from-amber-300 to-amber-500" />}
+                </span>
+              ))}
+            </span>
             <p className="max-w-md text-base text-pretty text-zinc-100 sm:text-lg">Peça acesso agora e entre no próximo lobby com a gente.</p>
-            <ButtonLink href="/pedir-acesso" size="lg" className="mt-2 max-sm:w-full">
-              Pedir acesso
-            </ButtonLink>
+            <BotaoAcesso size="lg" className="mt-2 max-sm:w-full" />
             <ButtonLink href="/login" variant="leve">
               Já tenho conta
             </ButtonLink>

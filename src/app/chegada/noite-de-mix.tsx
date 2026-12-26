@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Delta, ResultMark, Score } from "@/components/data";
 import { Icon } from "@/components/icons";
 import { SlotsBar } from "@/components/lobby-card";
 import { mapArtStyle } from "@/components/map-art";
 import { PlayerAvatar } from "@/components/player-avatar";
 import { RatingBadge } from "@/components/rating-badge";
-import { Badge, Button, ButtonLink } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { balanceTeams, displayRating, toRp, type Skill, type Split } from "@/lib/balance";
 import { rpDelta } from "@/lib/rp-fixo";
+import { BotaoAcesso } from "./botao-acesso";
+import { Trilho } from "./trilho";
 
 const EU = "Você";
 const SIGMA = 4;
@@ -52,6 +54,9 @@ function sorteia(): Split {
 /** Uma noite de mix para jogar sem conta: pegar a vaga, sortear os times, vetar o mapa e ver o placar. */
 export function NoiteDeMix() {
   const [etapa, setEtapa] = useState(0);
+  /** De que lado a etapa chega: avançar vem da direita, voltar vem da esquerda. */
+  const [lado, setLado] = useState(1);
+  const [sorteios, setSorteios] = useState(0);
   const [entrei, setEntrei] = useState(false);
   const [times, setTimes] = useState<Split | null>(null);
   const [banidos, setBanidos] = useState<{ mapa: string; meu: boolean }[]>([]);
@@ -80,6 +85,7 @@ export function NoiteDeMix() {
     if (para > 0) setEntrei(true);
     if (para > 0 && !times) setTimes(sorteia());
     if (para === 3 && !decidido) setBanidos(MAPAS.slice(1).map((mapa, i) => ({ mapa, meu: i % 2 === 0 })));
+    setLado(para < etapa ? -1 : 1);
     setEtapa(para);
     // O botão tocado some com a etapa: o foco segue para o título da próxima.
     requestAnimationFrame(() => titulo.current?.focus());
@@ -104,29 +110,42 @@ export function NoiteDeMix() {
 
   return (
     <div data-sem-surgir className="painel overflow-hidden">
-      <ol className="grid grid-cols-4 border-b border-zinc-700" aria-label="Etapas da demonstração">
+      <ol className="relative grid grid-cols-4 border-b border-zinc-700" aria-label="Etapas da demonstração">
         {ETAPAS.map((nome, i) => (
           <li key={nome}>
             <button
               type="button"
               aria-current={i === etapa ? "step" : undefined}
               onClick={() => vai(i)}
-              className={`relative flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 font-display text-lg font-bold uppercase -outline-offset-4 sm:text-xl ${
+              className={`relative flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 font-display text-lg font-bold uppercase -outline-offset-4 transition-colors active:bg-amber-500/20 sm:text-xl ${
                 i === etapa ? "bg-amber-500/12 text-amber-300" : i < etapa ? "text-cream hover:text-amber-300" : "text-zinc-400 hover:text-zinc-100"
               }`}
             >
               {i < etapa && <Icon name="ok" className="chega size-4 text-ok max-sm:hidden" />}
               {nome}
-              {i === etapa && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-amber-500" />}
             </button>
           </li>
         ))}
+        <li aria-hidden className="contents">
+          <Trilho opcoes={ETAPAS.length} atual={etapa} />
+        </li>
       </ol>
 
-      <div key={etapa} className="rh-pop flex min-h-[29rem] flex-col gap-6 p-4 sm:p-8">
+      <div key={etapa} style={{ "--de": `${lado * 28}px` } as CSSProperties} className="do-lado flex min-h-[29rem] flex-col gap-6 p-4 sm:p-8">
         {etapa === 0 && (
           <>
-            {cabeca("Mix de hoje, 21h", entrei ? "Fechou! 10 de 10, já dá para montar os times." : "9 de 10 confirmados. Falta um.")}
+            {cabeca("Mix de hoje, 21h", 
+              entrei ? (
+                <>
+                  <span aria-hidden className="confirmado mr-2 inline-grid size-5 place-items-center rounded-full bg-ok/15 align-[-0.25em] text-ok">
+                    <Icon name="ok" className="size-3.5" />
+                  </span>
+                  Fechou! 10 de 10, já dá para montar os times.
+                </>
+              ) : (
+                "9 de 10 confirmados. Falta um."
+              ),
+            )}
             <SlotsBar filled={entrei ? 10 : 9} max={10} />
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {[...GALERA.slice(1), GALERA[0]].map(({ id }) =>
@@ -168,9 +187,11 @@ export function NoiteDeMix() {
               "Times equilibrados",
               `Chance de vitória: ${Math.round(times.winA * 100)}% para o seu time, ${100 - Math.round(times.winA * 100)}% para o outro.`,
             )}
-            <span aria-hidden className="flex h-2.5 gap-1 overflow-hidden px-0.5">
-              <span className="-skew-x-20 bg-amber-500" style={{ width: `${times.winA * 100}%` }} />
-              <span className="flex-1 -skew-x-20 bg-zinc-500" />
+            <span aria-hidden className="relative mx-0.5 block h-2.5 -skew-x-20 overflow-hidden rounded-[1px] bg-zinc-500">
+              <span
+                style={{ transform: `translateX(${(times.winA - 1) * 100}%)` }}
+                className="absolute inset-0 border-r-4 border-zinc-900 bg-amber-500 transition-transform duration-300 ease-saida motion-reduce:transition-none"
+              />
             </span>
             <div className="grid gap-3 sm:grid-cols-2">
               {[times.teamA, times.teamB].map((time, i) => (
@@ -196,7 +217,8 @@ export function NoiteDeMix() {
               <Button size="lg" onClick={() => vai(2)}>
                 Ir para o veto
               </Button>
-              <Button size="lg" variant="secundario" onClick={() => setTimes(sorteia())}>
+              <Button size="lg" variant="secundario" onClick={() => (setTimes(sorteia()), setSorteios((n) => n + 1))}>
+                <Icon key={sorteios} name="dado" className={`size-5 max-[359px]:hidden ${sorteios ? "chega" : ""}`} />
                 Sortear de novo
               </Button>
             </div>
@@ -207,7 +229,16 @@ export function NoiteDeMix() {
           <>
             {cabeca(
               decidido ? `Deu ${decidido}` : minhaVez ? "Sua vez: tire um mapa" : "Vez do outro capitão",
-              decidido ? "Foi o que sobrou. Bora para o servidor." : `Você é o capitão. Restam ${livres.length} mapas, o último é o jogado.`,
+              decidido ? (
+                "Foi o que sobrou. Bora para o servidor."
+              ) : !minhaVez ? (
+                <>
+                  <span aria-hidden className="spinner mr-2 size-3.5 align-[-0.1em] text-amber-400" />
+                  Escolhendo o próximo ban…
+                </>
+              ) : (
+                `Você é o capitão. Restam ${livres.length} mapas, o último é o jogado.`
+              ),
             )}
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
               {MAPAS.map((mapa) => {
@@ -224,10 +255,17 @@ export function NoiteDeMix() {
                         decidido === mapa ? "border-2 border-amber-400" : "border-zinc-700"
                       } ${ban || !minhaVez ? "cursor-default" : "cursor-pointer hover:border-amber-500"}`}
                     >
-                      <span aria-hidden style={mapArtStyle(mapa)} className={`absolute inset-0 transition-opacity duration-200 ${ban ? "opacity-25 grayscale" : ""}`} />
+                      <span aria-hidden style={mapArtStyle(mapa)} className={`absolute inset-0 transition-[opacity,transform] duration-300 ease-saida motion-reduce:transition-none ${ban ? "opacity-25 grayscale" : minhaVez ? "group-hover:scale-106 group-focus-visible:scale-106" : decidido ? "" : "opacity-60"}`} />
                       <span className={`absolute bottom-2 left-3 font-display text-xl font-bold uppercase drop-shadow-[0_1px_4px_rgb(0_0_0/0.9)] ${ban ? "text-zinc-300 line-through" : "text-cream"}`}>
                         {mapa}
                       </span>
+                      {/* Com mouse ou teclado, o mapa diz o que o clique faz antes de ele valer. */}
+                      {!ban && minhaVez && (
+                        <span aria-hidden className="absolute top-2 right-2 flex items-center gap-1 rounded-controle bg-zinc-950 px-2 py-0.5 text-meta font-semibold text-amber-300 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+                          <Icon name="x" className="size-3.5" />
+                          Banir
+                        </span>
+                      )}
                       {ban && (
                         <span className="carimbo absolute top-2 right-2 rounded-controle bg-zinc-950 px-2 py-0.5 text-meta font-semibold text-zinc-200">
                           {ban.meu ? "Você baniu" : "Ele baniu"}
@@ -263,16 +301,18 @@ export function NoiteDeMix() {
                   <ResultMark won className="size-8 text-lg" />
                   {decidido}
                 </p>
-                <Score first={13} second={11} won className="text-7xl sm:text-8xl" />
+                <div className="carimbo">
+                  <Score first={13} second={11} won className="text-7xl sm:text-8xl" />
+                </div>
                 <Badge tone="ouro">MVP da partida: {EU}</Badge>
               </div>
-              <dl className="relative grid grid-cols-2 gap-x-4 gap-y-5 self-center">
+              <dl className="stagger relative grid grid-cols-2 gap-x-4 gap-y-5 self-center">
                 {(
                   [
                     ["Abates", "22"],
                     ["Dano por round", "91"],
                     ["Rating", <RatingBadge key="r" value={RATING} size="lg" />],
-                    ["RP", <Delta key="rp" value={rpDelta(true, RATING)} className="chega inline-block" />],
+                    ["RP", <Delta key="rp" value={rpDelta(true, RATING)} className="chega inline-block [animation-delay:140ms]" />],
                   ] as [string, ReactNode][]
                 ).map(([nome, valor]) => (
                   <div key={nome}>
@@ -283,9 +323,7 @@ export function NoiteDeMix() {
               </dl>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href="/pedir-acesso" size="lg">
-                Quero jogar de verdade
-              </ButtonLink>
+              <BotaoAcesso size="lg">Quero jogar de verdade</BotaoAcesso>
               <Button size="lg" variant="secundario" onClick={recomeca}>
                 Jogar de novo
               </Button>

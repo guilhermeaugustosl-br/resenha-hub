@@ -18,7 +18,7 @@ export function CartazRogue({ sizes, className = "" }: { sizes: string; classNam
   const letreiro = "absolute inset-x-[0.7%] top-[56.2%] h-auto w-[98.6%] drop-shadow-[0_3px_10px_rgb(0_0_0/0.85)]";
   return (
     <div role="img" aria-label="RØGUE, Resenha CS2: o boneco de máscara de gás tomando um cafezinho" className={`relative aspect-[740/712] ${className}`}>
-      <svg aria-hidden viewBox="0 0 740 712" fill="none" className="absolute inset-0 size-full overflow-visible text-amber-500">
+      <svg aria-hidden viewBox="0 0 740 712" fill="none" className="cartaz-mira absolute inset-0 size-full overflow-visible text-amber-500">
         <defs>
           <radialGradient id="rogue-luz">
             <stop offset="0" stopColor="#d9cdb8" stopOpacity="0.5" />
@@ -41,7 +41,7 @@ export function CartazRogue({ sizes, className = "" }: { sizes: string; classNam
           <path d="M76 266h50M594 266h50M160 66l28 28M560 66l-28 28" strokeWidth="2" opacity="0.7" />
         </g>
       </svg>
-      <Image src={mascote} alt="" priority sizes={sizes} className="sobe absolute inset-x-0 top-0 h-auto w-full" />
+      <Image src={mascote} alt="" priority sizes={sizes} className="cartaz-boneco sobe absolute inset-x-0 top-0 h-auto w-full" />
       <Image src={letras} alt="" priority className={letreiro} />
       <Image src={zero} alt="" priority className={`carimbo ${letreiro}`} />
       <Image src={resenha} alt="" priority className={letreiro} />

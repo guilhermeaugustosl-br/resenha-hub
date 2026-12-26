@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { chipClass, Delta } from "@/components/data";
-import type { IconName } from "@/components/icons";
+import { Icon, type IconName } from "@/components/icons";
 import { SlotsBar } from "@/components/lobby-card";
 import { Medal, type Metal } from "@/components/medal";
 import { RP_BASE } from "@/lib/balance";
@@ -58,11 +58,13 @@ export function CartaoRp({ className }: { className?: string }) {
           value={rating}
           aria-valuetext={`${rating2(rating)}, ${faixa.nome}`}
           onChange={(e) => setRating(Number(e.target.value))}
-          className="mt-1 h-11 w-full cursor-pointer accent-amber-500"
+          style={{ "--f": rating - 0.5 } as CSSProperties}
+          className="regua mt-1 h-11 w-full cursor-pointer"
         />
       </label>
       <p aria-live="polite" className="mt-auto flex flex-wrap items-baseline gap-x-4 border-t border-zinc-700 pt-4">
-        <span key={ganho} className="chega inline-block font-display text-6xl leading-none font-extrabold">
+        {/* Pula ao trocar o resultado. Arrastando a régua só o número muda: animar cada passo faria ele piscar. */}
+        <span key={String(venceu)} className="chega inline-block font-display text-6xl leading-none font-extrabold">
           <Delta value={ganho} />
         </span>
         <span className="text-zinc-300 tabular-nums">
@@ -97,13 +99,16 @@ export function CartaoAgenda({ className }: { className?: string }) {
                 aria-pressed={vou}
                 aria-label={`${hora}, ${total} de 10 jogadores`}
                 onClick={() => setMeus((m) => (vou ? m.filter((x) => x !== hora) : [...m, hora]))}
-                className={`aperta grid min-h-12 w-full cursor-pointer grid-cols-[2.5rem_1fr_2.75rem] items-center gap-3 rounded-controle border px-3 text-left ${
+                className={`aperta grid min-h-12 w-full cursor-pointer grid-cols-[2.5rem_1fr_4rem] items-center gap-3 rounded-controle border px-3 text-left ${
                   vou ? "border-amber-500 bg-amber-500/15" : "border-zinc-700 bg-zinc-900 hover:border-linha-campo"
                 }`}
               >
                 <span className="font-display text-lg font-bold text-cream">{hora}</span>
                 <SlotsBar filled={total} max={10} />
-                <span className="text-right font-display text-lg font-bold text-zinc-100 tabular-nums">{total}/10</span>
+                <span className={`flex items-center justify-end gap-1 font-display text-lg font-bold tabular-nums transition-colors ${total >= 10 ? "text-ok" : "text-zinc-100"}`}>
+                  {total >= 10 && <Icon name="ok" className="chega size-4" />}
+                  {total}/10
+                </span>
               </button>
             </li>
           );
@@ -140,9 +145,11 @@ export function CartaoMedalhas({ medalhas, className }: { medalhas: Medalha[]; c
                 aria-pressed={on}
                 aria-label={m.title}
                 onClick={() => setCode(m.code)}
-                className={`aperta flex w-full cursor-pointer justify-center rounded-controle border py-3 ${on ? "border-amber-500 bg-amber-500/12" : "border-transparent hover:border-zinc-700"}`}
+                className={`aperta group flex w-full cursor-pointer justify-center rounded-controle border py-3 ${on ? "border-amber-500 bg-amber-500/12" : "border-transparent hover:border-zinc-700"}`}
               >
-                <Medal icon={m.icon} metal={m.metal} got />
+                <span className={`transition-transform duration-200 ease-mola motion-reduce:transform-none ${on ? "scale-110" : "group-hover:-translate-y-1 group-hover:-rotate-3"}`}>
+                  <Medal icon={m.icon} metal={m.metal} got />
+                </span>
               </button>
             </li>
           );

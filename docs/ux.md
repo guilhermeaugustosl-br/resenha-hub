@@ -44,7 +44,7 @@ tempo real das entradas, opções no menu, "reduzir movimento").
 | O tempo todo | Nada, ou só a cor | Linha de tabela, link do menu, digitar |
 | Toda hora | Até 200 ms, quase sem deslocar | Entrada da página, botão, abrir "Mais" |
 | Algumas vezes por mix | Até 300 ms, com mola ou carimbo | Vaga ocupada, ban, placar que muda |
-| Raro | Até 600 ms | Sininho tocando, presença confirmada, brilho na carta do MVP, linha do RP no perfil, Draft Room |
+| Raro | Até 600 ms | Sininho tocando, brilho no botão "Pedir acesso" com o mouse em cima, presença confirmada, brilho na carta do MVP, linha do RP no perfil, Draft Room |
 
 ## Troca de tela
 Avançar: a página antiga sai para a esquerda e a nova vem da direita (`template.tsx`). Botão "Voltar": o contrário, com a
@@ -112,3 +112,11 @@ diferença, detalhes, comunidade, passos, dúvidas e convite. Tudo leva a uma a�
 - Nada de número, depoimento ou nome de jogador inventado como se fosse real.
 - O vídeo só anda enquanto a abertura está na tela (`enquanto`, em `fundo-mapas.tsx`): lendo o resto, não baixa mais clipes.
 - No celular, o botão acompanha a leitura e some onde a página já mostra um botão dourado (`barra-acesso.tsx`).
+- No computador, o menu do topo leva a cada trecho (`rolar.tsx`). Link para dentro da página desliza e leva o foco: use `<LinkTrecho>`.
+- Com mouse, a mira do cartaz segue o ponteiro (`mira.tsx`) e fecha sobre um botão. É a única peça que reage ao mouse sem clique.
+- Alguns detalhes andam com o bloco do `surgir.tsx`, pela mesma rolagem: `varre`, `risca`, `encontra` e `assenta` (`globals.css`).
+  Não criar outro observador para isso.
+- As perguntas abrem animando a altura: é a única exceção à regra de só `transform` e `opacity`, porque são poucas linhas no fim da página.
+- Só o que se toca responde ao mouse. Cartão que apenas informa não levanta, para não parecer botão.
+- Opção escolhida numa fila usa o `<Trilho>`: o risco dourado desliza até ela.
+- Número que muda enquanto se arrasta não anima; só o que muda por um toque.
