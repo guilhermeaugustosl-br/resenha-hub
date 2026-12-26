@@ -151,6 +151,15 @@ test("MD1: lobby → check-in → times → veto → placar → ranking", async 
     await org.getByRole("button", { name: "Salvar" }).click();
     await expect(org.getByText(/^Vencedor: Time /)).toBeVisible();
     await org.getByRole("button", { name: "Encerrar partida" }).click();
+    const pergunta = org.getByRole("dialog", { name: "Encerrar a partida?" });
+    await expect(pergunta).toContainText(/ 13 x 9 /);
+    await expect(pergunta).toContainText("O RP de todos muda na hora.");
+    // Voltar não encerra nada.
+    await pergunta.getByRole("button", { name: "Voltar" }).click();
+    await expect(pergunta).toBeHidden();
+    await expect(org.getByText(/^Vencedor: Time /)).toBeVisible();
+    await org.getByRole("button", { name: "Encerrar partida" }).click();
+    await org.getByRole("button", { name: "Sim, encerrar" }).click();
     await expect(org.getByText(/^Vitória do Time /)).toBeVisible();
     // Tabela de ratings: lê quem ganhou (variação positiva maior) e quem perdeu.
     const rows = org.locator("table tbody tr");
@@ -249,6 +258,7 @@ test("MD3 com sorteio de mapas: série 2 x 0 encerra sem o 3º mapa", async () =
     }
     await expect(org.getByText(/^Vencedor: Time /)).toBeVisible();
     await org.getByRole("button", { name: "Encerrar partida" }).click();
+    await org.getByRole("button", { name: "Sim, encerrar" }).click();
     await expect(org.getByText(/^Vitória do Time /)).toBeVisible();
     await expect(org.getByRole("heading", { name: "Resultado" }).locator("..")).toContainText("2 x 0");
   });
@@ -298,6 +308,7 @@ test("treino: mesmo fluxo, mas ranking e temporada não mudam", async () => {
     await org.getByRole("button", { name: "Salvar" }).click();
     await expect(org.getByText(/É treino: o RP não muda\./)).toBeVisible();
     await org.getByRole("button", { name: "Encerrar partida" }).click();
+    await org.getByRole("button", { name: "Sim, encerrar" }).click();
     await expect(org.getByText(/^Vitória do Time /)).toBeVisible();
     await expect(org.getByText("Treino: não mexeu em RP, ranking nem temporada.")).toBeVisible();
     await expect(org.locator("table thead")).not.toContainText("Variação");

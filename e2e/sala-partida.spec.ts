@@ -270,6 +270,7 @@ test("draft dos capitães e lobby que vira página da partida", async () => {
     await org.locator("#b-1").fill("7");
     await org.getByRole("button", { name: "Salvar" }).click();
     await org.getByRole("button", { name: "Encerrar partida" }).click();
+    await org.getByRole("button", { name: "Sim, encerrar" }).click();
     await expect(org.getByText(/^Vitória do Time /)).toBeVisible();
     await plain.goto(matchPath);
     await expect(plain.getByText(/Vitória do/)).toBeVisible();
