@@ -113,6 +113,14 @@ Quem está num lobby leva o mix junto em toda página (`faixa-do-mix.tsx`), com 
 - Fechada no X, só volta quando a etapa muda ou chega a vez da pessoa.
 - Barra nova presa embaixo precisa de `data-barra-fixa`, para as duas não disputarem o lugar.
 
+## Início
+
+O Início (`src/app/dashboard.tsx`) responde primeiro "tem mix agora?". A ordem é: lobby de destaque, agenda, resumo do jogador, outros lobbies.
+
+- Um botão dourado só: entrar no lobby. Sem lobby, a agenda ocupa o lugar dele e o botão é "Marcar meus horários".
+- Convite (tour, instalar o app) é uma linha, um por visita (`aviso-inicio.tsx`). Aviso novo entra ali, nunca em cartão.
+- O que só o navegador sabe não pode empurrar a página: o lugar do aviso já vem guardado (`.vaga-aviso`).
+
 ## Novidades
 
 `/novidades` abre sem login e mostra o que mudou no site como um story (`src/app/novidades/story.tsx`). Os itens ficam em

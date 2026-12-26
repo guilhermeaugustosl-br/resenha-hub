@@ -86,40 +86,44 @@ const Cartoes = ({ n, alto }: { n: number; alto: string }) => (
   </div>
 );
 
-const Inicio = () => (
-  <div className="flex flex-col gap-8">
-    <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
-      <div className="painel-destaque flex flex-col gap-5 p-4 sm:p-6">
-        <div>
-          <Linha alto="h-5" className="w-24" />
-          <Linha alto="h-10 sm:h-12.5" className="w-3/5" />
-        </div>
-        <div className="flex justify-between gap-3">
-          {vezes(5, (i) => (
-            <Skeleton key={i} className="h-12 w-12 sm:h-14 sm:w-14" />
-          ))}
-        </div>
-        <Skeleton className="h-9" />
-        <Skeleton className="h-11 w-3/4" />
+/** O lobby de destaque: o mesmo cartão no Início e na lista. */
+const Destaque = () => (
+  <div className="painel-destaque flex flex-col gap-4 p-4 sm:p-6">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 flex-1">
+        <Linha className="w-32" />
+        <Linha alto="mt-3 h-10 sm:h-12.5" className="w-4/5 sm:w-2/5" />
+        <Linha alto="mt-1 h-5" className="w-1/2 sm:w-1/4" />
       </div>
-      <div className="painel flex min-h-64 flex-col gap-4 p-4 sm:p-6">
-        <Linha className="w-1/3" />
-        <Linha alto="h-10" className="w-3/5" />
-        <Skeleton className="flex-1" />
-        <Skeleton className="h-11" />
-      </div>
+      <Skeleton className="h-13 w-full sm:w-36" />
     </div>
-    <div className="flex flex-col gap-3">
-      <div className="flex h-11 items-center">
+    <Skeleton className="h-2.5" />
+    <div className="flex gap-2">{vezes(8, (i) => <Bola key={i} className="size-8" />)}</div>
+  </div>
+);
+
+const Inicio = () => (
+  <div className="flex flex-col gap-6">
+    <div className="vaga-aviso" />
+    <Linha alto="h-7.5 sm:h-11" className="w-44" />
+    <Destaque />
+    <div className="grid gap-4 lg:grid-cols-2">
+      <div className="painel flex flex-col gap-3 p-4 sm:p-6">
         <Secao />
-      </div>
-      <div className="painel flex flex-col gap-3 p-4">
         <div className="flex gap-1.5">
           {vezes(5, (i) => (
             <Skeleton key={i} className="h-18 flex-1" />
           ))}
         </div>
         <Linha alto="h-5" className="w-3/5" />
+      </div>
+      <div className="painel flex flex-col gap-3 p-4 sm:p-6">
+        <div className="flex justify-between gap-3">
+          {vezes(5, (i) => (
+            <Skeleton key={i} className="h-12 w-12" />
+          ))}
+        </div>
+        <Skeleton className="h-11 w-3/4" />
       </div>
     </div>
   </div>
@@ -128,18 +132,7 @@ const Inicio = () => (
 const Lobbies = () => (
   <div className="flex flex-col gap-6 sm:gap-8">
     <Topo titulo="Lobbies" />
-    <div className="painel-destaque flex flex-col gap-4 p-4 sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 flex-1">
-          <Linha className="w-32" />
-          <Linha alto="mt-3 h-10 sm:h-12.5" className="w-4/5 sm:w-2/5" />
-          <Linha alto="mt-1 h-5" className="w-1/2 sm:w-1/4" />
-        </div>
-        <Skeleton className="h-13 w-full sm:w-36" />
-      </div>
-      <Skeleton className="h-2.5" />
-      <div className="flex gap-2">{vezes(8, (i) => <Bola key={i} className="size-8" />)}</div>
-    </div>
+    <Destaque />
   </div>
 );
 

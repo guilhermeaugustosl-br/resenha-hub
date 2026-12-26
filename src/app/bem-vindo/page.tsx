@@ -130,7 +130,7 @@ export default async function WelcomePage() {
         </Step>
       </ol>
 
-      <TourInvite always />
+      <TourInvite />
 
       <p className="text-zinc-300">
         Ficou com dúvida? A{" "}
