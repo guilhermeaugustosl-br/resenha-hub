@@ -4,7 +4,7 @@ import { useState } from "react";
 import { VALORES } from "@/components/rogue";
 
 const NA_PRATICA: Record<string, string> = {
-  R: "Na hora do round, call limpa. Entre um mapa e outro, papo, zoeira e um cafezinho... ou uma ceva gelada.",
+  R: "Na hora do round, call limpa. Entre um mapa e outro, papo, zoeira e um cafezinho... ou uma ceva gelada hahaha",
   Ø: "Errou a smoke? Acontece. Aqui ninguém xinga nem humilha, e quem insiste nisso fica de fora.",
   G: "Ganhando ou perdendo, a partida acaba com um gg. Amanhã o time pode ser outro.",
   U: "Você joga com gente que conhece pelo nick, e não com nove estranhos de uma fila.",
