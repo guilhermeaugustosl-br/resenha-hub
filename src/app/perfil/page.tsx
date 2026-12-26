@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requirePlayer } from "@/lib/auth";
@@ -8,6 +9,7 @@ import type { AnyDb } from "@/lib/lobby-db";
 import { CommitmentCard } from "@/components/commitment";
 import { dateTimeBR } from "@/lib/format";
 import { roleLabel } from "@/lib/permissions";
+import { LeetifyGuide } from "@/components/leetify-guide";
 import { MoreLink } from "@/components/data";
 import { PageHeader } from "@/components/page-header";
 import { Alert, Badge, Card } from "@/components/ui";
@@ -54,6 +56,11 @@ export default async function ProfilePage({ searchParams }: PageProps<"/perfil">
         <AvatarForm nickname={me.nickname} avatarUrl={me.avatarUrl} hasSteamId={!!me.steamId64} />
         <ProfileForm nickname={me.nickname} steamId={me.steamId64 ?? ""} />
       </Card>
+      {!me.isTest && (
+        <Suspense fallback={null}>
+          <LeetifyGuide steamId={me.steamId64} />
+        </Suspense>
+      )}
       {ts && (
         <div id="teamspeak" className="scroll-mt-8">
           <Card title="TeamSpeak">

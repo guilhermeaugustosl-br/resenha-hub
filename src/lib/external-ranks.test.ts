@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   externalRanks,
+  leetifyStatus,
   faceitLevelHex,
   parseFaceitPlayer,
   parseLeetifyProfile,
@@ -129,6 +130,17 @@ describe("externalRanks", () => {
       expect((await externalRanks(STEAM)).leetify).toBe("indisponivel");
     }
     expect(warn).toHaveBeenCalledTimes(3);
+  });
+
+  it("situação da conta para o aviso de Meu perfil", async () => {
+    vi.stubEnv("LEETIFY_API_KEY", "l");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 404 })));
+    expect(await leetifyStatus(STEAM)).toBe("sem-conta");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id: null, ranks: { premier: null } })));
+    expect(await leetifyStatus(STEAM)).toBe("sem-conta");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id: "abc", ranks: { premier: null } })));
+    expect(await leetifyStatus(STEAM)).toBe("ok");
+    expect(await leetifyStatus("123")).toBe("indisponivel");
   });
 
   it("com conta e sem pontuação no Premier", async () => {

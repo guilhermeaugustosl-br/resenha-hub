@@ -406,7 +406,7 @@ export default async function HelpPage() {
             <p>
               Confira o SteamID64 no perfil. A Faceit precisa estar ligada a essa mesma conta da Steam. O Premier vem
               do Leetify (leetify.com): ele só aparece se você tem conta lá, entrando com a Steam no site deles, e se tem pontuação no Premier
-              no momento.
+              no momento. O passo a passo fica em <Link href="/perfil#premier" className={LINK}>Meu perfil</Link>.
             </p>
           </Faq>
           <Faq q="Achei um erro no site.">

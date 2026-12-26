@@ -86,7 +86,10 @@ export async function ExternalRanksSection({ steamId, own }: Props) {
                   <span className="block">Não deu para consultar o Premier agora.</span>
                 ) : own ? (
                   <span className="block">
-                    Para aparecer aqui, entre uma vez no <Ext href="https://leetify.com">leetify.com</Ext> com a Steam.
+                    Falta ligar sua conta do Leetify.{" "}
+                    <Link href="/perfil#premier" className="text-amber-300 underline">
+                      Veja como
+                    </Link>
                   </span>
                 ) : (
                   <span className="block">Sem conta no Leetify.</span>
