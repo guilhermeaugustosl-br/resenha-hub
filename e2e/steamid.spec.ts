@@ -71,3 +71,24 @@ test("perfil do jogador tem botão que abre a Steam dele; sem SteamID não tem",
     await sql.end();
   }
 });
+
+test("Meu perfil ensina a ligar o Leetify só quando falta algo", async ({ browser }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const kiko = players[10];
+  const [{ steam_id64: steam }] = await sql`select steam_id64 from players where nickname = ${kiko.nick}`;
+  try {
+    const page = await login(browser, kiko);
+    // Aqui não há chave do Leetify: sem resposta de lá, o site não cobra a conta de ninguém.
+    await page.goto("/perfil");
+    await expect(page.getByRole("heading", { name: "Minhas funções" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Mostre seu Premier" })).toHaveCount(0);
+
+    await sql`update players set steam_id64 = null where nickname = ${kiko.nick}`;
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Mostre seu Premier" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "leetify.com" })).toHaveAttribute("target", "_blank");
+  } finally {
+    await sql`update players set steam_id64 = ${steam} where nickname = ${kiko.nick}`;
+    await sql.end();
+  }
+});

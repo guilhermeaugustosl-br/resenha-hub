@@ -131,11 +131,20 @@ async function fetchLeetify(steamId: string) {
   const url = `https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${steamId}`;
   const res = await getJson(url, { Authorization: `Bearer ${key}` });
   const profile = parseLeetifyProfile(res.json);
-  if (profile) return { status: "ok" as const, profile };
+  if (profile) {
+    // Sem `id` do Leetify, eles conhecem a Steam pelas partidas dos outros, mas a pessoa não tem conta.
+    const semConta = obj(res.json)?.id === null && profile.premier === null;
+    return { status: semConta ? ("sem-conta" as const) : ("ok" as const), profile };
+  }
   if (res.status === 404) return { status: "sem-conta" as const, profile: null };
   // Sem isto, uma chave recusada parece "jogador sem conta" e ninguém percebe.
   console.warn(`[leetify] consulta falhou (status ${res.status})`);
   return { status: "indisponivel" as const, profile: null };
+}
+
+/** Só a situação da conta no Leetify, para o aviso de Meu perfil. */
+export async function leetifyStatus(steamId: string): Promise<LeetifyStatus> {
+  return STEAM64.test(steamId) ? (await fetchLeetify(steamId)).status : "indisponivel";
 }
 
 /** Busca Faceit e Premier em paralelo. Nunca lança erro: sem dado = null. */
