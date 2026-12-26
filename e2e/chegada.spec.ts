@@ -51,6 +51,68 @@ test("os cartões respondem ao toque", async ({ page }) => {
   await expect(page.getByText("TeamSpeak, para a call com o time")).toBeVisible();
 });
 
+test("computador: o menu do topo rola até o trecho, marca onde a pessoa está e leva o foco junto", async ({ page }) => {
+  await page.goto("/");
+  const menu = page.getByRole("navigation", { name: "Nesta página" });
+  const topo = (id: string) => page.evaluate((i) => Math.round(document.getElementById(i)!.getBoundingClientRect().top), id);
+  for (const [nome, id] of [["Dúvidas", "duvidas"], ["Como funciona", "detalhes"]]) {
+    await menu.getByRole("link", { name: nome }).click();
+    // Desliza: logo depois do clique ainda está no caminho.
+    expect(Math.abs((await topo(id)) - 104)).toBeGreaterThan(200);
+    await expect.poll(async () => Math.abs((await topo(id)) - 104), { message: nome }).toBeLessThan(6);
+    await expect(menu.locator("[aria-current=location]")).toHaveText(nome);
+    await expect(page.locator(`#${id}`)).toBeFocused();
+  }
+  // Fora da página de chegada o menu não aparece.
+  await page.goto("/pedir-acesso");
+  await expect(menu).toHaveCount(0);
+});
+
+test("a rolagem abre a comparação, a pergunta abre com movimento e a vaga enche no botão", async ({ page }) => {
+  await page.goto("/");
+  const recorte = page.locator(".varre").first();
+  await expect(recorte).toHaveCSS("clip-path", "inset(0px 100% 0px 0px)");
+  await page.locator("#t-detalhes").evaluate((el) => el.scrollIntoView());
+  await expect(recorte).toHaveCSS("clip-path", "none");
+  // As metades do lema vêm de fora: em tela média não podem criar rolagem para o lado.
+  for (const width of [768, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const y of [2200, 2600, 3000, 3400]) {
+      await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px em ${y}`).toBeLessThanOrEqual(0);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const resposta = page.getByText("TeamSpeak, para a call com o time");
+  await page.getByText("O que eu preciso para jogar?").click();
+  await expect(resposta).toBeVisible();
+  await page.getByText("O que eu preciso para jogar?").click();
+  await expect(resposta).toBeHidden();
+  const vaga = page.locator(".convite-vaga");
+  await expect(vaga).toHaveCSS("transform", "matrix(1, 0, 0, 0, 0, 0)");
+  // A pergunta fechando ainda puxa o botão para cima: aponta de novo até ele parar.
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await page.locator("#convite").getByRole("link", { name: "Pedir acesso" }).hover();
+    await expect(vaga).toHaveCSS("transform", "none", { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+});
+
+test("com menos movimento nada anda sozinho e tudo está no lugar", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce", locale: "pt-BR" });
+  const page = await ctx.newPage();
+  await page.goto("/");
+  const pronta = () => page.evaluate(() => document.getAnimations().map((a) => (a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty).filter((n) => n.startsWith("rh-") || n === "transform"));
+  expect(await pronta()).toEqual([]);
+  await expect(page.locator(".varre").first()).toHaveCSS("clip-path", "none");
+  await page.mouse.move(300, 300);
+  await page.getByRole("navigation", { name: "Nesta página" }).getByRole("link", { name: "Dúvidas" }).click();
+  await expect(page.locator("#duvidas")).toBeInViewport();
+  expect(await pronta()).toEqual([]);
+  expect(await page.locator(".cartaz-mira").evaluate((el) => getComputedStyle(el).translate)).toBe("0px");
+  await ctx.close();
+});
+
 test("no celular cabe na tela, o botão acompanha a leitura e o vídeo para fora da abertura", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true, locale: "pt-BR" });
   const page = await ctx.newPage();

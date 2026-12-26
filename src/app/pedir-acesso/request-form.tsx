@@ -40,7 +40,10 @@ export function RequestForm() {
         </Link>
         . Menor de 18 anos? Seu responsável precisa saber e concordar.
       </p>
-      <Button disabled={pending}>{pending ? "Enviando…" : "Enviar pedido"}</Button>
+      <Button disabled={pending} aria-busy={pending || undefined} className="aria-busy:cursor-wait">
+        {pending && <span aria-hidden className="spinner size-[0.9em]" />}
+        {pending ? "Enviando…" : "Enviar pedido"}
+      </Button>
     </form>
   );
 }

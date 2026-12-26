@@ -3,6 +3,7 @@ import { PlayerAvatar } from "@/components/player-avatar";
 import { logout } from "@/app/actions/auth";
 import { getCurrentPlayer } from "@/lib/auth";
 import { hasRole } from "@/lib/permissions";
+import { MenuChegada } from "@/app/chegada/rolar";
 import { Logo } from "@/components/logo";
 import { MobileNav, type NavGroup, type NavItem } from "@/components/mobile-nav";
 import { ButtonLink } from "@/components/ui";
@@ -64,7 +65,7 @@ export async function Header() {
     <>
       <header className="[view-transition-name:topo] sticky top-0 z-20 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2.5 md:pb-1">
-          <Link href="/" className="mr-auto" aria-label="RESENHA HUB, página inicial">
+          <Link href="/" className="aperta mr-auto" aria-label="RESENHA HUB, página inicial">
             <Logo />
           </Link>
           {me ? (
@@ -108,7 +109,8 @@ export async function Header() {
             </>
           ) : (
             <>
-              <Link href="/ajuda" className="inline-flex min-h-11 items-center text-sm text-zinc-300 hover:text-zinc-100">
+              <MenuChegada />
+              <Link href="/ajuda" className="inline-flex min-h-11 items-center text-sm text-zinc-300 transition-colors hover:text-zinc-100 active:text-amber-300">
                 Ajuda
               </Link>
               <ButtonLink href="/login" variant="secundario">

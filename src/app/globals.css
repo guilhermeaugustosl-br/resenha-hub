@@ -163,7 +163,11 @@
 
 /* Cartão ou ladrilho que se toca: afunda um pouco inteiro. */
 @utility aperta {
-  transition: transform 200ms var(--ease-mola);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms,
+    transform 200ms var(--ease-mola);
   &:active:not(:disabled) {
     transform: scale(0.975);
     transition-duration: 60ms;
@@ -333,6 +337,129 @@ body:has(.chegada) > footer,
 .chegada-corpo {
   box-shadow: 0 0 0 100vmax var(--color-zinc-950);
   clip-path: inset(0 -100vmax);
+}
+
+/* O cartaz da abertura acompanha o mouse (chegada/mira.tsx). Com o ponteiro num botão, a mira fecha, como quem achou o alvo. */
+.cartaz-mira {
+  translate: calc(var(--mx, 0) * 16px) calc(var(--my, 0) * 12px);
+  transform-origin: 48.6% 37.4%;
+}
+.cartaz-boneco {
+  translate: calc(var(--mx, 0) * -5px) calc(var(--my, 0) * -3px);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cartaz-mira {
+    transition: transform 300ms var(--ease-mola);
+  }
+  #abertura:has(.btn:hover) .cartaz-mira {
+    transform: scale(0.95) rotate(4deg);
+  }
+}
+
+/* O brilho das medalhas passa uma vez no botão de pedir acesso, só com o mouse em cima. */
+.reluz {
+  position: relative;
+  overflow: hidden;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .reluz::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 30%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgb(255 246 224 / 0.6), transparent);
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  .reluz:hover::after {
+    transform: translateX(480%) skewX(-20deg);
+    transition: transform 600ms ease-in-out;
+  }
+}
+
+/* Régua do Rating: a parte andada fica dourada (`--f`, de 0 a 1) e o pegador cresce na mão. */
+.regua {
+  appearance: none;
+  background: transparent;
+  --trilho: linear-gradient(90deg, var(--color-amber-500) calc(0.75rem + (100% - 1.5rem) * var(--f)), var(--color-zinc-700) 0);
+}
+.regua::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--trilho);
+}
+.regua::-moz-range-track {
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--trilho);
+}
+.regua::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: -0.5rem;
+  border: 3px solid var(--color-amber-500);
+  border-radius: 9999px;
+  background: var(--color-cream);
+  transition:
+    transform 200ms var(--ease-mola),
+    box-shadow 150ms;
+}
+.regua::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid var(--color-amber-500);
+  border-radius: 9999px;
+  background: var(--color-cream);
+  transition:
+    transform 200ms var(--ease-mola),
+    box-shadow 150ms;
+}
+.regua:hover::-webkit-slider-thumb {
+  box-shadow: 0 0 0 6px rgb(232 159 26 / 0.18);
+}
+.regua:hover::-moz-range-thumb {
+  box-shadow: 0 0 0 6px rgb(232 159 26 / 0.18);
+}
+.regua:active::-webkit-slider-thumb {
+  transform: scale(1.2);
+  box-shadow: 0 0 0 8px rgb(232 159 26 / 0.28);
+}
+.regua:active::-moz-range-thumb {
+  transform: scale(1.2);
+  box-shadow: 0 0 0 8px rgb(232 159 26 / 0.28);
+}
+
+/*
+ * Perguntas: a resposta abre empurrando as de baixo. Altura não se anima no resto do site; aqui são poucas linhas,
+ * no fim da página, e só quando a pessoa toca. Navegador que não conhece abre na hora.
+ */
+.chegada details {
+  interpolate-size: allow-keywords;
+}
+.chegada details::details-content {
+  block-size: 0;
+  opacity: 0;
+  overflow: clip;
+  transition:
+    block-size 240ms var(--ease-saida),
+    opacity 200ms,
+    content-visibility 240ms allow-discrete;
+}
+.chegada details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+/* "Só falta você": a décima vaga enche quando a pessoa chega no botão. */
+.convite-vaga {
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 280ms var(--ease-mola);
+}
+#convite:has(.reluz:is(:hover, :focus-visible, :active)) .convite-vaga {
+  transform: none;
 }
 
 /* Título de seção com o risco dourado na frente */
@@ -899,6 +1026,28 @@ body[data-stats-focus] [data-stats-row]:not([data-stats-active]) {
   [data-surgir="vindo"] {
     will-change: transform, opacity;
   }
+  /*
+   * Página de chegada: alguns detalhes andam com o próprio bloco, pela mesma rolagem. A resposta do HUB varre por
+   * cima do improviso, o risco de cada passo se desenha, as duas metades do lema se encontram e a foto do convite assenta.
+   */
+  [data-surgir="espera"] .varre {
+    clip-path: inset(0 100% 0 0);
+  }
+  [data-surgir="vindo"] .varre {
+    clip-path: inset(0 min(100%, (1 - var(--p)) * 170%) 0 0);
+  }
+  [data-surgir="espera"].risca::before,
+  [data-surgir="vindo"].risca::before {
+    transform: scaleX(var(--p, 0));
+  }
+  [data-surgir="espera"] .encontra,
+  [data-surgir="vindo"] .encontra {
+    transform: translateX(calc((1 - var(--p, 0)) * var(--de)));
+  }
+  [data-surgir="espera"] .assenta,
+  [data-surgir="vindo"] .assenta {
+    transform: scale(calc(1.15 - var(--p, 0) * 0.15));
+  }
   /* A entrada da página já passou para eles. O brilho da medalha espera ela chegar. */
   [data-surgir],
   [data-surgir] .stagger > * {
@@ -1131,6 +1280,14 @@ html:has([data-barra-fixa]) [data-faixa] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chegada details::details-content,
+  .convite-vaga,
+  .regua::-webkit-slider-thumb {
+    transition: none !important;
+  }
+  .regua::-moz-range-thumb {
+    transition: none !important;
+  }
   .chega,
   .enche,
   .carimbo,

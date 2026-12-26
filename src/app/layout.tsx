@@ -95,7 +95,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             ))}
           </p>
           <p className="mt-1 text-meta text-zinc-400">
-            <Link href="/privacidade" className="inline-flex min-h-11 items-center hover:text-zinc-100 hover:underline">
+            <Link href="/privacidade" className="inline-flex min-h-11 items-center transition-colors hover:text-zinc-100 hover:underline active:text-amber-300">
               Política de privacidade
             </Link>
           </p>
