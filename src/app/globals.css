@@ -1111,6 +1111,10 @@ html:has([data-faixa][data-aberto]):not(:has([data-barra-fixa])) {
     --faixa: 7rem;
   }
   scroll-padding-bottom: calc(4.5rem + var(--faixa));
+  /* No computador não há menu embaixo dela. */
+  @media (width >= 48rem) {
+    scroll-padding-bottom: calc(1.5rem + var(--faixa));
+  }
   body > footer {
     margin-bottom: var(--faixa);
   }
