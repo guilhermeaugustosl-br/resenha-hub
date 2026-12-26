@@ -9,6 +9,9 @@ test("visitante passa as novidades pelas setas, teclado, bolinhas e link direto"
   page.on("response", (r) => r.status() >= 400 && falhas.push(r.url()));
   await page.goto("/novidades");
   await expect(page).toHaveURL(/\/novidades$/);
+  // A capa que o WhatsApp mostra no link abre sem login.
+  const capa = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect((await page.request.get(new URL(capa!).pathname, { maxRedirects: 0 })).headers()["content-type"]).toBe("image/jpeg");
   await page.getByRole("button", { name: "Pausar" }).click();
   await expect(texto(page, "Arraste para o lado")).toBeInViewport();
   await page.getByRole("button", { name: "Próxima" }).click();
