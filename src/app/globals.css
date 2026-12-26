@@ -611,6 +611,10 @@ body:has(.chegada) > footer,
     opacity: 0;
   }
 }
+/* Página que ocupa a tela toda (/novidades): topo, menu e rodapé saem, também do teclado. */
+body:has([data-tela-cheia]) > :not(main, .splash) {
+  display: none;
+}
 .page-enter {
   animation: rh-aparece 200ms var(--ease-saida) backwards;
 }

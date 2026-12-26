@@ -89,9 +89,10 @@ export function Chegada() {
     <div className="chegada ambiente ambiente-mapas">
       <FundoMapas inicio={cenarioDaVez()} enquanto="abertura" />
 
+      {/* O Ø bate grande e assenta: o corte é na beira da tela, para esse instante não alargar a página. */}
       <section
         id="abertura"
-        className="grid items-center gap-6 pb-12 md:min-h-[calc(100dvh-9rem)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-10 md:pb-16"
+        className="-mx-4 grid items-center overflow-x-clip px-4 gap-6 pb-12 md:min-h-[calc(100dvh-9rem)] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-10 md:pb-16"
       >
         <div className="stagger flex flex-col items-center text-center md:items-start md:text-left">
           <h1 className="text-[2.75rem] leading-[0.95] font-extrabold text-balance sm:text-6xl lg:text-8xl">

@@ -123,7 +123,7 @@ export async function Dashboard({ me }: { me: CurrentPlayer }) {
             <Num small label="HS" value={fmt(t.hsPct, 1, "%")} hint="Abates com tiro na cabeça" />
           </dl>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           {last.length > 0 && (
             <div className="flex items-center gap-2">
               <span className="text-sm text-zinc-300">Últimas</span>
