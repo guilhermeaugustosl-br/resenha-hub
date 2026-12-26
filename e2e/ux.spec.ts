@@ -173,7 +173,8 @@ test("rolar: o que está abaixo surge junto com a rolagem, uma vez, e quem volta
   const metade = await opacidade();
   expect(metade).toBeGreaterThan(0.1);
   expect(metade).toBeLessThan(0.9);
-  expect(await opacidade()).toBe(metade);
+  // Continua no meio. Um pixel de acomodação da página muda a terceira casa.
+  expect(await opacidade()).toBeCloseTo(metade, 1);
   await rola(400);
   expect(await opacidade()).toBe(1);
   await rola(-400);

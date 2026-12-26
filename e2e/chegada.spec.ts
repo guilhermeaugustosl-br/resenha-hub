@@ -2,7 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Página inicial de quem ainda não entrou: a demonstração, os cartões e o caminho até o pedido de acesso.
 const semRolagem = (p: Page) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-const demo = (p: Page) => p.getByRole("region", { name: "Jogue uma noite de mix aqui mesmo" });
+const demo = (p: Page) => p.getByRole("region", { name: "Simule um mix aqui mesmo" });
+// O menu do topo chega antes do conteúdo: sem esperar, o clique cai num trecho ainda escondido.
+const abriu = (p: Page) => expect(p.getByRole("region", { name: "Antes de você perguntar" })).toBeVisible();
 
 test("visitante joga a demonstração só com o teclado e chega ao pedido de acesso", async ({ page }) => {
   await page.goto("/");
@@ -53,6 +55,7 @@ test("os cartões respondem ao toque", async ({ page }) => {
 
 test("computador: o menu do topo rola até o trecho, marca onde a pessoa está e leva o foco junto", async ({ page }) => {
   await page.goto("/");
+  await abriu(page);
   const menu = page.getByRole("navigation", { name: "Nesta página" });
   const topo = (id: string) => page.evaluate((i) => Math.round(document.getElementById(i)!.getBoundingClientRect().top), id);
   for (const [nome, id] of [["Dúvidas", "duvidas"], ["Como funciona", "detalhes"]]) {
@@ -106,6 +109,7 @@ test("com menos movimento nada anda sozinho e tudo está no lugar", async ({ bro
   expect(await pronta()).toEqual([]);
   await expect(page.locator(".varre").first()).toHaveCSS("clip-path", "none");
   await page.mouse.move(300, 300);
+  await abriu(page);
   await page.getByRole("navigation", { name: "Nesta página" }).getByRole("link", { name: "Dúvidas" }).click();
   await expect(page.locator("#duvidas")).toBeInViewport();
   expect(await pronta()).toEqual([]);

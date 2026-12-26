@@ -126,7 +126,7 @@ export function Chegada() {
         </dl>
 
         <section id="experimente" aria-labelledby="t-experimente" className="flex outline-none flex-col gap-6 sm:gap-8">
-          <Titulo id="t-experimente" titulo="Jogue uma noite de mix aqui mesmo">
+          <Titulo id="t-experimente" titulo="Simule um mix aqui mesmo">
             Do lobby ao placar em menos de um minuto. Os jogadores são de mentira; a conta dos times e do RP é a mesma do site.
           </Titulo>
           <NoiteDeMix />

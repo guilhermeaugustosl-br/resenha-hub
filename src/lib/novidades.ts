@@ -6,7 +6,7 @@
 export type Novidade = { id: string; titulo: string; texto: string; video?: true };
 
 export const NOVIDADES: Novidade[] = [
-  { id: "capa", titulo: "O RESENHA HUB mudou de nível", texto: "Arraste para o lado e veja tudo o que entrou no site." },
+  { id: "abertura", titulo: "O RESENHA HUB tá subindo de nível", texto: "Arraste para o lado e veja tudo o que entrou no site." },
   { id: "teamspeak", titulo: "TeamSpeak: cada time na sua sala", texto: "Os times fecharam, o site leva cada um para a sala do seu time. No fim, todo mundo volta para a Geral. Você liga uma vez só, em Meu perfil." },
   { id: "visual-novo", titulo: "O site inteiro redesenhado", texto: "Início, lobbies, draft, veto, partida, ranking e perfil de cara nova." },
   { id: "mapas-em-video", titulo: "Mapas em vídeo no fundo", texto: "Voo de drone, plant e C4 explodindo atrás dos lobbies.", video: true },
@@ -21,7 +21,7 @@ export const NOVIDADES: Novidade[] = [
   { id: "medalhas", titulo: "Conquistas viraram medalhas", texto: "Cada feito tem o seu emblema no perfil." },
   { id: "premier", titulo: "Premier de volta", texto: "O seu Premier aparece no perfil para quem tem conta no Leetify." },
   { id: "steam", titulo: "A Steam a um toque", texto: "Botão direto no perfil de cada jogador." },
-  { id: "simular-mix", titulo: "Jogue um mix sem ter conta", texto: "A página inicial simula uma noite inteira. Mande para aquele amigo que vive falando “depois eu entro”.", video: true },
+  { id: "simular-o-mix", titulo: "Jogue um mix sem ter conta", texto: "A página inicial simula o sistema do mix, do lobby ao placar. Mande para aquele amigo que vive falando “depois eu entro”.", video: true },
   { id: "pedir-acesso", titulo: "Pedir acesso pelo site", texto: "O admin aprova e o convite chega por e-mail. Vale olhar o spam." },
   { id: "busca", titulo: "Ache tudo pela lupa", texto: "Jogador, partida ou página, em segundos.", video: true },
   { id: "senha-e-conta", titulo: "Sua conta, seu controle", texto: "Olhinho para conferir a senha e opção de excluir a conta quando quiser." },
