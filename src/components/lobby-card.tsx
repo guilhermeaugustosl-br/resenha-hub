@@ -56,7 +56,7 @@ export function MapPhoto() {
   );
 }
 
-const when = (r: ActiveLobby) => (r.scheduledAt ? dateTimeBR.format(r.scheduledAt) : "Sem horário marcado");
+const when = (r: ActiveLobby) => (r.scheduledAt ? dateTimeBR.format(r.scheduledAt) : "Lobby agora");
 const action = (r: ActiveLobby) => (r.iAmIn ? "Abrir lobby" : r.status === "open" ? "Entrar" : "Ver lobby");
 const by = (r: ActiveLobby) => `por ${r.organizer ?? "—"}`;
 
@@ -102,24 +102,7 @@ export function LobbyCard({ r }: { r: ActiveLobby }) {
   );
 }
 
-/** Lobby ao lado do "Fala" no início: o meu, ou o próximo. */
-export function LobbyAside({ r }: { r: ActiveLobby }) {
-  return (
-    <Link href={`/lobbies/${r.id}`} className="group painel lift flex h-full flex-col justify-between gap-5 p-4 hover:border-amber-500 sm:p-6">
-      <Tags r={r} />
-      <span>
-        <span className="block font-display text-[1.75rem] leading-tight font-bold uppercase text-cream sm:text-titulo">{when(r)}</span>
-        <span className="mt-1 block text-sm text-zinc-300">
-          {by(r)}, {crowd(r)}
-        </span>
-      </span>
-      <SlotsBar filled={r.confirmed} max={r.maxPlayers} />
-      <span className={buttonClass("principal")}>{action(r)}</span>
-    </Link>
-  );
-}
-
-/** Lobby de destaque no topo da lista, com a foto do mapa e quem já está dentro. */
+/** Lobby de destaque no topo do Início e da lista, com a foto do mapa e quem já está dentro. */
 export function LobbyFeature({ r }: { r: ActiveLobby }) {
   return (
     <Link href={`/lobbies/${r.id}`} className="group painel-destaque lift block overflow-hidden p-4 hover:border-amber-500 sm:p-6">

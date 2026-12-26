@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { TourHost } from "@/components/tour";
 import { Button } from "@/components/ui";
-import { autoStartTour, dismissInvite, startTour, useTour } from "@/lib/tour-store";
-import { pendingTours, toursFor } from "@/lib/tours";
+import { autoStartTour, startTour, useTour } from "@/lib/tour-store";
+import { toursFor } from "@/lib/tours";
 import type { Role } from "@/lib/permissions";
 
 /** Lista dos tours, com o que já foi feito. Usada no botão "?" e na página de Ajuda. */
@@ -112,43 +112,21 @@ export function HelpMenu({ role, ts, newPlayerId }: { role: Role; ts: boolean; n
   );
 }
 
-/**
- * Convite no topo do início: fica até a pessoa terminar todos os tours ou tocar em
- * "Agora não". No Bem-vindo (`always`) é sempre o convite do tour do site.
- */
-export function TourInvite(props: { always: true } | { always?: false; role: Role; ts: boolean }) {
-  const { invited, ready, progress } = useTour();
-  const pending = props.always ? [] : pendingTours(props.role, props.ts, progress);
-  if (!props.always && (!ready || invited || pending.length === 0)) return null;
-  const total = props.always ? 0 : toursFor(props.role, props.ts).length;
-  const done = total - pending.length;
-  const next = pending.at(0);
-  const started = done > 0 || (!!next && (progress[next.id]?.step ?? 0) > 0);
+/** Convite do tour do site, no Bem-vindo. No Início ele é uma linha só (`aviso-inicio.tsx`). */
+export function TourInvite() {
+  const { progress } = useTour();
   return (
     <section
       aria-label="Tour guiado"
       className="flex w-full flex-col gap-3 rounded-cartao border border-amber-500/40 bg-amber-500/10 px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
     >
       <div className="min-w-0 flex-1">
-        <p className="font-display text-lg leading-tight font-bold uppercase text-cream">
-          {done > 0 ? (pending.length === 1 ? "Falta 1 tour" : `Faltam ${pending.length} tours`) : "Conheça o site em 1 minuto"}
-        </p>
-        <p className="text-sm text-zinc-300">
-          {done > 0
-            ? `${done} de ${total} feitos. O próximo: ${next?.title}.`
-            : "Um tour mostra onde fica cada coisa. Depois ele fica no botão ? lá em cima."}
-        </p>
+        <p className="font-display text-lg leading-tight font-bold uppercase text-cream">Conheça o site em 1 minuto</p>
+        <p className="text-sm text-zinc-300">Um tour mostra onde fica cada coisa. Depois ele fica no botão ? lá em cima.</p>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Button variant="principal" type="button" onClick={() => startTour(next?.id ?? "geral")} className="flex-1 sm:flex-none">
-          {started ? "Continuar" : "Começar o tour"}
-        </Button>
-        {!props.always && (
-          <button type="button" onClick={dismissInvite} className="min-h-11 shrink-0 px-3 text-sm text-zinc-300 hover:text-zinc-100">
-            Agora não
-          </button>
-        )}
-      </div>
+      <Button variant="principal" type="button" onClick={() => startTour("geral")} className="shrink-0">
+        {(progress.geral?.step ?? 0) > 0 ? "Continuar" : "Começar o tour"}
+      </Button>
     </section>
   );
 }

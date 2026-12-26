@@ -131,6 +131,6 @@ Lista de lobbies e sala: foto de mapa atrás da página, ligada pela classe `amb
 página (`globals.css`). É decoração, não diz o mapa do lobby. Todo texto corrido sobre ela vai dentro de
 um painel opaco; direto na foto, só título e rótulo a partir de `zinc-300`.
 
-Peças reutilizáveis: `LobbyCard` (listas), `LobbyFeature` (destaque de `/lobbies`), `LobbyAside` (início),
+Peças reutilizáveis: `LobbyCard` (listas), `LobbyFeature` (destaque do Início e de `/lobbies`),
 `MapPhoto`, `StatusPill` e `SlotsBar` (`src/components/lobby-card.tsx`),
 `mapBackground()` (`src/components/map-art.ts`: foto do mapa em `public/maps`, ou fundo só de CSS para mapa sem foto).

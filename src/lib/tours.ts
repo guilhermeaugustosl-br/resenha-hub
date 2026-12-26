@@ -59,9 +59,9 @@ export const TOURS: Tour[] = [
         text: "Vou te mostrar onde fica cada coisa. Toque em Próximo para seguir, ou em Continuar depois para parar e voltar daqui.",
       },
       {
-        target: "main section:has(h1)",
+        target: "#seu-resumo",
         title: "Seu resumo",
-        text: "Seu RP (os pontos que valem no ranking), sua posição, vitórias e as últimas partidas. O botão abre suas estatísticas completas.",
+        text: "Seu RP (os pontos que valem no ranking), sua posição, vitórias e as últimas partidas. O link abre suas estatísticas completas.",
       },
       {
         target: menu("/agenda"),

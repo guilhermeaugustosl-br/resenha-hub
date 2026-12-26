@@ -11,6 +11,7 @@ import { Header } from "@/components/header";
 import { RecadoCard } from "@/components/recado";
 import { RouteProgress } from "@/components/route-progress";
 import { Splash } from "@/components/splash";
+import { AVISO_SCRIPT } from "@/components/aviso-inicio-script";
 import { INSTALL_CAPTURE_SCRIPT } from "@/components/install-app";
 
 const geistSans = Geist({
@@ -63,11 +64,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
+      // O AVISO_SCRIPT marca o <html> antes do React.
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${saira.variable} ${marker.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         {/* Guarda o aviso "pode instalar" do navegador antes do React carregar. */}
         <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: AVISO_SCRIPT }} />
         <Splash />
         <RouteProgress />
         <Header />

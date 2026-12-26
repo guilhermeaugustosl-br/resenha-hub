@@ -240,8 +240,8 @@ export function InstallAppButton({
   );
 }
 
-/** Cartão na página inicial. "Agora não" esconde por 30 dias. */
-export function InstallAppBanner() {
+/** O convite para instalar, na linha de avisos do Início. "Agora não" esconde por 30 dias. */
+export function useInstallInvite() {
   const state = useInstall();
   const { install, dialog } = useInstallAction(state);
   // Lido só no navegador; no servidor começa escondido para não piscar.
@@ -250,49 +250,9 @@ export function InstallAppBanner() {
     () => dismissedRecently(localStorage.getItem(DISMISS_KEY)),
     () => true,
   );
-
-  if (state === "server" || state === "installed" || hidden) return dialog;
-
-  const platform = detectPlatform(navigator.userAgent, navigator.maxTouchPoints);
-  const texto =
-    platform === "desktop"
-      ? "Abra a Resenha numa janela própria, com atalho na área de trabalho, sem procurar aba."
-      : "Coloque a Resenha na tela inicial do celular e abra como um app, em tela cheia.";
-
-  return (
-    <>
-      <section
-        aria-label="Instalar o app"
-        className="flex w-full flex-wrap items-center gap-3 rounded-cartao border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-left sm:flex-nowrap sm:gap-4"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icon-192.png" alt="" width={44} height={44} className="size-11 shrink-0 rounded-controle" />
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-lg leading-tight font-bold uppercase text-cream">Instale o app da Resenha</p>
-          <p className="text-sm text-zinc-300">{texto}</p>
-        </div>
-        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-          <button
-            type="button"
-            onClick={install}
-            className={`${buttonClass("principal")} flex-1 sm:flex-none`}
-          >
-            <DownloadIcon />
-            Instalar
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              localStorage.setItem(DISMISS_KEY, String(Date.now()));
-              window.dispatchEvent(new Event("resenha-install"));
-            }}
-            className="min-h-11 shrink-0 px-3 text-sm text-zinc-300 hover:text-zinc-100"
-          >
-            Agora não
-          </button>
-        </div>
-      </section>
-      {dialog}
-    </>
-  );
+  const dismiss = () => {
+    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    window.dispatchEvent(new Event("resenha-install"));
+  };
+  return { ready: state !== "server", show: state !== "server" && state !== "installed" && !hidden, install, dismiss, dialog };
 }

@@ -1312,3 +1312,12 @@ html:has([data-barra-fixa]) [data-faixa] {
     transition: none !important;
   }
 }
+
+/* Início: o lugar da linha de aviso fica guardado desde o primeiro quadro (aviso-inicio-script.ts). */
+.vaga-aviso:empty {
+  display: none;
+}
+[data-aviso-inicio] .vaga-aviso:empty {
+  display: block;
+  min-height: 3rem;
+}
