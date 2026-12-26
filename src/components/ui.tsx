@@ -153,8 +153,13 @@ const VARIANT = {
 export type ButtonVariant = keyof typeof VARIANT;
 
 /** Classes do botão, para usar também no `SubmitButton`. */
-export function buttonClass(variant: ButtonVariant = "principal", size: "md" | "lg" = "md") {
-  const tamanho = size === "lg" ? "min-h-13 px-8 py-2 text-[1.375rem]" : "min-h-11 px-4 py-2 text-lg";
+export function buttonClass(variant: ButtonVariant = "principal", size: "sm" | "md" | "lg" = "md") {
+  const tamanho = {
+    /** Apoio discreto: a área de toque passa 6px da borda em cima e embaixo (44px). */
+    sm: "relative min-h-8 px-3 py-1 text-sm after:absolute after:inset-x-0 after:-inset-y-1.5",
+    md: "min-h-11 px-4 py-2 text-lg",
+    lg: "min-h-13 px-8 py-2 text-[1.375rem]",
+  }[size];
   return `btn max-w-full rounded-controle text-center leading-tight motion-reduce:transform-none! disabled:cursor-not-allowed disabled:opacity-50 ${tamanho} ${VARIANT[variant]}`;
 }
 

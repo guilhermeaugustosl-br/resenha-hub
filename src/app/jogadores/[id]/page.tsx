@@ -7,9 +7,11 @@ import { Achievements } from "@/components/achievements";
 import { CommitmentCard } from "@/components/commitment";
 import { Empty, MoreLink, SectionHead, Stat, StatPanel } from "@/components/data";
 import { ExternalRanksSection, ExternalRanksSkeleton } from "@/components/external-ranks";
+import { Icon, SteamIcon } from "@/components/icons";
 import { PatenteBadge } from "@/components/patente";
 import { RoleTags } from "@/components/cs-roles";
 import { RivalidadesSection } from "@/components/rivalidades";
+import { buttonClass } from "@/components/ui";
 import { getDb } from "@/db";
 import { requirePlayer } from "@/lib/auth";
 import type { AnyDb } from "@/lib/lobby-db";
@@ -78,6 +80,21 @@ export default async function PlayerPage({ params }: PageProps<"/jogadores/[id]"
               </div>
             )}
             <RoleTags roles={p.roles} showEmpty className="mt-1 text-sm" />
+            {!p.isTest && p.steamId64 && (
+              <div className="mt-3">
+                <a
+                  href={`https://steamcommunity.com/profiles/${p.steamId64}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Abrir o perfil de ${p.nickname} na Steam (nova aba)`}
+                  className={buttonClass("secundario", "sm")}
+                >
+                  <SteamIcon className="size-4" />
+                  Steam
+                  <Icon name="externo" className="size-3.5" />
+                </a>
+              </div>
+            )}
           </div>
           <dl className="flex w-full items-start justify-between gap-6 border-t border-amber-500/20 pt-4 sm:w-auto sm:border-0 sm:pt-0 sm:text-right">
             {hasStats && (
