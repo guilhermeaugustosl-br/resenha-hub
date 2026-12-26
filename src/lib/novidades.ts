@@ -6,7 +6,7 @@
 export type Novidade = { id: string; titulo: string; texto: string; video?: true };
 
 export const NOVIDADES: Novidade[] = [
-  { id: "capa", titulo: "O RESENHA HUB mudou de nível", texto: "Arraste para o lado e veja tudo o que entrou no site." },
+  { id: "abertura", titulo: "O RESENHA HUB tá subindo de nível", texto: "Arraste para o lado e veja tudo o que entrou no site." },
   { id: "teamspeak", titulo: "TeamSpeak: cada time na sua sala", texto: "Os times fecharam, o site leva cada um para a sala do seu time. No fim, todo mundo volta para a Geral. Você liga uma vez só, em Meu perfil." },
   { id: "visual-novo", titulo: "O site inteiro redesenhado", texto: "Início, lobbies, draft, veto, partida, ranking e perfil de cara nova." },
   { id: "mapas-em-video", titulo: "Mapas em vídeo no fundo", texto: "Voo de drone, plant e C4 explodindo atrás dos lobbies.", video: true },
