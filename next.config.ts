@@ -33,6 +33,10 @@ const nextConfig: NextConfig = {
         source: "/maps/fundo/:file*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      {
+        source: "/novidades/midia/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       // Service worker dos avisos: sempre a versão mais nova.
       {
         source: "/sw.js",

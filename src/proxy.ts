@@ -9,6 +9,7 @@ const PUBLIC = [
   /^\/convite\/[^/]+$/,
   /^\/ajuda$/,
   /^\/privacidade$/,
+  /^\/novidades$/,
   /^\/esqueci-senha$/,
   /^\/auth\/confirm$/,
   /^\/confirmar-email$/,
@@ -66,6 +67,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api/matchzy/|api/whatsapp/|api/backup$|maps/fundo/|_next/static|_next/image|favicon.ico|sw\\.js$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest)$).*)",
+    "/((?!api/matchzy/|api/whatsapp/|api/backup$|maps/fundo/|novidades/midia/|_next/static|_next/image|favicon.ico|sw\\.js$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest)$).*)",
   ],
 };

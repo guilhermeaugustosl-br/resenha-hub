@@ -94,7 +94,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
               </Fragment>
             ))}
           </p>
-          <p className="mt-1 text-meta text-zinc-400">
+          <p className="mt-1 flex justify-center gap-6 text-meta text-zinc-400">
+            <Link href="/novidades" className="inline-flex min-h-11 items-center transition-colors hover:text-zinc-100 hover:underline active:text-amber-300">
+              Novidades
+            </Link>
             <Link href="/privacidade" className="inline-flex min-h-11 items-center transition-colors hover:text-zinc-100 hover:underline active:text-amber-300">
               Política de privacidade
             </Link>
