@@ -100,6 +100,10 @@ Toda ação termina com uma resposta. São três jeitos, do mais perto ao mais l
 
 Título em até 5 palavras, no passado, dizendo o que aconteceu ("Lobby cancelado"). A segunda linha só
 entra se contar algo novo. Um card por vez; some em 4,5 s (erro em 9 s) e espera com o mouse em cima.
+Pergunta antes (`ConfirmButton`) só no que não tem volta para quem tocou: cancelar lobby, remover alguém,
+encerrar partida na mão. A janela mostra o que vai acontecer (o placar salvo, quem venceu). Ban no veto é um
+toque só, sem pergunta (decisão do Gui).
+
 Tom `ok` para o que a pessoa ganhou ou fez, `neutro` para sair, apagar e cancelar.
 
 ## Faixa do mix ao vivo

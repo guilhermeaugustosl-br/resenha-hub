@@ -5,6 +5,7 @@ import { Alert, buttonClass } from "@/components/ui";
 import { displayRating, toRp } from "@/lib/balance";
 import { mapsWon, seriesWinner } from "@/lib/result";
 import type { Format, Team } from "@/lib/veto";
+import { ConfirmButton } from "./confirm-button";
 
 export type ScoredMap = {
   order: number;
@@ -147,17 +148,39 @@ export function Result(p: Props) {
       </ul>
 
       {p.canEdit && (
-        <form
-          action={finishMatch}
-          className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4"
-        >
-          <input type="hidden" name="id" value={p.lobbyId} />
-          <SubmitButton pending="Encerrando…"
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <ConfirmButton
+            action={finishMatch}
+            fields={{ id: p.lobbyId }}
+            title="Encerrar a partida?"
+            text={
+              preview && (
+                <>
+                  <ul className="flex flex-col gap-1 text-base text-zinc-100 tabular-nums">
+                    {p.maps
+                      .filter((m) => m.scoreA !== null)
+                      .map((m) => (
+                        <li key={m.order} className="wrap-anywhere">
+                          <span className="text-zinc-300">{m.name}:</span> {p.teamName.A} {m.scoreA} x {m.scoreB} {p.teamName.B}
+                        </li>
+                      ))}
+                  </ul>
+                  <p>
+                    Time {p.teamName[preview]} vence.{" "}
+                    {p.practice ? "Por ser treino, ninguém ganha nem perde RP." : "O RP de todos muda na hora."} Depois, só um admin corrige o placar.
+                  </p>
+                </>
+              )
+            }
+            yes="Sim, encerrar"
+            yesVariant="principal"
+            pending="Encerrando…"
+            no="Voltar"
             disabled={!preview}
             className={`shrink-0 ${buttonClass()}`}
           >
             Encerrar partida
-          </SubmitButton>
+          </ConfirmButton>
           <span className="text-sm text-zinc-300">
             {preview
               ? `Vencedor: Time ${p.teamName[preview]}. ${
@@ -167,7 +190,7 @@ export function Result(p: Props) {
                 }`
               : "Salve o placar dos mapas para definir o vencedor."}
           </span>
-        </form>
+        </div>
       )}
 
       {p.finished && (
