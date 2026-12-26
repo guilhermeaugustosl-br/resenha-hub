@@ -9,6 +9,8 @@ import { placeCard, stepPath, tourById, type Tour } from "@/lib/tours";
 
 /** Espera pelo alvo depois que a página terminou de carregar. */
 const WAIT_MS = 1_500;
+/** De quanto em quanto tempo a contagem confere o que está na tela. */
+const COUNT_MS = 500;
 /** Limite com a tela ainda em "Carregando..." (4G ruim). */
 const WAIT_LOADING_MS = 12_000;
 
@@ -20,6 +22,15 @@ function findTarget(target: string | string[]): HTMLElement | null {
     }
   }
   return null;
+}
+
+/**
+ * Posição e total contando só os passos que aparecem para esta pessoa: quem já
+ * ligou o TS, por exemplo, não tem na tela os passos de ligar.
+ */
+function countSteps(tour: Tour, index: number) {
+  const visible = tour.steps.map((s, i) => i === index || !s.optional || !!findTarget(s.target!));
+  return { at: visible.slice(0, index + 1).filter(Boolean).length, total: visible.filter(Boolean).length };
 }
 
 /** Deixa o alvo numa altura em que cabe o balão. Menus fixos não precisam. */
@@ -66,8 +77,8 @@ function StepOverlay({ tour, index, dir }: { tour: Tour; index: number; dir: 1 |
   const step = tour.steps[index];
   const path = stepPath(tour, index);
   const here = pathname === path;
-  const total = tour.steps.length;
-  const last = index === total - 1;
+  const [{ at, total }, setCount] = useState({ at: index + 1, total: tour.steps.length });
+  const last = at === total;
 
   const [phase, setPhase] = useState<"busca" | "alvo" | "centro">("busca");
   // Já estava nesta página: o que não está na tela não vai aparecer sozinho.
@@ -153,6 +164,22 @@ function StepOverlay({ tour, index, dir }: { tour: Tour; index: number; dir: 1 |
     };
   }, [here, step, index, dir, settled]);
 
+  // A página pode terminar de carregar, ou mudar, com o passo aberto.
+  useEffect(() => {
+    if (!here) return;
+    const count = () => {
+      if (document.querySelector("main .shimmer")) return;
+      const next = countSteps(tour, index);
+      setCount((c) => (c.at === next.at && c.total === next.total ? c : next));
+    };
+    const first = requestAnimationFrame(count);
+    const timer = setInterval(count, COUNT_MS);
+    return () => {
+      cancelAnimationFrame(first);
+      clearInterval(timer);
+    };
+  }, [here, tour, index]);
+
   // Passo de fazer: tocar no próprio alvo avança.
   useEffect(() => {
     const el = target.current;
@@ -215,14 +242,14 @@ function StepOverlay({ tour, index, dir }: { tour: Tour; index: number; dir: 1 |
           </p>
           <div className="mt-4 flex items-center justify-between gap-4 text-sm text-zinc-300">
             <span className="tabular-nums">
-              {index + 1} / {total}
+              {at} / {total}
             </span>
             <span aria-hidden className="h-1.5 w-28 overflow-hidden rounded-full bg-zinc-700">
-              <span className="block h-full rounded-full bg-amber-500" style={{ width: `${((index + 1) / total) * 100}%` }} />
+              <span className="block h-full rounded-full bg-amber-500" style={{ width: `${(at / total) * 100}%` }} />
             </span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button variant="secundario" type="button" disabled={index === 0} onClick={() => moveTour(-1)}>
+            <Button variant="secundario" type="button" disabled={at === 1} onClick={() => moveTour(-1)}>
               Anterior
             </Button>
             <Button type="button" onClick={next}>
