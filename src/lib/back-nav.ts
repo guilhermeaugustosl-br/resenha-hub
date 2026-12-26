@@ -24,6 +24,7 @@ const TOP_LEVEL = new Set([
   "/redefinir-senha",
   "/confirmar-email",
   "/bem-vindo",
+  "/novidades",
 ]);
 
 export function showBack(path: string): boolean {

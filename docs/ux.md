@@ -113,6 +113,15 @@ Quem está num lobby leva o mix junto em toda página (`faixa-do-mix.tsx`), com 
 - Fechada no X, só volta quando a etapa muda ou chega a vez da pessoa.
 - Barra nova presa embaixo precisa de `data-barra-fixa`, para as duas não disputarem o lugar.
 
+## Novidades
+
+`/novidades` abre sem login e mostra o que mudou no site como um story (`src/app/novidades/story.tsx`). Os itens ficam em
+`src/lib/novidades.ts`; as imagens e os vídeos mudos (1080x1480), em `public/novidades/midia`, com jogadores inventados.
+
+- Imagem fica 7 s, vídeo passa quando acaba. Tem pausa, e começa pausado com "reduzir movimento".
+- A fila é a rolagem do navegador, sem gesto próprio. As bolinhas são um controle único, de tocar ou arrastar.
+- `/novidades#draft-room` abre direto naquele item.
+
 ## Página de chegada
 
 É a página inicial de quem não entrou (`src/app/chegada/`) e funciona como página de venda: promessa, demonstração,
