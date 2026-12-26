@@ -5,10 +5,11 @@
  * - Faceit: Data API oficial (https://docs.faceit.com/), precisa de
  *   FACEIT_API_KEY (chave "server side"), que fica só no servidor.
  * - Premier: a Valve não tem API. Usamos a API pública do Leetify
- *   (https://api-public-docs.cs-prod.leetify.com/), que funciona sem chave
- *   (LEETIFY_API_KEY opcional só aumenta o limite). Só aparece para quem tem
- *   conta no Leetify. O Leetify também traz o level da Faceit, usado como
- *   reserva quando a chave da Faceit não estiver configurada.
+ *   (https://api-public-docs.cs-prod.leetify.com/), que exige LEETIFY_API_KEY
+ *   (sem chave responde 401 para todo mundo). Só traz quem tem conta no
+ *   Leetify. Também traz o level da Faceit, usado como reserva quando a chave
+ *   da Faceit não estiver configurada. As regras deles limitam o cache a 8
+ *   horas e pedem o crédito "Data Provided by Leetify" e "View on Leetify".
  *
  * Nunca pedimos nem guardamos login, senha ou token da Steam/Faceit.
  * As respostas ficam em cache por CACHE_SECONDS para não estourar limites.
@@ -24,11 +25,18 @@ export type FaceitRank = {
   url: string | null;
 };
 
+/**
+ * Situação da consulta ao Leetify:
+ * - "ok": o jogador tem perfil lá (mesmo que sem pontuação no Premier);
+ * - "sem-conta": o Leetify respondeu que não conhece o jogador;
+ * - "indisponivel": não deu para saber (sem chave, chave recusada, limite, queda).
+ */
+export type LeetifyStatus = "ok" | "sem-conta" | "indisponivel";
+
 export type ExternalRanks = {
   faceit: FaceitRank | null;
   premier: number | null;
-  /** O jogador tem perfil no Leetify (mesmo que sem Premier). */
-  leetify: boolean;
+  leetify: LeetifyStatus;
   /** Chave da Faceit configurada no servidor. */
   faceitConfigured: boolean;
 };
@@ -98,44 +106,51 @@ export function premierColor(points: number): string {
   return "border-amber-400 text-amber-300";
 }
 
-async function getJson(url: string, headers: Record<string, string>): Promise<unknown | null> {
+/** `status` 0 = rede ou tempo esgotado. */
+async function getJson(url: string, headers: Record<string, string>): Promise<{ status: number; json: unknown }> {
   try {
     const res = await fetch(url, {
       headers: { Accept: "application/json", ...headers },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       next: { revalidate: CACHE_SECONDS },
     });
-    if (!res.ok) return null;
-    return await res.json();
+    return { status: res.status, json: res.ok ? await res.json() : null };
   } catch {
-    return null;
+    return { status: 0, json: null };
   }
 }
 
 async function fetchFaceit(steamId: string, key: string): Promise<FaceitRank | null> {
   const url = `https://open.faceit.com/data/v4/players?game=cs2&game_player_id=${steamId}`;
-  return parseFaceitPlayer(await getJson(url, { Authorization: `Bearer ${key}` }));
+  return parseFaceitPlayer((await getJson(url, { Authorization: `Bearer ${key}` })).json);
 }
 
 async function fetchLeetify(steamId: string) {
   const key = process.env.LEETIFY_API_KEY;
+  if (!key) return { status: "indisponivel" as const, profile: null };
   const url = `https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${steamId}`;
-  return parseLeetifyProfile(await getJson(url, key ? { Authorization: `Bearer ${key}` } : {}));
+  const res = await getJson(url, { Authorization: `Bearer ${key}` });
+  const profile = parseLeetifyProfile(res.json);
+  if (profile) return { status: "ok" as const, profile };
+  if (res.status === 404) return { status: "sem-conta" as const, profile: null };
+  // Sem isto, uma chave recusada parece "jogador sem conta" e ninguém percebe.
+  console.warn(`[leetify] consulta falhou (status ${res.status})`);
+  return { status: "indisponivel" as const, profile: null };
 }
 
 /** Busca Faceit e Premier em paralelo. Nunca lança erro: sem dado = null. */
 export async function externalRanks(steamId: string | null): Promise<ExternalRanks> {
   const faceitKey = process.env.FACEIT_API_KEY || null;
-  const empty = { faceit: null, premier: null, leetify: false, faceitConfigured: !!faceitKey };
+  const empty: ExternalRanks = { faceit: null, premier: null, leetify: "indisponivel", faceitConfigured: !!faceitKey };
   if (!steamId || !STEAM64.test(steamId)) return empty;
   const [faceit, leetify] = await Promise.all([
     faceitKey ? fetchFaceit(steamId, faceitKey) : Promise.resolve(null),
     fetchLeetify(steamId),
   ]);
   return {
-    faceit: faceit ?? leetify?.faceit ?? null,
-    premier: leetify?.premier ?? null,
-    leetify: !!leetify,
+    faceit: faceit ?? leetify.profile?.faceit ?? null,
+    premier: leetify.profile?.premier ?? null,
+    leetify: leetify.status,
     faceitConfigured: !!faceitKey,
   };
 }

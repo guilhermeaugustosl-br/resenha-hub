@@ -31,6 +31,8 @@ type Props = { steamId: string | null; own: boolean };
 export async function ExternalRanksSection({ steamId, own }: Props) {
   const r: ExternalRanks | null = steamId ? await externalRanks(steamId) : null;
   const f = r?.faceit ?? null;
+  // Texto em inglês exigido pelas regras da API do Leetify, assim como o crédito no rodapé.
+  const viewOnLeetify = <Ext href={`https://leetify.com/app/profile/${steamId}`}>View on Leetify</Ext>;
   const editar = (
     <Link href="/perfil" className="text-amber-300 underline">
       preencha no perfil
@@ -75,15 +77,21 @@ export async function ExternalRanksSection({ steamId, own }: Props) {
             !steamId ? (
               own ? editar : "sem SteamID no perfil"
             ) : r?.premier != null ? (
-              "via Leetify"
+              viewOnLeetify
             ) : (
               <>
-                <Ext href={`https://csstats.gg/player/${steamId}`}>ver no csstats.gg</Ext>
-                {own && (
+                {r?.leetify === "ok" ? (
+                  <span className="block">Sem pontuação no Premier agora. {viewOnLeetify}</span>
+                ) : r?.leetify === "indisponivel" ? (
+                  <span className="block">Não deu para consultar o Premier agora.</span>
+                ) : own ? (
                   <span className="block">
                     Para aparecer aqui, entre uma vez no <Ext href="https://leetify.com">leetify.com</Ext> com a Steam.
                   </span>
+                ) : (
+                  <span className="block">Sem conta no Leetify.</span>
                 )}
+                <Ext href={`https://csstats.gg/player/${steamId}`}>ver no csstats.gg</Ext>
               </>
             )
           }
@@ -99,6 +107,12 @@ export async function ExternalRanksSection({ steamId, own }: Props) {
           )}
         </Box>
       </dl>
+
+      {r?.leetify === "ok" && (
+        <p className="border-t border-zinc-700 px-4 py-2 text-meta text-zinc-300">
+          <Ext href="https://leetify.com">Data Provided by Leetify</Ext>
+        </p>
+      )}
 
       {steamId && (
         <a
