@@ -54,6 +54,7 @@ test("cabe em telas pequenas e deitadas", async ({ browser }) => {
       await posicao(page).fill(String(n));
       const item = page.locator("article").nth(n);
       await expect(item.locator("img, video")).toBeInViewport({ ratio: 0.99 });
+      await expect(item.getByRole("heading")).toBeInViewport({ ratio: 0.99 });
       await expect(item.locator("p")).toBeInViewport({ ratio: 0.99 });
       expect(await item.evaluate((e) => e.scrollHeight <= e.clientHeight + 1), `${viewport.width} item ${n}`).toBe(true);
     }

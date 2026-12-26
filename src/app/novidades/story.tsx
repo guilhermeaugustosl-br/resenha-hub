@@ -166,11 +166,11 @@ export function Story() {
                 {Math.abs(j - i) <= 1 && <Midia item={n} ativa={j === i} tocando={tocando} acabou={proxima} />}
               </div>
             </div>
-            <div className="mx-auto flex min-h-22 w-full max-w-md flex-col gap-3 text-center md:mx-0 md:w-80 md:text-left">
-              <h2 className="sr-only">{n.titulo}</h2>
-              <p className="text-base leading-snug text-balance text-zinc-200 md:text-2xl md:leading-snug">{n.texto}</p>
+            <div className="mx-auto flex min-h-31 w-full max-w-md flex-col gap-1.5 text-center md:mx-0 md:w-80 md:text-left">
+              <h2 className="font-display text-2xl leading-tight font-bold text-balance text-amber-400 uppercase md:text-4xl md:leading-tight">{n.titulo}</h2>
+              <p className="text-base leading-snug text-balance text-zinc-200 md:text-xl md:leading-snug">{n.texto}</p>
               {j === FIM && (
-                <div className="flex justify-center gap-2 md:justify-start">
+                <div className="mt-1.5 flex justify-center gap-2 md:justify-start">
                   <ButtonLink href="/">Abrir o site</ButtonLink>
                   <Button variant="secundario" onClick={() => vai(0)}>
                     Ver de novo

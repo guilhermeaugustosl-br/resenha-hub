@@ -1,7 +1,7 @@
 /**
  * O que aparece em /novidades, na ordem. Cada `id` é o nome do arquivo em `public/novidades/midia` e o endereço direto
  * (`/novidades#draft-room`). Vídeo tem `<id>.mp4` e o primeiro quadro em `<id>.webp`; imagem só o `.webp`.
- * O título já está escrito na arte: aqui ele serve para o leitor de tela. Trocou um arquivo? Troque o nome (cache longo).
+ * Título e texto aparecem embaixo da arte. Trocou um arquivo? Troque o nome (cache longo).
  */
 export type Novidade = { id: string; titulo: string; texto: string; video?: true };
 
