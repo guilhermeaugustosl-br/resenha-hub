@@ -186,7 +186,7 @@ export function Story() {
         <button type="button" aria-label="Anterior" disabled={i === 0} onClick={() => vai(i - 1)} className={REDONDO}>
           <Icone d="M15 5l-7 7 7 7" />
         </button>
-        {/* As bolinhas são o desenho de um controle só: 26 botões não caberiam no dedo. Dá para tocar ou arrastar. */}
+        {/* As bolinhas são o desenho de um controle só: tantos botões não caberiam no dedo. Dá para tocar ou arrastar. */}
         <div className="relative flex h-11 min-w-0 flex-1 items-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-amber-500">
           <div aria-hidden className="flex w-full items-center justify-between px-1">
             {NOVIDADES.map((n, j) => (

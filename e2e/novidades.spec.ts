@@ -18,7 +18,7 @@ test("visitante passa as novidades pelas setas, teclado, bolinhas e link direto"
   await expect(texto(page, "de cara nova")).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Anterior" }).click();
   await expect(texto(page, "Os times fecharam")).toBeInViewport({ ratio: 1 });
-  await posicao(page).fill("25");
+  await posicao(page).fill("23");
   await expect(texto(page, "Marque seu horário")).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole("button", { name: "Próxima" })).toBeDisabled();
   await page.getByRole("button", { name: "Ver de novo" }).click();
@@ -28,7 +28,7 @@ test("visitante passa as novidades pelas setas, teclado, bolinhas e link direto"
 
   await page.goto("/novidades#draft-room");
   await page.reload();
-  await expect(posicao(page)).toHaveAttribute("aria-valuetext", /^7 de 26: Draft Room/);
+  await expect(posicao(page)).toHaveAttribute("aria-valuetext", /^7 de 24: Draft Room/);
   await expect(texto(page, "numa tela só para isso")).toBeInViewport({ ratio: 1 });
   expect(falhas).toEqual([]);
   await page.getByRole("link", { name: "Fechar novidades" }).click();
@@ -36,12 +36,12 @@ test("visitante passa as novidades pelas setas, teclado, bolinhas e link direto"
 });
 
 test("passa sozinho: imagem pelo tempo, vídeo quando acaba", async ({ page }) => {
-  await page.goto("/novidades#agenda-copiar");
-  await expect(posicao(page)).toHaveValue("9");
+  await page.goto("/novidades#busca");
+  await expect(posicao(page)).toHaveValue("17");
   const video = page.locator("article:not([inert]) video");
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
-  await expect(posicao(page)).toHaveValue("10", { timeout: 20_000 });
-  await expect(posicao(page)).toHaveValue("11", { timeout: 12_000 });
+  await expect(posicao(page)).toHaveValue("18", { timeout: 20_000 });
+  await expect(posicao(page)).toHaveValue("19", { timeout: 12_000 });
 });
 
 test("cabe em telas pequenas e deitadas", async ({ browser }) => {
@@ -50,7 +50,7 @@ test("cabe em telas pequenas e deitadas", async ({ browser }) => {
     await page.goto("/novidades");
     // "Reduzir movimento": não passa sozinho.
     await expect(page.getByRole("button", { name: "Continuar" })).toBeVisible();
-    for (const n of [0, 1, 22, 25]) {
+    for (const n of [0, 1, 20, 23]) {
       await posicao(page).fill(String(n));
       const item = page.locator("article").nth(n);
       await expect(item.locator("img, video")).toBeInViewport({ ratio: 0.99 });
